@@ -4,6 +4,7 @@ import { HTTP_SERVER, QUERY_BUS } from "@/packages/external/di/packages.identifi
 import { HttpStatus } from "@/packages/infrastructure/http/http-status";
 import { UNKNOWN_CURRENCY } from "@/contexts/trading/bidding/infrastructure/docs/currency.error-examples";
 import { Account } from "@/contexts/trading/bidding/domain/account/account";
+import { UserCurrency } from "@/contexts/trading/bidding/application/user-currency";
 import { ListAccountsQuery } from "@/contexts/trading/bidding/application/list-accounts/list-accounts.query";
 import { ACCOUNT_REPOSITORY } from "@/contexts/trading/bidding/external/di/bidding.identifiers";
 import { startWantedItemsApi } from "./__builders__/wanted-items-api.builder";
@@ -11,9 +12,6 @@ import { startWantedItemsApi } from "./__builders__/wanted-items-api.builder";
 const GET = "GET";
 const ACCOUNTS_PATH = "/accounts";
 const MAIN = { id: 6528461, name: "Empire main", totalAmount: 1248036, reservations: { 288767047: 17149 } };
-const mainAccountWith = (balance: object) => ({ id: "6528461", name: "Empire main", balance });
-const COIN_BALANCE = { total: 1248036, reserved: 17149, available: 1230887 };
-const USD_BALANCE = { total: 766645, reserved: 10534, available: 756110 };
 
 let container: Container;
 
@@ -64,22 +62,13 @@ describe("ListAccountsHttpController", () => {
     });
 
     describe("Currency", () => {
-        it("Should show the balances in the asked currency", async () => {
-            await container.get(ACCOUNT_REPOSITORY).save(Account.sync(MAIN));
+        it("Should ask the query bus with the asked currency", async () => {
+            const askSpy = jest.spyOn(container.get(QUERY_BUS), "ask");
             const api = await startWantedItemsApi(container);
 
-            const response = await api.send(GET, `${ACCOUNTS_PATH}?currency=USD`);
+            await api.send(GET, `${ACCOUNTS_PATH}?currency=USD`);
 
-            expect(JSON.parse(response.body)).toEqual({ items: [mainAccountWith(USD_BALANCE)], currency: "USD" });
-        });
-
-        it("Should keep the balances in coin cents when coins are asked", async () => {
-            await container.get(ACCOUNT_REPOSITORY).save(Account.sync(MAIN));
-            const api = await startWantedItemsApi(container);
-
-            const response = await api.send(GET, `${ACCOUNTS_PATH}?currency=COIN`);
-
-            expect(JSON.parse(response.body)).toEqual({ items: [mainAccountWith(COIN_BALANCE)], currency: "COIN" });
+            expect(askSpy).toHaveBeenCalledWith(new ListAccountsQuery({ currency: UserCurrency.USD }));
         });
 
         it("Should answer bad request for a currency the bot doesn't show", async () => {

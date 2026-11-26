@@ -1,3 +1,5 @@
+import { UserCurrency } from "@/contexts/trading/bidding/application/user-currency";
+import { MaxForType } from "@/contexts/trading/bidding/domain/wanted-item/max-for/max-for";
 import type { Container } from "inversify";
 import {
     maxForPercentage,
@@ -21,6 +23,8 @@ import {
 const ACCOUNT_ID = 1;
 const OTHER_ACCOUNT_ID = 2;
 const ITEM_NAME = "AWP | Asiimov (Field-Tested)";
+const TEN_UNITS = 1000;
+const TEN_DOLLARS_IN_COIN_CENTS = 1628;
 
 const addAsiimov = (accountId = ACCOUNT_ID, maxFor = maxForPercentage("-3")) =>
     new AddWantedItemCommand({
@@ -122,5 +126,22 @@ describe("AddWantedItemCommandHandler", () => {
             .get(WANTED_ITEM_REPOSITORY)
             .findByName(new AccountId(ACCOUNT_ID), new MarketHashName(ITEM_NAME));
         expect(wantedItem).toBeDefined();
+    });
+
+    describe("Currency", () => {
+        it("Should add a max value given in another currency in coin cents", async () => {
+            const command = new AddWantedItemCommand({
+                accountId: ACCOUNT_ID,
+                itemName: ITEM_NAME,
+                maxFor: { type: MaxForType.VALUE, value: TEN_UNITS, currency: UserCurrency.USD },
+            });
+
+            await container.get(ADD_WANTED_ITEM_HANDLER).handle(command);
+
+            const wantedItem = await container
+                .get(WANTED_ITEM_REPOSITORY)
+                .findByName(new AccountId(ACCOUNT_ID), new MarketHashName(ITEM_NAME));
+            expect(wantedItem?.getMaxFor()).toEqual(maxForValue(TEN_DOLLARS_IN_COIN_CENTS));
+        });
     });
 });

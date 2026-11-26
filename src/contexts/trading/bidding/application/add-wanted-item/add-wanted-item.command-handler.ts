@@ -4,6 +4,7 @@ import { AddWantedItemCommand } from "./add-wanted-item.command";
 import type { WantedItemRepository } from "../wanted-item.repository";
 import { WantedItem } from "../../domain/wanted-item/wanted-item";
 import { WantedItemAlreadyExistsError } from "../../domain/wanted-item/errors/wanted-item-already-exists.error";
+import type { UserCurrencyConverter } from "../user-currency.converter";
 import { AccountId } from "@/contexts/shared-kernel/domain/account-id";
 import { MarketHashName } from "@/contexts/shared-kernel/domain/market-hash-name";
 
@@ -11,6 +12,7 @@ export class AddWantedItemCommandHandler implements CommandHandler<AddWantedItem
     constructor(
         private readonly wantedItemRepo: WantedItemRepository,
         private readonly clock: Clock,
+        private readonly converter: UserCurrencyConverter,
     ) {}
 
     subscribedTo(): string {
@@ -21,7 +23,7 @@ export class AddWantedItemCommandHandler implements CommandHandler<AddWantedItem
         const wantedItem = WantedItem.create({
             accountId,
             name: itemName,
-            maxFor,
+            maxFor: this.converter.readMaxFor(maxFor),
             criteria,
             addedAt: this.clock.now(),
         });

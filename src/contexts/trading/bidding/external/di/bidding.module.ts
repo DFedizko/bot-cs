@@ -45,6 +45,8 @@ import { WantedItemRepositoryInMemory } from "../../infrastructure/repositories/
 import { WantedItemStoreInMemory } from "../../infrastructure/stores/wanted-item.store.in-memory";
 import { AccountStoreInMemory } from "../../infrastructure/stores/account.store.in-memory";
 import { bindBiddingQueries } from "./bidding-queries.bindings";
+import { UserCurrencyConverter } from "../../application/user-currency.converter";
+import { CurrencyConverter } from "@/contexts/trading/shared/domain/currency-converter";
 import { NewItemWsController } from "../../infrastructure/controllers/new-item.ws-controller";
 import { AuctionUpdateWsController } from "../../infrastructure/controllers/auction-update.ws-controller";
 import { CsgoempireAuctionHttpAdapter } from "../http/csgoempire/csgoempire-auction.http.adapter";
@@ -74,6 +76,7 @@ import {
     WANTED_ITEM_REPOSITORY,
     WANTED_ITEM_STORE,
     WITHDRAW_ITEM_HANDLER,
+    USER_CURRENCY_CONVERTER,
     WITHDRAWAL_GATEWAY,
 } from "./bidding.identifiers";
 
@@ -143,16 +146,21 @@ export class BiddingModule extends ContainerModule {
     }
 
     private static bindWantedItemHandlers({ bind }: ContainerModuleLoadOptions): void {
+        bind(USER_CURRENCY_CONVERTER)
+            .toResolvedValue(() => new UserCurrencyConverter(new CurrencyConverter()))
+            .inSingletonScope();
         bind(ADD_WANTED_ITEM_HANDLER)
             .toResolvedValue(
-                (repo: WantedItemRepository, clock: Clock) => new AddWantedItemCommandHandler(repo, clock),
-                [WANTED_ITEM_REPOSITORY, CLOCK],
+                (repo: WantedItemRepository, clock: Clock, converter: UserCurrencyConverter) =>
+                    new AddWantedItemCommandHandler(repo, clock, converter),
+                [WANTED_ITEM_REPOSITORY, CLOCK, USER_CURRENCY_CONVERTER],
             )
             .inSingletonScope();
         bind(EDIT_WANTED_ITEM_HANDLER)
             .toResolvedValue(
-                (repo: WantedItemRepository) => new EditWantedItemCommandHandler(repo),
-                [WANTED_ITEM_REPOSITORY],
+                (repo: WantedItemRepository, converter: UserCurrencyConverter) =>
+                    new EditWantedItemCommandHandler(repo, converter),
+                [WANTED_ITEM_REPOSITORY, USER_CURRENCY_CONVERTER],
             )
             .inSingletonScope();
         bind(REMOVE_WANTED_ITEM_HANDLER)

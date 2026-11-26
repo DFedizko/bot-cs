@@ -1,7 +1,7 @@
 import z from "zod";
 import { paginatedSchema } from "@/packages/external/validation/paginated.schema";
 import { MaxForType } from "../../domain/wanted-item/max-for/max-for";
-import type { ListWantedItemsBody } from "../../infrastructure/controllers/list-wanted-items.http-controller";
+import type { ListWantedItemsResponse } from "../../application/list-wanted-items/list-wanted-items.response";
 import { shownCurrencyField } from "./user-currency.field";
 import { WANTED_ITEM_EXAMPLE } from "../../infrastructure/docs/wanted-item.example";
 import {
@@ -116,4 +116,4 @@ const wantedItemSchema = z
 
 export const listWantedItemsResponseSchema = paginatedSchema(wantedItemSchema, WANTED_ITEMS_PAGE)
     .extend({ counts: countsSchema, currency: shownCurrencyField })
-    .meta({ examples: [WANTED_ITEMS_PAGE] }) satisfies z.ZodType<ListWantedItemsBody>;
+    .meta({ examples: [WANTED_ITEMS_PAGE] }) satisfies z.ZodType<ListWantedItemsResponse>;

@@ -1,8 +1,8 @@
 import z from "zod";
 import { MaxForType } from "../../domain/wanted-item/max-for/max-for";
 import { WANTED_ITEM_EXAMPLE } from "../../infrastructure/docs/wanted-item.example";
-import type { MaxForInput } from "../../infrastructure/currency/max-for.input";
-import { DEFAULT_USER_CURRENCY } from "../../infrastructure/currency/user-currency";
+import type { MaxForInCurrency } from "../../application/max-for-in-currency";
+import { DEFAULT_USER_CURRENCY } from "../../application/user-currency";
 import { userCurrencyField } from "./user-currency.field";
 
 const PLAIN_DIGITS = /^\d+$/;
@@ -62,7 +62,7 @@ const maxValueField = z
 
 type RawMaxFor = z.infer<typeof maxPercentageField> | z.infer<typeof maxValueField>;
 
-const toMaxForInput = (maxFor: RawMaxFor): MaxForInput =>
+const toMaxForInCurrency = (maxFor: RawMaxFor): MaxForInCurrency =>
     maxFor.type === MaxForType.PERCENTAGE ? { ...maxFor, value: String(maxFor.value) } : maxFor;
 
 export const maxForField = z
@@ -71,7 +71,7 @@ export const maxForField = z
         description: "The highest price to pay: either a percentage over the recommended price or a fixed value",
         examples: [MAX_PERCENTAGE_EXAMPLE, MAX_VALUE_EXAMPLE],
     })
-    .transform(toMaxForInput);
+    .transform(toMaxForInCurrency);
 
 export const criteriaField = z
     .array(

@@ -1,3 +1,5 @@
+import type { UserCurrency } from "../user-currency";
+
 export type AccountBalanceDto = {
     total: number;
     reserved: number;
@@ -12,4 +14,5 @@ export type AccountDto = {
 
 export type ListAccountsResponse = {
     readonly items: AccountDto[];
+    readonly currency?: UserCurrency;
 };

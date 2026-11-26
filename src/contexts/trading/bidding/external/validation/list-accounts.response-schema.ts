@@ -1,5 +1,5 @@
 import z from "zod";
-import type { ListAccountsBody } from "../../infrastructure/controllers/list-accounts.http-controller";
+import type { ListAccountsResponse } from "../../application/list-accounts/list-accounts.response";
 import { shownCurrencyField } from "./user-currency.field";
 import { ACCOUNTS_LIST, MAIN_ACCOUNT } from "../../infrastructure/docs/accounts.example";
 
@@ -44,4 +44,4 @@ export const listAccountsResponseSchema = z
             .meta({ description: "The accounts the bot trades for", examples: [ACCOUNTS_LIST.items] }),
         currency: shownCurrencyField,
     })
-    .meta({ examples: [ACCOUNTS_LIST] }) satisfies z.ZodType<ListAccountsBody>;
+    .meta({ examples: [ACCOUNTS_LIST] }) satisfies z.ZodType<ListAccountsResponse>;

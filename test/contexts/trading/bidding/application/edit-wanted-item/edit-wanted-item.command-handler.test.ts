@@ -1,3 +1,5 @@
+import { UserCurrency } from "@/contexts/trading/bidding/application/user-currency";
+import { MaxForType } from "@/contexts/trading/bidding/domain/wanted-item/max-for/max-for";
 import { buildWantedItem } from "@/contexts/trading/bidding/domain/wanted-item/__builders__/wanted-item.builder";
 import type { Container } from "inversify";
 import {
@@ -21,6 +23,8 @@ import {
 const ACCOUNT_ID = 1;
 const OTHER_ACCOUNT_ID = 2;
 const ITEM_NAME = "AWP | Asiimov (Field-Tested)";
+const TEN_UNITS = 1000;
+const TEN_POUNDS_IN_COIN_CENTS = 2126;
 const WELL_WORN = { type: ItemCriterionType.IS_WEAR, value: WearName.WELL_WORN };
 
 const asiimov = (accountId: number) =>
@@ -145,5 +149,20 @@ describe("EditWantedItemCommandHandler", () => {
 
         const wantedItem = await findAsiimov(container, ACCOUNT_ID);
         expect(wantedItem?.getMaxFor()).toEqual(maxForPercentage("-5"));
+    });
+
+    describe("Currency", () => {
+        it("Should change the max value to one given in another currency, in coin cents", async () => {
+            const command = new EditWantedItemCommand({
+                accountId: ACCOUNT_ID,
+                itemName: ITEM_NAME,
+                maxFor: { type: MaxForType.VALUE, value: TEN_UNITS, currency: UserCurrency.GBP },
+            });
+
+            await container.get(EDIT_WANTED_ITEM_HANDLER).handle(command);
+
+            const wantedItem = await findAsiimov(container, ACCOUNT_ID);
+            expect(wantedItem?.getMaxFor()).toEqual(maxForValue(TEN_POUNDS_IN_COIN_CENTS));
+        });
     });
 });

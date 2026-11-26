@@ -3,9 +3,9 @@ import { CoinCent } from "@/contexts/trading/shared/domain/coin-cent";
 import type { CurrencyConverter } from "@/contexts/trading/shared/domain/currency-converter";
 import type { Currency } from "@/packages/domain-primitives/currency";
 import { Money } from "@/packages/domain-primitives/money";
-import { MaxForType, type MaxForPrimitives } from "../../domain/wanted-item/max-for/max-for";
+import { MaxForType, type MaxForPrimitives } from "../domain/wanted-item/max-for/max-for";
 import { DEFAULT_USER_CURRENCY, UserCurrency } from "./user-currency";
-import type { MaxForInput } from "./max-for.input";
+import type { MaxForInCurrency } from "./max-for-in-currency";
 
 type Conversion = (money: Money) => Money;
 
@@ -54,7 +54,7 @@ export class UserCurrencyConverter {
         return { ...maxFor, value: this.fromCoinCents(maxFor.value, currency) };
     }
 
-    readMaxFor(maxFor: MaxForInput): MaxForPrimitives {
+    readMaxFor(maxFor: MaxForInCurrency): MaxForPrimitives {
         if (maxFor.type === MaxForType.PERCENTAGE) return maxFor;
         const { currency = DEFAULT_USER_CURRENCY, ...maxValue } = maxFor;
         return { ...maxValue, value: this.toCoinCents(maxValue.value, currency) };

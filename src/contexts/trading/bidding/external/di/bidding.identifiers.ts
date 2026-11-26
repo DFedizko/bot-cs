@@ -14,7 +14,7 @@ import type {
     ListAccountsHttpController,
     ListAccountsInput,
 } from "../../infrastructure/controllers/list-accounts.http-controller";
-import type { UserCurrencyConverter } from "../../infrastructure/currency/user-currency.converter";
+import type { UserCurrencyConverter } from "../../application/user-currency.converter";
 import type { WantedItemsDao } from "../../application/list-wanted-items/wanted-items.dao";
 import type { CatalogDetailsGateway } from "../../application/list-wanted-items/catalog-details.gateway";
 import type { ListWantedItemsQuery } from "../../application/list-wanted-items/list-wanted-items.query";

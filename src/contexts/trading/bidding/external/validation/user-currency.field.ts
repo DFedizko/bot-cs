@@ -1,5 +1,5 @@
 import z from "zod";
-import { DEFAULT_USER_CURRENCY, UserCurrency } from "../../infrastructure/currency/user-currency";
+import { DEFAULT_USER_CURRENCY, UserCurrency } from "../../application/user-currency";
 
 const SHOW_IN_DESCRIPTION = `The currency to show every amount in, in its minor units (cents); leave it out for ${DEFAULT_USER_CURRENCY} cents`;
 

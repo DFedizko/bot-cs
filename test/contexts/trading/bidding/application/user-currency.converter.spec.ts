@@ -1,6 +1,6 @@
 import { CurrencyConverter } from "@/contexts/trading/shared/domain/currency-converter";
-import { UserCurrency } from "@/contexts/trading/bidding/infrastructure/currency/user-currency";
-import { UserCurrencyConverter } from "@/contexts/trading/bidding/infrastructure/currency/user-currency.converter";
+import { UserCurrency } from "@/contexts/trading/bidding/application/user-currency";
+import { UserCurrencyConverter } from "@/contexts/trading/bidding/application/user-currency.converter";
 
 const HUNDRED_COINS = 10000;
 const TEN_UNITS = 1000;
