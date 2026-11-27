@@ -1,4 +1,4 @@
-import { coinsToCoinCents } from "./coins-to-coin-cents";
+import { coinsToCoinCents } from "@/shared/model/coin/coins-to-coin-cents";
 import type { MaxFor } from "./max-for";
 import type { NewWantedItem } from "./new-wanted-item";
 import { parsePercentage } from "./parse-percentage";

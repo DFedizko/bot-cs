@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { coinsToCoinCents } from "@/features/wanted-items/model/coins-to-coin-cents";
+import { coinsToCoinCents } from "@/shared/model/coin/coins-to-coin-cents";
 
 describe("coinsToCoinCents", () => {
     it("Should turn whole coins into coin cents", () => {
