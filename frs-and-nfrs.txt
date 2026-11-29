@@ -1,0 +1,24 @@
+Bot CS
+
+FRs
+
+- The bot can evaluate the item in the marketplace with criteria selected by the user, which may or may not involve price checks against external sources (buff, csfloat);
+- The bot can place a bid or withdraw on an item approved by the evaluation;
+- The bot can react to outbids and counterbid the item if still approved;
+- The user can select the target items to bot search for;
+- When an account doesn't have sufficient balance to place a bid in an approved item, the another account if have, must place.
+
+NFRs
+
+- No I/O delays for item evaluation;
+- At most once I/O for the item purchase or bid;
+- Refund the user when an error occurs during bid placement;
+- Scalable up to N bot accounts at the same time without causing conflicts when bidding between them;
+- Store target items in memory or close to avoid IO in bidding;
+- Store auction participations in memory or close to memory, with account ID and auction ID to avoid account conflicts;
+- Place bid request time should be at most the CSGOEMPIRE latency;
+- Should cache price comparisons from other marketplace sources only for items that are needed, to avoid I/O in evaluation;
+	Two alternatives for this:
+	1. Load all target items' price comparisons in other marketplaces on application boot and then cache;
+	2. Load items' prices before each evaluation for the first time and cache;
+	For both alternatives: refresh cache every 24 hours for all items or selected items
