@@ -1,9 +1,16 @@
 import type { QueryBus } from "@/packages/application/query-bus";
 import type { HttpController } from "@/packages/infrastructure/http/http-controller";
-import type { HttpResponse, HttpServer } from "@/packages/infrastructure/http/http-server";
+import type { HttpRequest, HttpResponse, HttpServer } from "@/packages/infrastructure/http/http-server";
 import { HttpStatus } from "@/packages/infrastructure/http/http-status";
+import { HttpRequestInput } from "@/packages/infrastructure/http/http-request-input";
+import type { Validator } from "@/packages/infrastructure/validation/validator";
 import type { HttpRouteDoc } from "@/packages/infrastructure/http/docs/http-route.doc";
 import { ListAccountsQuery } from "../../application/list-accounts/list-accounts.query";
+import type { UserCurrency } from "../../application/user-currency";
+
+export type ListAccountsInput = {
+    currency?: UserCurrency;
+};
 
 export class ListAccountsHttpController implements HttpController {
     static readonly PATH = "/accounts";
@@ -11,13 +18,15 @@ export class ListAccountsHttpController implements HttpController {
     constructor(
         httpServer: HttpServer,
         private readonly queryBus: QueryBus,
+        private readonly validator: Validator<ListAccountsInput>,
         doc: HttpRouteDoc,
     ) {
-        httpServer.get(ListAccountsHttpController.PATH, () => this.handle(), { doc });
+        httpServer.get(ListAccountsHttpController.PATH, (request) => this.handle(request), { input: validator, doc });
     }
 
-    async handle(): Promise<HttpResponse> {
-        const body = await this.queryBus.ask(new ListAccountsQuery());
+    async handle(request: HttpRequest): Promise<HttpResponse> {
+        const input = this.validator.validate(HttpRequestInput.fromQuery(request));
+        const body = await this.queryBus.ask(new ListAccountsQuery(input));
         return { status: HttpStatus.OK, body };
     }
 }

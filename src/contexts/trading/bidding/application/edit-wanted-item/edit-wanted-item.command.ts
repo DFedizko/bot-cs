@@ -1,11 +1,11 @@
 import { Command } from "@/packages/building-blocks/command";
 import type { CriteriaPrimitives } from "../../domain/wanted-item/criteria/criteria.factory";
-import type { MaxForPrimitives } from "../../domain/wanted-item/max-for/max-for";
+import type { MaxForInCurrency } from "../max-for-in-currency";
 
 type CommandProps = {
     accountId: number;
     itemName: string;
-    maxFor?: MaxForPrimitives;
+    maxFor?: MaxForInCurrency;
     criteria?: CriteriaPrimitives;
 };
 
@@ -13,7 +13,7 @@ export class EditWantedItemCommand extends Command {
     static readonly COMMAND_NAME = "edit_wanted_item";
     public readonly accountId: number;
     public readonly itemName: string;
-    public readonly maxFor?: MaxForPrimitives;
+    public readonly maxFor?: MaxForInCurrency;
     public readonly criteria?: CriteriaPrimitives;
 
     constructor(props: CommandProps) {

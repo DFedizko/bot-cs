@@ -35,7 +35,11 @@ import {
 import { listWantedItemsSchema } from "../validation/list-wanted-items.schema";
 import { listWantedItemsResponseSchema } from "../validation/list-wanted-items.response-schema";
 import { listWantedItemsDoc } from "../../infrastructure/docs/list-wanted-items.route-doc";
-import { ListAccountsHttpController } from "../../infrastructure/controllers/list-accounts.http-controller";
+import {
+    ListAccountsHttpController,
+    type ListAccountsInput,
+} from "../../infrastructure/controllers/list-accounts.http-controller";
+import { listAccountsSchema } from "../validation/list-accounts.schema";
 import { listAccountsResponseSchema } from "../validation/list-accounts.response-schema";
 import { listAccountsDoc } from "../../infrastructure/docs/list-accounts.route-doc";
 import { WantedItemNotFoundError } from "../../domain/wanted-item/errors/wanted-item-not-found.error";
@@ -54,6 +58,7 @@ import {
     EDIT_WANTED_ITEM_CONTROLLER,
     EDIT_WANTED_ITEM_VALIDATOR,
     LIST_ACCOUNTS_CONTROLLER,
+    LIST_ACCOUNTS_VALIDATOR,
     LIST_WANTED_ITEMS_CONTROLLER,
     LIST_WANTED_ITEMS_VALIDATOR,
     REMOVE_WANTED_ITEM_CONTROLLER,
@@ -146,11 +151,14 @@ export class BiddingHttpModule extends ContainerModule {
                 [HTTP_SERVER, QUERY_BUS, LIST_WANTED_ITEMS_VALIDATOR],
             )
             .inSingletonScope();
+        bind(LIST_ACCOUNTS_VALIDATOR)
+            .toResolvedValue(() => new ValidatorZodAdapter(listAccountsSchema))
+            .inSingletonScope();
         bind(LIST_ACCOUNTS_CONTROLLER)
             .toResolvedValue(
-                (http: HttpServer, bus: QueryBus) =>
-                    new ListAccountsHttpController(http, bus, BiddingHttpModule.LIST_ACCOUNTS_DOC),
-                [HTTP_SERVER, QUERY_BUS],
+                (http: HttpServer, bus: QueryBus, validator: Validator<ListAccountsInput>) =>
+                    new ListAccountsHttpController(http, bus, validator, BiddingHttpModule.LIST_ACCOUNTS_DOC),
+                [HTTP_SERVER, QUERY_BUS, LIST_ACCOUNTS_VALIDATOR],
             )
             .inSingletonScope();
     }

@@ -1,7 +1,11 @@
 import type { Container } from "inversify";
 import { testContainer } from "@/__builders__/test-container.builder";
-import { HTTP_SERVER } from "@/packages/external/di/packages.identifiers";
+import { COMMAND_BUS, HTTP_SERVER } from "@/packages/external/di/packages.identifiers";
 import { HttpStatus } from "@/packages/infrastructure/http/http-status";
+import { UNKNOWN_MAX_CURRENCY } from "@/contexts/trading/bidding/infrastructure/docs/currency.error-examples";
+import { AddWantedItemCommand } from "@/contexts/trading/bidding/application/add-wanted-item/add-wanted-item.command";
+import { UserCurrency } from "@/contexts/trading/bidding/application/user-currency";
+import { MaxForType } from "@/contexts/trading/bidding/domain/wanted-item/max-for/max-for";
 import { WANTED_ITEM_REPOSITORY } from "@/contexts/trading/bidding/external/di/bidding.identifiers";
 import { AccountId } from "@/contexts/shared-kernel/domain/account-id";
 import { MarketHashName } from "@/contexts/shared-kernel/domain/market-hash-name";
@@ -19,6 +23,7 @@ const POST = "POST";
 const MALFORMED_JSON = "{ not json";
 const MINUS_THREE_PERCENT = { type: "percentage", value: "-3" };
 const MAX_VALUE = { type: "value", value: 19400 };
+const TEN_DOLLARS = { type: MaxForType.VALUE, value: 1000, currency: UserCurrency.USD } as const;
 const asiimov = {
     name: ITEM_NAME,
     maxFor: MINUS_THREE_PERCENT,
@@ -195,5 +200,37 @@ describe("AddWantedItemHttpController", () => {
             "accountId",
             "name",
         ]);
+    });
+
+    describe("Currency", () => {
+        it("Should dispatch the max value with its currency", async () => {
+            const dispatchSpy = jest.spyOn(container.get(COMMAND_BUS), "dispatch").mockResolvedValue();
+            const api = await startWantedItemsApi(container);
+
+            await api.send(POST, itemsPath(ACCOUNT_ID), { ...asiimov, maxFor: TEN_DOLLARS });
+
+            expect(dispatchSpy).toHaveBeenCalledWith(
+                new AddWantedItemCommand({
+                    accountId: ACCOUNT_ID,
+                    itemName: ITEM_NAME,
+                    maxFor: TEN_DOLLARS,
+                    criteria: asiimov.criteria,
+                }),
+            );
+        });
+
+        it("Should answer bad request for a currency the bot doesn't take", async () => {
+            const api = await startWantedItemsApi(container);
+
+            const response = await api.send(POST, itemsPath(ACCOUNT_ID), {
+                ...asiimov,
+                maxFor: { ...TEN_DOLLARS, currency: "BRL" },
+            });
+
+            expect({ ...response, body: JSON.parse(response.body) }).toEqual({
+                status: HttpStatus.BAD_REQUEST,
+                body: UNKNOWN_MAX_CURRENCY.value,
+            });
+        });
     });
 });

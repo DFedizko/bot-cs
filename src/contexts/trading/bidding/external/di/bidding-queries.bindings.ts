@@ -5,6 +5,7 @@ import type { WantedItemsDao } from "../../application/list-wanted-items/wanted-
 import type { AccountsDao } from "../../application/list-accounts/accounts.dao";
 import { ListWantedItemsQueryHandler } from "../../application/list-wanted-items/list-wanted-items.query-handler";
 import { ListAccountsQueryHandler } from "../../application/list-accounts/list-accounts.query-handler";
+import type { UserCurrencyConverter } from "../../application/user-currency.converter";
 import type { CatalogLookup } from "@/contexts/catalog";
 import { CATALOG_LOOKUP } from "@/contexts/catalog/external/di/catalog.identifiers";
 import { CatalogDetailsGatewayAdapter } from "../../infrastructure/gateways/catalog-details.gateway.adapter";
@@ -18,6 +19,7 @@ import {
     CATALOG_DETAILS_GATEWAY,
     LIST_ACCOUNTS_HANDLER,
     LIST_WANTED_ITEMS_HANDLER,
+    USER_CURRENCY_CONVERTER,
     WANTED_ITEM_STORE,
     WANTED_ITEMS_DAO,
 } from "./bidding.identifiers";
@@ -42,10 +44,16 @@ const bindDaos = ({ bind }: ContainerModuleLoadOptions): void => {
 
 const bindHandlers = ({ bind }: ContainerModuleLoadOptions): void => {
     bind(LIST_WANTED_ITEMS_HANDLER)
-        .toResolvedValue((dao: WantedItemsDao) => new ListWantedItemsQueryHandler(dao), [WANTED_ITEMS_DAO])
+        .toResolvedValue(
+            (dao: WantedItemsDao, converter: UserCurrencyConverter) => new ListWantedItemsQueryHandler(dao, converter),
+            [WANTED_ITEMS_DAO, USER_CURRENCY_CONVERTER],
+        )
         .inSingletonScope();
     bind(LIST_ACCOUNTS_HANDLER)
-        .toResolvedValue((dao: AccountsDao) => new ListAccountsQueryHandler(dao), [ACCOUNTS_DAO])
+        .toResolvedValue(
+            (dao: AccountsDao, converter: UserCurrencyConverter) => new ListAccountsQueryHandler(dao, converter),
+            [ACCOUNTS_DAO, USER_CURRENCY_CONVERTER],
+        )
         .inSingletonScope();
     QUERY_HANDLERS.forEach((handler) => bind(QUERY_HANDLER).toService(handler));
 };

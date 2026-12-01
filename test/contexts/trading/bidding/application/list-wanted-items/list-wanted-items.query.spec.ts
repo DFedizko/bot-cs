@@ -4,6 +4,8 @@ import {
     WANTED_ITEMS_SORT_FIELDS,
 } from "@/contexts/trading/bidding/application/list-wanted-items/list-wanted-items.query";
 
+import { UserCurrency } from "@/contexts/trading/bidding/application/user-currency";
+
 const ACCOUNT_ID = 1;
 const PAGE = 2;
 const PAGE_SIZE = 10;
@@ -41,5 +43,11 @@ describe("ListWantedItemsQuery", () => {
 
     it("Should sort the newest items first by default", () => {
         expect(DEFAULT_WANTED_ITEMS_SORT).toEqual({ field: "addedAt", order: "desc" });
+    });
+
+    it("Should carry the currency to show the amounts in", () => {
+        const query = new ListWantedItemsQuery({ accountId: ACCOUNT_ID, currency: UserCurrency.EUR });
+
+        expect(query.currency).toBe(UserCurrency.EUR);
     });
 });

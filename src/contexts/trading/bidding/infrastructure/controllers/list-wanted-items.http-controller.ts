@@ -9,9 +9,11 @@ import {
     ListWantedItemsQuery,
     type ListWantedItemsOptions,
 } from "../../application/list-wanted-items/list-wanted-items.query";
+import type { UserCurrency } from "../../application/user-currency";
 
 export type ListWantedItemsInput = ListWantedItemsOptions & {
     accountId: number;
+    currency?: UserCurrency;
 };
 
 export class ListWantedItemsHttpController implements HttpController {
