@@ -9,6 +9,7 @@ import { toCatalogQuery } from "../model/to-catalog-query";
 import { toCatalogRows } from "../model/to-catalog-rows";
 import { toCatalogSearchStatus } from "../model/to-catalog-search-status";
 import { toNextActiveRow } from "../model/to-next-active-row";
+import { toRowKey } from "../model/to-row-key";
 import { useAddWantedItemStore } from "./ports/store/add-wanted-item.store";
 import { useCatalogService } from "./ports/catalog.service";
 import { useCatalogActiveRow } from "./hooks/useCatalogActiveRow";
@@ -27,7 +28,7 @@ export function useCatalogSearchViewModel() {
     const { search, pages, total, jumpTo } = useCatalogPages(useCatalogService(), searched);
     const { activeIndex, activateRow } = useCatalogActiveRow(searched);
     const count = total ?? NO_RESULTS;
-    const { listRef, slots, nearby, totalSize } = useCatalogVirtualizer(count, activeIndex, searched);
+    const { listRef, scrollToRow, slots, nearby, totalSize } = useCatalogVirtualizer(count, activeIndex, searched);
     useCatalogPaging({ search, pages, nearby, jumpTo });
     const setPaletteOpen = useCommandPaletteStore((state) => state.setOpen);
     const startAdding = useAddWantedItemStore((state) => state.startAdding);
@@ -41,10 +42,11 @@ export function useCatalogSearchViewModel() {
     };
 
     const moveActiveRow = (event: KeyboardEvent) => {
-        const next = toNextActiveRow(event.key, activeIndex, count);
+        const next = toNextActiveRow(toRowKey(event), activeIndex, count);
         if (next === undefined) return;
         event.preventDefault();
         activateRow(next);
+        scrollToRow(next);
     };
 
     return {

@@ -26,13 +26,15 @@ export function useCatalogVirtualizer(count: number, activeIndex: number, search
                 ? defaultRangeExtractor(range)
                 : includeActiveRow(defaultRangeExtractor(range), activeIndex),
     });
+    const hasRows = count > NO_ROWS;
     useEffect(() => {
-        if (count > NO_ROWS) virtualizer.scrollToIndex(activeIndex);
-    }, [virtualizer, activeIndex, searched, count]);
+        if (hasRows) virtualizer.scrollToIndex(FIRST_ROW);
+    }, [virtualizer, searched, hasRows]);
     const slots = virtualizer.getVirtualItems();
     const range = virtualizer.range;
     return {
         listRef: setList,
+        scrollToRow: (index: number) => virtualizer.scrollToIndex(index),
         slots,
         nearby: range ? toNearbyRows(range, count) : null,
         totalSize: virtualizer.getTotalSize(),

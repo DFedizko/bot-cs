@@ -27,7 +27,7 @@ export function CatalogResult({ item, slot, total, query, onChoose, onActivate }
             aria-posinset={slot.index + FIRST_POSITION}
             aria-setsize={total}
             onSelect={onChoose}
-            onPointerMove={() => onActivate(slot.index)}
+            onMouseMove={() => onActivate(slot.index)}
             style={catalogRowPosition(slot)}
             className="absolute inset-x-1 top-0 gap-3 p-2"
         >

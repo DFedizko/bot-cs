@@ -8,7 +8,7 @@ export function CatalogResultSkeleton({ slot }: CatalogResultSkeletonProps) {
     return (
         <div
             aria-hidden
-            data-loading-row
+            data-testid="loading-row"
             style={catalogRowPosition(slot)}
             className="absolute inset-x-1 top-0 flex items-center gap-3 p-2"
         >

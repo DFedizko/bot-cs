@@ -1,10 +1,10 @@
 import { describe, expect, it } from "bun:test";
-import { screen, within } from "@testing-library/react";
+import { act, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderApp } from "@/__builders__/render-app";
 import { mockBotApiMock } from "@/__mocks__/mock-bot-api.mock";
 import { mswServer } from "@/__setup__/msw-server";
-import { renderWantedItems } from "./__builders__/render-wanted-items";
+import { findItems, renderWantedItems, WANTED_ITEMS_PATH } from "./__builders__/render-wanted-items";
 import { searchCatalog } from "./__builders__/open-add-dialog";
 
 const VANILLA_KARAMBIT = "★ Karambit";
@@ -12,6 +12,9 @@ const ASIIMOV_FN = "AWP | Asiimov (Factory New)";
 const FIRST_AWP = "AWP | Asiimov (Battle-Scarred)";
 const FIRST_AWP_FADE = "AWP | Fade (Battle-Scarred)";
 const AWP_MATCHES = 130;
+const SECOND_AWP = "AWP | Asiimov (Factory New)";
+const PART_OF_A_ROW = 100;
+const SLOW_ANSWER_MS = 300;
 const ROWS_OF_ONE_PAGE = 25;
 
 describe("WantedItemsPage search", () => {
@@ -88,6 +91,44 @@ describe("WantedItemsPage search", () => {
         await user.keyboard("{ArrowDown>26/}");
 
         expect(await screen.findByRole("option", { selected: true })).toHaveAttribute("aria-posinset", "27");
+    });
+
+    it("Should show loading rows where a page is still on its way", async () => {
+        const user = userEvent.setup();
+        mswServer.use(...mockBotApiMock({ latencyMs: SLOW_ANSWER_MS }));
+        renderApp(WANTED_ITEMS_PATH);
+        await findItems();
+        await searchCatalog(user, "awp");
+        await screen.findByRole("option", { name: FIRST_AWP, selected: true });
+
+        await user.keyboard("{End}");
+
+        expect(await screen.findAllByTestId("loading-row")).not.toHaveLength(0);
+    });
+
+    it("Should select the row under the pointer", async () => {
+        const user = userEvent.setup();
+        await renderWantedItems();
+        await searchCatalog(user, "awp");
+        await screen.findByRole("option", { name: FIRST_AWP, selected: true });
+
+        await user.hover(screen.getByRole("option", { name: SECOND_AWP }));
+
+        expect(screen.getByRole("option", { name: SECOND_AWP })).toHaveAttribute("aria-selected", "true");
+    });
+
+    it("Should keep the list still when the pointer rests on a row cut by the edge", async () => {
+        const user = userEvent.setup();
+        await renderWantedItems();
+        await searchCatalog(user, "awp");
+        const list = await screen.findByRole("listbox");
+        await screen.findByRole("option", { name: FIRST_AWP, selected: true });
+        await act(() => list.scrollTo({ top: PART_OF_A_ROW }));
+        const cutRow = await screen.findByRole("option", { name: SECOND_AWP });
+
+        await user.hover(cutRow);
+
+        expect(list.scrollTop).toBe(PART_OF_A_ROW);
     });
 
     it("Should start again from the first result for a new text", async () => {
