@@ -1,5 +1,5 @@
 import type { MaxMode } from "./max-mode";
-import type { Wear } from "./wear";
+import type { Wear } from "@/shared/model/wear/wear";
 
 export type WantedItemDraft = {
     maxMode: MaxMode;

@@ -1,6 +1,6 @@
 import type { RarityTone } from "@/shared/model/rarity/rarity-tone";
 import type { Rarity } from "@/shared/model/rarity/rarity";
-import type { Wear } from "./wear";
+import type { Wear } from "@/shared/model/wear/wear";
 
 export type CatalogItemView = {
     name: string;

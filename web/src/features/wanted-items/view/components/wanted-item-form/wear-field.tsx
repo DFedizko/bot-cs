@@ -1,7 +1,7 @@
 import { useId } from "react";
 import { FieldLabel } from "@/shared/ui/components/field-label";
 import { Segmented, SegmentedItem } from "@/shared/ui/components/segmented";
-import type { Wear } from "../../../model/wear";
+import type { Wear } from "@/shared/model/wear/wear";
 
 const ANY_WEAR = "any";
 

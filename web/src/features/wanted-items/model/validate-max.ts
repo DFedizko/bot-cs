@@ -1,5 +1,5 @@
 import { parsePercentage } from "./parse-percentage";
-import { parseWholeCoins } from "./parse-whole-coins";
+import { parseWholeCoins } from "@/shared/model/coin/parse-whole-coins";
 import type { WantedItemDraft } from "./wanted-item-draft";
 
 const LOWEST_PERCENTAGE = -100;
