@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import type { Locator, Page } from "@playwright/test";
+import { expectedAwpName } from "./__steps__/expected-awp-name";
 import { searchCatalog } from "./__steps__/search-catalog";
 
 const WANTED_ITEMS_PATH = "/accounts/6528461/wanted-items";
@@ -23,11 +24,18 @@ const scrollBy = async (page: Page, list: Locator, distance: number, steps: numb
     }, Promise.resolve());
 };
 
-const renderedPositions = (list: Locator) =>
-    list.getByRole("option").evaluateAll((options) => options.map((option) => option.getAttribute("aria-posinset")));
+const renderedRows = (list: Locator) =>
+    list.getByRole("option").evaluateAll((options) =>
+        options.map((option) => ({
+            position: Number(option.getAttribute("aria-posinset")),
+            name: option.getAttribute("data-value"),
+        })),
+    );
 
-const isConsecutive = (positions: Array<string | null>) =>
-    positions.every((position, index) => index === 0 || Number(position) === Number(positions[index - 1]) + 1);
+const expectRowsInOrder = async (list: Locator) => {
+    const rows = await renderedRows(list);
+    expect(rows.map(({ name }) => name)).toEqual(rows.map(({ position }) => expectedAwpName(position)));
+};
 
 const watchPagesAsked = (page: Page) => {
     const asked: Array<string | null> = [];
@@ -47,13 +55,13 @@ test("Should scroll to the end of a long result list and back to the top", async
     await scrollBy(page, list, WHEEL_STEP, WHEEL_STEPS_TO_END);
 
     await expect(list.getByRole("option", { name: LAST_AWP })).toBeInViewport();
-    expect(isConsecutive(await renderedPositions(list))).toBe(true);
+    await expectRowsInOrder(list);
     const askedBeforeGoingBack = asked.length;
 
     await scrollBy(page, list, -WHEEL_STEP, WHEEL_STEPS_TO_END);
 
     await expect(list.getByRole("option", { name: FIRST_AWP })).toBeInViewport();
-    expect(isConsecutive(await renderedPositions(list))).toBe(true);
+    await expectRowsInOrder(list);
     expect(asked.slice(askedBeforeGoingBack)).toContain(FIRST_PAGE);
 });
 
@@ -65,7 +73,7 @@ test("Should keep only the rows near the screen in the page", async ({ page }) =
     await scrollBy(page, list, WHEEL_STEP, WHEEL_STEPS_TO_END / 2);
 
     await expect(list.getByRole("option").first()).toBeVisible();
-    expect(await list.locator("[cmdk-item], [data-loading-row]").count()).toBeLessThan(ROWS_NEAR_SCREEN);
+    expect(await list.locator("[cmdk-item], [data-testid=loading-row]").count()).toBeLessThan(ROWS_NEAR_SCREEN);
 });
 
 test("Should move the selection down across a page boundary with the keyboard", async ({ page }) => {
@@ -105,5 +113,6 @@ test("Should jump to the end of the list without fetching every page between", a
     await list.evaluate((element) => element.scrollTo({ top: element.scrollHeight }));
 
     await expect(list.getByRole("option", { name: LAST_AWP })).toBeInViewport();
+    await expectRowsInOrder(list);
     expect(asked.slice(askedBeforeJump)).not.toContain(MIDDLE_PAGE);
 });
