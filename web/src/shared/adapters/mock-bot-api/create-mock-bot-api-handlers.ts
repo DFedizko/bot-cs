@@ -1,6 +1,10 @@
 import { delay } from "msw";
 import { createOpenApiHttp } from "openapi-msw";
 import type { paths } from "@/shared/api/bot-api";
+import type { Currency } from "@/shared/model/currency/currency";
+import { isCurrency } from "@/shared/model/currency/is-currency";
+import { convertMockAccount } from "./convert-mock-account";
+import { convertMockWantedItem } from "./convert-mock-wanted-item";
 import { createMockCatalog } from "./create-mock-catalog";
 import { createMockWantedItems } from "./create-mock-wanted-items";
 import { editMockWantedItem } from "./edit-mock-wanted-item";
@@ -34,6 +38,10 @@ const readQuery = (read: (key: (typeof QUERY_KEYS)[number]) => string | null): M
         QUERY_KEYS.map((key) => [key, read(key)]).filter(([, value]) => value !== null),
     ) as MockWantedItemsQuery;
 
+const readCurrency = (value: string | null): Currency | null => (isCurrency(value) ? value : null);
+
+const nameCurrency = (currency: Currency | null) => (currency ? { currency } : {});
+
 const hasNoChanges = ({ maxFor, criteria }: MockWantedItemChanges) => !maxFor && !criteria;
 
 const findNonPositiveValue = ({ maxFor }: MockWantedItemChanges) =>
@@ -55,9 +63,11 @@ export function createMockBotApiHandlers(baseUrl: string, data: MockBotApiData =
     const findInCatalog = (name: string) => catalog.find(({ marketHashName }) => marketHashName === name);
 
     return [
-        http.get("/accounts", async ({ response }) => {
+        http.get("/accounts", async ({ query, response }) => {
             await wait();
-            return response(200).json({ items: [...accounts] });
+            const currency = readCurrency(query.get("currency"));
+            const items = currency ? accounts.map((account) => convertMockAccount(account, currency)) : [...accounts];
+            return response(200).json({ items, ...nameCurrency(currency) });
         }),
         http.get("/accounts/{accountId}/wanted-items", async ({ params, query, response }) => {
             await wait();
@@ -65,7 +75,9 @@ export function createMockBotApiHandlers(baseUrl: string, data: MockBotApiData =
                 itemsOf(params.accountId),
                 readQuery((key) => query.get(key)),
             );
-            return response(200).json(page);
+            const currency = readCurrency(query.get("currency"));
+            const items = currency ? page.items.map((item) => convertMockWantedItem(item, currency)) : page.items;
+            return response(200).json({ ...page, items, ...nameCurrency(currency) });
         }),
         http.get("/catalog/items", async ({ query, response }) => {
             await wait();
