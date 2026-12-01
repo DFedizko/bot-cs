@@ -1,6 +1,7 @@
 import { describe, expect, it } from "bun:test";
-import { act, screen, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import type { UserEvent } from "@testing-library/user-event";
 import { renderApp } from "@/__builders__/render-app";
 import { mockBotApiMock } from "@/__mocks__/mock-bot-api.mock";
 import { mswServer } from "@/__setup__/msw-server";
@@ -15,6 +16,20 @@ const AWP_MATCHES = 130;
 const SECOND_AWP = "AWP | Asiimov (Factory New)";
 const PART_OF_A_ROW = 100;
 const SLOW_ANSWER_MS = 300;
+const ROWS_PER_PAGE = 25;
+const PAGES_TO_THE_END = 5;
+const FIRST_POSITION = 1;
+
+const walkDownPageByPage = (user: UserEvent, pages: number) =>
+    Array.from({ length: pages }, (_, page) => (page + FIRST_POSITION) * ROWS_PER_PAGE + FIRST_POSITION).reduce<
+        Promise<void>
+    >(async (previous, position) => {
+        await previous;
+        await user.keyboard(`{ArrowDown>${ROWS_PER_PAGE}/}`);
+        await waitFor(() =>
+            expect(screen.getByRole("option", { selected: true })).toHaveAttribute("aria-posinset", String(position)),
+        );
+    }, Promise.resolve());
 const ROWS_OF_ONE_PAGE = 25;
 
 describe("WantedItemsPage search", () => {
@@ -104,6 +119,32 @@ describe("WantedItemsPage search", () => {
         await user.keyboard("{End}");
 
         expect(await screen.findAllByTestId("loading-row")).not.toHaveLength(0);
+    });
+
+    it("Should load the first rows again with Home after walking to the end", async () => {
+        const user = userEvent.setup();
+        await renderWantedItems();
+        await searchCatalog(user, "awp");
+        await screen.findByRole("option", { name: FIRST_AWP, selected: true });
+        await walkDownPageByPage(user, PAGES_TO_THE_END);
+
+        await user.keyboard("{Home}");
+
+        expect(await screen.findByRole("option", { name: FIRST_AWP, selected: true })).toBeInTheDocument();
+    });
+
+    it("Should leave the arrow keys to the input while it composes text", async () => {
+        const user = userEvent.setup();
+        await renderWantedItems();
+        await searchCatalog(user, "awp");
+        await screen.findByRole("option", { name: FIRST_AWP, selected: true });
+
+        fireEvent.keyDown(screen.getByRole("combobox", { name: "Search any item" }), {
+            key: "ArrowDown",
+            isComposing: true,
+        });
+
+        expect(screen.getByRole("option", { name: FIRST_AWP })).toHaveAttribute("aria-selected", "true");
     });
 
     it("Should select the row under the pointer", async () => {

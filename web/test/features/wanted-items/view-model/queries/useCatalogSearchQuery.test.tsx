@@ -11,12 +11,14 @@ import { useCatalogSearchQuery } from "@/features/wanted-items/view-model/querie
 const QUERY = "awp";
 const FIRST_PAGE = 1;
 const MIDDLE_PAGE = 3;
+const NO_JUMP = 0;
 
 const service = () => new CatalogHttpService(new HttpClientAxiosAdapter(TEST_BOT_API_URL));
 
 const renderQuery = async (startPage = FIRST_PAGE) => {
+    const start = { page: startPage, jump: NO_JUMP };
     mswServer.use(...mockBotApiMock());
-    const rendered = renderHook(() => ({ ...useCatalogSearchQuery(service(), QUERY, startPage) }), {
+    const rendered = renderHook(() => ({ ...useCatalogSearchQuery(service(), QUERY, start) }), {
         wrapper: createAppWrapper(),
     });
     await waitFor(() => expect(rendered.result.current.isSuccess).toBe(true));

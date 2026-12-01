@@ -42,6 +42,7 @@ export function useCatalogSearchViewModel() {
     };
 
     const moveActiveRow = (event: KeyboardEvent) => {
+        if (event.nativeEvent.isComposing) return;
         const next = toNextActiveRow(toRowKey(event), activeIndex, count);
         if (next === undefined) return;
         event.preventDefault();
