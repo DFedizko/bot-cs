@@ -1,6 +1,6 @@
 import { useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import { Plus } from "lucide-react";
-import { WantedItemsScreen } from "@/features/wanted-items";
+import { EditWantedItemScreen, WantedItemsScreen } from "@/features/wanted-items";
 import type { SearchChangeOptions, WantedItemsSearch } from "@/features/wanted-items";
 import { useCommandPaletteStore } from "@/shared/lib/store/command-palette.store";
 import { Button } from "@/shared/ui/components/button";
@@ -26,6 +26,7 @@ export function WantedItemsPage() {
                 </Button>
             </AppTopbar>
             <WantedItemsScreen accountId={accountId} search={search} onSearchChange={changeSearch} />
+            <EditWantedItemScreen accountId={accountId} />
         </>
     );
 }

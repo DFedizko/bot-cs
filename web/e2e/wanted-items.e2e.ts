@@ -1,11 +1,15 @@
 import { expect, test } from "@playwright/test";
 import { openAddDialog } from "./__steps__/open-add-dialog";
+import { openEditDialog } from "./__steps__/open-edit-dialog";
+import { removeThroughBotApi } from "./__steps__/remove-through-bot-api";
 
-const WANTED_ITEMS_PATH = "/accounts/6528461/wanted-items";
+const ACCOUNT_ID = "6528461";
+const WANTED_ITEMS_PATH = `/accounts/${ACCOUNT_ID}/wanted-items`;
 const ITEM = "AWP | Asiimov (Factory New)";
 const VANILLA_KARAMBIT = "★ Karambit";
 const WANTED_DOPPLER = "★ Karambit | Doppler (Factory New)";
 const ADD = { name: "Add wanted item" };
+const SAVE = { name: "Save changes" };
 
 test("Should pause a wanted item and change page", async ({ page }) => {
     await page.goto(WANTED_ITEMS_PATH);
@@ -66,4 +70,42 @@ test("Should remove a wanted item", async ({ page }) => {
 
     await expect(card).toBeHidden();
     await expect(page.getByText(/Bot is bidding on/)).toContainText("40 of 46");
+});
+
+test("Should edit the max percentage of a wanted item", async ({ page }) => {
+    await page.goto(WANTED_ITEMS_PATH);
+    const card = page.getByRole("article", { name: ITEM, exact: true });
+    const dialog = await openEditDialog(page, ITEM);
+
+    await expect(dialog.getByRole("textbox", { name: "Max price vs recommended" })).toHaveValue("-3");
+    await dialog.getByRole("button", { name: "−5%" }).click();
+    await dialog.getByRole("button", SAVE).click();
+
+    await expect(dialog).toBeHidden();
+    await expect(card).toContainText("−5%");
+});
+
+test("Should switch a wanted item to a max value in coins", async ({ page }) => {
+    await page.goto(WANTED_ITEMS_PATH);
+    const card = page.getByRole("article", { name: ITEM, exact: true });
+    const dialog = await openEditDialog(page, ITEM);
+
+    await dialog.getByRole("radio", { name: "Fixed value" }).click();
+    await dialog.getByRole("textbox", { name: "Max value" }).fill("150");
+    await dialog.getByRole("button", SAVE).click();
+
+    await expect(dialog).toBeHidden();
+    await expect(card).toContainText("150.00");
+});
+
+test("Should say when the item left the wanted list before saving", async ({ page }) => {
+    await page.goto(WANTED_ITEMS_PATH);
+    const dialog = await openEditDialog(page, ITEM);
+    await dialog.getByRole("button", { name: "−5%" }).click();
+    await removeThroughBotApi(page, ACCOUNT_ID, ITEM);
+
+    await dialog.getByRole("button", SAVE).click();
+
+    await expect(dialog.getByRole("alert")).toContainText("This item is no longer in your wanted list");
+    await expect(dialog.getByRole("button", SAVE)).toBeDisabled();
 });

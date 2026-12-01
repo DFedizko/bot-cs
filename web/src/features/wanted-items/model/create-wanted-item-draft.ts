@@ -1,7 +1,6 @@
 import type { CatalogItem } from "./catalog-item";
+import { DEFAULT_PERCENTAGE } from "./default-percentage";
 import type { WantedItemDraft } from "./wanted-item-draft";
-
-const DEFAULT_PERCENTAGE = "-3";
 
 export const createWantedItemDraft = ({ wear }: CatalogItem): WantedItemDraft => ({
     maxMode: "percentage",

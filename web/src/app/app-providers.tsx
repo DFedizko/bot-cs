@@ -7,10 +7,12 @@ import {
     AddWantedItemStoreProvider,
     CatalogHttpService,
     CatalogServiceProvider,
+    EditWantedItemStoreProvider,
     RemoveWantedItemStoreProvider,
     WantedItemsHttpService,
     WantedItemsServiceProvider,
     useAddWantedItemStore,
+    useEditWantedItemStore,
     useRemoveWantedItemStore,
 } from "@/features/wanted-items";
 import { createWindowKeyboardShortcuts } from "@/shared/adapters/create-window-keyboard-shortcuts";
@@ -61,7 +63,9 @@ export function AppProviders({
                                             <CatalogServiceProvider value={catalogService}>
                                                 <AddWantedItemStoreProvider value={useAddWantedItemStore}>
                                                     <RemoveWantedItemStoreProvider value={useRemoveWantedItemStore}>
-                                                        {children}
+                                                        <EditWantedItemStoreProvider value={useEditWantedItemStore}>
+                                                            {children}
+                                                        </EditWantedItemStoreProvider>
                                                     </RemoveWantedItemStoreProvider>
                                                 </AddWantedItemStoreProvider>
                                             </CatalogServiceProvider>

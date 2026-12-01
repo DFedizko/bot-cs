@@ -10,10 +10,11 @@ import { WantedItemsToolbar } from "./components/wanted-items-toolbar";
 import { RemoveWantedItemDialog } from "./components/remove-wanted-item-dialog";
 
 function WantedItemsContent(viewModel: WantedItemsViewModel) {
-    const { items, search, toggleItem, startRemoving } = viewModel;
+    const { items, search, toggleItem, editItem, startRemoving } = viewModel;
     if (items.length === 0) return <WantedItemsNoMatch />;
-    if (search.view === "list") return <WantedItemsList items={items} onToggle={toggleItem} onRemove={startRemoving} />;
-    return <WantedItemsGrid items={items} onToggle={toggleItem} onRemove={startRemoving} />;
+    if (search.view === "list")
+        return <WantedItemsList items={items} onToggle={toggleItem} onEdit={editItem} onRemove={startRemoving} />;
+    return <WantedItemsGrid items={items} onToggle={toggleItem} onEdit={editItem} onRemove={startRemoving} />;
 }
 
 export function WantedItemsView(viewModel: WantedItemsViewModel) {
