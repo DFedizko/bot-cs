@@ -6,7 +6,11 @@ describe("coinCentsToWholeCoins", () => {
         expect(coinCentsToWholeCoins(19400)).toBe(194);
     });
 
-    it("Should round a part coin to the nearest whole coin", () => {
-        expect(coinCentsToWholeCoins(8750)).toBe(88);
+    it("Should round a part coin up", () => {
+        expect(coinCentsToWholeCoins(8710)).toBe(88);
+    });
+
+    it("Should keep a tiny amount above zero", () => {
+        expect(coinCentsToWholeCoins(49)).toBe(1);
     });
 });

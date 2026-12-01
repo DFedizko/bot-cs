@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { describePercentage } from "../model/describe-percentage";
 import { isNoLongerWanted } from "../model/is-no-longer-wanted";
 import { toWantedItemChanges } from "../model/to-wanted-item-changes";
@@ -18,6 +19,7 @@ export function useEditWantedItemViewModel(accountId: string) {
     const { mutate, isPending, error, reset } = useEditWantedItemMutation(useWantedItemsService(), accountId);
     const maxError = draft ? validateMax(draft) : null;
     const noLongerWanted = isNoLongerWanted(error);
+    useEffect(() => stopEditing, [stopEditing]);
 
     const close = () => {
         reset();
