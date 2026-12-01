@@ -4,6 +4,8 @@ import { HttpError } from "@/shared/lib/http/http-error";
 import { AlreadyWantedError } from "../../model/already-wanted.error";
 import type { MaxFor } from "../../model/max-for";
 import type { NewWantedItem } from "../../model/new-wanted-item";
+import { NoLongerWantedError } from "../../model/no-longer-wanted.error";
+import type { WantedItemChanges } from "../../model/wanted-item-changes";
 import type { WantedItem } from "../../model/wanted-item";
 import type { WantedItemsPage } from "../../model/wanted-items-page";
 import type { WantedItemsQuery } from "../../model/wanted-items-query";
@@ -17,6 +19,9 @@ type EnabledBody = NonNullable<
 >["content"]["application/json"];
 type AddBody = NonNullable<
     paths["/accounts/{accountId}/wanted-items"]["post"]["requestBody"]
+>["content"]["application/json"];
+type EditBody = NonNullable<
+    paths["/accounts/{accountId}/wanted-items/{name}"]["patch"]["requestBody"]
 >["content"]["application/json"];
 
 export class WantedItemsHttpService implements WantedItemsService {
@@ -40,6 +45,12 @@ export class WantedItemsHttpService implements WantedItemsService {
             .catch((error: unknown) => this.rejectAdd(error, name));
     }
 
+    async edit(accountId: string, name: string, changes: WantedItemChanges): Promise<void> {
+        await this.http
+            .patch<void, EditBody>(this.itemPath(accountId, name), { body: changes })
+            .catch((error: unknown) => this.rejectEdit(error, name));
+    }
+
     async remove(accountId: string, name: string): Promise<void> {
         await this.http
             .delete<void>(this.itemPath(accountId, name))
@@ -52,6 +63,12 @@ export class WantedItemsHttpService implements WantedItemsService {
         throw error;
     }
 
+    private rejectEdit(error: unknown, name: string): never {
+        if (error instanceof HttpError && error.status === WantedItemsHttpService.NOT_FOUND)
+            throw new NoLongerWantedError(name);
+        throw error;
+    }
+
     private ignoreMissing(error: unknown): void {
         if (error instanceof HttpError && error.status === WantedItemsHttpService.NOT_FOUND) return;
         throw error;
@@ -61,8 +78,8 @@ export class WantedItemsHttpService implements WantedItemsService {
         return `/accounts/${encodeURIComponent(accountId)}/wanted-items`;
     }
 
-    private toWantedItem({ name, maxFor, enabled, addedAt, catalog }: WantedItemBody): WantedItem {
-        return { name, maxFor: this.toMaxFor(maxFor), enabled, addedAt, catalog };
+    private toWantedItem({ name, maxFor, criteria, enabled, addedAt, catalog }: WantedItemBody): WantedItem {
+        return { name, maxFor: this.toMaxFor(maxFor), criteria, enabled, addedAt, catalog };
     }
 
     private toMaxFor(maxFor: WantedItemBody["maxFor"]): MaxFor {
