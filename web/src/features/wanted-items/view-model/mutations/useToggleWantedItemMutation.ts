@@ -2,14 +2,13 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { QueryKey } from "@tanstack/react-query";
 import { setWantedItemEnabled } from "../../model/set-wanted-item-enabled";
 import type { WantedItemsPage } from "../../model/wanted-items-page";
-import { useWantedItemsService } from "../ports/wanted-items.service";
+import type { WantedItemsService } from "../ports/wanted-items.service";
 import { wantedItemsKey } from "../queries/wanted-items-key";
 
 type Toggle = { name: string; enabled: boolean };
 type Snapshot = Array<[QueryKey, WantedItemsPage | undefined]>;
 
-export function useToggleWantedItemMutation(accountId: string) {
-    const service = useWantedItemsService();
+export function useToggleWantedItemMutation(service: WantedItemsService, accountId: string) {
     const queryClient = useQueryClient();
     const queryKey = wantedItemsKey(accountId);
 

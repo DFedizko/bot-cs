@@ -1,0 +1,11 @@
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import type { WantedItemsService } from "../ports/wanted-items.service";
+import { wantedItemsKey } from "../queries/wanted-items-key";
+
+export function useRemoveWantedItemMutation(service: WantedItemsService, accountId: string) {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: (name: string) => service.remove(accountId, name),
+        onSettled: () => queryClient.invalidateQueries({ queryKey: wantedItemsKey(accountId) }),
+    });
+}
