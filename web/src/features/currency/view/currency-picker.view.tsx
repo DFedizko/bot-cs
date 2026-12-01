@@ -9,7 +9,7 @@ export function CurrencyPickerView({ currency, choices, changeCurrency }: Curren
                 aria-label="Currency"
                 className="h-9 gap-2 rounded-md border-line bg-transparent px-3 text-sm text-faint"
             >
-                Currency
+                <span className="hidden sm:inline">Currency</span>
                 <SelectValue className="font-mono font-medium text-ink" />
             </SelectTrigger>
             <SelectContent align="end" alignItemWithTrigger={false}>
