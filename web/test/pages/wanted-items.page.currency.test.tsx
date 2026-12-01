@@ -1,0 +1,132 @@
+import { afterEach, describe, expect, it } from "bun:test";
+import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import type { UserEvent } from "@testing-library/user-event";
+import { renderApp } from "@/__builders__/render-app";
+import { mockBotApiMock } from "@/__mocks__/mock-bot-api.mock";
+import { mswServer } from "@/__setup__/msw-server";
+import { mockWantedItemBuilder } from "@/shared/adapters/mock-bot-api/__builders__/mock-wanted-item.builder";
+import { captureBodies } from "./__builders__/capture-bodies";
+import { openAddDialog } from "./__builders__/open-add-dialog";
+import { openEditDialog } from "./__builders__/open-edit-dialog";
+import { WANTED_ITEMS_PATH } from "./__builders__/render-wanted-items";
+
+const ACCOUNT_ID = "6528461";
+const ASIIMOV = "AWP | Asiimov (Factory New)";
+const VANILLA_KARAMBIT = "★ Karambit";
+const ASIIMOV_ITEM = mockWantedItemBuilder({ name: ASIIMOV, maxFor: { type: "value", value: 19400 } });
+const CURRENCY = { name: /Currency/ };
+const ADD_BUTTON = { name: "Add wanted item" };
+const MAX_VALUE = { name: "Max value" };
+
+const renderPage = async () => {
+    mswServer.use(...mockBotApiMock({ wantedItems: { [ACCOUNT_ID]: [ASIIMOV_ITEM] } }));
+    renderApp(WANTED_ITEMS_PATH);
+    return screen.findByRole("article", { name: ASIIMOV });
+};
+
+const chooseCurrency = async (user: UserEvent, name: string) => {
+    await user.click(screen.getByRole("combobox", CURRENCY));
+    await user.click(await screen.findByRole("option", { name }));
+};
+
+const listedCurrencies = (gets: Array<{ path: string; query: string }>) =>
+    gets
+        .filter(({ path }) => path.endsWith("/wanted-items"))
+        .map(({ query }) => new URLSearchParams(query).get("currency"));
+
+const captureGets = () => {
+    const gets: Array<{ path: string; query: string }> = [];
+    mswServer.events.on("request:start", ({ request }) => {
+        if (request.method !== "GET") return;
+        const url = new URL(request.url);
+        gets.push({ path: url.pathname, query: url.search });
+    });
+    return gets;
+};
+
+describe("WantedItemsPage currency", () => {
+    afterEach(() => mswServer.events.removeAllListeners());
+
+    it("Should show amounts in coins at first", async () => {
+        const card = await renderPage();
+
+        expect(screen.getByRole("combobox", CURRENCY)).toHaveTextContent("COIN");
+        expect(card).toHaveTextContent("194.00");
+    });
+
+    it("Should show every amount in the chosen currency", async () => {
+        const user = userEvent.setup();
+        await renderPage();
+
+        await chooseCurrency(user, "US dollars ($)");
+
+        await waitFor(() => expect(screen.getByRole("article", { name: ASIIMOV })).toHaveTextContent("$119.17"));
+        expect(screen.getByRole("button", { name: /Switch account/ })).toHaveTextContent("$7,666.45");
+    });
+
+    it("Should ask the bot for the chosen currency", async () => {
+        const user = userEvent.setup();
+        await renderPage();
+        const gets = captureGets();
+
+        await chooseCurrency(user, "Euros (€)");
+
+        await waitFor(() => expect(listedCurrencies(gets)).toContain("EUR"));
+    });
+
+    it("Should add a max value typed in the chosen currency", async () => {
+        const user = userEvent.setup();
+        await renderPage();
+        await chooseCurrency(user, "US dollars ($)");
+        const posts = captureBodies("POST");
+        const dialog = await openAddDialog(user, "★ karambit", VANILLA_KARAMBIT);
+        await user.click(within(dialog).getByRole("radio", { name: "Fixed value" }));
+        await user.type(within(dialog).getByRole("textbox", MAX_VALUE), "10");
+
+        await user.click(within(dialog).getByRole("button", ADD_BUTTON));
+
+        await waitFor(() =>
+            expect(posts.at(0)?.body).toMatchObject({ maxFor: { type: "value", value: 1000, currency: "USD" } }),
+        );
+    });
+
+    it("Should name the chosen currency beside the max value", async () => {
+        const user = userEvent.setup();
+        await renderPage();
+        await chooseCurrency(user, "British pounds (£)");
+
+        const dialog = await openAddDialog(user, "★ karambit", VANILLA_KARAMBIT);
+        await user.click(within(dialog).getByRole("radio", { name: "Fixed value" }));
+
+        expect(within(dialog).getByText("pounds")).toBeInTheDocument();
+    });
+
+    it("Should prefill the max value in the chosen currency", async () => {
+        const user = userEvent.setup();
+        await renderPage();
+        await chooseCurrency(user, "US dollars ($)");
+        await waitFor(() => expect(screen.getByRole("article", { name: ASIIMOV })).toHaveTextContent("$119.17"));
+
+        const dialog = await openEditDialog(user, ASIIMOV);
+
+        expect(within(dialog).getByRole("textbox", MAX_VALUE)).toHaveValue("120");
+    });
+
+    it("Should send an edited max value in the chosen currency", async () => {
+        const user = userEvent.setup();
+        await renderPage();
+        await chooseCurrency(user, "US dollars ($)");
+        await waitFor(() => expect(screen.getByRole("article", { name: ASIIMOV })).toHaveTextContent("$119.17"));
+        const patches = captureBodies("PATCH");
+        const dialog = await openEditDialog(user, ASIIMOV);
+        await user.clear(within(dialog).getByRole("textbox", MAX_VALUE));
+        await user.type(within(dialog).getByRole("textbox", MAX_VALUE), "150");
+
+        await user.click(within(dialog).getByRole("button", { name: "Save changes" }));
+
+        await waitFor(() =>
+            expect(patches.at(0)?.body).toEqual({ maxFor: { type: "value", value: 15000, currency: "USD" } }),
+        );
+    });
+});
