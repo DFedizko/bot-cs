@@ -1,1 +1,1 @@
-export const catalogKey = (query: string | null) => ["catalog", query] as const;
+export const catalogKey = (query: string | null, startPage: number) => ["catalog", query, startPage] as const;

@@ -8,20 +8,101 @@ import { renderWantedItems } from "./__builders__/render-wanted-items";
 import { searchCatalog } from "./__builders__/open-add-dialog";
 
 const VANILLA_KARAMBIT = "★ Karambit";
+const ASIIMOV_FN = "AWP | Asiimov (Factory New)";
+const FIRST_AWP = "AWP | Asiimov (Battle-Scarred)";
+const FIRST_AWP_FADE = "AWP | Fade (Battle-Scarred)";
+const AWP_MATCHES = 130;
+const ROWS_OF_ONE_PAGE = 25;
 
 describe("WantedItemsPage search", () => {
-    it("Should find catalog items grouped by category", async () => {
+    it("Should list the catalog items in the bot's order", async () => {
         const user = userEvent.setup();
         await renderWantedItems();
 
         await searchCatalog(user, "asiimov factory");
 
-        const group = await screen.findByRole("group", { name: "Sniper Rifles" });
-        expect(
-            within(group)
-                .getAllByRole("option")
-                .map((option) => option.getAttribute("data-value")),
-        ).toEqual(["AWP | Asiimov (Factory New)", "StatTrak™ AWP | Asiimov (Factory New)"]);
+        await screen.findByRole("option", { name: ASIIMOV_FN });
+        expect(screen.getAllByRole("option").map((option) => option.getAttribute("data-value"))).toEqual([
+            ASIIMOV_FN,
+            "StatTrak™ AWP | Asiimov (Factory New)",
+        ]);
+    });
+
+    it("Should list the results without category headings", async () => {
+        const user = userEvent.setup();
+        await renderWantedItems();
+
+        await searchCatalog(user, "asiimov factory");
+
+        await screen.findByRole("option", { name: ASIIMOV_FN });
+        expect(screen.queryByRole("group")).not.toBeInTheDocument();
+    });
+
+    it("Should count every match, not only the rows on screen", async () => {
+        const user = userEvent.setup();
+        await renderWantedItems();
+
+        await searchCatalog(user, "awp");
+
+        expect(await screen.findByText(`${AWP_MATCHES} results`)).toBeInTheDocument();
+    });
+
+    it("Should render only the rows near the screen", async () => {
+        const user = userEvent.setup();
+        await renderWantedItems();
+
+        await searchCatalog(user, "awp");
+
+        await screen.findByText(`${AWP_MATCHES} results`);
+        expect(screen.getAllByRole("option").length).toBeLessThan(ROWS_OF_ONE_PAGE);
+    });
+
+    it("Should place each result in the whole list for assistive technology", async () => {
+        const user = userEvent.setup();
+        await renderWantedItems();
+
+        await searchCatalog(user, "awp");
+
+        const first = await screen.findByRole("option", { name: FIRST_AWP });
+        expect([first.getAttribute("aria-posinset"), first.getAttribute("aria-setsize")]).toEqual([
+            "1",
+            String(AWP_MATCHES),
+        ]);
+    });
+
+    it("Should select the first result", async () => {
+        const user = userEvent.setup();
+        await renderWantedItems();
+
+        await searchCatalog(user, "awp");
+
+        expect(await screen.findByRole("option", { name: FIRST_AWP, selected: true })).toBeInTheDocument();
+    });
+
+    it("Should move the selection down past the first page with the keyboard", async () => {
+        const user = userEvent.setup();
+        await renderWantedItems();
+        await searchCatalog(user, "awp");
+        await screen.findByRole("option", { name: FIRST_AWP, selected: true });
+
+        await user.keyboard("{ArrowDown>26/}");
+
+        expect(await screen.findByRole("option", { selected: true })).toHaveAttribute("aria-posinset", "27");
+    });
+
+    it("Should start again from the first result for a new text", async () => {
+        const user = userEvent.setup();
+        await renderWantedItems();
+        await searchCatalog(user, "awp");
+        await screen.findByRole("option", { name: FIRST_AWP, selected: true });
+        await user.keyboard("{ArrowDown>30/}");
+
+        await user.type(screen.getByRole("combobox", { name: "Search any item" }), " fade");
+
+        expect(await screen.findByRole("option", { name: FIRST_AWP_FADE, selected: true })).toHaveAttribute(
+            "aria-posinset",
+            "1",
+        );
     });
 
     it("Should show each result's rarity, weapon and wear", async () => {

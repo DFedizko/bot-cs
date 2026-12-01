@@ -1,42 +1,66 @@
 import { useState } from "react";
+import type { KeyboardEvent } from "react";
 import { useDebouncedValue } from "@/shared/hooks/useDebouncedValue";
 import { useCommandPaletteStore } from "@/shared/lib/store/command-palette.store";
 import { createWantedItemDraft } from "../model/create-wanted-item-draft";
 import { describeResultCount } from "../model/describe-result-count";
-import { toCatalogGroupViews } from "../model/to-catalog-group-views";
+import { findCatalogItem } from "../model/find-catalog-item";
 import { toCatalogQuery } from "../model/to-catalog-query";
+import { toCatalogRows } from "../model/to-catalog-rows";
 import { toCatalogSearchStatus } from "../model/to-catalog-search-status";
+import { toNextActiveRow } from "../model/to-next-active-row";
 import { useAddWantedItemStore } from "./ports/store/add-wanted-item.store";
 import { useCatalogService } from "./ports/catalog.service";
-import { useCatalogSearchQuery } from "./queries/useCatalogSearchQuery";
+import { useCatalogActiveRow } from "./hooks/useCatalogActiveRow";
+import { useCatalogPages } from "./hooks/useCatalogPages";
+import { useCatalogPaging } from "./hooks/useCatalogPaging";
+import { useCatalogVirtualizer } from "./hooks/useCatalogVirtualizer";
 
 const SEARCH_DELAY_MS = 250;
 const NO_RESULTS = 0;
+const UNLOADED_ROW_VALUE = "catalog-row-loading";
 
 export function useCatalogSearchViewModel() {
     const [text, setText] = useState("");
     const query = toCatalogQuery(text);
     const searched = useDebouncedValue(query, SEARCH_DELAY_MS);
-    const { data, isError } = useCatalogSearchQuery(useCatalogService(), searched);
+    const { search, pages, total, jumpTo } = useCatalogPages(useCatalogService(), searched);
+    const { activeIndex, activateRow } = useCatalogActiveRow(searched);
+    const count = total ?? NO_RESULTS;
+    const { listRef, slots, nearby, totalSize } = useCatalogVirtualizer(count, activeIndex, searched);
+    useCatalogPaging({ search, pages, nearby, jumpTo });
     const setPaletteOpen = useCommandPaletteStore((state) => state.setOpen);
     const startAdding = useAddWantedItemStore((state) => state.startAdding);
 
     const chooseItem = (name: string) => {
-        const item = data?.find(({ marketHashName }) => marketHashName === name);
+        const item = pages.flatMap(({ items }) => items).find(({ marketHashName }) => marketHashName === name);
         if (!item) return;
         setPaletteOpen(false);
         setText("");
         startAdding(item, createWantedItemDraft(item));
     };
 
+    const moveActiveRow = (event: KeyboardEvent) => {
+        const next = toNextActiveRow(event.key, activeIndex, count);
+        if (next === undefined) return;
+        event.preventDefault();
+        activateRow(next);
+    };
+
     return {
         text,
         query: query ?? "",
-        status: toCatalogSearchStatus({ query, searched, items: data, failed: isError }),
-        groups: toCatalogGroupViews(data ?? []),
-        resultCount: describeResultCount(data?.length ?? NO_RESULTS),
+        status: toCatalogSearchStatus({ query, searched, total, failed: search.isError }),
+        rows: toCatalogRows(slots, pages),
+        total: count,
+        totalSize,
+        listRef,
+        activeValue: findCatalogItem(pages, activeIndex)?.marketHashName ?? UNLOADED_ROW_VALUE,
+        resultCount: describeResultCount(count),
         changeText: setText,
         chooseItem,
+        moveActiveRow,
+        activateRow,
     };
 }
 

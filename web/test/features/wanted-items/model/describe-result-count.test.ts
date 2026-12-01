@@ -6,6 +6,8 @@ describe("describeResultCount", () => {
         [0, "0 results"],
         [1, "1 result"],
         [5, "5 results"],
+        [1284, "1,284 results"],
+        [22600, "22,600 results"],
     ])("Should count %i as %s", (count, text) => {
         expect(describeResultCount(count)).toBe(text);
     });
