@@ -60,7 +60,7 @@ export function CatalogSearchView(viewModel: CatalogSearchViewModel) {
             <CommandInput placeholder={`${SEARCH_LABEL}…`} value={text} onValueChange={changeText}>
                 <Kbd>esc</Kbd>
             </CommandInput>
-            <CommandList ref={listRef} className="p-1">
+            <CommandList ref={listRef}>
                 <CatalogSearchContent {...viewModel} />
             </CommandList>
             <CatalogSearchFooter>{describeFooter(viewModel)}</CatalogSearchFooter>

@@ -10,7 +10,7 @@ export function CatalogResultSkeleton({ slot }: CatalogResultSkeletonProps) {
             aria-hidden
             data-loading-row
             style={catalogRowPosition(slot)}
-            className="absolute inset-x-0 top-0 flex items-center gap-3 p-2"
+            className="absolute inset-x-1 top-0 flex items-center gap-3 p-2"
         >
             <Skeleton className="size-12 rounded-md" />
             <span className="flex flex-1 flex-col gap-2">

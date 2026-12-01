@@ -29,7 +29,7 @@ export function CatalogResult({ item, slot, total, query, onChoose, onActivate }
             onSelect={onChoose}
             onPointerMove={() => onActivate(slot.index)}
             style={catalogRowPosition(slot)}
-            className="absolute inset-x-0 top-0 gap-3 p-2"
+            className="absolute inset-x-1 top-0 gap-3 p-2"
         >
             <RarityTile tone={item.tone} className="size-12 shrink-0 rounded-md">
                 <RarityTileImage src={item.imageUrl} size={RESULT_IMAGE_SIZE} className="size-11" />
