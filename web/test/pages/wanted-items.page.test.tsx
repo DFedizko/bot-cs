@@ -161,7 +161,7 @@ describe("WantedItemsPage", () => {
 
         await user.click(within(itemCard(NEWEST_ITEM)).getByRole("button", { name: `Actions for ${NEWEST_ITEM}` }));
 
-        expect(await screen.findByRole("menuitem", { name: "Edit" })).toHaveAttribute("aria-disabled", "true");
+        expect(await screen.findByRole("menuitem", { name: "Edit" })).not.toHaveAttribute("aria-disabled");
     });
 
     it("Should invite to add an item when the account wants nothing yet", async () => {

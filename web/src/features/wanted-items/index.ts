@@ -14,3 +14,6 @@ export { useAddWantedItemStore } from "./view-model/adapters/store/add-wanted-it
 export { AddWantedItemStoreProvider } from "./view-model/ports/store/add-wanted-item.store";
 export { useRemoveWantedItemStore } from "./view-model/adapters/store/remove-wanted-item.store";
 export { RemoveWantedItemStoreProvider } from "./view-model/ports/store/remove-wanted-item.store";
+export { EditWantedItemScreen } from "./edit-wanted-item.screen";
+export { useEditWantedItemStore } from "./view-model/adapters/store/edit-wanted-item.store";
+export { EditWantedItemStoreProvider } from "./view-model/ports/store/edit-wanted-item.store";

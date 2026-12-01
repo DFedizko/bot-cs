@@ -1,3 +1,4 @@
+import { createEditDraft } from "../model/create-edit-draft";
 import { toFilterChoices } from "../model/to-filter-choices";
 import { toWantedItemView } from "../model/to-wanted-item-view";
 import { toWantedItemsPagination } from "../model/to-wanted-items-pagination";
@@ -10,6 +11,7 @@ import { useLastPageRedirect } from "./hooks/useLastPageRedirect";
 import { useWantedItemsSearchActions } from "./hooks/useWantedItemsSearchActions";
 import { useToggleWantedItemMutation } from "./mutations/useToggleWantedItemMutation";
 import { useWantedItemsService } from "./ports/wanted-items.service";
+import { useEditWantedItemStore } from "./ports/store/edit-wanted-item.store";
 import { useWantedItemsQuery } from "./queries/useWantedItemsQuery";
 import { useRemoveWantedItemViewModel } from "./useRemoveWantedItemViewModel";
 
@@ -28,7 +30,12 @@ export function useWantedItemsViewModel({ accountId, search, onSearchChange }: W
     const counts = data?.counts;
     const pagination = toWantedItemsPagination(data?.total ?? NO_ITEMS, search);
     const setPaletteOpen = useCommandPaletteStore((state) => state.setOpen);
+    const startEditing = useEditWantedItemStore((state) => state.startEditing);
     const toggleItem = (name: string, enabled: boolean) => toggle({ name, enabled });
+    const editItem = (name: string) => {
+        const item = data?.items.find((wanted) => wanted.name === name);
+        if (item) startEditing(item, createEditDraft(item));
+    };
     useLastPageRedirect(search, data ? pagination.pageCount : null, onSearchChange);
     return {
         status: toWantedItemsStatus({ isPending, isError, counts }),
@@ -39,6 +46,7 @@ export function useWantedItemsViewModel({ accountId, search, onSearchChange }: W
         pagination,
         ...useWantedItemsSearchActions(search, onSearchChange),
         toggleItem,
+        editItem,
         ...useRemoveWantedItemViewModel(service, accountId, toggleItem),
         retry: () => void refetch(),
         shortcutModifier: useShortcutModifier(),

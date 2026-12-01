@@ -25,10 +25,11 @@ const NO_CATALOG = "No catalog data";
 type WantedItemsGridProps = {
     items: Array<WantedItemView>;
     onToggle: (name: string, enabled: boolean) => void;
+    onEdit: (name: string) => void;
     onRemove: (item: WantedItemView) => void;
 };
 
-export function WantedItemsGrid({ items, onToggle, onRemove }: WantedItemsGridProps) {
+export function WantedItemsGrid({ items, onToggle, onEdit, onRemove }: WantedItemsGridProps) {
     return (
         <ul aria-label="Wanted items" className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
             {items.map((item) => (
@@ -41,6 +42,7 @@ export function WantedItemsGrid({ items, onToggle, onRemove }: WantedItemsGridPr
                             </WantedItemCardTags>
                             <ItemActionsMenu
                                 itemName={item.name}
+                                onEdit={() => onEdit(item.name)}
                                 onRemove={() => onRemove(item)}
                                 className="absolute top-1 right-1"
                             />

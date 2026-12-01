@@ -1,11 +1,18 @@
 import { useRef } from "react";
 import type { FormEvent, RefObject } from "react";
 import { Button } from "@/shared/ui/components/button";
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/shared/ui/components/dialog";
 import type { AddWantedItemViewModel } from "../view-model/useAddWantedItemViewModel";
 import { AlreadyWantedNotice } from "./components/already-wanted-notice";
 import { DialogFailure } from "./components/dialog-failure";
 import { ItemHero } from "./components/item-hero";
+import {
+    WantedItemDialog,
+    WantedItemDialogBody,
+    WantedItemDialogDescription,
+    WantedItemDialogFooter,
+    WantedItemDialogHeader,
+    WantedItemDialogTitle,
+} from "./components/wanted-item-dialog";
 import { WantedItemMaxFields } from "./components/wanted-item-max-fields";
 import { WantedItemTags } from "./components/wanted-item-tags";
 import { StartEnabledField, WearField } from "./components/wanted-item-form";
@@ -24,13 +31,13 @@ function AddWantedItemForm({ maxInput, ...viewModel }: AddWantedItemFormProps) {
     };
     return (
         <form noValidate onSubmit={handleSubmit} className="flex min-w-0 flex-col">
-            <header className="flex flex-col gap-1 px-6 pt-6 pr-8">
-                <DialogTitle className="text-heading text-ink">Add wanted item</DialogTitle>
-                <DialogDescription className="text-helper text-muted">
+            <WantedItemDialogHeader>
+                <WantedItemDialogTitle>Add wanted item</WantedItemDialogTitle>
+                <WantedItemDialogDescription>
                     The bot will bid on this item in CSGOEmpire auctions.
-                </DialogDescription>
-            </header>
-            <section className="flex flex-col gap-6 p-6">
+                </WantedItemDialogDescription>
+            </WantedItemDialogHeader>
+            <WantedItemDialogBody>
                 {alreadyWanted && <AlreadyWantedNotice />}
                 <ItemHero
                     tone={item.tone}
@@ -65,15 +72,15 @@ function AddWantedItemForm({ maxInput, ...viewModel }: AddWantedItemFormProps) {
                     </DialogFailure>
                 )}
                 {failed && <DialogFailure>The bot couldn't add this item. Try again in a moment.</DialogFailure>}
-            </section>
-            <footer className="flex justify-end gap-2 border-t border-line px-6 py-4">
+            </WantedItemDialogBody>
+            <WantedItemDialogFooter>
                 <Button type="button" variant="ghost" onClick={close}>
                     Cancel
                 </Button>
                 <Button type="submit" disabled={pending || alreadyWanted || pauseFailed}>
                     Add wanted item
                 </Button>
-            </footer>
+            </WantedItemDialogFooter>
         </form>
     );
 }
@@ -81,13 +88,12 @@ function AddWantedItemForm({ maxInput, ...viewModel }: AddWantedItemFormProps) {
 export function AddWantedItemView(viewModel: AddWantedItemViewModel) {
     const maxInput = useRef<HTMLInputElement>(null);
     return (
-        <Dialog open={viewModel.item !== null} onOpenChange={(open) => !open && viewModel.close()}>
-            <DialogContent
-                initialFocus={maxInput}
-                className="max-h-screen w-11/12 max-w-lg gap-0 overflow-y-auto rounded-xl border border-line-strong bg-surface p-0 shadow-modal sm:max-w-lg"
-            >
-                <AddWantedItemForm {...viewModel} maxInput={maxInput} />
-            </DialogContent>
-        </Dialog>
+        <WantedItemDialog
+            open={viewModel.item !== null}
+            onOpenChange={(open) => !open && viewModel.close()}
+            initialFocus={maxInput}
+        >
+            <AddWantedItemForm {...viewModel} maxInput={maxInput} />
+        </WantedItemDialog>
     );
 }
