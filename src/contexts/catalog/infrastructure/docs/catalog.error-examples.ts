@@ -19,24 +19,6 @@ export const TEXT_TOO_SHORT = validationExample(
     "Too small: expected string to have >=2 characters",
 );
 
-export const LIMIT_NOT_WHOLE_NUMBER = validationExample(
-    "The limit is not a whole number",
-    "limit",
-    "Invalid string: must match pattern /^\\d+$/",
-);
-
-export const LIMIT_TOO_SMALL = validationExample(
-    "The limit is below one",
-    "limit",
-    "Too small: expected number to be >=1",
-);
-
-export const LIMIT_TOO_BIG = validationExample(
-    "The limit is above the max",
-    "limit",
-    "Too big: expected number to be <=50",
-);
-
 export const CATALOG_UNAVAILABLE = {
     summary: "The catalog is still loading, or its last load failed",
     value: { code: CatalogUnavailableError.CODE, message: CatalogUnavailableError.MESSAGE },

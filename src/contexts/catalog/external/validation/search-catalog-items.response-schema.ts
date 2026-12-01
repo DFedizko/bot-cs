@@ -1,4 +1,5 @@
 import z from "zod";
+import { paginatedSchema } from "@/packages/external/validation/paginated.schema";
 import { WearName } from "@/contexts/shared-kernel/domain/wear-name";
 import { Rarity } from "@/contexts/shared-kernel/domain/rarity";
 import type { SearchCatalogItemsResponse } from "../../application/search-catalog-items/search-catalog-items.response";
@@ -33,11 +34,7 @@ const catalogItemSchema = z
     })
     .meta({ examples: [CATALOG_ITEM_EXAMPLE, VANILLA_ITEM_EXAMPLE] });
 
-export const searchCatalogItemsResponseSchema = z
-    .object({
-        items: z.array(catalogItemSchema).meta({
-            description: "The matching items: names that start with the text first, then the rest, each alphabetical",
-            examples: [CATALOG_ITEMS_FOUND.items],
-        }),
-    })
-    .meta({ examples: [CATALOG_ITEMS_FOUND] }) satisfies z.ZodType<SearchCatalogItemsResponse>;
+export const searchCatalogItemsResponseSchema = paginatedSchema(
+    catalogItemSchema,
+    CATALOG_ITEMS_FOUND,
+) satisfies z.ZodType<SearchCatalogItemsResponse>;

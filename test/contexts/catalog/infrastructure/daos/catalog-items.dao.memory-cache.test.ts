@@ -3,7 +3,7 @@ import { testContainer } from "@/__builders__/test-container.builder";
 import { LOGGER } from "@/packages/external/di/packages.identifiers";
 import type { CatalogRow } from "@/contexts/catalog/infrastructure/sources/catalog.source";
 import { CatalogUnavailableError } from "@/contexts/catalog/application/search-catalog-items/catalog-unavailable.error";
-import { SearchCatalogItemsQuery } from "@/contexts/catalog/application/search-catalog-items/search-catalog-items.query";
+import { DEFAULT_PAGE_SIZE, FIRST_PAGE, type Pagination } from "@/packages/building-blocks/pagination";
 import { CATALOG_CACHE, CATALOG_ITEMS_DAO, CATALOG_SOURCE } from "@/contexts/catalog/external/di/catalog.identifiers";
 import { catalogRow, namedRows } from "../../__builders__/catalog-row.builder";
 
@@ -13,10 +13,10 @@ const ASIIMOV_WELL_WORN = "AWP | Asiimov (Well-Worn)";
 const DRAGON_LORE = "AWP | Dragon Lore (Factory New)";
 const REDLINE = "AK-47 | Redline (Field-Tested)";
 const KARAMBIT = "★ Karambit";
-const DEFAULT_LIMIT = SearchCatalogItemsQuery.DEFAULT_LIMIT;
-const TWO = 2;
+const FIRST_PAGE_OF_DEFAULT_SIZE: Pagination = { page: FIRST_PAGE, pageSize: DEFAULT_PAGE_SIZE };
 const SOURCE_DOWN = new Error("The catalog source is down");
-const ASIIMOV_SEARCH = { text: "asiimov", limit: DEFAULT_LIMIT };
+const ASIIMOV_SEARCH = { text: "asiimov" };
+const pageOf = (items: CatalogRow[]) => ({ items, page: FIRST_PAGE, pageSize: DEFAULT_PAGE_SIZE, total: items.length });
 
 const sourceGives = (container: Container, rows: CatalogRow[]) =>
     jest.spyOn(container.get(CATALOG_SOURCE), "load").mockResolvedValue(rows);
@@ -27,8 +27,13 @@ const warmedWith = async (container: Container, rows: CatalogRow[]) => {
     return container.get(CATALOG_ITEMS_DAO);
 };
 
-const searchNames = async (container: Container, rows: CatalogRow[], text: string, limit = DEFAULT_LIMIT) => {
-    const { items } = await (await warmedWith(container, rows)).search({ text, limit });
+const searchNames = async (
+    container: Container,
+    rows: CatalogRow[],
+    text: string,
+    pagination = FIRST_PAGE_OF_DEFAULT_SIZE,
+) => {
+    const { items } = await (await warmedWith(container, rows)).search({ text }, pagination);
     return items.map(({ marketHashName }) => marketHashName);
 };
 
@@ -100,40 +105,34 @@ describe("CatalogItemsDaoMemoryCache", () => {
 
             expect(found).toEqual([ASIIMOV, ASIIMOV_WELL_WORN, DRAGON_LORE, STATTRAK_ASIIMOV]);
         });
-
-        it("Should find at most the asked number of items, the first in order", async () => {
-            const found = await searchNames(container, namedRows(DRAGON_LORE, ASIIMOV_WELL_WORN, ASIIMOV), "awp", TWO);
-
-            expect(found).toEqual([ASIIMOV, ASIIMOV_WELL_WORN]);
-        });
     });
 
     describe("items", () => {
         it("Should give every detail of the items it finds", async () => {
             const dao = await warmedWith(container, [catalogRow()]);
 
-            const found = await dao.search(ASIIMOV_SEARCH);
+            const found = await dao.search(ASIIMOV_SEARCH, FIRST_PAGE_OF_DEFAULT_SIZE);
 
-            expect(found).toEqual({ items: [catalogRow()] });
+            expect(found).toEqual(pageOf([catalogRow()]));
         });
 
         it("Should give an item without skin or wear as nulls", async () => {
             const karambit = catalogRow({ marketHashName: KARAMBIT, weapon: "Karambit", skin: null, wear: null });
             const dao = await warmedWith(container, [karambit]);
 
-            const found = await dao.search({ text: "karambit", limit: DEFAULT_LIMIT });
+            const found = await dao.search({ text: "karambit" }, FIRST_PAGE_OF_DEFAULT_SIZE);
 
-            expect(found).toEqual({ items: [karambit] });
+            expect(found).toEqual(pageOf([karambit]));
         });
 
         it("Should give copies a caller can't use to change the catalog", async () => {
             const dao = await warmedWith(container, [catalogRow()]);
-            const [first] = (await dao.search(ASIIMOV_SEARCH)).items;
+            const [first] = (await dao.search(ASIIMOV_SEARCH, FIRST_PAGE_OF_DEFAULT_SIZE)).items;
             Object.assign(first ?? {}, { weapon: "AK-47" });
 
-            const found = await dao.search(ASIIMOV_SEARCH);
+            const found = await dao.search(ASIIMOV_SEARCH, FIRST_PAGE_OF_DEFAULT_SIZE);
 
-            expect(found).toEqual({ items: [catalogRow()] });
+            expect(found).toEqual(pageOf([catalogRow()]));
         });
 
         it("Should keep its own copy of the rows the source gave", async () => {
@@ -141,9 +140,9 @@ describe("CatalogItemsDaoMemoryCache", () => {
             const dao = await warmedWith(container, [row]);
             Object.assign(row, { weapon: "AK-47" });
 
-            const found = await dao.search(ASIIMOV_SEARCH);
+            const found = await dao.search(ASIIMOV_SEARCH, FIRST_PAGE_OF_DEFAULT_SIZE);
 
-            expect(found).toEqual({ items: [catalogRow()] });
+            expect(found).toEqual(pageOf([catalogRow()]));
         });
 
         it("Should search an empty catalog once it is loaded", async () => {
@@ -157,7 +156,7 @@ describe("CatalogItemsDaoMemoryCache", () => {
         it("Should refuse to search before the catalog is loaded", async () => {
             sourceGives(container, [catalogRow()]);
 
-            const search = container.get(CATALOG_ITEMS_DAO).search(ASIIMOV_SEARCH);
+            const search = container.get(CATALOG_ITEMS_DAO).search(ASIIMOV_SEARCH, FIRST_PAGE_OF_DEFAULT_SIZE);
 
             await expect(search).rejects.toThrow(CatalogUnavailableError);
         });
@@ -167,7 +166,7 @@ describe("CatalogItemsDaoMemoryCache", () => {
 
             await container
                 .get(CATALOG_ITEMS_DAO)
-                .search(ASIIMOV_SEARCH)
+                .search(ASIIMOV_SEARCH, FIRST_PAGE_OF_DEFAULT_SIZE)
                 .catch(() => undefined);
 
             expect(loadSpy).toHaveBeenCalledTimes(1);
@@ -176,7 +175,10 @@ describe("CatalogItemsDaoMemoryCache", () => {
         it("Should download the catalog once, whatever the number of searches", async () => {
             const dao = await warmedWith(container, [catalogRow()]);
 
-            await Promise.all([dao.search(ASIIMOV_SEARCH), dao.search(ASIIMOV_SEARCH)]);
+            await Promise.all([
+                dao.search(ASIIMOV_SEARCH, FIRST_PAGE_OF_DEFAULT_SIZE),
+                dao.search(ASIIMOV_SEARCH, FIRST_PAGE_OF_DEFAULT_SIZE),
+            ]);
 
             expect(container.get(CATALOG_SOURCE).load).toHaveBeenCalledTimes(1);
         });
@@ -211,7 +213,7 @@ describe("CatalogItemsDaoMemoryCache", () => {
             jest.spyOn(container.get(CATALOG_SOURCE), "load").mockRejectedValue(SOURCE_DOWN);
             await container.get(CATALOG_CACHE).warmUp();
 
-            const search = container.get(CATALOG_ITEMS_DAO).search(ASIIMOV_SEARCH);
+            const search = container.get(CATALOG_ITEMS_DAO).search(ASIIMOV_SEARCH, FIRST_PAGE_OF_DEFAULT_SIZE);
 
             await expect(search).rejects.toThrow(CatalogUnavailableError);
         });
@@ -222,7 +224,7 @@ describe("CatalogItemsDaoMemoryCache", () => {
 
             const dao = await warmedWith(container, [catalogRow()]);
 
-            expect(await dao.search(ASIIMOV_SEARCH)).toEqual({ items: [catalogRow()] });
+            expect(await dao.search(ASIIMOV_SEARCH, FIRST_PAGE_OF_DEFAULT_SIZE)).toEqual(pageOf([catalogRow()]));
         });
     });
 });

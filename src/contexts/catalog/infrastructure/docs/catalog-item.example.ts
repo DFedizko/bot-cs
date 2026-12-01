@@ -3,7 +3,6 @@ import { Rarity } from "@/contexts/shared-kernel/domain/rarity";
 import type { CatalogItemDto } from "../../application/search-catalog-items/search-catalog-items.response";
 
 export const SEARCH_TEXT_EXAMPLE = "awp asii";
-export const SEARCH_LIMIT_EXAMPLE = 5;
 
 export const CATALOG_ITEM_EXAMPLE: CatalogItemDto = {
     marketHashName: "AWP | Asiimov (Field-Tested)",

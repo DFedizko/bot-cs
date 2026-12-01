@@ -11,14 +11,32 @@ describe("searchCatalogItemsResponseSchema", () => {
         expect(result.success).toBe(true);
     });
 
+    it("Should refuse an answer without the number of matches", () => {
+        const withoutTotal = {
+            items: CATALOG_ITEMS_FOUND.items,
+            page: CATALOG_ITEMS_FOUND.page,
+            pageSize: CATALOG_ITEMS_FOUND.pageSize,
+        };
+
+        const result = searchCatalogItemsResponseSchema.safeParse(withoutTotal);
+
+        expect(result.success).toBe(false);
+    });
+
     it.each(Object.values(Rarity))("Should accept the official rarity %s", (rarity) => {
-        const result = searchCatalogItemsResponseSchema.safeParse({ items: [{ ...ITEM, rarity }] });
+        const result = searchCatalogItemsResponseSchema.safeParse({
+            ...CATALOG_ITEMS_FOUND,
+            items: [{ ...ITEM, rarity }],
+        });
 
         expect(result.success).toBe(true);
     });
 
     it("Should reject a rarity outside the official CS2 names", () => {
-        const result = searchCatalogItemsResponseSchema.safeParse({ items: [{ ...ITEM, rarity: "covert" }] });
+        const result = searchCatalogItemsResponseSchema.safeParse({
+            ...CATALOG_ITEMS_FOUND,
+            items: [{ ...ITEM, rarity: "covert" }],
+        });
 
         expect(result.success).toBe(false);
     });
