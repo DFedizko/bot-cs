@@ -3,6 +3,7 @@ import { renderHook, waitFor } from "@testing-library/react";
 import { createAppWrapper } from "@/__builders__/create-app-wrapper";
 import { mockBotApiMock } from "@/__mocks__/mock-bot-api.mock";
 import { mswServer } from "@/__setup__/msw-server";
+import { useCurrencyPreferenceStore } from "@/shared/adapters/store/currency-preference.store";
 import { useAccountSwitcherViewModel } from "@/features/accounts/view-model/useAccountSwitcherViewModel";
 import { listAccountsFailureMock } from "../__mocks__/list-accounts-failure.mock";
 
@@ -31,9 +32,18 @@ describe("useAccountSwitcherViewModel", () => {
                 id: MAIN_ACCOUNT_ID,
                 name: "Empire main",
                 initial: "E",
-                balance: "12,480.36",
+                balance: { text: "12,480.36", coin: true },
             }),
         );
+    });
+
+    it("Should show the balance in the chosen currency", async () => {
+        mswServer.use(...mockBotApiMock());
+        useCurrencyPreferenceStore.getState().changeCurrency("USD");
+
+        const { result } = renderViewModel(MAIN_ACCOUNT_ID);
+
+        await waitFor(() => expect(result.current.current?.balance).toEqual({ text: "$7,666.45", coin: false }));
     });
 
     it("Should list every account to switch to, marking the current one", async () => {

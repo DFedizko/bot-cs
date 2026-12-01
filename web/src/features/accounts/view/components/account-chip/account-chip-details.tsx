@@ -1,9 +1,7 @@
-import { Coins } from "lucide-react";
 import type { AccountSummary } from "../../../model/account-summary";
+import { MoneyAmount } from "@/shared/ui/components/money-amount";
 
 type AccountChipDetailsProps = { account: AccountSummary };
-
-const COIN_STROKE = 2;
 
 export function AccountChipDetails({ account }: AccountChipDetailsProps) {
     return (
@@ -11,10 +9,7 @@ export function AccountChipDetails({ account }: AccountChipDetailsProps) {
             <span className="truncate text-field-label text-ink">
                 {account.name} <span className="font-mono text-xs text-muted">#{account.id}</span>
             </span>
-            <span className="flex items-center gap-1 text-key text-muted">
-                <Coins aria-hidden className="size-3 text-rarity-contraband" strokeWidth={COIN_STROKE} />
-                {account.balance}
-            </span>
+            <MoneyAmount money={account.balance} className="text-key text-muted" />
         </span>
     );
 }
