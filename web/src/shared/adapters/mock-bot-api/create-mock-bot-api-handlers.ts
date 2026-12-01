@@ -3,6 +3,8 @@ import { createOpenApiHttp } from "openapi-msw";
 import type { paths } from "@/shared/api/bot-api";
 import { createMockCatalog } from "./create-mock-catalog";
 import { createMockWantedItems } from "./create-mock-wanted-items";
+import { editMockWantedItem } from "./edit-mock-wanted-item";
+import type { MockWantedItemChanges } from "./edit-mock-wanted-item";
 import { listMockWantedItems } from "./list-mock-wanted-items";
 import type { MockAccount } from "./mock-account";
 import { MOCK_ACCOUNT_EXAMPLES } from "./mock-account-examples";
@@ -21,6 +23,8 @@ export type MockBotApiData = {
 const NOT_FOUND = { code: "WANTED_ITEM_NOT_FOUND", message: "The account doesn't want the item" };
 const MALFORMED_BODY = { code: "MALFORMED_BODY", message: "The request body is not valid JSON" };
 const ALREADY_EXISTS = { code: "WANTED_ITEM_ALREADY_EXISTS", message: "The account already wants the item" };
+const NO_CHANGES = { code: "EMPTY_WANTED_ITEM_CHANGES", message: "Give a max for, criteria, or both" };
+const NON_POSITIVE_VALUE = { code: "NON_POSITIVE_MAX_VALUE", message: "The max value must be above zero" };
 const QUERY_KEYS = ["page", "pageSize", "sort", "order", "enabled"] as const;
 
 const defaultWantedItems = (accounts: ReadonlyArray<MockAccount>) =>
@@ -30,6 +34,10 @@ const readQuery = (read: (key: (typeof QUERY_KEYS)[number]) => string | null): M
     Object.fromEntries(
         QUERY_KEYS.map((key) => [key, read(key)]).filter(([, value]) => value !== null),
     ) as MockWantedItemsQuery;
+
+const hasNoChanges = ({ maxFor, criteria }: MockWantedItemChanges) => !maxFor && !criteria;
+
+const hasNonPositiveValue = ({ maxFor }: MockWantedItemChanges) => maxFor?.type === "value" && maxFor.value <= 0;
 
 export function createMockBotApiHandlers(baseUrl: string, data: MockBotApiData = {}) {
     const http = createOpenApiHttp<paths>({ baseUrl });
@@ -75,6 +83,21 @@ export function createMockBotApiHandlers(baseUrl: string, data: MockBotApiData =
             itemsByAccount.set(
                 params.accountId,
                 itemsOf(params.accountId).filter(({ name }) => name !== params.name),
+            );
+            return response(200).empty();
+        }),
+        http.patch("/accounts/{accountId}/wanted-items/{name}", async ({ params, request, response }) => {
+            await wait();
+            const body = await request.json();
+            if (!body) return response(400).json(MALFORMED_BODY);
+            if (!isWanted(params.accountId, params.name)) return response(404).json(NOT_FOUND);
+            if (hasNoChanges(body)) return response(422).json(NO_CHANGES);
+            if (hasNonPositiveValue(body)) return response(422).json(NON_POSITIVE_VALUE);
+            itemsByAccount.set(
+                params.accountId,
+                itemsOf(params.accountId).map((item) =>
+                    item.name === params.name ? editMockWantedItem(item, body) : item,
+                ),
             );
             return response(200).empty();
         }),
