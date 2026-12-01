@@ -22,7 +22,7 @@ const WEAR_HINT = "Prefilled from the item";
 type AddWantedItemFormProps = AddWantedItemViewModel & { maxInput: RefObject<HTMLInputElement | null> };
 
 function AddWantedItemForm({ maxInput, ...viewModel }: AddWantedItemFormProps) {
-    const { item, draft, maxError, percentageHint, alreadyWanted, failed, pauseFailed, pending } = viewModel;
+    const { item, draft, maxError, percentageHint, valueUnit, alreadyWanted, failed, pauseFailed, pending } = viewModel;
     const { changeDraft, submit, close } = viewModel;
     if (!item || !draft) return null;
     const handleSubmit = (event: FormEvent) => {
@@ -54,6 +54,7 @@ function AddWantedItemForm({ maxInput, ...viewModel }: AddWantedItemFormProps) {
                     draft={draft}
                     error={maxError}
                     percentageHint={percentageHint}
+                    valueUnit={valueUnit}
                     onChange={changeDraft}
                     inputRef={maxInput}
                 />

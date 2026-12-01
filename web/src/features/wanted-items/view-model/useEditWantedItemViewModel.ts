@@ -1,3 +1,4 @@
+import { CURRENCY_UNIT_NAMES } from "@/shared/model/currency/currency-unit-names";
 import { useEffect } from "react";
 import { describePercentage } from "../model/describe-percentage";
 import { isNoLongerWanted } from "../model/is-no-longer-wanted";
@@ -40,6 +41,7 @@ export function useEditWantedItemViewModel(accountId: string) {
         draft,
         maxError: submitted ? maxError : null,
         percentageHint: describePercentage(draft?.percentage ?? ""),
+        valueUnit: draft ? CURRENCY_UNIT_NAMES[draft.currency] : "",
         noLongerWanted,
         failed: error !== null && !noLongerWanted,
         pending: isPending,

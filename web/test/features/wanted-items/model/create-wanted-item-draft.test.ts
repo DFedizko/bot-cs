@@ -3,13 +3,14 @@ import { createWantedItemDraft } from "@/features/wanted-items/model/create-want
 import { catalogItemBuilder } from "../__builders__/catalog-item.builder";
 
 describe("createWantedItemDraft", () => {
-    it("Should start at 3% below the recommended price, enabled, with the item's wear", () => {
-        expect(createWantedItemDraft(catalogItemBuilder({ wear: "Minimal Wear" }))).toEqual({
+    it("Should start at 3% below the recommended price, enabled, with the item's wear and the chosen currency", () => {
+        expect(createWantedItemDraft(catalogItemBuilder({ wear: "Minimal Wear" }), "USD")).toEqual({
             maxMode: "percentage",
             percentage: "-3",
             value: "",
             wear: "Minimal Wear",
             enabled: true,
+            currency: "USD",
         });
     });
 });

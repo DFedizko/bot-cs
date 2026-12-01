@@ -4,6 +4,7 @@ import { wantedItemDraftBuilder } from "../__builders__/wanted-item-draft.builde
 
 const percentage = (value: string) => validateMax(wantedItemDraftBuilder({ maxMode: "percentage", percentage: value }));
 const coins = (value: string) => validateMax(wantedItemDraftBuilder({ maxMode: "value", value }));
+const dollars = (value: string) => validateMax(wantedItemDraftBuilder({ maxMode: "value", value, currency: "USD" }));
 
 describe("validateMax", () => {
     it.each(["-3", "−3", "0", "+2", "2.5"])("Should accept %s as a percentage", (value) => {
@@ -32,4 +33,8 @@ describe("validateMax", () => {
             expect(coins(value)).toBe("Enter a whole number of coins above zero");
         },
     );
+
+    it("Should name the draft's currency when the value is wrong", () => {
+        expect(dollars("0")).toBe("Enter a whole number of dollars above zero");
+    });
 });

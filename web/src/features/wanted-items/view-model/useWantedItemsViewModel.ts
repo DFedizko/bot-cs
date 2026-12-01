@@ -7,6 +7,7 @@ import { toWantedItemsStatus } from "../model/to-wanted-items-status";
 import type { SearchChangeOptions, WantedItemsSearch } from "../model/wanted-items-search";
 import { useShortcutModifier } from "@/shared/hooks/useShortcutModifier";
 import { useCommandPaletteStore } from "@/shared/lib/store/command-palette.store";
+import { useCurrencyPreferenceStore } from "@/shared/lib/store/currency-preference.store";
 import { useLastPageRedirect } from "./hooks/useLastPageRedirect";
 import { useWantedItemsSearchActions } from "./hooks/useWantedItemsSearchActions";
 import { useToggleWantedItemMutation } from "./mutations/useToggleWantedItemMutation";
@@ -25,7 +26,9 @@ const NO_ITEMS = 0;
 
 export function useWantedItemsViewModel({ accountId, search, onSearchChange }: WantedItemsViewModelProps) {
     const service = useWantedItemsService();
-    const { data, isPending, isError, refetch } = useWantedItemsQuery(service, accountId, toWantedItemsQuery(search));
+    const currency = useCurrencyPreferenceStore((state) => state.currency);
+    const query = toWantedItemsQuery(search);
+    const { data, isPending, isError, refetch } = useWantedItemsQuery(service, accountId, query, currency);
     const { mutate: toggle } = useToggleWantedItemMutation(service, accountId);
     const counts = data?.counts;
     const pagination = toWantedItemsPagination(data?.total ?? NO_ITEMS, search);
@@ -34,7 +37,7 @@ export function useWantedItemsViewModel({ accountId, search, onSearchChange }: W
     const toggleItem = (name: string, enabled: boolean) => toggle({ name, enabled });
     const editItem = (name: string) => {
         const item = data?.items.find((wanted) => wanted.name === name);
-        if (item) startEditing(item, createEditDraft(item));
+        if (item) startEditing(item, createEditDraft(item, currency));
     };
     useLastPageRedirect(search, data ? pagination.pageCount : null, onSearchChange);
     return {

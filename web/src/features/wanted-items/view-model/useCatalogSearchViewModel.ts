@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useDebouncedValue } from "@/shared/hooks/useDebouncedValue";
 import { useCommandPaletteStore } from "@/shared/lib/store/command-palette.store";
+import { useCurrencyPreferenceStore } from "@/shared/lib/store/currency-preference.store";
 import { createWantedItemDraft } from "../model/create-wanted-item-draft";
 import { describeResultCount } from "../model/describe-result-count";
 import { toCatalogGroupViews } from "../model/to-catalog-group-views";
@@ -20,13 +21,14 @@ export function useCatalogSearchViewModel() {
     const { data, isError } = useCatalogSearchQuery(useCatalogService(), searched);
     const setPaletteOpen = useCommandPaletteStore((state) => state.setOpen);
     const startAdding = useAddWantedItemStore((state) => state.startAdding);
+    const currency = useCurrencyPreferenceStore((state) => state.currency);
 
     const chooseItem = (name: string) => {
         const item = data?.find(({ marketHashName }) => marketHashName === name);
         if (!item) return;
         setPaletteOpen(false);
         setText("");
-        startAdding(item, createWantedItemDraft(item));
+        startAdding(item, createWantedItemDraft(item, currency));
     };
 
     return {

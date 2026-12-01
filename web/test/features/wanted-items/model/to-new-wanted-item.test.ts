@@ -14,7 +14,13 @@ describe("toNewWantedItem", () => {
     it("Should send a max value of whole coins in coin cents", () => {
         const draft = wantedItemDraftBuilder({ maxMode: "value", value: "10" });
 
-        expect(toNewWantedItem(NAME, draft).maxFor).toEqual({ type: "value", value: 1000 });
+        expect(toNewWantedItem(NAME, draft).maxFor).toEqual({ type: "value", value: 1000, currency: "COIN" });
+    });
+
+    it("Should send a max value in the minor units of the draft's currency", () => {
+        const draft = wantedItemDraftBuilder({ maxMode: "value", value: "10", currency: "USD" });
+
+        expect(toNewWantedItem(NAME, draft).maxFor).toEqual({ type: "value", value: 1000, currency: "USD" });
     });
 
     it("Should ask for the chosen wear", () => {

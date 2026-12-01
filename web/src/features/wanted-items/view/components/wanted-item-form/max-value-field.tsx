@@ -4,16 +4,17 @@ import { FieldLabel } from "@/shared/ui/components/field-label";
 import { UnitInput } from "@/shared/ui/components/unit-input";
 import { FieldHelp } from "./field-help";
 
-const VALUE_HINT = "Bot bids up to this many coins, whatever the recommended price.";
+const VALUE_HINT = "Bot bids up to this amount, whatever the recommended price.";
 
 type MaxValueFieldProps = {
     inputRef?: Ref<HTMLInputElement>;
     value: string;
+    unit: string;
     error: string | null;
     onChange: (value: string) => void;
 };
 
-export function MaxValueField({ inputRef, value, error, onChange }: MaxValueFieldProps) {
+export function MaxValueField({ inputRef, value, unit, error, onChange }: MaxValueFieldProps) {
     const id = useId();
     const helpId = `${id}-help`;
     return (
@@ -22,7 +23,7 @@ export function MaxValueField({ inputRef, value, error, onChange }: MaxValueFiel
             <UnitInput
                 ref={inputRef}
                 id={id}
-                unit="coins"
+                unit={unit}
                 inputMode="numeric"
                 placeholder="0"
                 value={value}

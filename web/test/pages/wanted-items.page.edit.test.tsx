@@ -92,7 +92,9 @@ describe("WantedItemsPage edit", () => {
             await save(user, dialog);
 
             await waitFor(() => expect(card).toHaveTextContent("10.00"));
-            expect(patches.map(({ body }) => body)).toEqual([{ maxFor: { type: "value", value: 1000 } }]);
+            expect(patches.map(({ body }) => body)).toEqual([
+                { maxFor: { type: "value", value: 1000, currency: "COIN" } },
+            ]);
         });
 
         it("Should send only the criteria when only the wear changed", async () => {

@@ -19,7 +19,7 @@ import { WantedItemTags } from "./components/wanted-item-tags";
 type EditWantedItemFormProps = EditWantedItemViewModel & { maxInput: RefObject<HTMLInputElement | null> };
 
 function EditWantedItemForm({ maxInput, ...viewModel }: EditWantedItemFormProps) {
-    const { item, wears, draft, maxError, percentageHint, noLongerWanted, failed, pending } = viewModel;
+    const { item, wears, draft, maxError, percentageHint, valueUnit, noLongerWanted, failed, pending } = viewModel;
     const { changeDraft, submit, close } = viewModel;
     if (!item || !draft) return null;
     const handleSubmit = (event: FormEvent) => {
@@ -50,6 +50,7 @@ function EditWantedItemForm({ maxInput, ...viewModel }: EditWantedItemFormProps)
                     draft={draft}
                     error={maxError}
                     percentageHint={percentageHint}
+                    valueUnit={valueUnit}
                     onChange={changeDraft}
                     inputRef={maxInput}
                 />

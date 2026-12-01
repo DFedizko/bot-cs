@@ -1,4 +1,5 @@
 import type { MaxMode } from "./max-mode";
+import type { Currency } from "@/shared/model/currency/currency";
 import type { Wear } from "@/shared/model/wear/wear";
 
 export type WantedItemDraft = {
@@ -7,4 +8,5 @@ export type WantedItemDraft = {
     value: string;
     wear: Wear | null;
     enabled: boolean;
+    currency: Currency;
 };

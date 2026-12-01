@@ -12,7 +12,7 @@ describe("useEditWantedItemViewModel", () => {
     it("Should stop editing when it leaves the page", () => {
         const item = wantedItemBuilder();
         const { unmount } = renderHook(() => useEditWantedItemViewModel(ACCOUNT_ID), { wrapper: createAppWrapper() });
-        act(() => useEditWantedItemStore.getState().startEditing(item, createEditDraft(item)));
+        act(() => useEditWantedItemStore.getState().startEditing(item, createEditDraft(item, "COIN")));
 
         unmount();
 

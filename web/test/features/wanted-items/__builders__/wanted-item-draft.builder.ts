@@ -6,6 +6,7 @@ const BASE_DRAFT: WantedItemDraft = {
     value: "",
     wear: "Field-Tested",
     enabled: true,
+    currency: "COIN",
 };
 
 export const wantedItemDraftBuilder = (overrides: Partial<WantedItemDraft> = {}): WantedItemDraft => ({
