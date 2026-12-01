@@ -1,7 +1,7 @@
 import { MOCK_CATALOG_EXAMPLES } from "./mock-catalog-examples";
 import type { MockWantedItem } from "./mock-wanted-item";
 import { MOCK_CATALOG_CATEGORIES } from "./mock-catalog-categories";
-import { MOCK_WEARS } from "./mock-wears";
+import { WEARS } from "@/shared/model/wear/wears";
 import { toMockMarketName } from "./to-mock-market-name";
 
 type MockCatalog = NonNullable<MockWantedItem["catalog"]>;
@@ -52,10 +52,7 @@ const interleave = (catalogued: Array<[string, MockCatalog]>, unknown: Array<[st
     });
 
 export function createMockWantedItems(): Array<MockWantedItem> {
-    const catalogued = MOCK_WEARS.flatMap(variantsOf).map((catalog): [string, MockCatalog] => [
-        nameOf(catalog),
-        catalog,
-    ]);
+    const catalogued = WEARS.flatMap(variantsOf).map((catalog): [string, MockCatalog] => [nameOf(catalog), catalog]);
     const unknown = UNKNOWN_ITEM_NAMES.map((name): [string, null] => [name, null]);
     return interleave(catalogued, unknown).map(toWantedItem);
 }

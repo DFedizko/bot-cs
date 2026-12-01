@@ -1,6 +1,6 @@
 import { MOCK_CATALOG_CATEGORIES } from "./mock-catalog-categories";
 import { MOCK_CATALOG_EXAMPLES } from "./mock-catalog-examples";
-import { MOCK_WEARS } from "./mock-wears";
+import { WEARS } from "@/shared/model/wear/wears";
 import type { MockCatalogItem } from "./mock-catalog-item";
 import { toMockMarketName } from "./to-mock-market-name";
 
@@ -34,5 +34,5 @@ const vanillaKarambit = (stattrak: boolean): MockCatalogItem => ({
 });
 
 export function createMockCatalog(): Array<MockCatalogItem> {
-    return [...MOCK_WEARS.flatMap(variantsOf).map(toCatalogItem), ...STATTRAK_VARIANTS.map(vanillaKarambit)];
+    return [...WEARS.flatMap(variantsOf).map(toCatalogItem), ...STATTRAK_VARIANTS.map(vanillaKarambit)];
 }
