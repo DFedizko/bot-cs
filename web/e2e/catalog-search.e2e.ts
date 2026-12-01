@@ -116,3 +116,16 @@ test("Should jump to the end of the list without fetching every page between", a
     await expectRowsInOrder(list);
     expect(asked.slice(askedBeforeJump)).not.toContain(MIDDLE_PAGE);
 });
+
+test("Should load the first rows again with Home after scrolling to the end", async ({ page }) => {
+    await page.goto(WANTED_ITEMS_PATH);
+    const list = await searchCatalog(page, "awp");
+    await expect(page.getByText(`${AWP_MATCHES} results`)).toBeVisible();
+    await scrollBy(page, list, WHEEL_STEP, WHEEL_STEPS_TO_END);
+    await expect(list.getByRole("option", { name: LAST_AWP })).toBeInViewport();
+
+    await page.keyboard.press("Home");
+
+    await expect(list.getByRole("option", { name: FIRST_AWP, selected: true })).toBeInViewport();
+    await expectRowsInOrder(list);
+});
