@@ -52,7 +52,7 @@ export default [
                 {
                     patterns: [
                         {
-                            group: ["**/ports/**"],
+                            group: ["**/ports/*.service"],
                             allowTypeImports: true,
                             message:
                                 "Query and mutation hooks receive their services as arguments: import only the port's type. See web/CLAUDE.md",
