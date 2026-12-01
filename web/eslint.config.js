@@ -45,6 +45,24 @@ export default [
         },
     },
     {
+        files: ["src/features/*/view-model/queries/**/*.{ts,tsx}", "src/features/*/view-model/mutations/**/*.{ts,tsx}"],
+        rules: {
+            "no-restricted-imports": [
+                "error",
+                {
+                    patterns: [
+                        {
+                            group: ["**/ports/**"],
+                            allowTypeImports: true,
+                            message:
+                                "Query and mutation hooks receive their services as arguments: import only the port's type. See web/CLAUDE.md",
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    {
         ignores: [
             "dist/",
             "src/routeTree.gen.ts",

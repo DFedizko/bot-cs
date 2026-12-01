@@ -9,6 +9,7 @@ import { useCommandPaletteStore } from "@/shared/lib/store/command-palette.store
 import { useLastPageRedirect } from "./hooks/useLastPageRedirect";
 import { useWantedItemsSearchActions } from "./hooks/useWantedItemsSearchActions";
 import { useToggleWantedItemMutation } from "./mutations/useToggleWantedItemMutation";
+import { useWantedItemsService } from "./ports/wanted-items.service";
 import { useWantedItemsQuery } from "./queries/useWantedItemsQuery";
 import { useRemoveWantedItemViewModel } from "./useRemoveWantedItemViewModel";
 
@@ -21,8 +22,9 @@ type WantedItemsViewModelProps = {
 const NO_ITEMS = 0;
 
 export function useWantedItemsViewModel({ accountId, search, onSearchChange }: WantedItemsViewModelProps) {
-    const { data, isPending, isError, refetch } = useWantedItemsQuery(accountId, toWantedItemsQuery(search));
-    const { mutate: toggle } = useToggleWantedItemMutation(accountId);
+    const service = useWantedItemsService();
+    const { data, isPending, isError, refetch } = useWantedItemsQuery(service, accountId, toWantedItemsQuery(search));
+    const { mutate: toggle } = useToggleWantedItemMutation(service, accountId);
     const counts = data?.counts;
     const pagination = toWantedItemsPagination(data?.total ?? NO_ITEMS, search);
     const setPaletteOpen = useCommandPaletteStore((state) => state.setOpen);
@@ -37,7 +39,7 @@ export function useWantedItemsViewModel({ accountId, search, onSearchChange }: W
         pagination,
         ...useWantedItemsSearchActions(search, onSearchChange),
         toggleItem,
-        ...useRemoveWantedItemViewModel(accountId, toggleItem),
+        ...useRemoveWantedItemViewModel(service, accountId, toggleItem),
         retry: () => void refetch(),
         shortcutModifier: useShortcutModifier(),
         openSearch: () => setPaletteOpen(true),

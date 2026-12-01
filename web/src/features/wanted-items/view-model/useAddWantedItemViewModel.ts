@@ -5,6 +5,7 @@ import { toCatalogItemView } from "../model/to-catalog-item-view";
 import { toNewWantedItem } from "../model/to-new-wanted-item";
 import { validateMax } from "../model/validate-max";
 import { useAddWantedItemMutation } from "./mutations/useAddWantedItemMutation";
+import { useWantedItemsService } from "./ports/wanted-items.service";
 import { useAddWantedItemStore } from "./ports/store/add-wanted-item.store";
 
 export function useAddWantedItemViewModel(accountId: string) {
@@ -14,7 +15,7 @@ export function useAddWantedItemViewModel(accountId: string) {
     const changeDraft = useAddWantedItemStore((state) => state.changeDraft);
     const markSubmitted = useAddWantedItemStore((state) => state.markSubmitted);
     const stopAdding = useAddWantedItemStore((state) => state.stopAdding);
-    const { mutate, isPending, error, data, reset } = useAddWantedItemMutation(accountId);
+    const { mutate, isPending, error, data, reset } = useAddWantedItemMutation(useWantedItemsService(), accountId);
     const maxError = draft ? validateMax(draft) : null;
     const alreadyWanted = isAlreadyWanted(error);
 

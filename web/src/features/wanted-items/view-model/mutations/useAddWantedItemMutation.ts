@@ -1,11 +1,10 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { AddedWantedItem } from "../../model/added-wanted-item";
 import type { NewWantedItem } from "../../model/new-wanted-item";
-import { useWantedItemsService } from "../ports/wanted-items.service";
+import type { WantedItemsService } from "../ports/wanted-items.service";
 import { wantedItemsKey } from "../queries/wanted-items-key";
 
-export function useAddWantedItemMutation(accountId: string) {
-    const service = useWantedItemsService();
+export function useAddWantedItemMutation(service: WantedItemsService, accountId: string) {
     const queryClient = useQueryClient();
 
     const pauseAdded = (name: string) =>

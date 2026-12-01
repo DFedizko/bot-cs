@@ -7,6 +7,7 @@ import { toCatalogGroupViews } from "../model/to-catalog-group-views";
 import { toCatalogQuery } from "../model/to-catalog-query";
 import { toCatalogSearchStatus } from "../model/to-catalog-search-status";
 import { useAddWantedItemStore } from "./ports/store/add-wanted-item.store";
+import { useCatalogService } from "./ports/catalog.service";
 import { useCatalogSearchQuery } from "./queries/useCatalogSearchQuery";
 
 const SEARCH_DELAY_MS = 250;
@@ -16,7 +17,7 @@ export function useCatalogSearchViewModel() {
     const [text, setText] = useState("");
     const query = toCatalogQuery(text);
     const searched = useDebouncedValue(query, SEARCH_DELAY_MS);
-    const { data, isError } = useCatalogSearchQuery(searched);
+    const { data, isError } = useCatalogSearchQuery(useCatalogService(), searched);
     const setPaletteOpen = useCommandPaletteStore((state) => state.setOpen);
     const startAdding = useAddWantedItemStore((state) => state.startAdding);
 
