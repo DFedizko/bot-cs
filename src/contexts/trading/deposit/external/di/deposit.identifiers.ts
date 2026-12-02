@@ -1,4 +1,8 @@
 import { identifier } from "@/packages/external/di/identifier";
+import type { DepositsDao } from "../../application/list-deposits/deposits.dao";
+import type { InventoryDao } from "../../application/list-inventory/inventory.dao";
+import type { ListDepositsQueryHandler } from "../../application/list-deposits/list-deposits.query-handler";
+import type { ListInventoryQueryHandler } from "../../application/list-inventory/list-inventory.query-handler";
 import type { DepositReconciler } from "../../application/reconcile-deposits/deposit.reconciler";
 import type { Timer } from "../../application/reconcile-deposits/timer";
 import type { DepositsWsController } from "../../infrastructure/controllers/deposits.ws-controller";
@@ -53,3 +57,7 @@ export const DEPOSIT_TIMER = identifier<Timer>("DepositTimer");
 export const ON_ITEMS_DEPOSITED = identifier<EventListener>("OnItemsDepositedReconcile");
 export const DEPOSITS_STARTUP_CONTROLLER = identifier<DepositsStartupController>("DepositsStartupController");
 export const DEPOSITS_WS_CONTROLLER = identifier<DepositsWsController>("DepositsWsController");
+export const DEPOSITS_DAO = identifier<DepositsDao>("DepositsDao");
+export const INVENTORY_DAO = identifier<InventoryDao>("InventoryDao");
+export const LIST_DEPOSITS_HANDLER = identifier<ListDepositsQueryHandler>("ListDepositsQueryHandler");
+export const LIST_INVENTORY_HANDLER = identifier<ListInventoryQueryHandler>("ListInventoryQueryHandler");
