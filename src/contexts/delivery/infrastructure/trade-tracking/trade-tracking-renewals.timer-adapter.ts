@@ -12,6 +12,7 @@ export type RenewalRuntime = { dispatch: (command: Command) => Promise<void>; cl
 const NO_FAILURES = 0;
 const BACKOFF_FACTOR = 2;
 const IMMEDIATELY = 0;
+const MAX_PLANNED_DELAY_MS = 24 * 60 * 60 * 1000;
 
 export class TradeTrackingRenewalsTimerAdapter implements TradeTrackingRenewals {
     private readonly planned = new Map<number, ScheduledTask>();
@@ -25,7 +26,7 @@ export class TradeTrackingRenewalsTimerAdapter implements TradeTrackingRenewals 
 
     renewAt(accountId: number, atMs: number): void {
         this.failures.delete(accountId);
-        this.plan(accountId, Math.max(IMMEDIATELY, atMs - this.runtime.clock.now()));
+        this.plan(accountId, this.delayUntil(atMs));
     }
 
     retryLater(accountId: number): number {
@@ -33,6 +34,11 @@ export class TradeTrackingRenewalsTimerAdapter implements TradeTrackingRenewals 
         this.failures.set(accountId, failures);
         this.plan(accountId, this.retryDelayAfter(failures));
         return failures;
+    }
+
+    private delayUntil(atMs: number): number {
+        const delayMs = Math.max(IMMEDIATELY, atMs - this.runtime.clock.now());
+        return Math.min(delayMs, MAX_PLANNED_DELAY_MS);
     }
 
     private plan(accountId: number, delayMs: number): void {

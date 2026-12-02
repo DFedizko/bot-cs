@@ -17,6 +17,7 @@ import type { SteamWebAccessToken } from "../../infrastructure/steam/steam-acces
 import type { SteamOfferSent, SteamOfferToSend } from "../../infrastructure/steam/steam-offer-sender";
 import { SteamTradeError } from "../../infrastructure/steam/errors/steam-trade.error";
 import { SteamLoginError } from "./errors/steam-login.error";
+import { ASYNC_CONFIG_URL, readWebAccessToken, type AsyncConfigPage } from "./steam-access-token-page";
 import type { SteamLoginPause } from "./steam-login-pause";
 import type { SteamRetry } from "./steam-retry";
 
@@ -32,11 +33,6 @@ const ITEM_NOT_ADDED = "The sold item could not be added to the offer";
 const NO_OFFER_ID = "Steam sent the offer without an id";
 const TRADABLE_ONLY = true;
 const NOT_READ_FOR_SENT_OFFERS = 0;
-const ASYNC_CONFIG_URL = "https://steamcommunity.com/pointssummary/ajaxgetasyncconfig";
-const STEAM_SUCCESS = 1;
-const NO_ACCESS_TOKEN = "Steam gave no web access token";
-
-type AsyncConfigPage = { success?: number; data?: { webapi_token?: string } };
 type PageHandler = (error: Error | null, response: unknown, body: AsyncConfigPage | undefined) => void;
 type CommunityHttp = { httpRequestGet(options: { uri: string; json: true }, callback: PageHandler): void };
 
@@ -57,6 +53,7 @@ export class SteamTradeSessionAdapter implements SteamTradeSession {
     });
     private session?: Promise<void>;
     private refuseLogin?: (error: Error) => void;
+    private loggingIn = false;
 
     constructor(
         private readonly login: SteamLogin,
@@ -148,12 +145,14 @@ export class SteamTradeSessionAdapter implements SteamTradeSession {
     }
 
     async getWebAccessToken(): Promise<SteamWebAccessToken> {
-        this.forgetSession();
+        await this.refreshWebSession();
         const page = await this.withSession(() => this.readAsyncConfig());
-        const steamId = this.client.steamID?.getSteamID64();
-        const accessToken = page?.success === STEAM_SUCCESS ? page.data?.webapi_token : undefined;
-        if (!steamId || !accessToken) throw new SteamTradeError(NO_ACCESS_TOKEN);
-        return { steamId, accessToken };
+        return readWebAccessToken(page, this.client.steamID?.getSteamID64());
+    }
+
+    private async refreshWebSession(): Promise<void> {
+        await this.openSession();
+        if (!this.loggingIn) this.forgetSession();
     }
 
     private readAsyncConfig(): Promise<AsyncConfigPage | undefined> {
@@ -191,6 +190,7 @@ export class SteamTradeSessionAdapter implements SteamTradeSession {
     private logIn(): Promise<void> {
         let onWebSession: WebSessionHandler = () => {};
         let timeout: ReturnType<typeof setTimeout> | undefined;
+        this.loggingIn = true;
         return this.promise<void>((resolve, reject) => {
             timeout = setTimeout(() => reject(new Error(LOGIN_TIMED_OUT)), LOGIN_TIMEOUT_MS);
             this.refuseLogin = reject;
@@ -198,6 +198,7 @@ export class SteamTradeSessionAdapter implements SteamTradeSession {
             this.client.once("webSession", onWebSession);
             this.startLogOn();
         }).finally(() => {
+            this.loggingIn = false;
             clearTimeout(timeout);
             this.client.removeListener("webSession", onWebSession);
             this.refuseLogin = undefined;

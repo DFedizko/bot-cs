@@ -4,12 +4,17 @@ import { COMMAND_BUS, LOGGER } from "@/packages/external/di/packages.identifiers
 import { CLOCK, TRACKING_RENEWALS } from "@/contexts/delivery/external/di/delivery.identifiers";
 import { RenewTradeTrackingCommand } from "@/contexts/delivery/application/renew-trade-tracking/renew-trade-tracking.command";
 import { ACCOUNT_ID } from "@/contexts/delivery/domain/__builders__/delivery.builder";
-import { HOUR_MS, renewalTimer } from "../../application/renew-trade-tracking/__builders__/tracking-scenario.builder";
+import {
+    DAY_MS,
+    HOUR_MS,
+    renewalTimer,
+} from "../../application/renew-trade-tracking/__builders__/tracking-scenario.builder";
 
 const OTHER_ACCOUNT_ID = 404220;
 const FIRST_RETRY_MS = 60_000;
 const MAX_RETRY_MS = 30 * FIRST_RETRY_MS;
 const MANY_FAILURES = 10;
+const THIRTY_DAYS_MS = 30 * DAY_MS;
 const DISPATCH_FAILURE = "bus down";
 
 const renewIn = (container: Container, delayMs: number, accountId = ACCOUNT_ID): void =>
@@ -35,6 +40,12 @@ describe("TradeTrackingRenewalsTimerAdapter", () => {
         renewIn(container, -HOUR_MS);
 
         expect(renewalTimer(container).pendingDelays()).toEqual([0]);
+    });
+
+    it("Should check again within a day when the expiry is further away than a timer can wait", () => {
+        renewIn(container, THIRTY_DAYS_MS);
+
+        expect(renewalTimer(container).pendingDelays()).toEqual([DAY_MS]);
     });
 
     it("Should keep one planned renewal per account", () => {
