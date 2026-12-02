@@ -14,6 +14,7 @@ import { bindListingCommands } from "./deposit-commands.bindings";
 import { bindSaleSteps } from "./deposit-sale.bindings";
 import { bindOutcomeSteps } from "./deposit-outcome.bindings";
 import { bindReconciler } from "./deposit-reconciler.bindings";
+import { bindDepositQueries } from "./deposit-queries.bindings";
 import { RawCsgEventsSinkJsonlFileAdapter } from "../capture/raw-csg-events.sink.jsonl-file-adapter";
 import {
     ACTIVE_DEPOSITS_GATEWAY,
@@ -38,6 +39,7 @@ export class DepositModule extends ContainerModule {
         bindSaleSteps(options);
         bindOutcomeSteps(options);
         bindReconciler(options);
+        bindDepositQueries(options);
     }
 
     private static bindExternals({ bind }: ContainerModuleLoadOptions): void {
