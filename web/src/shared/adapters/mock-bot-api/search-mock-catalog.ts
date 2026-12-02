@@ -1,8 +1,11 @@
-import type { MockCatalogItem } from "./mock-catalog-item";
+import type { MockCatalogItem, MockCatalogPage } from "./mock-catalog-item";
 
-const DEFAULT_LIMIT = 20;
+const FIRST_PAGE = 1;
+const DEFAULT_PAGE_SIZE = 20;
 const IGNORED_MARKS = /[|()]/g;
 const SPACES = /\s+/;
+
+type MockCatalogQuery = { q: string; page?: string | null; pageSize?: string | null };
 
 const normalize = (text: string) => text.replace(IGNORED_MARKS, " ").toLowerCase().trim();
 
@@ -14,12 +17,12 @@ const startsWithFirst = (text: string) => (left: MockCatalogItem, right: MockCat
         Number(!normalize(right.marketHashName).startsWith(text)) ||
     left.marketHashName.localeCompare(right.marketHashName);
 
-export function searchMockCatalog(
-    catalog: ReadonlyArray<MockCatalogItem>,
-    text: string,
-    limit = DEFAULT_LIMIT,
-): Array<MockCatalogItem> {
-    const normalized = normalize(text);
+export function searchMockCatalog(catalog: ReadonlyArray<MockCatalogItem>, query: MockCatalogQuery): MockCatalogPage {
+    const page = Number(query.page ?? FIRST_PAGE);
+    const pageSize = Number(query.pageSize ?? DEFAULT_PAGE_SIZE);
+    const normalized = normalize(query.q);
     const words = normalized.split(SPACES).filter(Boolean);
-    return catalog.filter(holdsEveryWord(words)).sort(startsWithFirst(normalized)).slice(0, limit);
+    const matching = catalog.filter(holdsEveryWord(words)).sort(startsWithFirst(normalized));
+    const start = (page - FIRST_PAGE) * pageSize;
+    return { items: matching.slice(start, start + pageSize), page, pageSize, total: matching.length };
 }

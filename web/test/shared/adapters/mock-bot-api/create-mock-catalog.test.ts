@@ -2,6 +2,8 @@ import { describe, expect, it } from "bun:test";
 import { createMockCatalog } from "@/shared/adapters/mock-bot-api/create-mock-catalog";
 import { createMockWantedItems } from "@/shared/adapters/mock-bot-api/create-mock-wanted-items";
 
+const SEVERAL_PAGES = 100;
+
 const findItem = (name: string) => createMockCatalog().find(({ marketHashName }) => marketHashName === name);
 
 describe("createMockCatalog", () => {
@@ -18,5 +20,11 @@ describe("createMockCatalog", () => {
 
     it("Should hold items nobody wants yet, without wear", () => {
         expect(findItem("★ Karambit")).toMatchObject({ skin: null, wear: null, category: "Knives" });
+    });
+
+    it("Should hold enough items of one weapon to scroll through several pages", () => {
+        const awps = createMockCatalog().filter(({ weapon }) => weapon === "AWP");
+
+        expect(awps.length).toBeGreaterThan(SEVERAL_PAGES);
     });
 });

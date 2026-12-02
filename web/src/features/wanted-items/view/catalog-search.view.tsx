@@ -17,7 +17,8 @@ function describeFooter({ status, resultCount }: CatalogSearchViewModel) {
     return COUNTED_STATUSES.has(status) ? resultCount : "";
 }
 
-function CatalogSearchContent({ status, groups, query, chooseItem }: CatalogSearchViewModel) {
+function CatalogSearchContent(viewModel: CatalogSearchViewModel) {
+    const { status, rows, total, totalSize, query, chooseItem, activateRow, retryFailedPage } = viewModel;
     if (status === "idle")
         return <CatalogSearchMessage>Type at least 2 characters to search the catalog.</CatalogSearchMessage>;
     if (status === "loading") return <CatalogSearchLoading />;
@@ -33,17 +34,34 @@ function CatalogSearchContent({ status, groups, query, chooseItem }: CatalogSear
                 Check the spelling, or search by weapon or skin alone.
             </CatalogSearchMessage>
         );
-    return <CatalogSearchResults groups={groups} query={query} onChoose={chooseItem} />;
+    return (
+        <CatalogSearchResults
+            rows={rows}
+            total={total}
+            totalSize={totalSize}
+            query={query}
+            onChoose={chooseItem}
+            onActivate={activateRow}
+            onRetry={retryFailedPage}
+        />
+    );
 }
 
 export function CatalogSearchView(viewModel: CatalogSearchViewModel) {
-    const { text, changeText } = viewModel;
+    const { text, changeText, activeValue, moveActiveRow, listRef } = viewModel;
     return (
-        <Command label={SEARCH_LABEL} shouldFilter={false} className="p-0">
+        <Command
+            label={SEARCH_LABEL}
+            shouldFilter={false}
+            value={activeValue}
+            onKeyDown={moveActiveRow}
+            disablePointerSelection
+            className="p-0"
+        >
             <CommandInput placeholder={`${SEARCH_LABEL}…`} value={text} onValueChange={changeText}>
                 <Kbd>esc</Kbd>
             </CommandInput>
-            <CommandList className="p-1">
+            <CommandList ref={listRef}>
                 <CatalogSearchContent {...viewModel} />
             </CommandList>
             <CatalogSearchFooter>{describeFooter(viewModel)}</CatalogSearchFooter>

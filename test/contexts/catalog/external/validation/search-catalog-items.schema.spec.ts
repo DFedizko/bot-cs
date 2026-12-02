@@ -1,12 +1,11 @@
+import { MAX_PAGE_SIZE } from "@/packages/building-blocks/pagination";
 import { searchCatalogItemsSchema } from "@/contexts/catalog/external/validation/search-catalog-items.schema";
 
-const MAX_LIMIT = 50;
-
 describe("searchCatalogItemsSchema", () => {
-    it("Should read the text and the limit", () => {
-        const input = searchCatalogItemsSchema.parse({ q: "awp asii", limit: "5" });
+    it("Should read the text, the page and the page size", () => {
+        const input = searchCatalogItemsSchema.parse({ q: "awp asii", page: "3", pageSize: "5" });
 
-        expect(input).toEqual({ q: "awp asii", limit: 5 });
+        expect(input).toEqual({ q: "awp asii", page: 3, pageSize: 5 });
     });
 
     it("Should trim the text", () => {
@@ -21,8 +20,8 @@ describe("searchCatalogItemsSchema", () => {
         expect(result.success).toBe(true);
     });
 
-    it("Should accept the max limit", () => {
-        const result = searchCatalogItemsSchema.safeParse({ q: "ak", limit: String(MAX_LIMIT) });
+    it("Should accept the max page size", () => {
+        const result = searchCatalogItemsSchema.safeParse({ q: "ak", pageSize: String(MAX_PAGE_SIZE) });
 
         expect(result.success).toBe(true);
     });
@@ -30,9 +29,11 @@ describe("searchCatalogItemsSchema", () => {
     it.each([
         ["no text", {}],
         ["a text shorter than two characters after trimming", { q: " a " }],
-        ["a limit of zero", { q: "ak", limit: "0" }],
-        ["a limit above the max", { q: "ak", limit: String(MAX_LIMIT + 1) }],
-        ["a negative limit", { q: "ak", limit: "-1" }],
+        ["a page of zero", { q: "ak", page: "0" }],
+        ["a page that is not a whole number", { q: "ak", page: "1.5" }],
+        ["a page size of zero", { q: "ak", pageSize: "0" }],
+        ["a page size above the max", { q: "ak", pageSize: String(MAX_PAGE_SIZE + 1) }],
+        ["a negative page size", { q: "ak", pageSize: "-1" }],
     ])("Should reject %s", (_case, query) => {
         const result = searchCatalogItemsSchema.safeParse(query);
 

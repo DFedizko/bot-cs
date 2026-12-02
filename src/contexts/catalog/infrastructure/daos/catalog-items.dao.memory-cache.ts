@@ -1,3 +1,5 @@
+import type { Pagination } from "@/packages/building-blocks/pagination";
+import { PaginatorInMemory } from "@/packages/infrastructure/in-memory-query/paginator.in-memory";
 import type { Logger } from "@/packages/application/logger";
 import type { CatalogItemsCriteria, CatalogItemsDao } from "../../application/search-catalog-items/catalog-items.dao";
 import type {
@@ -13,11 +15,12 @@ type Match = { row: CatalogRow; startsWithText: boolean };
 const IGNORED_SYMBOLS = /[|()]/g;
 const WHITESPACE = /\s+/;
 const WORD_SEPARATOR = " ";
-const FIRST = 0;
 const STARTS_FIRST = -1;
 const STARTS_LATER = 1;
 
 export class CatalogItemsDaoMemoryCache implements CatalogItemsDao, CatalogLookup {
+    private static readonly RECENT_TEXTS_KEPT = 8;
+    private readonly recentMatches = new Map<string, CatalogRow[]>();
     private rows?: readonly CatalogRow[];
     private rowsByName?: ReadonlyMap<string, CatalogRow>;
     private loading?: Promise<void>;
@@ -33,12 +36,11 @@ export class CatalogItemsDaoMemoryCache implements CatalogItemsDao, CatalogLooku
         return this.loading;
     }
 
-    async search({ text, limit }: CatalogItemsCriteria): Promise<SearchCatalogItemsResponse> {
-        if (!this.rows) return this.refuseWhileLoading();
-        const words = this.splitWords(text);
-        const matches = this.rows.map((row) => this.matchOf(row, words)).filter((match) => match !== undefined);
-        const found = matches.toSorted((first, second) => this.compare(first, second)).slice(FIRST, limit);
-        return { items: found.map(({ row }) => this.mapToDto(row)) };
+    async search({ text }: CatalogItemsCriteria, pagination: Pagination): Promise<SearchCatalogItemsResponse> {
+        const rows = this.rows;
+        if (!rows) return this.refuseWhileLoading();
+        const page = PaginatorInMemory.paginate(this.sortedMatchesOf(rows, text), pagination);
+        return { ...page, items: page.items.map((row) => this.mapToDto(row)) };
     }
 
     async findByNames(names: readonly string[]): Promise<CatalogLookupResponse> {
@@ -67,6 +69,27 @@ export class CatalogItemsDaoMemoryCache implements CatalogItemsDao, CatalogLooku
     private refuseWhileLoading(): never {
         void this.warmUp();
         throw new CatalogUnavailableError();
+    }
+
+    private sortedMatchesOf(rows: readonly CatalogRow[], text: string): CatalogRow[] {
+        const words = this.splitWords(text);
+        const key = words.join(WORD_SEPARATOR);
+        const found = this.recentMatches.get(key) ?? this.sortMatches(rows, words);
+        this.keepRecent(key, found);
+        return found;
+    }
+
+    private keepRecent(key: string, found: CatalogRow[]): void {
+        this.recentMatches.delete(key);
+        this.recentMatches.set(key, found);
+        const [oldest] = this.recentMatches.keys();
+        if (this.recentMatches.size > CatalogItemsDaoMemoryCache.RECENT_TEXTS_KEPT && oldest !== undefined)
+            this.recentMatches.delete(oldest);
+    }
+
+    private sortMatches(rows: readonly CatalogRow[], words: string[]): CatalogRow[] {
+        const matches = rows.map((row) => this.matchOf(row, words)).filter((match) => match !== undefined);
+        return matches.toSorted((first, second) => this.compare(first, second)).map(({ row }) => row);
     }
 
     private matchOf(row: CatalogRow, words: string[]): Match | undefined {

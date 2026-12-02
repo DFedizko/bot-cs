@@ -2,16 +2,35 @@ import { RARITY_COLORS, RarityTile, RarityTileImage } from "@/shared/ui/componen
 import { CommandItem } from "@/shared/ui/components/command";
 import { WearPill } from "@/shared/ui/components/wear-pill";
 import type { CatalogItemView } from "../../../model/catalog-item-view";
+import type { CatalogRowSlot } from "../../../model/catalog-row";
 import { WantedItemTags } from "../wanted-item-tags";
+import { catalogRowPosition } from "./catalog-row-position";
 import { HighlightedName } from "./highlighted-name";
 
 const RESULT_IMAGE_SIZE = 96;
+const FIRST_POSITION = 1;
 
-type CatalogResultProps = { item: CatalogItemView; query: string; onChoose: (name: string) => void };
+type CatalogResultProps = {
+    item: CatalogItemView;
+    slot: CatalogRowSlot;
+    total: number;
+    query: string;
+    onChoose: (name: string) => void;
+    onActivate: (index: number) => void;
+};
 
-export function CatalogResult({ item, query, onChoose }: CatalogResultProps) {
+export function CatalogResult({ item, slot, total, query, onChoose, onActivate }: CatalogResultProps) {
     return (
-        <CommandItem value={item.name} aria-label={item.name} onSelect={onChoose} className="gap-3 p-2">
+        <CommandItem
+            value={item.name}
+            aria-label={item.name}
+            aria-posinset={slot.index + FIRST_POSITION}
+            aria-setsize={total}
+            onSelect={onChoose}
+            onMouseMove={() => onActivate(slot.index)}
+            style={catalogRowPosition(slot)}
+            className="absolute inset-x-1 top-0 gap-3 p-2"
+        >
             <RarityTile tone={item.tone} className="size-12 shrink-0 rounded-md">
                 <RarityTileImage src={item.imageUrl} size={RESULT_IMAGE_SIZE} className="size-11" />
             </RarityTile>

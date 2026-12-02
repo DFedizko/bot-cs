@@ -81,9 +81,12 @@ export function createMockBotApiHandlers(baseUrl: string, data: MockBotApiData =
         }),
         http.get("/catalog/items", async ({ query, response }) => {
             await wait();
-            const limit = query.get("limit");
-            const items = searchMockCatalog(catalog, query.get("q"), limit ? Number(limit) : undefined);
-            return response(200).json({ items });
+            const found = searchMockCatalog(catalog, {
+                q: query.get("q"),
+                page: query.get("page"),
+                pageSize: query.get("pageSize"),
+            });
+            return response(200).json(found);
         }),
         http.post("/accounts/{accountId}/wanted-items", async ({ params, request, response }) => {
             await wait();

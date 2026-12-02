@@ -1,5 +1,6 @@
 import { MOCK_CATALOG_CATEGORIES } from "./mock-catalog-categories";
 import { MOCK_CATALOG_EXAMPLES } from "./mock-catalog-examples";
+import { MOCK_CATALOG_SKINS } from "./mock-catalog-skins";
 import { WEARS } from "@/shared/model/wear/wears";
 import type { MockCatalogItem } from "./mock-catalog-item";
 import { toMockMarketName } from "./to-mock-market-name";
@@ -24,8 +25,17 @@ const toCatalogItem = (catalog: MockCatalog): MockCatalogItem => {
     return { ...parts, marketHashName: toMockMarketName(parts) };
 };
 
+const NO_SKINS: ReadonlyArray<string> = [];
+
+const withOtherSkins = (example: (typeof MOCK_CATALOG_EXAMPLES)[number]) => [
+    example,
+    ...(MOCK_CATALOG_SKINS[example.weapon] ?? NO_SKINS).map((skin) => ({ ...example, skin })),
+];
+
+const EXAMPLES_WITH_SKINS = MOCK_CATALOG_EXAMPLES.flatMap(withOtherSkins);
+
 const variantsOf = (wear: MockCatalogItem["wear"]) =>
-    STATTRAK_VARIANTS.flatMap((stattrak) => MOCK_CATALOG_EXAMPLES.map((example) => ({ ...example, wear, stattrak })));
+    STATTRAK_VARIANTS.flatMap((stattrak) => EXAMPLES_WITH_SKINS.map((example) => ({ ...example, wear, stattrak })));
 
 const vanillaKarambit = (stattrak: boolean): MockCatalogItem => ({
     ...VANILLA_KARAMBIT,

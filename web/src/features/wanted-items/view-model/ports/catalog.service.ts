@@ -1,10 +1,10 @@
 import { definePort } from "@/shared/lib/define-port";
-import type { CatalogItem } from "../../model/catalog-item";
+import type { CatalogPage } from "../../model/catalog-page";
 
 const CATALOG_SERVICE_PORT = "CatalogService";
 
 export interface CatalogService {
-    search: (query: string) => Promise<Array<CatalogItem>>;
+    search: (query: string, page: number) => Promise<CatalogPage>;
 }
 
 export const { Provider: CatalogServiceProvider, usePort: useCatalogService } =

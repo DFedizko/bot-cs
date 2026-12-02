@@ -9,7 +9,8 @@ import {
 } from "@/contexts/catalog/external/di/catalog.identifiers";
 
 const SOURCE_DOWN = new Error("The catalog source is down");
-const ASIIMOV_SEARCH = { text: "asiimov", limit: 1 };
+const ASIIMOV_SEARCH = { text: "asiimov" };
+const FIRST_PAGE_OF_ONE = { page: 1, pageSize: 1 };
 
 let container: Container;
 
@@ -23,7 +24,9 @@ describe("CatalogLoadingStartupController", () => {
 
         await container.get(CATALOG_LOADING_CONTROLLER).start();
 
-        expect((await container.get(CATALOG_ITEMS_DAO).search(ASIIMOV_SEARCH)).items).toHaveLength(1);
+        expect((await container.get(CATALOG_ITEMS_DAO).search(ASIIMOV_SEARCH, FIRST_PAGE_OF_ONE)).items).toHaveLength(
+            1,
+        );
     });
 
     it("Should log a failed load instead of throwing", async () => {
@@ -40,7 +43,7 @@ describe("CatalogLoadingStartupController", () => {
         jest.spyOn(container.get(CATALOG_SOURCE), "load").mockRejectedValue(SOURCE_DOWN);
         await container.get(CATALOG_LOADING_CONTROLLER).start();
 
-        const search = container.get(CATALOG_ITEMS_DAO).search(ASIIMOV_SEARCH);
+        const search = container.get(CATALOG_ITEMS_DAO).search(ASIIMOV_SEARCH, FIRST_PAGE_OF_ONE);
 
         await expect(search).rejects.toThrow(CatalogUnavailableError);
     });

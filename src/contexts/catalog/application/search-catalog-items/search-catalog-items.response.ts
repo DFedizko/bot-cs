@@ -1,3 +1,4 @@
+import type { Paginated } from "@/packages/building-blocks/paginated";
 import type { Rarity } from "@/contexts/shared-kernel/domain/rarity";
 import type { WearName } from "@/contexts/shared-kernel/domain/wear-name";
 
@@ -13,6 +14,4 @@ export type CatalogItemDto = {
     imageUrl: string;
 };
 
-export type SearchCatalogItemsResponse = {
-    items: CatalogItemDto[];
-};
+export type SearchCatalogItemsResponse = Paginated<CatalogItemDto>;

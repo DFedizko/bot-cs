@@ -4,27 +4,29 @@ import { useCommandPaletteStore } from "@/shared/lib/store/command-palette.store
 import { useCurrencyPreferenceStore } from "@/shared/lib/store/currency-preference.store";
 import { createWantedItemDraft } from "../model/create-wanted-item-draft";
 import { describeResultCount } from "../model/describe-result-count";
-import { toCatalogGroupViews } from "../model/to-catalog-group-views";
 import { toCatalogQuery } from "../model/to-catalog-query";
+import { toCatalogRows } from "../model/to-catalog-rows";
 import { toCatalogSearchStatus } from "../model/to-catalog-search-status";
 import { useAddWantedItemStore } from "./ports/store/add-wanted-item.store";
 import { useCatalogService } from "./ports/catalog.service";
-import { useCatalogSearchQuery } from "./queries/useCatalogSearchQuery";
+import { useCatalogResults } from "./hooks/useCatalogResults";
 
 const SEARCH_DELAY_MS = 250;
 const NO_RESULTS = 0;
+const UNLOADED_ROW_VALUE = "catalog-row-loading";
 
 export function useCatalogSearchViewModel() {
     const [text, setText] = useState("");
     const query = toCatalogQuery(text);
     const searched = useDebouncedValue(query, SEARCH_DELAY_MS);
-    const { data, isError } = useCatalogSearchQuery(useCatalogService(), searched);
+    const results = useCatalogResults(useCatalogService(), searched);
+    const count = results.total ?? NO_RESULTS;
     const setPaletteOpen = useCommandPaletteStore((state) => state.setOpen);
     const startAdding = useAddWantedItemStore((state) => state.startAdding);
     const currency = useCurrencyPreferenceStore((state) => state.currency);
 
     const chooseItem = (name: string) => {
-        const item = data?.find(({ marketHashName }) => marketHashName === name);
+        const item = results.items.find(({ marketHashName }) => marketHashName === name);
         if (!item) return;
         setPaletteOpen(false);
         setText("");
@@ -34,11 +36,18 @@ export function useCatalogSearchViewModel() {
     return {
         text,
         query: query ?? "",
-        status: toCatalogSearchStatus({ query, searched, items: data, failed: isError }),
-        groups: toCatalogGroupViews(data ?? []),
-        resultCount: describeResultCount(data?.length ?? NO_RESULTS),
+        status: toCatalogSearchStatus({ query, searched, total: results.total, failed: results.failed }),
+        rows: toCatalogRows(results.rows),
+        total: count,
+        totalSize: results.totalSize,
+        listRef: results.listRef,
+        activeValue: results.activeItem?.marketHashName ?? UNLOADED_ROW_VALUE,
+        resultCount: describeResultCount(count),
         changeText: setText,
         chooseItem,
+        moveActiveRow: results.moveActiveRow,
+        activateRow: results.activateRow,
+        retryFailedPage: results.retryFailedPage,
     };
 }
 

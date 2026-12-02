@@ -1,7 +1,8 @@
 import { SearchCatalogItemsQuery } from "@/contexts/catalog/application/search-catalog-items/search-catalog-items.query";
 
 const TEXT = "awp asii";
-const LIMIT = 5;
+const PAGE = 3;
+const PAGE_SIZE = 5;
 const QUERY_NAME = "search_catalog_items";
 
 describe("SearchCatalogItemsQuery", () => {
@@ -12,18 +13,12 @@ describe("SearchCatalogItemsQuery", () => {
     });
 
     it("Should carry what the driver asked", () => {
-        const query = new SearchCatalogItemsQuery({ text: TEXT, limit: LIMIT });
+        const query = new SearchCatalogItemsQuery({ text: TEXT, page: PAGE, pageSize: PAGE_SIZE });
 
-        expect({ ...query }).toEqual({ name: QUERY_NAME, text: TEXT, limit: LIMIT });
+        expect({ ...query }).toEqual({ name: QUERY_NAME, text: TEXT, page: PAGE, pageSize: PAGE_SIZE });
     });
 
-    it("Should search 20 items by default, at most 50, with a text of at least 2 characters", () => {
-        const limits = [
-            SearchCatalogItemsQuery.DEFAULT_LIMIT,
-            SearchCatalogItemsQuery.MAX_LIMIT,
-            SearchCatalogItemsQuery.MIN_TEXT_LENGTH,
-        ];
-
-        expect(limits).toEqual([20, 50, 2]);
+    it("Should search with a text of at least 2 characters", () => {
+        expect(SearchCatalogItemsQuery.MIN_TEXT_LENGTH).toBe(2);
     });
 });

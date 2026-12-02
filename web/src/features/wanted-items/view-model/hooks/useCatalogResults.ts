@@ -1,0 +1,19 @@
+import { useInfiniteStart } from "@/shared/hooks/useInfiniteStart";
+import { useVirtualizedInfiniteScroll } from "@/shared/hooks/useVirtualizedInfiniteScroll";
+import { CATALOG_OVERSCAN } from "../../model/catalog-overscan";
+import { CATALOG_ROW_HEIGHT } from "../../model/catalog-row-height";
+import type { CatalogService } from "../ports/catalog.service";
+import { useCatalogSearchQuery } from "../queries/useCatalogSearchQuery";
+
+export function useCatalogResults(service: CatalogService, searched: string | null) {
+    const { start, jumpTo } = useInfiniteStart(searched);
+    const search = useCatalogSearchQuery(service, searched, start);
+    const scroll = useVirtualizedInfiniteScroll({
+        pages: search,
+        resetKey: searched,
+        jumpTo,
+        rowHeight: CATALOG_ROW_HEIGHT,
+        overscan: CATALOG_OVERSCAN,
+    });
+    return { failed: search.isError, ...scroll };
+}
