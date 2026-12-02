@@ -1,14 +1,11 @@
 import * as delivery from "@/contexts/delivery";
 
 describe("Delivery barrel", () => {
-    it("Should export only the delivery commands and events", () => {
+    it("Should export only the delivery events, never its commands", () => {
         const exported = Object.keys(delivery).sort();
 
         expect(exported).toEqual(
             [
-                "AcceptDeliveryOfferCommand",
-                "CancelTradeOfferCommand",
-                "ConfirmTradeOfferCommand",
                 "DeliveryCancelledEvent",
                 "DeliveryConfirmedEvent",
                 "DeliveryDisputedEvent",
@@ -18,14 +15,9 @@ describe("Delivery barrel", () => {
                 "DeliveryReceivedEvent",
                 "DeliveryStartedEvent",
                 "DeliveryStepFailedEvent",
-                "DisputeDeliveryCommand",
-                "MarkDeliveryReceivedCommand",
                 "ScamOffersFoundEvent",
-                "StartDeliveryCommand",
                 "TradeOfferAcceptedEvent",
                 "TradeOfferCancelledEvent",
-                "TrackDeliveryCommand",
-                "StopDeliveryTrackingCommand",
                 "DeliveryTrackingStoppedEvent",
             ].sort(),
         );

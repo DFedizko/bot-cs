@@ -24,7 +24,8 @@ import {
 import { CsgDeliveryWsClientFakeAdapter } from "@/contexts/delivery/external/ws/csgoempire/csg-delivery.ws-client.fake-adapter";
 import { tradeStatus } from "@/contexts/delivery/infrastructure/controllers/__mocks__/trade-status.mock";
 import { fakeScheduler } from "@/contexts/delivery/__builders__/tracking.builder";
-import { AcceptDeliveryOfferCommand, StartDeliveryCommand } from "@/contexts/delivery";
+import { AcceptDeliveryOfferCommand } from "@/contexts/delivery/application/accept-delivery-offer/accept-delivery-offer.command";
+import { StartDeliveryCommand } from "@/contexts/delivery/application/start-delivery/start-delivery.command";
 import { DeliveryStatus } from "@/contexts/delivery/domain/delivery/delivery-status";
 import { TradeId } from "@/contexts/delivery/domain/delivery/trade-id";
 import {
