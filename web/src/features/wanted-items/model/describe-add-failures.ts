@@ -1,8 +1,8 @@
 import type { AddOutcome } from "./add-outcome";
 import type { AddedWantedItem } from "./added-wanted-item";
 import type { CatalogItem } from "./catalog-item";
+import { toSingleOutcome } from "./to-single-outcome";
 
-const ONE_ITEM = 1;
 const SENTENCE_END = ".";
 const SENTENCE_GAP = " ";
 const ADDED_OUTCOMES: ReadonlyArray<AddOutcome> = ["added", "not-paused"];
@@ -24,9 +24,10 @@ const describeFailure = ({ name, outcome }: AddedWantedItem, wears: ReadonlyArra
 export const describeAddFailures = (
     added: ReadonlyArray<AddedWantedItem>,
     wears: ReadonlyArray<CatalogItem>,
+    pickedName: string,
 ): string | null => {
     const failures = added.flatMap((item) => describeFailure(item, wears));
-    if (added.length <= ONE_ITEM || failures.length === 0) return null;
+    if (toSingleOutcome(added, pickedName) !== null || failures.length === 0) return null;
     const addedCount = added.filter(({ outcome }) => ADDED_OUTCOMES.includes(outcome)).length;
     return [`Added ${addedCount} of ${added.length}${SENTENCE_END}`, ...failures].join(SENTENCE_GAP);
 };

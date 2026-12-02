@@ -150,7 +150,7 @@ test("Should add the other wears and say which one is already wanted", async ({ 
     await dialog.getByRole("button", { name: "Add 2 wanted items" }).click();
 
     await expect(dialog.getByRole("alert")).toContainText("Added 1 of 2. Field-Tested: already in your wanted list");
-    await expect(dialog.getByRole("group", { name: "Wears" }).getByRole("button", { pressed: true })).toHaveCount(0);
+    await expect(dialog.getByRole("button", { name: /^Add/ })).toBeDisabled();
     await page.keyboard.press("Escape");
     await expect(page.getByRole("article", { name: dragonLoreIn("Minimal Wear"), exact: true })).toBeVisible();
 });

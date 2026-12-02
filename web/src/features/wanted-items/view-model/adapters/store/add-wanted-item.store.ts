@@ -6,9 +6,11 @@ export const useAddWantedItemStore = create<AddWantedItemState>()((set) => ({
     draft: null,
     submitted: false,
     pickedWears: [],
-    startAdding: (item, draft, pickedWears) => set({ item, draft, pickedWears, submitted: false }),
+    settledNames: [],
+    startAdding: (item, draft, pickedWears) => set({ item, draft, pickedWears, settledNames: [], submitted: false }),
     changeDraft: (changes) => set(({ draft }) => ({ draft: draft && { ...draft, ...changes } })),
     pickWears: (pickedWears) => set({ pickedWears }),
+    settleNames: (names) => set(({ settledNames }) => ({ settledNames: [...settledNames, ...names] })),
     markSubmitted: () => set({ submitted: true }),
-    stopAdding: () => set({ item: null, draft: null, pickedWears: [], submitted: false }),
+    stopAdding: () => set({ item: null, draft: null, pickedWears: [], settledNames: [], submitted: false }),
 }));

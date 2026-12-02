@@ -7,6 +7,7 @@ import { addWantedItemFailureForMock } from "@/features/wanted-items/__mocks__/a
 import { captureBodies } from "./__builders__/capture-bodies";
 import { openAddDialog } from "./__builders__/open-add-dialog";
 import { renderWantedItems } from "./__builders__/render-wanted-items";
+import { mockBotApiMock } from "@/__mocks__/mock-bot-api.mock";
 
 const DRAGON_LORE = "AWP | Dragon Lore";
 const DRAGON_LORE_FT = `${DRAGON_LORE} (Field-Tested)`;
@@ -134,19 +135,57 @@ describe("WantedItemsPage add several wears", () => {
         expect(dialog).toBeInTheDocument();
     });
 
-    it("Should leave only the wears it couldn't add selected", async () => {
+    it("Should add again only the wears it couldn't add", async () => {
         const user = userEvent.setup();
         await renderWantedItems();
         mswServer.use(addWantedItemFailureForMock(`${DRAGON_LORE} (Well-Worn)`));
+        const posts = captureBodies("POST");
         const dialog = await openAddDialog(user, "dragon lore field", DRAGON_LORE_FT);
         await pressWear(user, dialog, "Well-Worn");
-
         await user.click(within(dialog).getByRole("button", { name: "Add 2 wanted items" }));
 
         expect(await within(dialog).findByRole("alert")).toHaveTextContent(
             "Added 1 of 2. Well-Worn: the bot couldn't add it, try again in a moment",
         );
-        expect(await pressedWears(dialog)).toEqual(["Well-Worn"]);
+        mswServer.resetHandlers(...mockBotApiMock());
+        await user.click(within(dialog).getByRole("button", { name: "Add wanted item" }));
+
+        await waitForElementToBeRemoved(dialog);
+        expect(postedNames(posts)).toEqual([
+            DRAGON_LORE_FT,
+            `${DRAGON_LORE} (Well-Worn)`,
+            `${DRAGON_LORE} (Well-Worn)`,
+        ]);
+    });
+
+    it("Should not add the picked item the user deselected once the other wears are settled", async () => {
+        const user = userEvent.setup();
+        await renderWantedItems();
+        mswServer.use(addWantedItemConflictForMock(`${DRAGON_LORE} (Factory New)`));
+        const dialog = await openAddDialog(user, "dragon lore field", DRAGON_LORE_FT);
+        await pressWear(user, dialog, "Field-Tested");
+        await pressWear(user, dialog, "Factory New");
+        await pressWear(user, dialog, "Well-Worn");
+
+        await user.click(within(dialog).getByRole("button", { name: "Add 2 wanted items" }));
+
+        await within(dialog).findByRole("alert");
+        expect(within(dialog).getByRole("button", { name: /^Add/ })).toBeDisabled();
+    });
+
+    it("Should name the wear that failed when only one other wear is selected", async () => {
+        const user = userEvent.setup();
+        await renderWantedItems();
+        mswServer.use(addWantedItemConflictForMock(`${DRAGON_LORE} (Factory New)`));
+        const dialog = await openAddDialog(user, "dragon lore field", DRAGON_LORE_FT);
+        await pressWear(user, dialog, "Field-Tested");
+        await pressWear(user, dialog, "Factory New");
+
+        await user.click(within(dialog).getByRole("button", { name: "Add wanted item" }));
+
+        expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+            "Added 0 of 1. Factory New: already in your wanted list",
+        );
     });
 
     it("Should refuse to add again when every selected wear is already wanted", async () => {

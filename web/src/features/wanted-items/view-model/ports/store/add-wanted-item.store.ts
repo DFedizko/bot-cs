@@ -10,9 +10,11 @@ export type AddWantedItemState = {
     draft: WantedItemDraft | null;
     submitted: boolean;
     pickedWears: Array<Wear>;
+    settledNames: Array<string>;
     startAdding: (item: CatalogItem, draft: WantedItemDraft, pickedWears: Array<Wear>) => void;
     changeDraft: (changes: Partial<WantedItemDraft>) => void;
     pickWears: (pickedWears: Array<Wear>) => void;
+    settleNames: (names: Array<string>) => void;
     markSubmitted: () => void;
     stopAdding: () => void;
 };

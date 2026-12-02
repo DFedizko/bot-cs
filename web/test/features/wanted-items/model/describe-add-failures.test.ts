@@ -15,7 +15,7 @@ describe("describeAddFailures", () => {
             { name: WW, outcome: "failed" as const },
         ];
 
-        expect(describeAddFailures(added, WEARS)).toBe(
+        expect(describeAddFailures(added, WEARS, FT)).toBe(
             "Added 1 of 3. Factory New: already in your wanted list. Well-Worn: the bot couldn't add it, try again in a moment.",
         );
     });
@@ -26,7 +26,7 @@ describe("describeAddFailures", () => {
             { name: FT, outcome: "not-paused" as const },
         ];
 
-        expect(describeAddFailures(added, WEARS)).toBe(
+        expect(describeAddFailures(added, WEARS, FT)).toBe(
             "Added 2 of 2. Field-Tested: added, but the bot couldn't pause it, so it is bidding now.",
         );
     });
@@ -37,10 +37,16 @@ describe("describeAddFailures", () => {
             { name: FT, outcome: "added" as const },
         ];
 
-        expect(describeAddFailures(added, WEARS)).toBeNull();
+        expect(describeAddFailures(added, WEARS, FT)).toBeNull();
     });
 
-    it("Should leave a single item to its own messages", () => {
-        expect(describeAddFailures([{ name: FN, outcome: "failed" }], WEARS)).toBeNull();
+    it("Should leave the picked item alone to its own messages", () => {
+        expect(describeAddFailures([{ name: FT, outcome: "failed" }], WEARS, FT)).toBeNull();
+    });
+
+    it("Should name the one other wear it couldn't add", () => {
+        expect(describeAddFailures([{ name: FN, outcome: "already-wanted" }], WEARS, FT)).toBe(
+            "Added 0 of 1. Factory New: already in your wanted list.",
+        );
     });
 });
