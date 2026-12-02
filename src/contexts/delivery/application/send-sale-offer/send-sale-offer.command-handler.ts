@@ -40,6 +40,7 @@ const BLOCK_REASONS: Record<PriorOfferBlock, SaleOfferNotSentReason> = {
 
 export class SendSaleOfferCommandHandler implements CommandHandler<SendSaleOfferCommand> {
     private readonly inProgress = new Set<number>();
+    private readonly sentOfferIds = new Map<number, string>();
 
     constructor(
         private readonly ports: SaleOfferPorts,
@@ -91,6 +92,8 @@ export class SendSaleOfferCommandHandler implements CommandHandler<SendSaleOffer
     }
 
     private async resumeOrSend(sale: Sale): Promise<string | Refusal> {
+        const sentBefore = this.sentOfferIds.get(sale.getDepositId());
+        if (sentBefore !== undefined) return sentBefore;
         const prior = PriorSaleOffers.of(sale, await this.listPriorOffers(sale));
         const block = prior.getBlock();
         if (block !== undefined) return this.refusal(BLOCK_REASONS[block]);
@@ -107,11 +110,13 @@ export class SendSaleOfferCommandHandler implements CommandHandler<SendSaleOffer
         const item = sale.getItem();
         if (!(await this.ports.inventory.holdsTradable(sale.getAccountId(), item)))
             return this.refusal(SaleOfferNotSentReason.ASSET_NOT_TRADABLE);
-        return this.ports.offers.send(sale.getAccountId(), {
+        const offerId = await this.ports.offers.send(sale.getAccountId(), {
             tradeUrl: sale.getTradeUrl(),
             partnerSteamId: sale.getBuyerSteamId(),
             item,
         });
+        this.sentOfferIds.set(sale.getDepositId(), offerId);
+        return offerId;
     }
 
     private async confirmOffer(sale: Sale, offerId: string): Promise<Refusal | undefined> {

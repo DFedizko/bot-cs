@@ -130,6 +130,17 @@ describe("SendSaleOfferCommandHandler", () => {
             expect(await sentOffers(container)).toHaveLength(1);
         });
 
+        it("Should send a single offer when Steam's list of sent offers lags behind", async () => {
+            givenSale(container);
+            jest.spyOn(container.get(SALE_OFFERS), "listSentSince").mockResolvedValue([]);
+            const sendSpy = jest.spyOn(steamSession(container), "sendOffer");
+
+            await sendSaleOffer(container);
+            await sendSaleOffer(container);
+
+            expect(sendSpy).toHaveBeenCalledTimes(1);
+        });
+
         it("Should confirm an offer that was sent but never confirmed instead of sending another", async () => {
             givenSale(container, { offers: [pendingSaleOffer()] });
             const sendSpy = jest.spyOn(steamSession(container), "sendOffer");
