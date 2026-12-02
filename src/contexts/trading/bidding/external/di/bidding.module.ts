@@ -1,4 +1,5 @@
 import { ContainerModule, type ContainerModuleLoadOptions } from "inversify";
+import { bindDepositCredits } from "./bidding-credit.bindings";
 import {
     COMMAND_BUS,
     COMMAND_DISPATCHER,
@@ -106,6 +107,7 @@ export class BiddingModule extends ContainerModule {
         BiddingModule.registerCommandHandlers(options);
         bindBiddingQueries(options);
         BiddingModule.bindEventListeners(options);
+        bindDepositCredits(options);
         BiddingModule.bindControllers(options);
     }
 
