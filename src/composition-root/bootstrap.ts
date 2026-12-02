@@ -23,6 +23,7 @@ import {
 } from "@/contexts/delivery/external/di/delivery.identifiers";
 import {
     DEPOSITS_STARTUP_CONTROLLER,
+    DEPOSITS_WS_CONTROLLER,
     RAW_CSG_CAPTURE_CONTROLLER,
 } from "@/contexts/trading/deposit/external/di/deposit.identifiers";
 import { CATALOG_LOADING_CONTROLLER } from "@/contexts/catalog/external/di/catalog.identifiers";
@@ -47,7 +48,7 @@ export class Bootstrap {
         await commandBus.dispatch(new SynchronizeAccountCommand(user.id, user.steam_name, user.balance));
         await this.container.getAsync(NEW_ITEM_CONTROLLER);
         await this.startDeliveryTracking(user.id);
-        await (await this.container.getAsync(DEPOSITS_STARTUP_CONTROLLER)).resume(user.id);
+        await this.startDepositTracking(user.id);
         await this.startRawCsgCapture();
     }
 
@@ -64,6 +65,11 @@ export class Bootstrap {
     private async startDeliveryTracking(accountId: number): Promise<void> {
         await this.container.getAsync(TRADE_STATUS_CONTROLLER);
         await (await this.container.getAsync(ACTIVE_WITHDRAWALS_CONTROLLER)).resume(accountId);
+    }
+
+    private async startDepositTracking(accountId: number): Promise<void> {
+        await this.container.getAsync(DEPOSITS_WS_CONTROLLER);
+        await (await this.container.getAsync(DEPOSITS_STARTUP_CONTROLLER)).resume(accountId);
     }
 
     private async startRawCsgCapture(): Promise<void> {

@@ -1,6 +1,7 @@
 import { identifier } from "@/packages/external/di/identifier";
 import type { DepositReconciler } from "../../application/reconcile-deposits/deposit.reconciler";
 import type { Timer } from "../../application/reconcile-deposits/timer";
+import type { DepositsWsController } from "../../infrastructure/controllers/deposits.ws-controller";
 import type { DepositsStartupController } from "../../infrastructure/controllers/deposits.startup-controller";
 import type { AnnounceDepositCreditCommandHandler } from "../../application/announce-deposit-credit/announce-deposit-credit.command-handler";
 import type { AlertDepositOutcomeCommandHandler } from "../../application/alert-deposit-outcome/alert-deposit-outcome.command-handler";
@@ -51,3 +52,4 @@ export const DEPOSIT_RECONCILER = identifier<DepositReconciler>("DepositReconcil
 export const DEPOSIT_TIMER = identifier<Timer>("DepositTimer");
 export const ON_ITEMS_DEPOSITED = identifier<EventListener>("OnItemsDepositedReconcile");
 export const DEPOSITS_STARTUP_CONTROLLER = identifier<DepositsStartupController>("DepositsStartupController");
+export const DEPOSITS_WS_CONTROLLER = identifier<DepositsWsController>("DepositsWsController");
