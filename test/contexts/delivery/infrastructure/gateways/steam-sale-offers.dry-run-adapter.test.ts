@@ -1,0 +1,97 @@
+import type { Container } from "inversify";
+import { testContainer } from "@/__builders__/test-container.builder";
+import { LOGGER } from "@/packages/external/di/packages.identifiers";
+import { SALE_OFFERS, STEAM_SESSIONS } from "@/contexts/delivery/external/di/delivery.identifiers";
+import { SteamSessionsFakeAdapter } from "@/contexts/delivery/external/steam/steam-sessions.fake-adapter";
+import { SentOfferStatus } from "@/contexts/delivery/domain/sale-offer-verification/sent-offer-status";
+import { ACCOUNT_ID } from "../../domain/__builders__/delivery.builder";
+import { BUYER_STEAM_ID, BUYER_TRADE_URL, TRADE_TOKEN } from "../../domain/__builders__/sale.builder";
+import { soldItem } from "../../domain/__builders__/sent-offer.builder";
+import { steamEconItem } from "../../external/steam/__mocks__/steam-trade-offer.mock";
+import { steamSession } from "../../application/__builders__/delivery-scenario.builder";
+
+const DRY_RUN_ENV = "development";
+const EPOCH_MS = 0;
+const offerToSend = () => ({ tradeUrl: BUYER_TRADE_URL, partnerSteamId: BUYER_STEAM_ID, item: soldItem() });
+
+let container: Container;
+
+describe("SteamSaleOffersDryRunAdapter", () => {
+    beforeEach(() => {
+        container = testContainer(DRY_RUN_ENV);
+        container
+            .rebind(STEAM_SESSIONS)
+            .toConstantValue(new SteamSessionsFakeAdapter([], { inventory: [steamEconItem()] }));
+        jest.spyOn(container.get(LOGGER), "log").mockImplementation(() => {});
+    });
+
+    it("Should never send or confirm an offer on Steam", async () => {
+        const session = steamSession(container);
+        const spies = [jest.spyOn(session, "sendOffer"), jest.spyOn(session, "confirmOffer")];
+        const gateway = container.get(SALE_OFFERS);
+
+        await gateway.confirm(ACCOUNT_ID, await gateway.send(ACCOUNT_ID, offerToSend()));
+
+        expect(spies.map((spy) => spy.mock.calls.length)).toEqual([0, 0]);
+    });
+
+    it("Should log the offer it would send without the trade token", async () => {
+        const loggerSpy = jest.spyOn(container.get(LOGGER), "log");
+
+        await container.get(SALE_OFFERS).send(ACCOUNT_ID, offerToSend());
+
+        const [[message]] = loggerSpy.mock.calls;
+        expect(message).toContain(BUYER_STEAM_ID);
+        expect(message).not.toContain(TRADE_TOKEN);
+    });
+
+    it("Should log the confirmation it would make", async () => {
+        const loggerSpy = jest.spyOn(container.get(LOGGER), "log");
+        const gateway = container.get(SALE_OFFERS);
+        const offerId = await gateway.send(ACCOUNT_ID, offerToSend());
+
+        await gateway.confirm(ACCOUNT_ID, offerId);
+
+        expect(loggerSpy).toHaveBeenLastCalledWith(expect.stringContaining(offerId));
+    });
+
+    it("Should read back the offer it would have sent, waiting for a confirmation", async () => {
+        const gateway = container.get(SALE_OFFERS);
+        const offerId = await gateway.send(ACCOUNT_ID, offerToSend());
+
+        const offer = await gateway.getSent(ACCOUNT_ID, offerId);
+
+        expect(offer).toEqual({
+            id: offerId,
+            partnerSteamId: BUYER_STEAM_ID,
+            status: SentOfferStatus.NEEDS_CONFIRMATION,
+            itemsToGive: [soldItem()],
+            itemsToReceive: [],
+        });
+    });
+
+    it("Should list the offer it would have sent, so it is sent only once", async () => {
+        const gateway = container.get(SALE_OFFERS);
+        const offerId = await gateway.send(ACCOUNT_ID, offerToSend());
+
+        const offers = await gateway.listSentSince(ACCOUNT_ID, EPOCH_MS);
+
+        expect(offers.map((offer) => offer.id)).toEqual([offerId]);
+    });
+
+    it("Should show the would-be offer as active once it would be confirmed", async () => {
+        const gateway = container.get(SALE_OFFERS);
+        const offerId = await gateway.send(ACCOUNT_ID, offerToSend());
+        await gateway.confirm(ACCOUNT_ID, offerId);
+
+        const offer = await gateway.getSent(ACCOUNT_ID, offerId);
+
+        expect(offer.status).toBe(SentOfferStatus.ACTIVE);
+    });
+
+    it("Should still read the real inventory", async () => {
+        const holds = await container.get(SALE_OFFERS).holdsTradable(ACCOUNT_ID, soldItem());
+
+        expect(holds).toBe(true);
+    });
+});

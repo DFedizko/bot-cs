@@ -21,8 +21,6 @@ export type SteamFakeScenario = {
 const NO_HOLD_DAYS = 0;
 const TIMED_OUT = "ETIMEDOUT";
 const FIRST_SENT_OFFER_ID = 8_000_000_001;
-const MOBILE_CONFIRMATION = 2;
-const NO_CONFIRMATION = 0;
 
 export class SteamTradeSessionFakeAdapter implements SteamTradeSession {
     private readonly store: Map<string, SteamTradeOffer>;
@@ -125,7 +123,6 @@ export class SteamTradeSessionFakeAdapter implements SteamTradeSession {
             isOurOffer: true,
             isGlitched: false,
             escrowDays: NO_HOLD_DAYS,
-            confirmationMethod: needsConfirmation ? MOBILE_CONFIRMATION : NO_CONFIRMATION,
         };
     }
 

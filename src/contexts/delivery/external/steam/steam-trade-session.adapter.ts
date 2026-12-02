@@ -220,7 +220,6 @@ export class SteamTradeSessionAdapter implements SteamTradeSession {
             isOurOffer: offer.isOurOffer,
             isGlitched: offer.isGlitched(),
             escrowDays,
-            confirmationMethod: offer.confirmationMethod,
         };
     }
 

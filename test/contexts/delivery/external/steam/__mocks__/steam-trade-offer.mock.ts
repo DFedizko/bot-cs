@@ -30,7 +30,6 @@ export const steamTradeOffer = (overrides: Partial<SteamTradeOffer> = {}): Steam
     isOurOffer: false,
     isGlitched: false,
     escrowDays: 0,
-    confirmationMethod: 0,
     ...overrides,
 });
 
