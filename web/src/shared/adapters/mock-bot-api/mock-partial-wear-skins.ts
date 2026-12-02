@@ -1,11 +1,12 @@
+import { MOCK_CATALOG_EXAMPLES } from "./mock-catalog-examples";
 import type { MockCatalogItem } from "./mock-catalog-item";
 
 type MockPartialWearSkin = Omit<MockCatalogItem, "marketHashName" | "wear" | "category"> & {
     wears: ReadonlyArray<NonNullable<MockCatalogItem["wear"]>>;
 };
 
-const KARAMBIT_FADE_IMAGE =
-    "https://community.akamai.steamstatic.com/economy/image/-9a81dlWLwJ2UUGcVs_nsVtzdOEdtWwKGZZLQHTxDZ7I56KU0Zwwo4NUX4oFJZEHLbXH5ApeO4YmlhxYQknCRvCo04DEVlxkKgpovbSsLQJf2PLacDBA5ciJlY20k_jkI7fUhFRB4MRij7j--YXygED6qRVoMm-gJYOWdVdoN1yC_1S-xLvo0cO-7cjBnXFhvyFw4X3dnhXmyBVOcKUx0r_5mqBQ";
+const NO_IMAGE = "";
+const KARAMBIT_IMAGE = MOCK_CATALOG_EXAMPLES.find(({ weapon }) => weapon === "Karambit")?.imageUrl ?? NO_IMAGE;
 
 export const MOCK_PARTIAL_WEAR_SKINS: ReadonlyArray<MockPartialWearSkin> = [
     {
@@ -15,7 +16,7 @@ export const MOCK_PARTIAL_WEAR_SKINS: ReadonlyArray<MockPartialWearSkin> = [
         stattrak: false,
         souvenir: false,
         rarity: "Covert",
-        imageUrl: KARAMBIT_FADE_IMAGE,
+        imageUrl: KARAMBIT_IMAGE,
     },
     {
         weapon: "Karambit",
@@ -24,6 +25,6 @@ export const MOCK_PARTIAL_WEAR_SKINS: ReadonlyArray<MockPartialWearSkin> = [
         stattrak: true,
         souvenir: false,
         rarity: "Covert",
-        imageUrl: KARAMBIT_FADE_IMAGE,
+        imageUrl: KARAMBIT_IMAGE,
     },
 ];
