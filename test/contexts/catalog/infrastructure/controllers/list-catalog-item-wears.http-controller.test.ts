@@ -40,6 +40,28 @@ describe("ListCatalogItemWearsHttpController", () => {
         expect(response).toEqual({ status: HttpStatus.OK, body: { items: [FIELD_TESTED, WELL_WORN] } });
     });
 
+    it("Should answer only the wears a StatTrak™ knife exists in", async () => {
+        const fade = { weapon: "Karambit", skin: "Fade", category: "Knives", stattrak: true };
+        const fadeFn = catalogRow({
+            ...fade,
+            marketHashName: "★ StatTrak™ Karambit | Fade (Factory New)",
+            wear: WearName.FACTORY_NEW,
+        });
+        const normalMw = catalogRow({
+            ...fade,
+            marketHashName: "★ Karambit | Fade (Minimal Wear)",
+            wear: WearName.MINIMAL_WEAR,
+            stattrak: false,
+        });
+        jest.spyOn(container.get(CATALOG_SOURCE), "load").mockResolvedValue([normalMw, fadeFn]);
+        const api = await startCatalogApi(container);
+        await loadCatalog(container);
+
+        const response = await api.wearsOf(`marketHashName=${encodeURIComponent(fadeFn.marketHashName)}`);
+
+        expect(response).toEqual({ status: HttpStatus.OK, body: { items: [fadeFn] } });
+    });
+
     it("Should answer no wear for a market name the catalog doesn't know", async () => {
         const api = await startWithCatalog(container);
 

@@ -27,6 +27,21 @@ const OTHER_WEAPON = catalogRow({ marketHashName: "M4A4 | Asiimov (Field-Tested)
 const VANILLA = catalogRow({ marketHashName: "★ Karambit", weapon: "Karambit", skin: null, wear: null });
 const UNKNOWN = "Not A Real Item";
 
+const karambitFade = (wear: WearName, stattrak = false) =>
+    catalogRow({
+        marketHashName: `★ ${stattrak ? "StatTrak™ " : ""}Karambit | Fade (${wear})`,
+        weapon: "Karambit",
+        skin: "Fade",
+        category: "Knives",
+        wear,
+        stattrak,
+    });
+
+const FADE_FN = karambitFade(WearName.FACTORY_NEW);
+const FADE_MW = karambitFade(WearName.MINIMAL_WEAR);
+const STATTRAK_FADE_FN = karambitFade(WearName.FACTORY_NEW, true);
+const FADES = [FADE_MW, STATTRAK_FADE_FN, FADE_FN];
+
 const sourceGives = (container: Container, rows: CatalogRow[]) =>
     jest.spyOn(container.get(CATALOG_SOURCE), "load").mockResolvedValue(rows);
 
@@ -76,6 +91,24 @@ describe("CatalogItemsDaoMemoryCache as the catalog item wears", () => {
         const found = await wearsOf(container, rows, FIELD_TESTED.marketHashName);
 
         expect(found).toEqual([FIELD_TESTED.marketHashName]);
+    });
+
+    it("Should list only the wears a skin exists in", async () => {
+        const found = await wearsOf(container, FADES, FADE_MW.marketHashName);
+
+        expect(found).toEqual([FADE_FN.marketHashName, FADE_MW.marketHashName]);
+    });
+
+    it("Should list a StatTrak™ version's own wears, not its normal version's", async () => {
+        const found = await wearsOf(container, FADES, STATTRAK_FADE_FN.marketHashName);
+
+        expect(found).toEqual([STATTRAK_FADE_FN.marketHashName]);
+    });
+
+    it("Should list only the item itself for a skin with a single wear", async () => {
+        const found = await wearsOf(container, [STATTRAK_FADE_FN, VANILLA], STATTRAK_FADE_FN.marketHashName);
+
+        expect(found).toEqual([STATTRAK_FADE_FN.marketHashName]);
     });
 
     it("Should list no wear for an item without wear", async () => {
