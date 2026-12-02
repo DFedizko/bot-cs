@@ -34,10 +34,10 @@ export class MarkSaleSentCommandHandler implements CommandHandler<MarkSaleSentCo
 
     async handle({ accountId, depositId, tradeOfferId }: MarkSaleSentCommand): Promise<void> {
         this.ownAccount.verify(accountId);
+        this.progress.recordOfferSent(depositId, tradeOfferId);
         const deposits = await this.deposits.listActive();
         const deposit = deposits.find((candidate) => candidate.depositId === depositId);
         if (!deposit || !AWAITING_SEND_STATUSES.includes(deposit.status)) return this.skip(depositId, deposit);
-        this.progress.recordOfferSent(depositId, tradeOfferId);
         if (!this.progress.claimMarking(depositId)) return;
         await this.markBeforeDeadline(deposit, FIRST_ATTEMPT);
     }
