@@ -21,6 +21,8 @@ import type { ListWantedItemsQuery } from "../../application/list-wanted-items/l
 import type { ListWantedItemsResponse } from "../../application/list-wanted-items/list-wanted-items.response";
 import type { AuctionGateway } from "../../application/place-bid/auction.gateway";
 import type { WithdrawalGateway } from "../../application/withdraw-item/withdrawal.gateway";
+import type { AccountSnapshotGateway } from "../../application/synchronize-account/account-snapshot.gateway";
+import type { DepositCreditedEvent } from "@/contexts/shared-kernel/events/deposit-credited.event";
 import type { ActiveTradesGateway } from "../../application/synchronize-account/active-trades.gateway";
 import type { AddWantedItemCommand } from "../../application/add-wanted-item/add-wanted-item.command";
 import type { EditWantedItemCommand } from "../../application/edit-wanted-item/edit-wanted-item.command";
@@ -118,3 +120,7 @@ export const ON_APPROVED_OFF_AUCTION = identifier<EventListener<ItemApprovedOffA
     "OnItemApprovedOffAuctionWithdraw",
 );
 export const ON_OUTBID = identifier<EventListener<OutbidEvent>>("OnOutbidCounterBid");
+export const ACCOUNT_SNAPSHOT_GATEWAY = identifier<AccountSnapshotGateway>("AccountSnapshotGateway");
+export const ON_DEPOSIT_CREDITED = identifier<EventListener<DepositCreditedEvent>>(
+    "OnDepositCreditedSynchronizeAccount",
+);
