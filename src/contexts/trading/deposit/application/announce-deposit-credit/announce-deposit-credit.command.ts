@@ -6,7 +6,7 @@ export class AnnounceDepositCreditCommand extends Command {
     constructor(
         public readonly accountId: number,
         public readonly depositId: number,
-        public readonly coinValue: number,
+        public readonly coinValue: number | null,
     ) {
         super();
     }

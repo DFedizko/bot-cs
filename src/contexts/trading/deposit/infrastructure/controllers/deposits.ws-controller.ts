@@ -58,8 +58,8 @@ export class DepositsWsController {
 
     private outcomeCommandOf(accountId: number, change: DepositStatusChange): Command | undefined {
         const { depositId, status, statusMessage = UNKNOWN_TEXT, coinValue } = change;
-        if (status === DepositStatus.CREDITED && coinValue !== undefined)
-            return new AnnounceDepositCreditCommand(accountId, depositId, coinValue);
+        if (status === DepositStatus.CREDITED)
+            return new AnnounceDepositCreditCommand(accountId, depositId, coinValue ?? null);
         if (status !== undefined && ALERT_STATUSES.includes(status))
             return new AlertDepositOutcomeCommand(accountId, depositId, status, statusMessage);
         return undefined;

@@ -3,7 +3,7 @@ import { IntegrationEvent } from "@/packages/building-blocks/integration-event";
 export type DepositCreditedPayload = {
     accountId: number;
     depositId: number;
-    coinValue: number;
+    coinValue: number | null;
 };
 
 export class DepositCreditedEvent extends IntegrationEvent<DepositCreditedPayload> {
