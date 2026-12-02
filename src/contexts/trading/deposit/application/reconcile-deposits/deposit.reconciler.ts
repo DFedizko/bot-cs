@@ -12,6 +12,8 @@ const UNKNOWN_REASON = "unknown error";
 export class DepositReconciler {
     static readonly INTERVAL_MS = 60_000;
     private readonly nextPasses = new Map<number, ScheduledTask>();
+    private readonly passesInFlight = new Set<number>();
+    private readonly rerunsAsked = new Set<number>();
 
     constructor(
         private readonly ownAccount: OwnAccount,
@@ -24,6 +26,21 @@ export class DepositReconciler {
 
     async reconcile(accountId: number): Promise<void> {
         this.ownAccount.verify(accountId);
+        if (this.passesInFlight.has(accountId)) return this.askRerun(accountId);
+        this.passesInFlight.add(accountId);
+        try {
+            await this.pass(accountId);
+        } finally {
+            this.passesInFlight.delete(accountId);
+        }
+        if (this.rerunsAsked.delete(accountId)) await this.reconcile(accountId);
+    }
+
+    private askRerun(accountId: number): void {
+        this.rerunsAsked.add(accountId);
+    }
+
+    private async pass(accountId: number): Promise<void> {
         this.stop(accountId);
         const deposits = await this.listOrKeepRunning(accountId);
         if (!deposits) return;
@@ -54,6 +71,7 @@ export class DepositReconciler {
     }
 
     private keepRunning(accountId: number): void {
+        this.stop(accountId);
         const nextPass = this.timer.after(DepositReconciler.INTERVAL_MS, () => this.passSafely(accountId));
         this.nextPasses.set(accountId, nextPass);
     }
