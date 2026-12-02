@@ -8,7 +8,7 @@ import { openAddDialog } from "./__builders__/open-add-dialog";
 import { renderWantedItems } from "./__builders__/render-wanted-items";
 
 const VANILLA_KARAMBIT = "★ Karambit";
-const MAX_VALUE = { name: "Max value" };
+const MAX_VALUE = { name: /^Max value/ };
 const LONGEST_AMOUNT = "9,999,999,999,999.99";
 
 const openMaxValue = async (user: UserEvent) => {
@@ -129,7 +129,7 @@ describe("WantedItemsPage max value", () => {
         const user = userEvent.setup();
         const { dialog } = await openMaxValue(user);
 
-        expect(within(dialog).getByRole("textbox", MAX_VALUE)).toHaveAccessibleDescription(/Coins/);
+        expect(within(dialog).getByRole("textbox", MAX_VALUE)).toHaveAccessibleName("Max value Coins");
         expect(within(dialog).queryByText("$")).not.toBeInTheDocument();
     });
 

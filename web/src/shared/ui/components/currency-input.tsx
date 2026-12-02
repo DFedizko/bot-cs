@@ -1,4 +1,3 @@
-import { Coins } from "lucide-react";
 import { useId, useImperativeHandle } from "react";
 import type { ComponentProps } from "react";
 import { useCurrencyInput } from "@/shared/hooks/useCurrencyInput";
@@ -6,15 +5,28 @@ import { cn } from "@/shared/lib/cn";
 import type { Currency } from "@/shared/model/currency/currency";
 import { CURRENCY_NAMES } from "@/shared/model/currency/currency-names";
 import { CURRENCY_SYMBOLS } from "@/shared/model/currency/currency-symbols";
+import { CoinMark } from "./coin-mark";
 
-type CurrencyInputProps = Omit<ComponentProps<"input">, "value" | "onChange" | "defaultValue"> & {
+type OwnedInputProps =
+    | "value"
+    | "defaultValue"
+    | "onChange"
+    | "onSelect"
+    | "onCompositionStart"
+    | "onCompositionEnd"
+    | "inputMode"
+    | "placeholder"
+    | "type";
+
+type CurrencyInputProps = Omit<ComponentProps<"input">, OwnedInputProps> & {
     currency: Currency;
     value: number;
     onValueChange: (minorUnits: number) => void;
 };
 
-const COIN_STROKE = 2;
-const DESCRIPTION_SEPARATOR = " ";
+const ID_SEPARATOR = " ";
+
+const joinIds = (...ids: Array<string | undefined>) => ids.filter(Boolean).join(ID_SEPARATOR) || undefined;
 
 export function CurrencyInput({
     ref,
@@ -22,12 +34,14 @@ export function CurrencyInput({
     value,
     onValueChange,
     className,
+    "aria-labelledby": labelledBy,
     "aria-describedby": describedBy,
     ...props
 }: CurrencyInputProps) {
     const currencyId = useId();
     const { ref: inputRef, ...inputProps } = useCurrencyInput({ value, currency, onValueChange });
     const symbol = CURRENCY_SYMBOLS[currency];
+    const namedByLabel = labelledBy !== undefined;
     useImperativeHandle(ref, () => inputRef.current as HTMLInputElement);
     return (
         <span
@@ -41,16 +55,17 @@ export function CurrencyInput({
                     {symbol}
                 </span>
             ) : (
-                <Coins aria-hidden className="size-4 shrink-0 text-rarity-contraband" strokeWidth={COIN_STROKE} />
+                <CoinMark className="size-4" />
             )}
             <input
+                autoComplete="off"
+                className="min-w-0 flex-1 bg-transparent text-right font-mono text-lg font-medium text-ink outline-none"
+                {...props}
                 ref={inputRef}
                 type="text"
-                autoComplete="off"
-                aria-describedby={[currencyId, describedBy].filter(Boolean).join(DESCRIPTION_SEPARATOR)}
-                className="min-w-0 flex-1 bg-transparent text-right font-mono text-lg font-medium text-ink outline-none"
+                aria-labelledby={namedByLabel ? joinIds(labelledBy, currencyId) : undefined}
+                aria-describedby={namedByLabel ? describedBy : joinIds(currencyId, describedBy)}
                 {...inputProps}
-                {...props}
             />
             <span id={currencyId} className="sr-only">
                 {CURRENCY_NAMES[currency]}

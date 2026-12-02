@@ -18,15 +18,19 @@ type MaxValueFieldProps = {
 export function MaxValueField({ inputRef, value, currency, error, onChange }: MaxValueFieldProps) {
     const id = useId();
     const helpId = `${id}-help`;
+    const labelId = `${id}-label`;
     return (
         <fieldset className="flex flex-col gap-2">
-            <FieldLabel htmlFor={id}>Max value</FieldLabel>
+            <FieldLabel id={labelId} htmlFor={id}>
+                Max value
+            </FieldLabel>
             <CurrencyInput
                 ref={inputRef}
                 id={id}
                 currency={currency}
                 value={value}
                 aria-invalid={error !== null}
+                aria-labelledby={labelId}
                 aria-describedby={helpId}
                 onValueChange={onChange}
             />

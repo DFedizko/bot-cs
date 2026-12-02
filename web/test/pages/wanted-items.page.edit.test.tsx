@@ -13,7 +13,7 @@ const NEWEST_ITEM = "AWP | Asiimov (Factory New)";
 const VALUE_ITEM = "StatTrak™ AK-47 | Redline (Factory New)";
 const SAVE = { name: "Save changes" };
 const PERCENTAGE_INPUT = { name: "Max price vs recommended" };
-const VALUE_INPUT = { name: "Max value" };
+const VALUE_INPUT = { name: /^Max value/ };
 const WEAR = { name: "Wear" };
 
 const save = async (user: UserEvent, dialog: HTMLElement) => user.click(within(dialog).getByRole("button", SAVE));

@@ -17,7 +17,7 @@ const VANILLA_KARAMBIT = "★ Karambit";
 const ASIIMOV_ITEM = mockWantedItemBuilder({ name: ASIIMOV, maxFor: { type: "value", value: 19400 } });
 const CURRENCY = { name: /Currency/ };
 const ADD_BUTTON = { name: "Add wanted item" };
-const MAX_VALUE = { name: "Max value" };
+const MAX_VALUE = { name: /^Max value/ };
 
 const renderPage = async () => {
     mswServer.use(...mockBotApiMock({ wantedItems: { [ACCOUNT_ID]: [ASIIMOV_ITEM] } }));
@@ -104,7 +104,7 @@ describe("WantedItemsPage currency", () => {
         await user.click(within(dialog).getByRole("radio", { name: "Fixed value" }));
 
         expect(within(dialog).getByText(symbol)).toBeInTheDocument();
-        expect(within(dialog).getByRole("textbox", MAX_VALUE)).toHaveAccessibleDescription(new RegExp(name));
+        expect(within(dialog).getByRole("textbox", MAX_VALUE)).toHaveAccessibleName(`Max value ${name}`);
     });
 
     it("Should prefill the max value in the chosen currency", async () => {

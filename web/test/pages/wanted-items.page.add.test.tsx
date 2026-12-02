@@ -42,7 +42,7 @@ describe("WantedItemsPage add", () => {
         const dialog = await openAddDialog(user, "★ karambit", VANILLA_KARAMBIT);
 
         await user.click(within(dialog).getByRole("radio", { name: "Fixed value" }));
-        await user.type(within(dialog).getByRole("textbox", { name: "Max value" }), "1000");
+        await user.type(within(dialog).getByRole("textbox", { name: /^Max value/ }), "1000");
         await submit(user, dialog);
 
         await waitFor(() => expect(posts.at(0)?.body).toMatchObject({ maxFor: { type: "value", value: 1000 } }));
