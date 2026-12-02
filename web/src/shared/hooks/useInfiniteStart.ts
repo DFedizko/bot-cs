@@ -8,6 +8,7 @@ const FIRST_START: InfiniteStart = { page: FIRST_INFINITE_PAGE, jump: NO_JUMP };
 
 export function useInfiniteStart(resetKey: unknown) {
     const [jumped, setJumped] = useState({ resetKey, start: FIRST_START });
+    if (jumped.resetKey !== resetKey) setJumped({ resetKey, start: FIRST_START });
     const start = jumped.resetKey === resetKey ? jumped.start : FIRST_START;
     const jumpTo = useCallback(
         (page: number) => setJumped((current) => ({ resetKey, start: { page, jump: current.start.jump + NEXT_JUMP } })),
