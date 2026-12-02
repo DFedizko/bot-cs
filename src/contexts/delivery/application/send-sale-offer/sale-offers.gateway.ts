@@ -1,0 +1,19 @@
+import type { SaleItem } from "../../domain/sale-offer/sale-item";
+import type { SentOfferStatus } from "../../domain/sale-offer-verification/sent-offer-status";
+
+export type SentOfferDTO = {
+    id: string;
+    partnerSteamId: string;
+    status: SentOfferStatus;
+    itemsToGive: SaleItem[];
+    itemsToReceive: SaleItem[];
+};
+
+export type OfferToSendDTO = { tradeUrl: string; partnerSteamId: string; item: SaleItem };
+
+export interface SaleOffersGateway {
+    listSentSince(accountId: number, sinceMs: number): Promise<SentOfferDTO[]>;
+    getSent(accountId: number, offerId: string): Promise<SentOfferDTO>;
+    send(accountId: number, offer: OfferToSendDTO): Promise<string>;
+    confirm(accountId: number, offerId: string): Promise<void>;
+}

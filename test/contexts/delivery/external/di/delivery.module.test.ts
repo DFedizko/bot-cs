@@ -20,7 +20,11 @@ import {
     STEAM_CREDENTIALS,
     STEAM_SESSIONS,
     STEAM_TRADE_OFFERS,
+    SEND_SALE_OFFER_HANDLER,
+    ON_ITEM_SOLD,
 } from "@/contexts/delivery/external/di/delivery.identifiers";
+import { SendSaleOfferCommandHandler } from "@/contexts/delivery/application/send-sale-offer/send-sale-offer.command-handler";
+import { OnItemSoldSendOffer } from "@/contexts/delivery/application/send-sale-offer/on-item-sold-send-offer";
 import { CsgDeliveryHttpAdapter } from "@/contexts/delivery/external/http/csgoempire/csg-delivery.http.adapter";
 import { SteamSessionsAdapter } from "@/contexts/delivery/external/steam/steam-sessions.adapter";
 import { SteamCredentialsEnvAdapter } from "@/contexts/delivery/external/credentials/steam-credentials.env-adapter";
@@ -44,11 +48,13 @@ const COMMAND_HANDLERS = [
     { identifier: CONFIRM_OFFER_HANDLER, implementation: ConfirmTradeOfferCommandHandler },
     { identifier: MARK_RECEIVED_HANDLER, implementation: MarkDeliveryReceivedCommandHandler },
     { identifier: DISPUTE_DELIVERY_HANDLER, implementation: DisputeDeliveryCommandHandler },
+    { identifier: SEND_SALE_OFFER_HANDLER, implementation: SendSaleOfferCommandHandler },
 ];
 const EVENT_LISTENERS = [
     { identifier: ON_SCAM_OFFERS_FOUND, implementation: OnScamOffersFoundCancelOffers },
     { identifier: ON_OFFER_ACCEPTED, implementation: OnTradeOfferAcceptedConfirm },
     { identifier: ON_DELIVERY_CONFIRMED, implementation: OnDeliveryConfirmedMarkReceived },
+    { identifier: ON_ITEM_SOLD, implementation: OnItemSoldSendOffer },
 ];
 
 let container: Container;

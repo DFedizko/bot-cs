@@ -18,6 +18,12 @@ import type { MarkDeliveryReceivedCommand } from "../../application/mark-deliver
 import type { DisputeDeliveryCommand } from "../../application/dispute-delivery/dispute-delivery.command";
 import type { TradeOfferAcceptedEvent } from "../../domain/delivery/events/trade-offer-accepted.event";
 import type { DeliveryConfirmedEvent } from "../../domain/delivery/events/delivery-confirmed.event";
+import type { SaleTradesGateway } from "../../application/send-sale-offer/sale-trades.gateway";
+import type { SaleOffersGateway } from "../../application/send-sale-offer/sale-offers.gateway";
+import type { SaleInventoryGateway } from "../../application/send-sale-offer/sale-inventory.gateway";
+import type { SaleClock } from "../../application/send-sale-offer/sale-clock";
+import type { SendSaleOfferCommand } from "../../application/send-sale-offer/send-sale-offer.command";
+import type { ItemSoldEvent } from "@/contexts/shared-kernel/events/item-sold.event";
 import type { CsgDeliveryHttp } from "../../infrastructure/http/csgoempire/csg-delivery.http";
 import type { SteamSessions } from "../../infrastructure/steam/steam-sessions";
 import type { DeliveryTrackers } from "../../application/delivery-trackers";
@@ -45,6 +51,12 @@ export const OFFER_ACCEPTANCE_GATEWAY = identifier<OfferAcceptanceGateway>("Offe
 export const OFFER_CONFIRMATION_GATEWAY = identifier<OfferConfirmationGateway>("OfferConfirmationGateway");
 export const OFFER_CANCELLATION_GATEWAY = identifier<OfferCancellationGateway>("OfferCancellationGateway");
 export const CSG_TRADES = identifier<CsgTradesGateway>("CsgTradesGateway");
+export const SALE_TRADES = identifier<SaleTradesGateway>("SaleTradesGateway");
+export const SALE_OFFERS = identifier<SaleOffersGateway & SaleInventoryGateway>("SaleOffersGateway");
+export const SALE_INVENTORY = identifier<SaleInventoryGateway>("SaleInventoryGateway");
+export const SALE_CLOCK = identifier<SaleClock>("SaleClock");
+export const SEND_SALE_OFFER_HANDLER = identifier<CommandHandler<SendSaleOfferCommand>>("SendSaleOfferHandler");
+export const ON_ITEM_SOLD = identifier<EventListener<ItemSoldEvent>>("OnItemSoldSendOffer");
 export const DELIVERY_REPOSITORY = identifier<DeliveryRepository>("DeliveryRepository");
 
 export const START_DELIVERY_HANDLER = identifier<CommandHandler<StartDeliveryCommand>>("StartDeliveryHandler");

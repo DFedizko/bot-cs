@@ -17,7 +17,7 @@ const failingHandler = () =>
     fooHandler(async () => {
         throw new Error(FAILURE);
     });
-const silentLogger = (): Logger => ({ log: jest.fn(), debug: jest.fn() });
+const silentLogger = (): Logger => ({ log: jest.fn(), debug: jest.fn(), error: jest.fn() });
 
 describe("CommandDispatcherErrorBoundary", () => {
     it("Should dispatch the command on the command bus", async () => {

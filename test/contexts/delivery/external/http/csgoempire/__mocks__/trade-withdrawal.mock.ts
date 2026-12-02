@@ -1,5 +1,8 @@
 import type { TradeWithdrawal } from "@/contexts/delivery/infrastructure/http/csgoempire/types/trade-withdrawal";
-import type { GetActiveTrades } from "@/contexts/delivery/infrastructure/http/csgoempire/get-active-trades";
+import type {
+    GetActiveTrades,
+    GetActiveTradesDeposit,
+} from "@/contexts/delivery/infrastructure/http/csgoempire/get-active-trades";
 import {
     ASSET_ID,
     MARKET_NAME,
@@ -52,5 +55,5 @@ export const tradeWithdrawal = (overrides: Partial<TradeWithdrawal> = {}): Trade
     ...overrides,
 });
 
-export const activeTrades = (withdrawals: TradeWithdrawal[] = []) =>
-    ({ success: true, data: { deposits: [], withdrawals } }) satisfies GetActiveTrades.Response;
+export const activeTrades = (withdrawals: TradeWithdrawal[] = [], deposits: GetActiveTradesDeposit[] = []) =>
+    ({ success: true, data: { deposits, withdrawals } }) satisfies GetActiveTrades.Response;

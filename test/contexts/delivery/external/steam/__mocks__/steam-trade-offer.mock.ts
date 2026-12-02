@@ -1,4 +1,6 @@
 import type { SteamEconItem, SteamTradeOffer } from "@/contexts/delivery/infrastructure/steam/steam-trade-offer";
+import type { SteamOfferToSend } from "@/contexts/delivery/infrastructure/steam/steam-offer-sender";
+import { BUYER_STEAM_ID, BUYER_TRADE_URL } from "@/contexts/delivery/domain/__builders__/sale.builder";
 import { STEAM_OFFER_STATE } from "@/contexts/delivery/infrastructure/steam/steam-trade-offer";
 import { ASSET_ID, MARKET_NAME, SELLER_STEAM_ID } from "@/contexts/delivery/domain/__builders__/delivery.builder";
 import { OFFER_ID } from "@/contexts/delivery/domain/__builders__/received-offer.builder";
@@ -33,3 +35,10 @@ export const steamTradeOffer = (overrides: Partial<SteamTradeOffer> = {}): Steam
 
 export const scamOfferAskingOurItems = (): SteamTradeOffer =>
     steamTradeOffer({ id: OTHER_OFFER_ID, itemsToGive: [steamEconItem({ assetid: OUR_ASSET_ID })] });
+
+export const offerToSend = (overrides: Partial<SteamOfferToSend> = {}): SteamOfferToSend => ({
+    tradeUrl: BUYER_TRADE_URL,
+    partnerSteamId: BUYER_STEAM_ID,
+    item: { assetid: steamEconItem().assetid, appid: 730, contextid: "2" },
+    ...overrides,
+});

@@ -5,7 +5,7 @@ import { UnhandledErrorTrapLoggingAdapter } from "@/packages/infrastructure/proc
 const UNHANDLED_REJECTION = "unhandledRejection";
 const FAILURE = "bid rejected";
 
-const silentLogger = (): Logger => ({ log: jest.fn(), debug: jest.fn() });
+const silentLogger = (): Logger => ({ log: jest.fn(), debug: jest.fn(), error: jest.fn() });
 
 describe("UnhandledErrorTrapLoggingAdapter", () => {
     it("Should log the stack of an unhandled rejection", () => {

@@ -13,6 +13,8 @@ import type {
     SteamOfferState,
     SteamTradeOffer,
 } from "../../infrastructure/steam/steam-trade-offer";
+import type { SteamOfferSent, SteamOfferToSend } from "../../infrastructure/steam/steam-offer-sender";
+import { SteamTradeError } from "../../infrastructure/steam/errors/steam-trade.error";
 import { SteamLoginError } from "./errors/steam-login.error";
 import type { SteamLoginPause } from "./steam-login-pause";
 import type { SteamRetry } from "./steam-retry";
@@ -24,6 +26,11 @@ const SESSION_ERRORS = /not logged in|notloggedon|session expired/i;
 const STEAM_GUARD_REFUSED = "Steam Guard asked for a code the shared secret could not provide";
 const LOGIN_TIMED_OUT = "Steam login timed out";
 const LOGIN_PAUSED = "paused after a refused login";
+const PARTNER_MISMATCH = "The trade url's partner is not the verified partner";
+const ITEM_NOT_ADDED = "The sold item could not be added to the offer";
+const NO_OFFER_ID = "Steam sent the offer without an id";
+const TRADABLE_ONLY = true;
+const NOT_READ_FOR_SENT_OFFERS = 0;
 
 type WebSessionHandler = (sessionId: string, cookies: string[]) => void;
 
@@ -62,8 +69,47 @@ export class SteamTradeSessionAdapter implements SteamTradeSession {
                     error ? reject(error) : resolve(received),
                 ),
             );
-            return Promise.all(offers.map((offer) => this.mapToContract(offer)));
+            return Promise.all(offers.map(async (offer) => this.mapToContract(offer, await this.escrowDaysOf(offer))));
         });
+    }
+
+    getSentOffersSince(since: Date): Promise<SteamTradeOffer[]> {
+        return this.withSession(async () => {
+            const offers = await this.promise<TradeOffer[]>((resolve, reject) =>
+                this.manager.getOffers(TradeOfferManager.EOfferFilter.ActiveOnly, since, (error, sent) =>
+                    error ? reject(error) : resolve(sent),
+                ),
+            );
+            return offers.map((offer) => this.mapToContract(offer, NOT_READ_FOR_SENT_OFFERS));
+        });
+    }
+
+    async getOffer(offerId: string): Promise<SteamTradeOffer> {
+        const offer = await this.withSession(() => this.findOffer(offerId));
+        return this.mapToContract(offer, NOT_READ_FOR_SENT_OFFERS);
+    }
+
+    getTradableItems(appId: number, contextId: string): Promise<SteamEconItem[]> {
+        return this.withSession(async () => {
+            const items = await this.promise<CEconItem[]>((resolve, reject) =>
+                this.manager.getInventoryContents(appId, Number(contextId), TRADABLE_ONLY, (error, inventory) =>
+                    error ? reject(error) : resolve(inventory),
+                ),
+            );
+            return items.map((item) => this.mapItem(item));
+        });
+    }
+
+    async sendOffer(toSend: SteamOfferToSend): Promise<SteamOfferSent> {
+        await this.openSession();
+        const offer = this.manager.createOffer(toSend.tradeUrl);
+        if (offer.partner.getSteamID64() !== toSend.partnerSteamId) throw new SteamTradeError(PARTNER_MISMATCH);
+        if (!offer.addMyItem(toSend.item as unknown as CEconItem)) throw new SteamTradeError(ITEM_NOT_ADDED);
+        const status = await this.promise<SteamOfferSent["status"]>((resolve, reject) =>
+            offer.send((error, sent) => (error ? reject(error) : resolve(sent))),
+        );
+        if (!offer.id) throw new SteamTradeError(NO_OFFER_ID);
+        return { id: offer.id, status };
     }
 
     async getOfferState(offerId: string): Promise<SteamOfferState> {
@@ -99,6 +145,13 @@ export class SteamTradeSessionAdapter implements SteamTradeSession {
                 await this.ensureSession();
                 return action();
             },
+            (error) => this.forgetExpiredSession(error),
+        );
+    }
+
+    private openSession(): Promise<void> {
+        return this.retry.run(
+            () => this.ensureSession(),
             (error) => this.forgetExpiredSession(error),
         );
     }
@@ -156,7 +209,7 @@ export class SteamTradeSessionAdapter implements SteamTradeSession {
         );
     }
 
-    private async mapToContract(offer: TradeOffer): Promise<SteamTradeOffer> {
+    private mapToContract(offer: TradeOffer, escrowDays: number): SteamTradeOffer {
         return {
             id: offer.id ?? "",
             partner: offer.partner.getSteamID64(),
@@ -166,7 +219,7 @@ export class SteamTradeSessionAdapter implements SteamTradeSession {
             itemsToReceive: offer.itemsToReceive.map((item) => this.mapItem(item)),
             isOurOffer: offer.isOurOffer,
             isGlitched: offer.isGlitched(),
-            escrowDays: await this.escrowDaysOf(offer),
+            escrowDays,
         };
     }
 

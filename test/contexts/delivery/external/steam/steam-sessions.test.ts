@@ -1,12 +1,22 @@
 import type { SteamTradeOffer } from "@/contexts/delivery/infrastructure/steam/steam-trade-offer";
 import { STEAM_OFFER_STATE } from "@/contexts/delivery/infrastructure/steam/steam-trade-offer";
 import { SteamTradeError } from "@/contexts/delivery/infrastructure/steam/errors/steam-trade.error";
+import type { SteamTradeSession } from "@/contexts/delivery/infrastructure/steam/steam-trade-session";
 import type { SteamLogin } from "@/contexts/delivery/infrastructure/steam/steam-login";
 import { SteamSessionsFakeAdapter } from "./steam-sessions.fake-adapter";
-import { scamOfferAskingOurItems, steamTradeOffer } from "./__mocks__/steam-trade-offer.mock";
+import {
+    offerToSend,
+    scamOfferAskingOurItems,
+    steamEconItem,
+    steamTradeOffer,
+} from "./__mocks__/steam-trade-offer.mock";
 import { OFFER_ID } from "@/contexts/delivery/domain/__builders__/received-offer.builder";
 
 const HOLD_DAYS = 7;
+const CS_APP_ID = 730;
+const CS_CONTEXT_ID = "2";
+const OTHER_APP_ID = 440;
+const EPOCH = new Date(0);
 const UNKNOWN_OFFER_ID = "1";
 const login = (accountName = "buyer"): SteamLogin => ({
     accountName,
@@ -131,5 +141,75 @@ describe("SteamSessions", () => {
         const [again] = await session.getReceivedActiveOffers();
 
         expect(again.itemsToGive).toEqual([]);
+    });
+
+    describe("Sale offers", () => {
+        const sellingSession = (scenario = {}) =>
+            new SteamSessionsFakeAdapter([], { inventory: [steamEconItem()], ...scenario }).sessionFor(login());
+
+        it("Should list the tradable items of an app and context", async () => {
+            const session = new SteamSessionsFakeAdapter([], {
+                inventory: [steamEconItem(), steamEconItem({ appid: OTHER_APP_ID })],
+            }).sessionFor(login());
+
+            const items = await session.getTradableItems(CS_APP_ID, CS_CONTEXT_ID);
+
+            expect(items).toEqual([steamEconItem()]);
+        });
+
+        it("Should send an offer that waits for a mobile confirmation", async () => {
+            const session = sellingSession();
+
+            const sent = await session.sendOffer(offerToSend());
+
+            expect(sent.status).toBe("pending");
+            expect(await session.getOffer(sent.id)).toMatchObject({
+                state: STEAM_OFFER_STATE.CREATED_NEEDS_CONFIRMATION,
+                isOurOffer: true,
+                partner: offerToSend().partnerSteamId,
+                itemsToReceive: [],
+            });
+        });
+
+        it("Should send an offer straight away when no confirmation is needed", async () => {
+            const session = sellingSession({ sendWithoutConfirmation: true });
+
+            const sent = await session.sendOffer(offerToSend());
+
+            expect(sent.status).toBe("sent");
+            expect(await session.getOfferState(sent.id)).toBe(STEAM_OFFER_STATE.ACTIVE);
+        });
+
+        it("Should refuse to send an item we don't hold", async () => {
+            const session = sellingSession({ inventory: [] });
+
+            await expect(session.sendOffer(offerToSend())).rejects.toThrow(SteamTradeError);
+        });
+
+        it("Should activate a sent offer once confirmed", async () => {
+            const session = sellingSession();
+            const sent = await session.sendOffer(offerToSend());
+
+            await session.confirmOffer(sent.id);
+
+            expect(await session.getOfferState(sent.id)).toBe(STEAM_OFFER_STATE.ACTIVE);
+        });
+
+        it("Should list only the offers we sent", async () => {
+            const session: SteamTradeSession = new SteamSessionsFakeAdapter([steamTradeOffer()], {
+                inventory: [steamEconItem()],
+            }).sessionFor(login());
+            const sent = await session.sendOffer(offerToSend());
+
+            const offers = await session.getSentOffersSince(EPOCH);
+
+            expect(offers.map((offer) => offer.id)).toEqual([sent.id]);
+        });
+
+        it("Should fail to read an unknown offer", async () => {
+            const session = sellingSession();
+
+            await expect(session.getOffer(UNKNOWN_OFFER_ID)).rejects.toThrow(SteamTradeError);
+        });
     });
 });

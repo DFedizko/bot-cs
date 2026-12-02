@@ -1,21 +1,31 @@
-// Shapes from steam-tradeoffer-manager 2.13 TradeOffer / CEconItem docs, checked 2026-11-20.
+// Shapes from steam-tradeoffer-manager 2.13 TradeOffer / CEconItem docs, checked 2026-11-20;
+// createOffer, send, getInventoryContents and getOffers(ActiveOnly, historicalCutoff) checked 2026-12-02.
 import type { SteamTradeSession } from "@/contexts/delivery/infrastructure/steam/steam-trade-session";
 import {
     STEAM_OFFER_STATE,
     type SteamAcceptStatus,
+    type SteamEconItem,
     type SteamOfferState,
     type SteamTradeOffer,
 } from "@/contexts/delivery/infrastructure/steam/steam-trade-offer";
+import type { SteamOfferSent, SteamOfferToSend } from "@/contexts/delivery/infrastructure/steam/steam-offer-sender";
 import { SteamTradeError } from "@/contexts/delivery/infrastructure/steam/errors/steam-trade.error";
 
-export type SteamFakeScenario = { confirmationRequired?: boolean; acceptTimesOut?: boolean };
+export type SteamFakeScenario = {
+    confirmationRequired?: boolean;
+    acceptTimesOut?: boolean;
+    inventory?: readonly SteamEconItem[];
+    sendWithoutConfirmation?: boolean;
+};
 
 const NO_HOLD_DAYS = 0;
 const TIMED_OUT = "ETIMEDOUT";
+const FIRST_SENT_OFFER_ID = 8_000_000_001;
 
 export class SteamTradeSessionFakeAdapter implements SteamTradeSession {
     private readonly store: Map<string, SteamTradeOffer>;
     private readonly awaitingConfirmation = new Set<string>();
+    private nextOfferId = FIRST_SENT_OFFER_ID;
 
     constructor(
         offers: readonly SteamTradeOffer[],
@@ -30,10 +40,30 @@ export class SteamTradeSessionFakeAdapter implements SteamTradeSession {
             .map((offer) => structuredClone(offer));
     }
 
+    async getSentOffersSince(): Promise<SteamTradeOffer[]> {
+        return [...this.store.values()].filter((offer) => offer.isOurOffer).map((offer) => structuredClone(offer));
+    }
+
+    async getOffer(offerId: string): Promise<SteamTradeOffer> {
+        return structuredClone(this.findOffer(offerId));
+    }
+
     async getOfferState(offerId: string): Promise<SteamOfferState> {
-        const offer = this.store.get(offerId);
-        if (!offer) throw new SteamTradeError(`No offer #${offerId}`);
-        return offer.state;
+        return this.findOffer(offerId).state;
+    }
+
+    async getTradableItems(appId: number, contextId: string): Promise<SteamEconItem[]> {
+        return (this.scenario.inventory ?? [])
+            .filter((item) => item.appid === appId && item.contextid === contextId)
+            .map((item) => structuredClone(item));
+    }
+
+    async sendOffer(offer: SteamOfferToSend): Promise<SteamOfferSent> {
+        const item = this.findInInventory(offer);
+        const id = String(this.nextOfferId++);
+        const needsConfirmation = !this.scenario.sendWithoutConfirmation;
+        this.store.set(id, this.createSentOffer(id, offer.partnerSteamId, item, needsConfirmation));
+        return { id, status: needsConfirmation ? "pending" : "sent" };
     }
 
     async acceptOffer(offerId: string): Promise<SteamAcceptStatus> {
@@ -50,9 +80,50 @@ export class SteamTradeSessionFakeAdapter implements SteamTradeSession {
     }
 
     async confirmOffer(offerId: string): Promise<void> {
+        const offer = this.store.get(offerId);
+        if (offer?.state === STEAM_OFFER_STATE.CREATED_NEEDS_CONFIRMATION) {
+            this.store.set(offerId, { ...offer, state: STEAM_OFFER_STATE.ACTIVE });
+            return;
+        }
         if (!this.awaitingConfirmation.delete(offerId))
             throw new SteamTradeError(`Could not act on confirmation for offer ${offerId}`);
         this.moveTo(this.findActive(offerId), STEAM_OFFER_STATE.ACCEPTED, "accepted");
+    }
+
+    private findOffer(offerId: string): SteamTradeOffer {
+        const offer = this.store.get(offerId);
+        if (!offer) throw new SteamTradeError(`No offer #${offerId}`);
+        return offer;
+    }
+
+    private findInInventory(offer: SteamOfferToSend): SteamEconItem {
+        const item = (this.scenario.inventory ?? []).find((owned) => this.isSameItem(owned, offer));
+        if (!item) throw new SteamTradeError(`Item ${offer.item.assetid} is not in the inventory`);
+        return item;
+    }
+
+    private isSameItem(owned: SteamEconItem, offer: SteamOfferToSend): boolean {
+        const { assetid, appid, contextid } = offer.item;
+        return owned.assetid === assetid && owned.appid === appid && owned.contextid === contextid;
+    }
+
+    private createSentOffer(
+        id: string,
+        partner: string,
+        item: SteamEconItem,
+        needsConfirmation: boolean,
+    ): SteamTradeOffer {
+        return {
+            id,
+            partner,
+            state: needsConfirmation ? STEAM_OFFER_STATE.CREATED_NEEDS_CONFIRMATION : STEAM_OFFER_STATE.ACTIVE,
+            message: "",
+            itemsToGive: [structuredClone(item)],
+            itemsToReceive: [],
+            isOurOffer: true,
+            isGlitched: false,
+            escrowDays: NO_HOLD_DAYS,
+        };
     }
 
     private acceptThenTimeOut(offer: SteamTradeOffer): never {

@@ -56,6 +56,6 @@ interface GetActiveTradesDepositMetadata {
     expires_at: number;
     trade_url: string;
     item_inspected: boolean;
-    partner: TradePartner;
+    partner?: TradePartner;
     auction_number_of_bids: number;
 }
