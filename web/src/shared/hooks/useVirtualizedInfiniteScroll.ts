@@ -32,7 +32,7 @@ export function useVirtualizedInfiniteScroll<TItem>({
     const total = query.data ? (pages.at(0)?.total ?? NO_ROWS) : undefined;
     const count = total ?? NO_ROWS;
     const { activeIndex, activateRow } = useActiveRow(resetKey);
-    const { listRef, scrollToIndex, slots, nearby, totalSize } = useVirtualRows({
+    const { listRef, scrollToIndex, slots, nearby, visible, totalSize } = useVirtualRows({
         count,
         activeIndex,
         resetKey,
@@ -53,7 +53,7 @@ export function useVirtualizedInfiniteScroll<TItem>({
 
     return {
         listRef,
-        rows: toVirtualRows(slots, pages, failedPage),
+        rows: toVirtualRows(slots, pages, failedPage, visible),
         total,
         totalSize,
         items: pages.flatMap(({ items }) => items),

@@ -34,11 +34,13 @@ export function useVirtualRows({ count, activeIndex, resetKey, rowHeight, oversc
     }, [virtualizer, resetKey, hasRows]);
     const range = virtualizer.range;
     const nearby: RowSpan | null = range ? toNearbyRows(range, overscan, count) : null;
+    const visible: RowSpan | null = range ? { first: range.startIndex, last: range.endIndex } : null;
     return {
         listRef: setList,
         scrollToIndex: (index: number) => virtualizer.scrollToIndex(index),
         slots: virtualizer.getVirtualItems(),
         nearby,
+        visible,
         totalSize: virtualizer.getTotalSize(),
     };
 }

@@ -44,7 +44,7 @@ function ScrollingList({ fetchPage }: ScrollingListProps) {
                 <li role="presentation" style={{ height: totalSize }} />
                 {rows.map(({ index, item, failed }) =>
                     failed ? (
-                        <li key={index} role="alert">
+                        <li key={index} role="alert" data-row={index}>
                             Could not load
                             <button type="button" onClick={retryFailedPage}>
                                 Retry

@@ -11,6 +11,8 @@ const PAGES_TO_THE_END = 5;
 const FIRST_POSITION = 1;
 const LAST_ITEM = `Item ${TOTAL - 1}`;
 const LONG_TOTAL = 250;
+const ROW_HEIGHT = 64;
+const ROWS_IN_VIEW = 6;
 const SEVENTH_PAGE = 7;
 const FOURTH_PAGE = 4;
 const ROWS_BACK_TO_SECOND_PAGE = 101;
@@ -26,6 +28,11 @@ const startList = async (pager = createFakePager({ total: TOTAL, pageSize: PAGE_
     await screen.findByRole("option", { name: "Item 0", selected: true });
     await user.click(screen.getByRole("listbox"));
     return { user, pager };
+};
+
+const visibleRows = () => {
+    const firstVisible = Math.floor(screen.getByRole("listbox").scrollTop / ROW_HEIGHT);
+    return Array.from({ length: ROWS_IN_VIEW }, (_, offset) => firstVisible + offset);
 };
 
 const selectedPosition = () => screen.getByRole("option", { selected: true }).getAttribute("aria-posinset");
@@ -197,6 +204,19 @@ describe("useVirtualizedInfiniteScroll", () => {
             await user.keyboard(`{ArrowUp>${ROWS_UP_TO_FOURTH_PAGE}/}`);
 
             expect(await screen.findByRole("alert")).toHaveTextContent("Could not load");
+        });
+
+        it("Should show the error of an earlier page inside the view", async () => {
+            const pager = createFakePager({ total: TOTAL, pageSize: PAGE_SIZE });
+            const { user } = await startList(pager);
+            await user.keyboard("{End}");
+            await screen.findByRole("option", { name: LAST_ITEM, selected: true });
+            pager.breakPage(FOURTH_PAGE);
+
+            await user.keyboard(`{ArrowUp>${ROWS_UP_TO_FOURTH_PAGE}/}`);
+
+            const errorRow = Number((await screen.findByRole("alert")).getAttribute("data-row"));
+            expect(visibleRows()).toContain(errorRow);
         });
 
         it("Should load an earlier failed page when asked to retry", async () => {
