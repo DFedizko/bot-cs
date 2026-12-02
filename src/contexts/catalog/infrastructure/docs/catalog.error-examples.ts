@@ -23,3 +23,15 @@ export const CATALOG_UNAVAILABLE = {
     summary: "The catalog is still loading, or its last load failed",
     value: { code: CatalogUnavailableError.CODE, message: CatalogUnavailableError.MESSAGE },
 };
+
+export const MARKET_HASH_NAME_MISSING = validationExample(
+    "The market name is missing",
+    "marketHashName",
+    "Invalid input: expected string, received undefined",
+);
+
+export const MARKET_HASH_NAME_TOO_LONG = validationExample(
+    "The market name is longer than 128 characters",
+    "marketHashName",
+    "Too big: expected string to have <=128 characters",
+);
