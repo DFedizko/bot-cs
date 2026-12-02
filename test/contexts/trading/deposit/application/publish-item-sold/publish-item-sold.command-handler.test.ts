@@ -1,6 +1,7 @@
 import type { Container } from "inversify";
 import { ASYNC_EVENT_BUS, CLOCK, LOGGER } from "@/packages/external/di/packages.identifiers";
 import { PUBLISH_ITEM_SOLD_HANDLER, SALE_PROGRESS } from "@/contexts/trading/deposit/external/di/deposit.identifiers";
+import { PublishItemSoldCommandHandler } from "@/contexts/trading/deposit/application/publish-item-sold/publish-item-sold.command-handler";
 import { PublishItemSoldCommand } from "@/contexts/trading/deposit/application/publish-item-sold/publish-item-sold.command";
 import { ItemSoldEvent } from "@/contexts/shared-kernel/events/item-sold.event";
 import { UnknownAccountError } from "@/contexts/trading/deposit/application/unknown-account.error";
@@ -70,6 +71,26 @@ describe("PublishItemSoldCommandHandler", () => {
     it("Should announce a sold item only once", async () => {
         const publishSpy = publishSpyOf();
         await container.get(PUBLISH_ITEM_SOLD_HANDLER).handle(command());
+
+        await container.get(PUBLISH_ITEM_SOLD_HANDLER).handle(command());
+
+        expect(publishSpy).toHaveBeenCalledTimes(1);
+    });
+
+    it("Should announce it again when no offer was sent within the hold", async () => {
+        const publishSpy = publishSpyOf();
+        await container.get(PUBLISH_ITEM_SOLD_HANDLER).handle(command());
+        (container.get(CLOCK) as ClockFakeAdapter).advance(PublishItemSoldCommandHandler.REANNOUNCE_AFTER_MS);
+
+        await container.get(PUBLISH_ITEM_SOLD_HANDLER).handle(command());
+
+        expect(publishSpy).toHaveBeenCalledTimes(2);
+    });
+
+    it("Should not announce it again before the hold ends", async () => {
+        const publishSpy = publishSpyOf();
+        await container.get(PUBLISH_ITEM_SOLD_HANDLER).handle(command());
+        (container.get(CLOCK) as ClockFakeAdapter).advance(PublishItemSoldCommandHandler.REANNOUNCE_AFTER_MS - 1);
 
         await container.get(PUBLISH_ITEM_SOLD_HANDLER).handle(command());
 

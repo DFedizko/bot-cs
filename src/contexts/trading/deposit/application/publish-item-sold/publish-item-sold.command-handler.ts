@@ -21,6 +21,8 @@ const MISSING_SALE_DATA: Unsafety = {
 };
 
 export class PublishItemSoldCommandHandler implements CommandHandler<PublishItemSoldCommand> {
+    static readonly REANNOUNCE_AFTER_MS = 120_000;
+
     constructor(
         private readonly ownAccount: OwnAccount,
         private readonly deposits: ActiveDepositsGateway,
@@ -42,7 +44,7 @@ export class PublishItemSoldCommandHandler implements CommandHandler<PublishItem
         if (!this.isComplete(deposit)) return this.alertOnce(deposit, MISSING_SALE_DATA);
         const unsafety = this.findUnsafety(deposit);
         if (unsafety) return this.alertOnce(deposit, unsafety);
-        if (!this.progress.claimSale(depositId)) return;
+        if (!this.claimSale(depositId)) return;
         await this.publishOrRelease(accountId, deposit);
     }
 
@@ -64,6 +66,12 @@ export class PublishItemSoldCommandHandler implements CommandHandler<PublishItem
         if (TradeUrlPartner.steamIdOf(deposit.tradeUrl) !== deposit.buyerSteamId)
             return { key: "partner", reason: "the trade URL's partner is not the buyer CSGOEmpire names" };
         return undefined;
+    }
+
+    private claimSale(depositId: number): boolean {
+        const now = this.clock.now();
+        const holdUntil = now + PublishItemSoldCommandHandler.REANNOUNCE_AFTER_MS;
+        return this.progress.claimSale(depositId, { now, holdUntil });
     }
 
     private alertOnce(deposit: ActiveDepositDTO, { key, reason }: Unsafety): void {
