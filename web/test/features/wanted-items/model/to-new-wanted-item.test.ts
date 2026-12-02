@@ -23,14 +23,8 @@ describe("toNewWantedItem", () => {
         expect(toNewWantedItem(NAME, draft).maxFor).toEqual({ type: "value", value: 1000, currency: "USD" });
     });
 
-    it("Should ask for the chosen wear", () => {
-        expect(toNewWantedItem(NAME, wantedItemDraftBuilder()).criteria).toEqual([
-            { type: "IsWear", value: "Field-Tested" },
-        ]);
-    });
-
-    it("Should ask for no wear when any wear will do", () => {
-        expect(toNewWantedItem(NAME, wantedItemDraftBuilder({ wear: null })).criteria).toEqual([]);
+    it("Should send the item by its name, which holds its wear", () => {
+        expect(toNewWantedItem(NAME, wantedItemDraftBuilder())).not.toHaveProperty("criteria");
     });
 
     it("Should keep whether the bot starts bidding", () => {

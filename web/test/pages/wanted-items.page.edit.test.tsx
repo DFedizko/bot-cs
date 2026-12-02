@@ -38,14 +38,13 @@ describe("WantedItemsPage edit", () => {
             expect(within(dialog).getByRole("textbox", PERCENTAGE_INPUT)).toHaveValue("-3");
         });
 
-        it("Should select the item's wear criterion", async () => {
+        it("Should offer no wear to pick", async () => {
             const user = userEvent.setup();
             await renderWantedItems();
 
             const dialog = await openEditDialog(user, NEWEST_ITEM);
 
-            const wear = within(dialog).getByRole("radiogroup", WEAR);
-            expect(within(wear).getByRole("radio", { name: "Factory New" })).toBeChecked();
+            expect(within(dialog).queryByRole("radiogroup", WEAR)).not.toBeInTheDocument();
         });
 
         it("Should show a fixed max value exactly", async () => {
@@ -95,18 +94,6 @@ describe("WantedItemsPage edit", () => {
             expect(patches.map(({ body }) => body)).toEqual([
                 { maxFor: { type: "value", value: 1000, currency: "COIN" } },
             ]);
-        });
-
-        it("Should send only the criteria when only the wear changed", async () => {
-            const user = userEvent.setup();
-            await renderWantedItems();
-            const patches = captureBodies("PATCH");
-            const dialog = await openEditDialog(user, NEWEST_ITEM);
-
-            await user.click(within(within(dialog).getByRole("radiogroup", WEAR)).getByRole("radio", { name: "Any" }));
-            await save(user, dialog);
-
-            await waitFor(() => expect(patches.map(({ body }) => body)).toEqual([{ criteria: [] }]));
         });
 
         it("Should close without a request when nothing changed", async () => {

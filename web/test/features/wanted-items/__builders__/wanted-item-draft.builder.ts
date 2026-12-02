@@ -4,7 +4,6 @@ const BASE_DRAFT: WantedItemDraft = {
     maxMode: "percentage",
     percentage: "-3",
     value: 0,
-    wear: "Field-Tested",
     enabled: true,
     currency: "COIN",
 };

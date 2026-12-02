@@ -42,9 +42,9 @@ export class WantedItemsHttpService implements WantedItemsService {
         await this.http.patch<void, EnabledBody>(this.enabledPath(accountId, name), { body: { enabled } });
     }
 
-    async add(accountId: string, { name, maxFor, criteria }: NewWantedItem): Promise<void> {
+    async add(accountId: string, { name, maxFor }: NewWantedItem): Promise<void> {
         await this.http
-            .post<void, AddBody>(this.wantedItemsPath(accountId), { body: { name, maxFor, criteria } })
+            .post<void, AddBody>(this.wantedItemsPath(accountId), { body: { name, maxFor } })
             .catch((error: unknown) => this.rejectAdd(error, name));
     }
 
@@ -82,8 +82,8 @@ export class WantedItemsHttpService implements WantedItemsService {
     }
 
     private toWantedItem(item: WantedItemBody, currency: Currency): WantedItem {
-        const { name, maxFor, criteria, enabled, addedAt, catalog } = item;
-        return { name, maxFor: this.toMaxFor(maxFor, currency), criteria, enabled, addedAt, catalog };
+        const { name, maxFor, enabled, addedAt, catalog } = item;
+        return { name, maxFor: this.toMaxFor(maxFor, currency), enabled, addedAt, catalog };
     }
 
     private toMaxFor(maxFor: WantedItemBody["maxFor"], currency: Currency): MaxFor {

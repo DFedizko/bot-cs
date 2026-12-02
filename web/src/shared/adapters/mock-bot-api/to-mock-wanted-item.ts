@@ -27,7 +27,6 @@ export const toMockWantedItem = (
 ): MockWantedItem => ({
     name: body.name,
     maxFor: toMaxFor(body),
-    criteria: body.criteria ?? [],
     enabled: true,
     addedAt,
     catalog: toCatalog(catalogItem),

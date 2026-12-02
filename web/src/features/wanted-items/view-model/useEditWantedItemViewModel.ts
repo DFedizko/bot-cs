@@ -3,7 +3,6 @@ import { describePercentage } from "../model/describe-percentage";
 import { isNoLongerWanted } from "../model/is-no-longer-wanted";
 import { toWantedItemChanges } from "../model/to-wanted-item-changes";
 import { toWantedItemView } from "../model/to-wanted-item-view";
-import { toWearChoices } from "../model/to-wear-choices";
 import { validateMax } from "../model/validate-max";
 import { useEditWantedItemMutation } from "./mutations/useEditWantedItemMutation";
 import { useWantedItemsService } from "./ports/wanted-items.service";
@@ -36,7 +35,6 @@ export function useEditWantedItemViewModel(accountId: string) {
 
     return {
         item: item ? toWantedItemView(item) : null,
-        wears: item ? toWearChoices(item) : [],
         draft,
         maxError: submitted ? maxError : null,
         percentageHint: describePercentage(draft?.percentage ?? ""),

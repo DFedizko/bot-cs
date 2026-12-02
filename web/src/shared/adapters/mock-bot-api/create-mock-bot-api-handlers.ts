@@ -27,7 +27,7 @@ export type MockBotApiData = {
 const NOT_FOUND = { code: "WANTED_ITEM_NOT_FOUND", message: "The account doesn't want the item" };
 const MALFORMED_BODY = { code: "MALFORMED_BODY", message: "The request body is not valid JSON" };
 const ALREADY_EXISTS = { code: "WANTED_ITEM_ALREADY_EXISTS", message: "The account already wants the item" };
-const NO_CHANGES = { code: "EMPTY_WANTED_ITEM_CHANGES", message: "A wanted item edit needs a max for or criteria" };
+const NO_CHANGES = { code: "EMPTY_WANTED_ITEM_CHANGES", message: "A wanted item edit needs a max for" };
 const QUERY_KEYS = ["page", "pageSize", "sort", "order", "enabled"] as const;
 
 const defaultWantedItems = (accounts: ReadonlyArray<MockAccount>) =>
@@ -42,7 +42,7 @@ const readCurrency = (value: string | null): Currency | null => (isCurrency(valu
 
 const nameCurrency = (currency: Currency | null) => (currency ? { currency } : {});
 
-const hasNoChanges = ({ maxFor, criteria }: MockWantedItemChanges) => !maxFor && !criteria;
+const hasNoChanges = ({ maxFor }: MockWantedItemChanges) => !maxFor;
 
 const findNonPositiveValue = ({ maxFor }: MockWantedItemChanges) =>
     maxFor?.type === "value" && maxFor.value <= 0 ? maxFor.value : null;

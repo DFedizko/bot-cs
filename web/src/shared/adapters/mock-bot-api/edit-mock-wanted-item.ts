@@ -13,8 +13,7 @@ const toMaxFor = (maxFor: MockMaxFor): MockWantedItem["maxFor"] =>
         ? { type: "percentage", value: String(maxFor.value) }
         : { type: "value", value: toMockCoinCents(maxFor.value, maxFor.currency) };
 
-export const editMockWantedItem = (item: MockWantedItem, { maxFor, criteria }: MockWantedItemChanges) => ({
+export const editMockWantedItem = (item: MockWantedItem, { maxFor }: MockWantedItemChanges) => ({
     ...item,
     maxFor: maxFor ? toMaxFor(maxFor) : item.maxFor,
-    criteria: criteria ?? item.criteria,
 });

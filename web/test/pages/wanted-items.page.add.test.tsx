@@ -12,6 +12,7 @@ const VANILLA_KARAMBIT = "★ Karambit";
 const WANTED_DOPPLER = "★ Karambit | Doppler (Factory New)";
 const ASIIMOV_FT = "AWP | Asiimov (Field-Tested)";
 const ADD_BUTTON = { name: "Add wanted item" };
+const MINUS_THREE = { type: "percentage", value: -3 };
 
 const submit = async (user: ReturnType<typeof userEvent.setup>, dialog: HTMLElement) =>
     user.click(within(dialog).getByRole("button", ADD_BUTTON));
@@ -31,7 +32,7 @@ describe("WantedItemsPage add", () => {
         await waitFor(() => expect(screen.getByText(/Bot is bidding on/)).toHaveTextContent("42 of 48"));
         expect(dialog).not.toBeInTheDocument();
         expect(posts.map(({ body }) => body)).toEqual([
-            { name: VANILLA_KARAMBIT, maxFor: { type: "percentage", value: -5 }, criteria: [] },
+            { name: VANILLA_KARAMBIT, maxFor: { type: "percentage", value: -5 } },
         ]);
     });
 
@@ -61,21 +62,18 @@ describe("WantedItemsPage add", () => {
         expect(posts).toEqual([]);
     });
 
-    it("Should prefill the item's wear and ask for it", async () => {
+    it("Should add an item by its name alone, its wear included in the name", async () => {
         const user = userEvent.setup();
         await renderWantedItems();
         const posts = captureBodies("POST");
         const dialog = await openAddDialog(user, "asiimov field", ASIIMOV_FT);
 
-        expect(within(dialog).getByRole("radio", { name: "Field-Tested" })).toBeChecked();
         await submit(user, dialog);
 
-        await waitFor(() =>
-            expect(posts.at(0)?.body).toMatchObject({ criteria: [{ type: "IsWear", value: "Field-Tested" }] }),
-        );
+        await waitFor(() => expect(posts.map(({ body }) => body)).toEqual([{ name: ASIIMOV_FT, maxFor: MINUS_THREE }]));
     });
 
-    it("Should offer only the item's own wear or any wear", async () => {
+    it("Should ask for no wear", async () => {
         const user = userEvent.setup();
         await renderWantedItems();
 
@@ -85,7 +83,7 @@ describe("WantedItemsPage add", () => {
             within(dialog)
                 .getAllByRole("radio")
                 .map((radio) => radio.textContent),
-        ).toEqual(["% vs recommended", "Fixed value", "Any", "Field-Tested"]);
+        ).toEqual(["% vs recommended", "Fixed value"]);
     });
 
     it("Should say when the item is already in the list and keep it from being added", async () => {

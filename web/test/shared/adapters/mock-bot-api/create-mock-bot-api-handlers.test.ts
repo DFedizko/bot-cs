@@ -13,6 +13,10 @@ const ACCOUNT = {
     name: "Empire main",
     balance: { total: 1248036, reserved: 17149, available: 1230887 },
 };
+const NO_CHANGES = {
+    status: 422,
+    body: { code: "EMPTY_WANTED_ITEM_CHANGES", message: "A wanted item edit needs a max for" },
+};
 const VALUE_ITEM = mockWantedItemBuilder({ name: KARAMBIT, maxFor: { type: "value", value: 19400 } });
 
 const getJson = async (url: string) => {
@@ -47,10 +51,13 @@ const patchItem = async (name: string, body: unknown) => {
 describe("createMockBotApiHandlers", () => {
     describe("Editing a wanted item", () => {
         it("Should refuse an edit without changes", async () => {
-            expect(await patchItem(WANTED_NAME, {})).toEqual({
-                status: 422,
-                body: { code: "EMPTY_WANTED_ITEM_CHANGES", message: "A wanted item edit needs a max for or criteria" },
-            });
+            expect(await patchItem(WANTED_NAME, {})).toEqual(NO_CHANGES);
+        });
+
+        it("Should refuse an edit that only sends a wear, as the bot no longer takes one", async () => {
+            expect(await patchItem(WANTED_NAME, { criteria: [{ type: "IsWear", value: "Field-Tested" }] })).toEqual(
+                NO_CHANGES,
+            );
         });
 
         it("Should refuse a max value that isn't above zero", async () => {
@@ -63,7 +70,7 @@ describe("createMockBotApiHandlers", () => {
         });
 
         it("Should say when the account doesn't want the item", async () => {
-            const { status } = await patchItem(UNKNOWN_NAME, { criteria: [] });
+            const { status } = await patchItem(UNKNOWN_NAME, { maxFor: { type: "value", value: 100 } });
 
             expect(status).toBe(404);
         });
