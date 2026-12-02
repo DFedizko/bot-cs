@@ -126,16 +126,16 @@ The domain layer exists to model rules we own. When a bounded context has no com
 
 ### Tactical DDD
 
-| Building block | Base class / contract                    | Rules                                                                                                                                                                              | Example                                         |
-| -------------- | ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
-| Value object   | `ValueObject<T>` or a domain primitive   | Immutable (frozen), validated in the constructor, throws `DomainError`; equality by value (`equals`); value read with `getValue()`                                                 | `ItemName extends BoundedString`, `AuctionId`   |
-| Entity         | `Entity<TId>`                            | Identity is a value object                                                                                                                                                         | —                                               |
-| Aggregate      | `AggregateRoot<TId>`                     | Consistency boundary; private constructor and `static create(primitives)`; all changes go through its methods; records domain events with `record()`; one repository per aggregate | `WantedItem`, `Account`, `AuctionParticipation` |
-| Domain error   | `DomainError`                            | One class per file in `errors/`, with a message and an `UPPER_SNAKE_CASE` code                                                                                                     | `InsufficientBalanceError`                      |
-| Domain service | plain class / static methods             | Domain logic that belongs to no single aggregate                                                                                                                                   | `BidIncrementer`                                |
-| Specification  | `Specification<T>` / `ISpecification<T>` | Composable business predicates (`and`, `or`, `not`)                                                                                                                                | `IsWear`, `ItemCriterion`                       |
-| Repository     | port in `application/`                   | Loads and saves whole aggregates; collection-like interface                                                                                                                        | `WantedItemRepository`                          |
-| Domain event   | `DomainEvent<TPayload>`                  | Something that happened inside an aggregate, carrying the `aggregateId`                                                                                                            | —                                               |
+| Building block | Base class / contract                    | Rules                                                                                                                                                                              | Example                                          |
+| -------------- | ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| Value object   | `ValueObject<T>` or a domain primitive   | Immutable (frozen), validated in the constructor, throws `DomainError`; equality by value (`equals`); value read with `getValue()`                                                 | `ItemName extends BoundedString`, `AuctionId`    |
+| Entity         | `Entity<TId>`                            | Identity is a value object                                                                                                                                                         | —                                                |
+| Aggregate      | `AggregateRoot<TId>`                     | Consistency boundary; private constructor and `static create(primitives)`; all changes go through its methods; records domain events with `record()`; one repository per aggregate | `WantedItem`, `Account`, `AuctionParticipation`  |
+| Domain error   | `DomainError`                            | One class per file in `errors/`, with a message and an `UPPER_SNAKE_CASE` code                                                                                                     | `InsufficientBalanceError`                       |
+| Domain service | plain class / static methods             | Domain logic that belongs to no single aggregate                                                                                                                                   | `BidIncrementer`                                 |
+| Specification  | `Specification<T>` / `ISpecification<T>` | Composable business predicates (`and`, `or`, `not`)                                                                                                                                | `MaxForPercentage`, `MaxForValue`, `Below50Cent` |
+| Repository     | port in `application/`                   | Loads and saves whole aggregates; collection-like interface                                                                                                                        | `WantedItemRepository`                           |
+| Domain event   | `DomainEvent<TPayload>`                  | Something that happened inside an aggregate, carrying the `aggregateId`                                                                                                            | —                                                |
 
 ### Design patterns in use
 
@@ -148,9 +148,9 @@ The domain layer exists to model rules we own. When a bounded context has no com
 | Data Transfer Object            | PoEAA        | `AuctionDTO`, command and event payloads                                                |
 | Service Layer                   | PoEAA        | Command handlers orchestrate domain and ports; they hold no business rules of their own |
 | Separated Interface, Plugin     | PoEAA        | Ports in inner layers, implementations in outer layers, chosen at the composition root  |
-| Specification                   | Evans/Fowler | `Specification<T>`, item criteria                                                       |
+| Specification                   | Evans/Fowler | `Specification<T>`, max-for rules, `Below50Cent`                                        |
 | Adapter                         | GoF          | Every `*.adapter.ts` / `*-adapter.ts`: wraps a library or API behind a port             |
-| Factory Method / Simple Factory | GoF          | `WantedItem.create`, `Money.fromCents`, `CriteriaFactory`, `HttpClientFactoryAdapter`   |
+| Factory Method / Simple Factory | GoF          | `WantedItem.create`, `Money.fromCents`, `MaxForFactory`, `HttpClientFactoryAdapter`     |
 | Builder (fluent)                | GoF          | `FluentAccountBalance`; test builders in `__builders__/`                                |
 | Composite                       | GoF          | `AndSpecification`, `OrSpecification`, `NotSpecification`                               |
 | Command                         | GoF          | `Command` objects dispatched on the `CommandBus`                                        |

@@ -4,7 +4,7 @@ The **bidding** bounded context decides **what to buy and how much to pay**. It 
 
 ## Responsibilities
 
-- Manage the **wanted items** of each account: add, edit (max price, criteria), remove, enable and disable.
+- Manage the **wanted items** of each account: add, edit (max price), remove, enable and disable.
 - **Evaluate** every new marketplace item against the account's wanted item of the same name and decide whether to buy it, and up to which price.
 - **Bid** on approved items that are in auction, and keep one **auction participation** per auction with its max bid.
 - **Counter-bid** when another buyer outbids the account, and **leave the auction** when the next bid would exceed the max bid.
@@ -18,12 +18,11 @@ Out of scope: receiving the bought item through Steam and closing the purchase o
 | Term                                   | Meaning                                                                                                                                                                          |
 | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Account                                | The aggregate for one marketplace account: its id (the CSGOEmpire user id), name, balance and reservations.                                                                      |
-| Wanted item                            | The aggregate for one item an account wants to buy, identified by its market name within the account. Holds `maxFor`, criteria and whether it's enabled.                         |
+| Wanted item                            | The aggregate for one item an account wants to buy, identified by its market name within the account. Holds `maxFor` and whether it's enabled.                                   |
 | `maxFor`                               | The highest price the account will pay, as a percentage over the item's recommended price (`-3` pays at most 3% below it).                                                       |
-| Criterion / criteria                   | Specifications a candidate item must satisfy besides price (e.g. `IsWear`). Built from `{ type, value }` primitives by `CriteriaFactory`; an unknown type is rejected.           |
 | Recommended price / reference price    | The marketplace's suggested price for the item (`suggested_price`), the base `maxFor` and the max price are computed from.                                                       |
 | Above recommended percentage           | How far the listed price is over the recommended price, as the marketplace reports it. Compared with `maxFor` to approve or reject.                                              |
-| Bid candidate                          | The listed item as the wanted item sees it: its value, reference price, above recommended percentage and wear.                                                                   |
+| Bid candidate                          | The listed item as the wanted item sees it: its value, reference price and above recommended percentage.                                                                         |
 | Bid decision                           | The result of evaluating a candidate: `approved`, `skipped` (the wanted item is disabled), the `maxPrice` and the `failures` (one description per unmet rule).                   |
 | Approved in auction / off auction      | An approved item that is sold by auction (it has an end time) or at a fixed price. Each leads to its own event and next step.                                                    |
 | Auction participation                  | The aggregate for one auction the bot has bid on: auction id, account and max bid. Created on the first bid, removed when the bot leaves the auction.                            |
@@ -49,7 +48,7 @@ The chain is defined in `application/`; which steps actually run depends on the 
 ## Folders
 
 - `domain/account/`: the `Account` aggregate, its balance, reservations and errors.
-- `domain/wanted-item/`: the `WantedItem` aggregate, the bid candidate, prices and percentages, `criteria/` (one specification per criterion type and the factory) and `errors/`.
+- `domain/wanted-item/`: the `WantedItem` aggregate, the bid candidate, prices and percentages, `max-for/` (the max price rules, a percentage over the recommended price or a max value, and their factory) and `errors/`.
 - `domain/auction-participation/`: the `AuctionParticipation` aggregate and its max bid.
 - `domain/` root: domain rules that belong to no aggregate (`BidIncrementer` and its `Below50Cent` specification).
 - `application/<use-case>/`: one folder per intention (add, edit, remove and toggle a wanted item, evaluate item, place bid, track auction update, leave auction, synchronize account, withdraw item), holding its command, handler, the application events it produces, the listeners that trigger it and the ports it owns (e.g. `active-trades.gateway.ts`).

@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this project is
 
-`bot-cs` is a trading bot for CS2 skin marketplaces. It operates on CSGOEmpire today: it listens to new items and auction updates in real time, evaluates each item against the user's **wanted items** (max price over the recommended price, criteria such as wear), bids within those limits for several accounts at once, and receives the bought items through Steam trade offers.
+`bot-cs` is a trading bot for CS2 skin marketplaces. It operates on CSGOEmpire today: it listens to new items and auction updates in real time, evaluates each item against the user's **wanted items** (max price over the recommended price, or a max value), bids within those limits for several accounts at once, and receives the bought items through Steam trade offers.
 
 The repository holds two apps:
 

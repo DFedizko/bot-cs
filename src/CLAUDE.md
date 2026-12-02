@@ -37,7 +37,7 @@ kebab-case, `<name>.<role>[.<implementation>].ts`:
 | Controller                     | `<event>.ws-controller.ts`                       | `new-item.ws-controller.ts`                                                    |
 | HTTP controller / input        | `<use-case>.http-controller.ts` / `.input.ts`    | `list-wanted-items.http-controller.ts`, `list-wanted-items.input.ts`           |
 | Domain error                   | `<name>.error.ts`                                | `insufficient-balance.error.ts`                                                |
-| Factory                        | `<name>.factory.ts`                              | `criteria.factory.ts`                                                          |
+| Factory                        | `<name>.factory.ts`                              | `max-for.factory.ts`                                                           |
 
 Class names follow the file name in PascalCase (`WantedItemRepositoryInMemory`, `AuctionGatewayCsgoempireAdapter`).
 

@@ -62,8 +62,7 @@ export const enabledField = z.boolean().meta({
 // infrastructure/docs/toggle-wanted-item.route-doc.ts
 export const toggleWantedItemDoc: HttpRouteDoc = {
     summary: "Enable or disable a wanted item",
-    description:
-        "Pauses the bidding on an item the account wants, or resumes it, without losing its max for and criteria.",
+    description: "Pauses the bidding on an item the account wants, or resumes it, without losing its max for.",
     tags: [WANTED_ITEMS_TAG],
     responses: [
         { status: HttpStatus.OK, description: "The wanted item was enabled or disabled" },
