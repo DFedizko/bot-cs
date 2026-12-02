@@ -18,7 +18,11 @@ import {
 } from "@/contexts/delivery/domain/__builders__/sale.builder";
 import type { GetActiveTradesDeposit } from "@/contexts/delivery/infrastructure/http/csgoempire/get-active-trades";
 import type { SteamTradeOffer } from "@/contexts/delivery/infrastructure/steam/steam-trade-offer";
-import { DEPOSIT_EXPIRES_AT_SECONDS, tradeDeposit } from "../../external/http/csgoempire/__mocks__/trade-deposit.mock";
+import {
+    buyerPartner,
+    DEPOSIT_EXPIRES_AT_SECONDS,
+    tradeDeposit,
+} from "../../external/http/csgoempire/__mocks__/trade-deposit.mock";
 import { steamEconItem, steamTradeOffer } from "../../external/steam/__mocks__/steam-trade-offer.mock";
 import { sentOffers, steamSession } from "../__builders__/delivery-scenario.builder";
 import { sendSaleOfferCommand } from "../__mocks__/send-sale-offer-command.mock";
@@ -98,7 +102,7 @@ const REFUSALS: Refusal[] = [
             tradeDeposit({
                 metadata: {
                     ...tradeDeposit().metadata,
-                    partner: { ...tradeDeposit().metadata.partner, steam_id: STRANGER_STEAM_ID },
+                    partner: buyerPartner({ steam_id: STRANGER_STEAM_ID }),
                 },
             }),
         ],

@@ -46,6 +46,14 @@ describe("SaleTradesGatewayAdapter", () => {
         expect(trade).toBeUndefined();
     });
 
+    it("Should name no buyer when the deposit has no partner", async () => {
+        withDeposits(tradeDeposit({ metadata: { ...tradeDeposit().metadata, partner: undefined } }));
+
+        const trade = await container.get(SALE_TRADES).findSaleTrade(DEPOSIT_ID);
+
+        expect(trade?.buyerSteamId).toBe("");
+    });
+
     it.each(AWAITING_STATUSES)("Should wait for our offer in status %p", async (status) => {
         withDeposits(tradeDeposit({ status }));
 

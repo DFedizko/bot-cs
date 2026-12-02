@@ -8,6 +8,7 @@ const SENDING: TradeStatus = 3;
 const CONFIRMING: TradeStatus = 4;
 const AWAITING_OUR_OFFER: readonly TradeStatus[] = [PROCESSING, SENDING, CONFIRMING];
 const MS_IN_SECOND = 1000;
+const NO_BUYER = "";
 
 export class SaleTradesGatewayAdapter implements SaleTradesGateway {
     constructor(private readonly http: CsgDeliveryHttp) {}
@@ -22,7 +23,7 @@ export class SaleTradesGatewayAdapter implements SaleTradesGateway {
         return {
             depositId: deposit.id,
             assetId: String(deposit.item.asset_id),
-            buyerSteamId: deposit.metadata.partner.steam_id,
+            buyerSteamId: deposit.metadata.partner?.steam_id ?? NO_BUYER,
             tradeUrl: deposit.metadata.trade_url,
             expiresAt: new Date(deposit.metadata.expires_at * MS_IN_SECOND).toISOString(),
             awaitsOffer: AWAITING_OUR_OFFER.includes(deposit.status),

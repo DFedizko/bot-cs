@@ -139,16 +139,25 @@ export class SendSaleOfferCommandHandler implements CommandHandler<SendSaleOffer
 
     private async report(command: SendSaleOfferCommand, refusal: Refusal): Promise<void> {
         const { accountId, depositId } = command;
-        await this.eventBus.publish([new SaleOfferNotSentEvent({ accountId, depositId, ...refusal })]);
         const message = `Sale offer of deposit "${depositId}" for account "${accountId}" not sent: ${refusal.reason} ${refusal.details.join(", ")}`;
-        if (QUIET_REASONS.includes(refusal.reason)) return this.logger.log(message);
-        this.logger.error(`${SALE_ALERT} ${message}`);
+        if (QUIET_REASONS.includes(refusal.reason)) this.logger.log(message);
+        else this.logger.error(`${SALE_ALERT} ${message}`);
+        try {
+            await this.eventBus.publish([new SaleOfferNotSentEvent({ accountId, depositId, ...refusal })]);
+        } catch (error) {
+            this.logger.error(
+                `${SALE_ALERT} Could not report the unsent sale offer of deposit "${depositId}": ${this.messageOf(error)}`,
+            );
+        }
+    }
+
+    private messageOf(error: unknown): string {
+        return error instanceof Error ? error.message : String(error);
     }
 
     private refusalFor(error: unknown): Refusal {
-        const detail = error instanceof Error ? error.message : String(error);
         const reason =
             error instanceof DomainError ? SaleOfferNotSentReason.INVALID_SALE : SaleOfferNotSentReason.STEP_FAILED;
-        return this.refusal(reason, [detail]);
+        return this.refusal(reason, [this.messageOf(error)]);
     }
 }

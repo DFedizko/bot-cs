@@ -229,6 +229,16 @@ describe("SendSaleOfferCommandHandler", () => {
             });
         });
 
+        it("Should not throw when even the report can't be published", async () => {
+            givenSale(container);
+            jest.spyOn(steamSession(container), "sendOffer").mockRejectedValue(new Error(SEND_FAILURE));
+            jest.spyOn(container.get(ASYNC_EVENT_BUS), "publish").mockRejectedValue(new Error(SEND_FAILURE));
+
+            const sending = sendSaleOffer(container);
+
+            await expect(sending).resolves.toBeUndefined();
+        });
+
         it("Should raise an alert", async () => {
             givenSale(container);
             jest.spyOn(steamSession(container), "sendOffer").mockRejectedValue(new Error(SEND_FAILURE));

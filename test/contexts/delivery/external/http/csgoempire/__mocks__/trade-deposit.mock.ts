@@ -1,8 +1,20 @@
+import type { TradePartner } from "@/contexts/delivery/infrastructure/http/csgoempire/types/trade-withdrawal";
 import type { GetActiveTradesDeposit } from "@/contexts/delivery/infrastructure/http/csgoempire/get-active-trades";
 import { ASSET_ID, MARKET_NAME } from "@/contexts/delivery/domain/__builders__/delivery.builder";
 import { BUYER_STEAM_ID, BUYER_TRADE_URL, DEPOSIT_ID } from "@/contexts/delivery/domain/__builders__/sale.builder";
 
 export const DEPOSIT_EXPIRES_AT_SECONDS = 1740432600;
+
+export const buyerPartner = (overrides: Partial<TradePartner> = {}): TradePartner => ({
+    steam_id: BUYER_STEAM_ID,
+    steam_name: "buyerProfile",
+    avatar: "https://avatars.steamstatic.com/60d676610e6303f1f5fde66f307dbe753fc91221.jpg",
+    avatar_full: "https://avatars.steamstatic.com/60d676610e6303f1f5fde66f307dbe753fc91221_full.jpg",
+    profile_url: `https://steamcommunity.com/profiles/${BUYER_STEAM_ID}`,
+    timecreated: 171313223,
+    steam_level: 10,
+    ...overrides,
+});
 
 export const tradeDeposit = (overrides: Partial<GetActiveTradesDeposit> = {}): GetActiveTradesDeposit => ({
     id: DEPOSIT_ID,
@@ -43,15 +55,7 @@ export const tradeDeposit = (overrides: Partial<GetActiveTradesDeposit> = {}): G
         expires_at: DEPOSIT_EXPIRES_AT_SECONDS,
         trade_url: BUYER_TRADE_URL,
         item_inspected: true,
-        partner: {
-            steam_id: BUYER_STEAM_ID,
-            steam_name: "buyerProfile",
-            avatar: "https://avatars.steamstatic.com/60d676610e6303f1f5fde66f307dbe753fc91221.jpg",
-            avatar_full: "https://avatars.steamstatic.com/60d676610e6303f1f5fde66f307dbe753fc91221_full.jpg",
-            profile_url: `https://steamcommunity.com/profiles/${BUYER_STEAM_ID}`,
-            timecreated: 171313223,
-            steam_level: 10,
-        },
+        partner: buyerPartner(),
         auction_number_of_bids: 2,
     },
     created_at: "2025-02-24 20:50:00",
