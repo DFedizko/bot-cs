@@ -1,6 +1,7 @@
 import type { Container } from "inversify";
 import { CLOCK, LOGGER } from "@/packages/external/di/packages.identifiers";
 import {
+    ACTIVE_DEPOSITS_GATEWAY,
     DEPOSIT_ACTIONS_GATEWAY,
     MARK_SALE_SENT_HANDLER,
     RETRY_DELAY,
@@ -84,12 +85,17 @@ describe("MarkSaleSentCommandHandler", () => {
         expect(markSpy).not.toHaveBeenCalled();
     });
 
-    it("Should not remember an offer for a deposit no longer waiting for it", async () => {
-        container = quietContainer({ deposits: [activeDeposit(SENT)] });
+    it("Should remember the sent offer even when CSGOEmpire can't be read", async () => {
+        jest.spyOn(container.get(ACTIVE_DEPOSITS_GATEWAY), "listActive").mockRejectedValue(
+            new CsgRateLimitedError("list the active deposits", "Too Many Requests"),
+        );
 
-        await container.get(MARK_SALE_SENT_HANDLER).handle(command());
+        await container
+            .get(MARK_SALE_SENT_HANDLER)
+            .handle(command())
+            .catch(() => {});
 
-        expect(container.get(SALE_PROGRESS).sentOfferOf(DEPOSIT_ID)).toBeUndefined();
+        expect(container.get(SALE_PROGRESS).sentOfferOf(DEPOSIT_ID)).toBe(TRADE_OFFER_ID);
     });
 
     it("Should not mark a deposit CSGOEmpire no longer lists", async () => {
