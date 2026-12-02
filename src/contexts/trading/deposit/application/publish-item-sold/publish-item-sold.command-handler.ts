@@ -13,6 +13,12 @@ import { TradeUrlPartner } from "../trade-url-partner";
 import { PublishItemSoldCommand } from "./publish-item-sold.command";
 
 type Unsafety = { key: string; reason: string };
+type DeliverableSale = ActiveDepositDTO & { deadline: number; tradeUrl: string; buyerSteamId: string };
+
+const MISSING_SALE_DATA: Unsafety = {
+    key: "missing",
+    reason: "CSGOEmpire sent no buyer, trade URL or deadline for it",
+};
 
 export class PublishItemSoldCommandHandler implements CommandHandler<PublishItemSoldCommand> {
     constructor(
@@ -33,6 +39,7 @@ export class PublishItemSoldCommandHandler implements CommandHandler<PublishItem
         const deposits = await this.deposits.listActive();
         const deposit = deposits.find((candidate) => candidate.depositId === depositId);
         if (!deposit || !this.awaitsDelivery(deposit)) return;
+        if (!this.isComplete(deposit)) return this.alertOnce(deposit, MISSING_SALE_DATA);
         const unsafety = this.findUnsafety(deposit);
         if (unsafety) return this.alertOnce(deposit, unsafety);
         if (!this.progress.claimSale(depositId)) return;
@@ -44,7 +51,12 @@ export class PublishItemSoldCommandHandler implements CommandHandler<PublishItem
         return AWAITING_SEND_STATUSES.includes(deposit.status) && !offerSent;
     }
 
-    private findUnsafety(deposit: ActiveDepositDTO): Unsafety | undefined {
+    private isComplete(deposit: ActiveDepositDTO): deposit is DeliverableSale {
+        const { deadline, tradeUrl, buyerSteamId } = deposit;
+        return deadline !== undefined && tradeUrl !== undefined && buyerSteamId !== undefined;
+    }
+
+    private findUnsafety(deposit: DeliverableSale): Unsafety | undefined {
         if (this.clock.now() >= deposit.deadline)
             return { key: "deadline", reason: "its deadline passed before the item was announced as sold" };
         if (deposit.appId !== CS_APP_ID)
@@ -59,7 +71,7 @@ export class PublishItemSoldCommandHandler implements CommandHandler<PublishItem
         this.logger.error(`${DEPOSIT_ALERT} Not delivering deposit "${deposit.depositId}": ${reason}`);
     }
 
-    private async publishOrRelease(accountId: number, deposit: ActiveDepositDTO): Promise<void> {
+    private async publishOrRelease(accountId: number, deposit: DeliverableSale): Promise<void> {
         try {
             await this.eventBus.publish([this.itemSoldOf(accountId, deposit)]);
         } catch (error: unknown) {
@@ -68,7 +80,7 @@ export class PublishItemSoldCommandHandler implements CommandHandler<PublishItem
         }
     }
 
-    private itemSoldOf(accountId: number, deposit: ActiveDepositDTO): ItemSoldEvent {
+    private itemSoldOf(accountId: number, deposit: DeliverableSale): ItemSoldEvent {
         return new ItemSoldEvent({
             accountId,
             depositId: deposit.depositId,

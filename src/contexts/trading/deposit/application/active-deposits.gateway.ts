@@ -6,11 +6,11 @@ export type ActiveDepositDTO = {
     marketHashName: string;
     coinValue: number;
     status: number;
-    statusMessage: string;
-    tradeOfferId: number;
-    deadline: number;
-    tradeUrl: string;
-    buyerSteamId: string;
+    statusMessage?: string;
+    tradeOfferId?: number;
+    deadline?: number;
+    tradeUrl?: string;
+    buyerSteamId?: string;
 };
 
 export interface ActiveDepositsGateway {

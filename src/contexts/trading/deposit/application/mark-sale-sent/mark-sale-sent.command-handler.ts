@@ -42,18 +42,22 @@ export class MarkSaleSentCommandHandler implements CommandHandler<MarkSaleSentCo
     }
 
     private skip(depositId: number, deposit?: ActiveDepositDTO): void {
-        const state = deposit ? `shows it as "${deposit.statusMessage}"` : "no longer lists it";
+        const state = deposit ? `shows it with status ${deposit.status}` : "no longer lists it";
         this.logger.log(`Not marking deposit "${depositId}" as sent: CSGOEmpire ${state}`);
     }
 
     private async markBeforeDeadline(deposit: ActiveDepositDTO, attempt: number): Promise<void> {
-        if (this.clock.now() >= deposit.deadline) return this.alertDeadline(deposit);
+        if (this.isPastDeadline(deposit)) return this.alertDeadline(deposit);
         try {
             await this.actions.markAsSent(deposit.depositId);
             this.logger.log(`Marked deposit "${deposit.depositId}" as sent`);
         } catch (error: unknown) {
             await this.retryOrGiveUp(deposit, attempt, error);
         }
+    }
+
+    private isPastDeadline({ deadline }: ActiveDepositDTO): boolean {
+        return deadline !== undefined && this.clock.now() >= deadline;
     }
 
     private alertDeadline(deposit: ActiveDepositDTO): void {
