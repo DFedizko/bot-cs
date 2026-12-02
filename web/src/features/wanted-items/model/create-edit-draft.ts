@@ -1,6 +1,5 @@
 import type { Currency } from "@/shared/model/currency/currency";
 import { DEFAULT_PERCENTAGE } from "./default-percentage";
-import { findWear } from "./find-wear";
 import type { MaxFor } from "./max-for";
 import { NO_AMOUNT } from "./no-amount";
 import type { WantedItem } from "./wanted-item";
@@ -18,8 +17,7 @@ const toMaxFields = (maxFor: MaxFor, currency: Currency): MaxFields =>
               currency: maxFor.currency,
           };
 
-export const createEditDraft = ({ maxFor, criteria, enabled }: WantedItem, currency: Currency): WantedItemDraft => ({
+export const createEditDraft = ({ maxFor, enabled }: WantedItem, currency: Currency): WantedItemDraft => ({
     ...toMaxFields(maxFor, currency),
-    wear: findWear(criteria),
     enabled,
 });

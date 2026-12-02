@@ -34,8 +34,7 @@ type ListedPage = { items: WantedItemDto[] };
 const addOneMinuteApart = async (api: WantedItemsApi, names: string[]) => {
     const clock = jest.spyOn(container.get(CLOCK), "now");
     names.forEach((_name, index) => clock.mockReturnValueOnce(ADDED_AT + index * ONE_MINUTE_MS));
-    const addWanted = (name: string) =>
-        api.send(POST, itemsPath(ACCOUNT_ID), { name, maxFor: MINUS_THREE_PERCENT, criteria: [] });
+    const addWanted = (name: string) => api.send(POST, itemsPath(ACCOUNT_ID), { name, maxFor: MINUS_THREE_PERCENT });
     await names.reduce<Promise<unknown>>((previous, name) => previous.then(() => addWanted(name)), Promise.resolve());
 };
 

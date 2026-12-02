@@ -39,7 +39,6 @@ const maxForAt = (position: number): MaxFor =>
 const toWantedItem = ([name, catalog]: [string, MockCatalog | null], position: number): MockWantedItem => ({
     name,
     maxFor: maxForAt(position),
-    criteria: catalog?.wear ? [{ type: "IsWear", value: catalog.wear }] : [],
     enabled: !PAUSED_POSITIONS.has(position),
     addedAt: new Date(NEWEST_ADDED_AT - position * HOUR).toISOString(),
     catalog,

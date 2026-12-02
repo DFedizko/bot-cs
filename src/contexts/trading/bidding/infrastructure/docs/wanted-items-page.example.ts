@@ -46,7 +46,6 @@ const KARAMBIT_CATALOG: CatalogDetailsDto = {
 export const ASIIMOV_WANTED = {
     name: WANTED_ITEM_EXAMPLE.name,
     maxFor: { type: MaxForType.PERCENTAGE, value: WANTED_ITEM_EXAMPLE.maxPercentage },
-    criteria: [{ type: WANTED_ITEM_EXAMPLE.criterionType, value: WANTED_ITEM_EXAMPLE.wear }],
     enabled: true,
     addedAt: "2026-11-20T14:03:00.000Z",
     catalog: ASIIMOV_CATALOG,
@@ -55,7 +54,6 @@ export const ASIIMOV_WANTED = {
 const REDLINE_WANTED: WantedItemDto = {
     name: "StatTrak™ AK-47 | Redline (Field-Tested)",
     maxFor: { type: MaxForType.VALUE, value: 4250 },
-    criteria: [],
     enabled: true,
     addedAt: "2026-11-19T09:41:00.000Z",
     catalog: REDLINE_CATALOG,
@@ -64,7 +62,6 @@ const REDLINE_WANTED: WantedItemDto = {
 const KARAMBIT_WANTED: WantedItemDto = {
     name: "★ Karambit | Doppler (Factory New)",
     maxFor: { type: MaxForType.PERCENTAGE, value: "2" },
-    criteria: [],
     enabled: false,
     addedAt: "2026-11-18T21:15:00.000Z",
     catalog: KARAMBIT_CATALOG,
@@ -73,7 +70,6 @@ const KARAMBIT_WANTED: WantedItemDto = {
 const UNKNOWN_WANTED: WantedItemDto = {
     name: "Sticker | Titan (Holo) | Katowice 2014",
     maxFor: { type: MaxForType.VALUE, value: 9_500_000 },
-    criteria: [],
     enabled: true,
     addedAt: "2026-11-17T08:30:00.000Z",
     catalog: null,

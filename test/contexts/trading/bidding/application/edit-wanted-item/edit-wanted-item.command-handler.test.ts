@@ -6,9 +6,7 @@ import {
     maxForPercentage,
     maxForValue,
 } from "@/contexts/trading/bidding/domain/wanted-item/__builders__/max-for.builder";
-import { WearName } from "@/contexts/shared-kernel/domain/wear-name";
 import { EditWantedItemCommand } from "@/contexts/trading/bidding/application/edit-wanted-item/edit-wanted-item.command";
-import { ItemCriterionType } from "@/contexts/trading/bidding/domain/wanted-item/criteria/item-criterion";
 import { MarketHashName } from "@/contexts/shared-kernel/domain/market-hash-name";
 import { AccountId } from "@/contexts/shared-kernel/domain/account-id";
 import { WantedItemNotFoundError } from "@/contexts/trading/bidding/domain/wanted-item/errors/wanted-item-not-found.error";
@@ -25,15 +23,8 @@ const OTHER_ACCOUNT_ID = 2;
 const ITEM_NAME = "AWP | Asiimov (Field-Tested)";
 const TEN_UNITS = 1000;
 const TEN_POUNDS_IN_COIN_CENTS = 2126;
-const WELL_WORN = { type: ItemCriterionType.IS_WEAR, value: WearName.WELL_WORN };
 
-const asiimov = (accountId: number) =>
-    buildWantedItem({
-        accountId,
-        name: ITEM_NAME,
-        maxFor: maxForPercentage("-3"),
-        criteria: [{ type: ItemCriterionType.IS_WEAR, value: WearName.FIELD_TESTED }],
-    });
+const asiimov = (accountId: number) => buildWantedItem({ accountId, name: ITEM_NAME, maxFor: maxForPercentage("-3") });
 
 const findAsiimov = (container: Container, accountId: number) =>
     container.get(WANTED_ITEM_REPOSITORY).findByName(new AccountId(accountId), new MarketHashName(ITEM_NAME));
@@ -77,28 +68,6 @@ describe("EditWantedItemCommandHandler", () => {
             .get(EDIT_WANTED_ITEM_HANDLER)
             .handle(command)
             .catch(() => {});
-
-        const wantedItem = await findAsiimov(container, ACCOUNT_ID);
-        expect(wantedItem?.getMaxFor()).toEqual(maxForPercentage("-3"));
-    });
-
-    it("Should replace the criteria of a wanted item", async () => {
-        const command = new EditWantedItemCommand({ accountId: ACCOUNT_ID, itemName: ITEM_NAME, criteria: [] });
-
-        await container.get(EDIT_WANTED_ITEM_HANDLER).handle(command);
-
-        const wantedItem = await findAsiimov(container, ACCOUNT_ID);
-        expect(wantedItem?.getCriteria()).toEqual([]);
-    });
-
-    it("Should keep the max for when only the criteria change", async () => {
-        const command = new EditWantedItemCommand({
-            accountId: ACCOUNT_ID,
-            itemName: ITEM_NAME,
-            criteria: [WELL_WORN],
-        });
-
-        await container.get(EDIT_WANTED_ITEM_HANDLER).handle(command);
 
         const wantedItem = await findAsiimov(container, ACCOUNT_ID);
         expect(wantedItem?.getMaxFor()).toEqual(maxForPercentage("-3"));

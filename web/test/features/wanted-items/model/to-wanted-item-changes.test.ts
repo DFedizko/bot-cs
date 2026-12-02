@@ -5,9 +5,7 @@ import type { WantedItem } from "@/features/wanted-items/model/wanted-item";
 import type { WantedItemDraft } from "@/features/wanted-items/model/wanted-item-draft";
 import { wantedItemBuilder } from "../__builders__/wanted-item.builder";
 
-const WEAR = { type: "IsWear", value: "Field-Tested" };
-const OTHER = { type: "IsStickered", value: "true" };
-const ITEM = wantedItemBuilder({ maxFor: { type: "value", value: 8750, currency: "EUR" }, criteria: [OTHER, WEAR] });
+const ITEM = wantedItemBuilder({ maxFor: { type: "value", value: 8750, currency: "EUR" } });
 
 const edit = (item: WantedItem, changes: Partial<WantedItemDraft>) =>
     toWantedItemChanges(item, { ...createEditDraft(item, "COIN"), ...changes });
@@ -31,15 +29,5 @@ describe("toWantedItemChanges", () => {
         const item = wantedItemBuilder({ maxFor: { type: "percentage", value: -3 } });
 
         expect(edit(item, { percentage: "−3" })).toBeNull();
-    });
-
-    it("Should send the criteria with the new wear, keeping the others", () => {
-        expect(edit(ITEM, { wear: "Minimal Wear" })).toEqual({
-            criteria: [OTHER, { type: "IsWear", value: "Minimal Wear" }],
-        });
-    });
-
-    it("Should drop the wear criterion when any wear will do", () => {
-        expect(edit(ITEM, { wear: null })).toEqual({ criteria: [OTHER] });
     });
 });

@@ -5,9 +5,7 @@ import {
     maxForPercentage,
     maxForValue,
 } from "@/contexts/trading/bidding/domain/wanted-item/__builders__/max-for.builder";
-import { WearName } from "@/contexts/shared-kernel/domain/wear-name";
 import { AddWantedItemCommand } from "@/contexts/trading/bidding/application/add-wanted-item/add-wanted-item.command";
-import { ItemCriterionType } from "@/contexts/trading/bidding/domain/wanted-item/criteria/item-criterion";
 import { MarketHashName } from "@/contexts/shared-kernel/domain/market-hash-name";
 import { AccountId } from "@/contexts/shared-kernel/domain/account-id";
 import { WantedItemAlreadyExistsError } from "@/contexts/trading/bidding/domain/wanted-item/errors/wanted-item-already-exists.error";
@@ -27,12 +25,7 @@ const TEN_UNITS = 1000;
 const TEN_DOLLARS_IN_COIN_CENTS = 1628;
 
 const addAsiimov = (accountId = ACCOUNT_ID, maxFor = maxForPercentage("-3")) =>
-    new AddWantedItemCommand({
-        accountId,
-        itemName: ITEM_NAME,
-        maxFor,
-        criteria: [{ type: ItemCriterionType.IS_WEAR, value: WearName.FIELD_TESTED }],
-    });
+    new AddWantedItemCommand({ accountId, itemName: ITEM_NAME, maxFor });
 
 let container: Container;
 
@@ -53,7 +46,6 @@ describe("AddWantedItemCommandHandler", () => {
         expect(wantedItem?.getName()).toBe(command.itemName);
         expect(wantedItem?.getAccountId()).toBe(command.accountId);
         expect(wantedItem?.getMaxFor()).toEqual(command.maxFor);
-        expect(wantedItem?.getCriteria()).toEqual(["IsWear"]);
     });
 
     it("Should record when the item was added, as the clock reads it", async () => {

@@ -17,9 +17,9 @@ export class EditWantedItemCommandHandler implements CommandHandler<EditWantedIt
         return EditWantedItemCommand.COMMAND_NAME;
     }
 
-    async handle({ accountId, itemName, maxFor, criteria }: EditWantedItemCommand): Promise<void> {
+    async handle({ accountId, itemName, maxFor }: EditWantedItemCommand): Promise<void> {
         const wantedItem = await this.findWantedItem(new AccountId(accountId), new MarketHashName(itemName));
-        wantedItem.edit({ maxFor: maxFor && this.converter.readMaxFor(maxFor), criteria });
+        wantedItem.edit({ maxFor: maxFor && this.converter.readMaxFor(maxFor) });
         await this.wantedItemRepo.save(wantedItem);
     }
 

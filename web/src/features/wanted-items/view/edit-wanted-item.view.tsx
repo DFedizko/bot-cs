@@ -12,14 +12,13 @@ import {
     WantedItemDialogHeader,
     WantedItemDialogTitle,
 } from "./components/wanted-item-dialog";
-import { WearField } from "./components/wanted-item-form";
 import { WantedItemMaxFields } from "./components/wanted-item-max-fields";
 import { WantedItemTags } from "./components/wanted-item-tags";
 
 type EditWantedItemFormProps = EditWantedItemViewModel & { maxInput: RefObject<HTMLInputElement | null> };
 
 function EditWantedItemForm({ maxInput, ...viewModel }: EditWantedItemFormProps) {
-    const { item, wears, draft, maxError, percentageHint, noLongerWanted, failed, pending } = viewModel;
+    const { item, draft, maxError, percentageHint, noLongerWanted, failed, pending } = viewModel;
     const { changeDraft, submit, close } = viewModel;
     if (!item || !draft) return null;
     const handleSubmit = (event: FormEvent) => {
@@ -53,9 +52,6 @@ function EditWantedItemForm({ maxInput, ...viewModel }: EditWantedItemFormProps)
                     onChange={changeDraft}
                     inputRef={maxInput}
                 />
-                {wears.length > 0 && (
-                    <WearField wears={wears} value={draft.wear} onChange={(wear) => changeDraft({ wear })} />
-                )}
                 {noLongerWanted && (
                     <DialogFailure>
                         This item is no longer in your wanted list, so there is nothing to save.

@@ -11,10 +11,9 @@ import {
 } from "../../infrastructure/docs/wanted-items-page.example";
 import { Rarity } from "@/contexts/shared-kernel/domain/rarity";
 
-const { name, maxPercentage, maxValue, criterionType, wear } = WANTED_ITEM_EXAMPLE;
+const { name, maxPercentage, maxValue } = WANTED_ITEM_EXAMPLE;
 const PERCENTAGE_EXAMPLE = { type: MaxForType.PERCENTAGE, value: maxPercentage };
 const VALUE_EXAMPLE = { type: MaxForType.VALUE, value: maxValue };
-const CRITERION_EXAMPLE = { type: criterionType, value: wear };
 
 const maxPercentageSchema = z
     .object({
@@ -38,13 +37,6 @@ const maxValueSchema = z
             }),
     })
     .meta({ examples: [VALUE_EXAMPLE] });
-
-const criterionSchema = z
-    .object({
-        type: z.string().meta({ description: "The kind of criterion", examples: [criterionType] }),
-        value: z.string().meta({ description: "The value the item must match", examples: [wear] }),
-    })
-    .meta({ examples: [CRITERION_EXAMPLE] });
 
 const catalogSchema = z
     .object({
@@ -97,10 +89,6 @@ const wantedItemSchema = z
         maxFor: z.discriminatedUnion("type", [maxPercentageSchema, maxValueSchema]).meta({
             description: "The highest price to pay: a percentage over the recommended price or a fixed value",
             examples: [PERCENTAGE_EXAMPLE, VALUE_EXAMPLE],
-        }),
-        criteria: z.array(criterionSchema).meta({
-            description: "Extra rules the item must match, such as its wear",
-            examples: [[CRITERION_EXAMPLE]],
         }),
         enabled: z.boolean().meta({ description: "Whether the account bids on the item", examples: [true] }),
         addedAt: z.iso.datetime().meta({

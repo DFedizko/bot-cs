@@ -6,8 +6,7 @@ import { BLANK_NAME, ENABLED_NOT_BOOLEAN, NAME_TOO_LONG, NOT_WANTED } from "./wa
 
 export const toggleWantedItemDoc: HttpRouteDoc = {
     summary: "Enable or disable a wanted item",
-    description:
-        "Pauses the bidding on an item the account wants, or resumes it, without losing its max for and criteria.",
+    description: "Pauses the bidding on an item the account wants, or resumes it, without losing its max for.",
     tags: [WANTED_ITEMS_TAG],
     responses: [
         { status: HttpStatus.OK, description: "The wanted item was enabled or disabled" },

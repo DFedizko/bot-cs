@@ -24,11 +24,6 @@ export const NON_POSITIVE_MAX_VALUE = {
     value: { code: "NON_POSITIVE_MAX_VALUE", message: 'The max value "0" must be above zero coin cents' },
 };
 
-export const UNKNOWN_CRITERION = {
-    summary: "The criterion type is unknown",
-    value: { code: "UNKNOWN_CRITERION", message: 'Unknown criterion: "IsShiny"' },
-};
-
 export const BLANK_NAME = {
     summary: "The item name is blank",
     value: { code: "EMPTY_STRING", message: "The value provided must not be empty" },
@@ -44,7 +39,7 @@ export const NAME_TOO_LONG = {
 
 export const EMPTY_CHANGES = {
     summary: "The edit changes nothing",
-    value: { code: "EMPTY_WANTED_ITEM_CHANGES", message: "A wanted item edit needs a max for or criteria" },
+    value: { code: "EMPTY_WANTED_ITEM_CHANGES", message: "A wanted item edit needs a max for" },
 };
 
 export const INVALID_ACCOUNT_ID = {
@@ -72,11 +67,6 @@ export const ENABLED_NOT_BOOLEAN = {
         message: "Invalid input: enabled",
         fields: [{ path: "enabled", message: "Invalid input: expected boolean, received string" }],
     },
-};
-
-export const INVALID_WEAR = {
-    summary: "The wear is not a CS2 wear name",
-    value: { code: "DOMAIN_ERROR", message: 'Invalid wear name: "Brand New"' },
 };
 
 export const ENABLED_FILTER_NOT_BOOLEAN = {

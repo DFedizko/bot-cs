@@ -4,8 +4,6 @@ import { CLOCK, HTTP_SERVER, QUERY_BUS } from "@/packages/external/di/packages.i
 import { ADDED_AT } from "@/contexts/trading/bidding/domain/wanted-item/__builders__/wanted-item.builder";
 import { HttpStatus } from "@/packages/infrastructure/http/http-status";
 import { DEFAULT_PAGE_SIZE, FIRST_PAGE, MAX_PAGE_SIZE } from "@/packages/building-blocks/pagination";
-import { WearName } from "@/contexts/shared-kernel/domain/wear-name";
-import { ItemCriterionType } from "@/contexts/trading/bidding/domain/wanted-item/criteria/item-criterion";
 import { ListWantedItemsQuery } from "@/contexts/trading/bidding/application/list-wanted-items/list-wanted-items.query";
 import { enabledPath, itemsPath, startWantedItemsApi } from "./__builders__/wanted-items-api.builder";
 
@@ -21,7 +19,6 @@ const PATCH = "PATCH";
 const ASIIMOV = "AWP | Asiimov (Field-Tested)";
 const REDLINE = "AK-47 | Redline (Field-Tested)";
 const MINUS_THREE_PERCENT = { type: "percentage", value: "-3" };
-const FIELD_TESTED = [{ type: ItemCriterionType.IS_WEAR, value: WearName.FIELD_TESTED }];
 const ONE_MINUTE_MS = 60_000;
 const REDLINE_ADDED_AT = ADDED_AT + ONE_MINUTE_MS;
 const ADDED_AT_OF: Record<string, number> = { [ASIIMOV]: ADDED_AT, [REDLINE]: REDLINE_ADDED_AT };
@@ -30,7 +27,6 @@ const COUNTS = { all: 2, enabled: 1, disabled: 1 };
 const wanted = (name: string, enabled = true) => ({
     name,
     maxFor: MINUS_THREE_PERCENT,
-    criteria: FIELD_TESTED,
     enabled,
     addedAt: new Date(ADDED_AT_OF[name]).toISOString(),
     catalog: null,
@@ -45,8 +41,8 @@ const firstPage = (items: unknown[], counts = COUNTS) => ({
 
 const addAsiimovAndDisabledRedline = async (api: Awaited<ReturnType<typeof startWantedItemsApi>>) => {
     jest.spyOn(container.get(CLOCK), "now").mockReturnValueOnce(ADDED_AT).mockReturnValueOnce(REDLINE_ADDED_AT);
-    await api.send(POST, itemsPath(ACCOUNT_ID), { name: ASIIMOV, maxFor: MINUS_THREE_PERCENT, criteria: FIELD_TESTED });
-    await api.send(POST, itemsPath(ACCOUNT_ID), { name: REDLINE, maxFor: MINUS_THREE_PERCENT, criteria: FIELD_TESTED });
+    await api.send(POST, itemsPath(ACCOUNT_ID), { name: ASIIMOV, maxFor: MINUS_THREE_PERCENT });
+    await api.send(POST, itemsPath(ACCOUNT_ID), { name: REDLINE, maxFor: MINUS_THREE_PERCENT });
     await api.send(PATCH, enabledPath(ACCOUNT_ID, REDLINE), { enabled: false });
 };
 
