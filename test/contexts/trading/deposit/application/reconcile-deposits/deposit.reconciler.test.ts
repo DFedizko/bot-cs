@@ -81,6 +81,26 @@ describe("DepositReconciler", () => {
         expect(timer().pending()).toHaveLength(1);
     });
 
+    describe("when passes overlap", () => {
+        beforeEach(() => {
+            container = depositTestContainer({ deposits: [activeDeposit(LISTED)] });
+        });
+
+        it("Should keep a single pending pass", async () => {
+            await Promise.all([reconcile(), reconcile()]);
+
+            expect(timer().pending()).toHaveLength(1);
+        });
+
+        it("Should run one more pass after the one in flight instead of overlapping it", async () => {
+            const listSpy = jest.spyOn(container.get(CSG_DEPOSIT_HTTP), "getActiveTrades");
+
+            await Promise.all([reconcile(), reconcile(), reconcile()]);
+
+            expect(listSpy).toHaveBeenCalledTimes(2);
+        });
+    });
+
     it("Should dispatch no step for a listed deposit", async () => {
         container = depositTestContainer({ deposits: [activeDeposit(LISTED)] });
         const dispatchSpy = stubBus();
