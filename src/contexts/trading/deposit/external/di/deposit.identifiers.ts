@@ -1,4 +1,7 @@
 import { identifier } from "@/packages/external/di/identifier";
+import type { EventListener } from "@/packages/application/event-listener";
+import type { MarkSaleSentCommandHandler } from "../../application/mark-sale-sent/mark-sale-sent.command-handler";
+import type { RetryDelay } from "../../application/mark-sale-sent/retry-delay";
 import type { PublishItemSoldCommandHandler } from "../../application/publish-item-sold/publish-item-sold.command-handler";
 import type { DepositItemsCommandHandler } from "../../application/deposit-items/deposit-items.command-handler";
 import type { UpdateDepositPriceCommandHandler } from "../../application/update-deposit-price/update-deposit-price.command-handler";
@@ -30,3 +33,6 @@ export const UPDATE_DEPOSIT_PRICE_HANDLER = identifier<UpdateDepositPriceCommand
 export const CANCEL_DEPOSIT_HANDLER = identifier<CancelDepositCommandHandler>("CancelDepositCommandHandler");
 export const SELL_DEPOSIT_NOW_HANDLER = identifier<SellDepositNowCommandHandler>("SellDepositNowCommandHandler");
 export const PUBLISH_ITEM_SOLD_HANDLER = identifier<PublishItemSoldCommandHandler>("PublishItemSoldCommandHandler");
+export const MARK_SALE_SENT_HANDLER = identifier<MarkSaleSentCommandHandler>("MarkSaleSentCommandHandler");
+export const RETRY_DELAY = identifier<RetryDelay>("RetryDelay");
+export const ON_SALE_OFFER_SENT = identifier<EventListener>("OnSaleOfferSentMarkSent");

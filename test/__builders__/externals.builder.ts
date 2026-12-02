@@ -21,11 +21,16 @@ import { ClockFakeAdapter } from "@/contexts/delivery/external/scheduling/clock.
 import { SteamSessionsFakeAdapter } from "@/contexts/delivery/external/steam/steam-sessions.fake-adapter";
 import { CsgDeliveryHttpFakeAdapter } from "@/contexts/delivery/external/http/csgoempire/csg-delivery.http.fake-adapter";
 
-import { CSG_DEPOSIT_HTTP, RAW_CSG_EVENTS_SINK } from "@/contexts/trading/deposit/external/di/deposit.identifiers";
+import {
+    CSG_DEPOSIT_HTTP,
+    RAW_CSG_EVENTS_SINK,
+    RETRY_DELAY,
+} from "@/contexts/trading/deposit/external/di/deposit.identifiers";
 import { RawCsgEventsSinkFakeAdapter } from "@/contexts/trading/deposit/external/capture/raw-csg-events.sink.fake-adapter";
 import { BYMYKEL_CATALOG_HTTP } from "@/contexts/catalog/external/di/catalog.identifiers";
 import { ByMykelCatalogHttpFakeAdapter } from "@/contexts/catalog/external/http/bymykel/bymykel-catalog.http.fake-adapter";
 import { CsgDepositHttpFakeAdapter } from "@/contexts/trading/deposit/external/http/csgoempire/csg-deposit.http.fake-adapter";
+import { RetryDelayFakeAdapter } from "@/contexts/trading/deposit/external/scheduling/retry-delay.fake-adapter";
 
 const FAKE_WS_URL = "ws://localhost";
 
@@ -40,6 +45,7 @@ export const fakeExternals = (container: Container): Container => {
     container.rebind(CLOCK).toConstantValue(new ClockFakeAdapter());
     container.rebind(BYMYKEL_CATALOG_HTTP).toConstantValue(new ByMykelCatalogHttpFakeAdapter());
     container.rebind(CSG_DEPOSIT_HTTP).toConstantValue(new CsgDepositHttpFakeAdapter());
+    container.rebind(RETRY_DELAY).toConstantValue(new RetryDelayFakeAdapter());
     container.rebind(RAW_CSG_EVENTS_SINK).toConstantValue(new RawCsgEventsSinkFakeAdapter());
     container.rebind(PROCESS_EVENTS).toConstantValue(new EventEmitter());
     return container;
