@@ -1,7 +1,15 @@
 import type { ContainerModuleLoadOptions } from "inversify";
-import { ASYNC_EVENT_LISTENER, COMMAND_BUS, LOGGER } from "@/packages/external/di/packages.identifiers";
+import {
+    ASYNC_EVENT_LISTENER,
+    COMMAND_BUS,
+    COMMAND_DISPATCHER,
+    LOGGER,
+} from "@/packages/external/di/packages.identifiers";
 import type { CommandBus } from "@/packages/application/command-bus";
 import type { Logger } from "@/packages/application/logger";
+import type { CommandDispatcher } from "@/packages/infrastructure/command-bus/command-dispatcher";
+import type { CsgDepositWsClient } from "../../infrastructure/ws/csgoempire/csg-deposit.ws-client";
+import { DepositsWsController } from "../../infrastructure/controllers/deposits.ws-controller";
 import type { ActiveDepositsGateway } from "../../application/active-deposits.gateway";
 import type { OwnAccount } from "../../application/own-account";
 import type { SaleProgress } from "../../application/sale-progress";
@@ -13,6 +21,8 @@ import { DepositsStartupController } from "../../infrastructure/controllers/depo
 import { TimerTimeoutAdapter } from "../scheduling/timer.timeout-adapter";
 import {
     ACTIVE_DEPOSITS_GATEWAY,
+    CSG_DEPOSIT_WS_CLIENT,
+    DEPOSITS_WS_CONTROLLER,
     DEPOSIT_RECONCILER,
     DEPOSIT_TIMER,
     DEPOSITS_STARTUP_CONTROLLER,
@@ -49,6 +59,13 @@ export const bindReconciler = ({ bind }: ContainerModuleLoadOptions): void => {
         .toResolvedValue(
             (reconciler: DepositReconciler, logger: Logger) => new DepositsStartupController(reconciler, logger),
             [DEPOSIT_RECONCILER, LOGGER],
+        )
+        .inSingletonScope();
+    bind(DEPOSITS_WS_CONTROLLER)
+        .toResolvedValue(
+            (ws: CsgDepositWsClient, reconciler: DepositReconciler, dispatcher: CommandDispatcher, logger: Logger) =>
+                new DepositsWsController(ws, reconciler, dispatcher, logger),
+            [CSG_DEPOSIT_WS_CLIENT, DEPOSIT_RECONCILER, COMMAND_DISPATCHER, LOGGER],
         )
         .inSingletonScope();
 };

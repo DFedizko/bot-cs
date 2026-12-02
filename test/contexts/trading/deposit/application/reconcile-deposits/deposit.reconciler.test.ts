@@ -158,6 +158,7 @@ describe("DepositReconciler", () => {
 
     it("Should go on with the other deposits when a step fails", async () => {
         container = depositTestContainer({ deposits: [activeDeposit({ id: OTHER_DEPOSIT_ID }), activeDeposit()] });
+        jest.spyOn(container.get(LOGGER), "log").mockImplementation(() => {});
         const dispatchSpy = stubBus().mockRejectedValueOnce(new Error("step failed"));
 
         await reconcile();
