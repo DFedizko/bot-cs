@@ -1,0 +1,32 @@
+import type { AddOutcome } from "./add-outcome";
+import type { AddedWantedItem } from "./added-wanted-item";
+import type { CatalogItem } from "./catalog-item";
+
+const ONE_ITEM = 1;
+const SENTENCE_END = ".";
+const SENTENCE_GAP = " ";
+const ADDED_OUTCOMES: ReadonlyArray<AddOutcome> = ["added", "not-paused"];
+const FAILURE_REASONS: Readonly<Record<AddOutcome, string | null>> = {
+    added: null,
+    "not-paused": "added, but the bot couldn't pause it, so it is bidding now",
+    "already-wanted": "already in your wanted list",
+    failed: "the bot couldn't add it, try again in a moment",
+};
+
+const labelOf = (name: string, wears: ReadonlyArray<CatalogItem>) =>
+    wears.find(({ marketHashName }) => marketHashName === name)?.wear ?? name;
+
+const describeFailure = ({ name, outcome }: AddedWantedItem, wears: ReadonlyArray<CatalogItem>) => {
+    const reason = FAILURE_REASONS[outcome];
+    return reason ? [`${labelOf(name, wears)}: ${reason}${SENTENCE_END}`] : [];
+};
+
+export const describeAddFailures = (
+    added: ReadonlyArray<AddedWantedItem>,
+    wears: ReadonlyArray<CatalogItem>,
+): string | null => {
+    const failures = added.flatMap((item) => describeFailure(item, wears));
+    if (added.length <= ONE_ITEM || failures.length === 0) return null;
+    const addedCount = added.filter(({ outcome }) => ADDED_OUTCOMES.includes(outcome)).length;
+    return [`Added ${addedCount} of ${added.length}${SENTENCE_END}`, ...failures].join(SENTENCE_GAP);
+};
