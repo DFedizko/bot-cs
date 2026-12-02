@@ -1,14 +1,20 @@
 import type { Container } from "inversify";
 import { testContainer } from "@/__builders__/test-container.builder";
 import { ASYNC_EVENT_BUS, LOGGER } from "@/packages/external/di/packages.identifiers";
-import { SALE_OFFERS, SEND_SALE_OFFER_HANDLER } from "@/contexts/delivery/external/di/delivery.identifiers";
+import { CLOCK, SALE_OFFERS, SEND_SALE_OFFER_HANDLER } from "@/contexts/delivery/external/di/delivery.identifiers";
+import { ClockFakeAdapter } from "@/contexts/delivery/external/scheduling/clock.fake-adapter";
 import { STEAM_OFFER_STATE } from "@/contexts/delivery/infrastructure/steam/steam-trade-offer";
 import { SaleOfferSentEvent } from "@/contexts/shared-kernel/events/sale-offer-sent.event";
 import { SaleOfferNotSentEvent } from "@/contexts/delivery/application/send-sale-offer/sale-offer-not-sent.event";
 import { SaleOfferNotSentReason } from "@/contexts/delivery/application/send-sale-offer/sale-offer-not-sent-reason";
 import { SentOfferStatus } from "@/contexts/delivery/domain/sale-offer-verification/sent-offer-status";
 import { ACCOUNT_ID, ASSET_ID } from "@/contexts/delivery/domain/__builders__/delivery.builder";
-import { BUYER_STEAM_ID, DEPOSIT_ID, STRANGER_STEAM_ID } from "@/contexts/delivery/domain/__builders__/sale.builder";
+import {
+    BUYER_STEAM_ID,
+    DEADLINE,
+    DEPOSIT_ID,
+    STRANGER_STEAM_ID,
+} from "@/contexts/delivery/domain/__builders__/sale.builder";
 import { sentOfferProps } from "@/contexts/delivery/domain/__builders__/sent-offer.builder";
 import { steamEconItem, steamTradeOffer } from "../../external/steam/__mocks__/steam-trade-offer.mock";
 import { publishedNames, sentOffers, steamSession } from "../__builders__/delivery-scenario.builder";
@@ -178,6 +184,23 @@ describe("SendSaleOfferCommandHandler", () => {
                 details: expect.arrayContaining(["unexpected_partner"]),
             });
         });
+    });
+
+    it("Should not confirm when the deadline gets too close while sending", async () => {
+        const clock = new ClockFakeAdapter();
+        container.rebind(CLOCK).toConstantValue(clock);
+        givenSale(container);
+        const session = steamSession(container);
+        const send = session.sendOffer.bind(session);
+        jest.spyOn(session, "sendOffer").mockImplementation(async (offer) => {
+            clock.advance(Date.parse(DEADLINE) - clock.now());
+            return send(offer);
+        });
+        const confirmSpy = jest.spyOn(session, "confirmOffer");
+
+        await sendSaleOffer(container);
+
+        expect(confirmSpy).not.toHaveBeenCalled();
     });
 
     describe("When Steam fails", () => {

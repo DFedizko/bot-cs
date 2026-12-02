@@ -10,7 +10,6 @@ export const TRADE_TOKEN = "AbC-dE_12";
 export const BUYER_TRADE_URL = `https://steamcommunity.com/tradeoffer/new/?partner=${BUYER_ACCOUNT_ID}&token=${TRADE_TOKEN}`;
 export const STRANGER_TRADE_URL = `https://steamcommunity.com/tradeoffer/new/?partner=987654321&token=${TRADE_TOKEN}`;
 export const DEADLINE = "2025-02-24T21:30:00.000Z";
-export const BEFORE_DEADLINE_MS = Date.parse(DEADLINE) - 60_000;
 
 export const saleProps = (overrides: Partial<SaleProps> = {}): SaleProps => ({
     accountId: ACCOUNT_ID,

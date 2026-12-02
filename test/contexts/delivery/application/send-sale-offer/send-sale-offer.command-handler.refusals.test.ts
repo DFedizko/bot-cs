@@ -7,6 +7,7 @@ import { STEAM_OFFER_STATE } from "@/contexts/delivery/infrastructure/steam/stea
 import type { SendSaleOfferProps } from "@/contexts/delivery/application/send-sale-offer/send-sale-offer.command";
 import { SaleOfferNotSentEvent } from "@/contexts/delivery/application/send-sale-offer/sale-offer-not-sent.event";
 import { SaleOfferNotSentReason } from "@/contexts/delivery/application/send-sale-offer/sale-offer-not-sent-reason";
+import { Sale } from "@/contexts/delivery/domain/sale-offer/sale";
 import { ACCOUNT_ID } from "@/contexts/delivery/domain/__builders__/delivery.builder";
 import {
     BUYER_STEAM_ID,
@@ -66,16 +67,16 @@ const REFUSALS: Refusal[] = [
         alert: true,
     },
     {
-        scenario: "the deadline has passed",
+        scenario: "too little time is left before the deadline to send and mark the offer",
         reason: SaleOfferNotSentReason.DEADLINE_PASSED,
-        nowMs: Date.parse(DEADLINE),
+        nowMs: Date.parse(DEADLINE) - Sale.SEND_MARGIN_MS,
         alert: true,
     },
     {
         scenario: "the marketplace's own deadline has passed",
         reason: SaleOfferNotSentReason.DEADLINE_PASSED,
         deposits: [tradeDeposit({ metadata: { ...tradeDeposit().metadata, expires_at: EARLIER_EXPIRY_SECONDS } })],
-        nowMs: EARLIER_EXPIRY_SECONDS * MS_IN_SECOND,
+        nowMs: EARLIER_EXPIRY_SECONDS * MS_IN_SECOND - Sale.SEND_MARGIN_MS,
         alert: true,
     },
     {

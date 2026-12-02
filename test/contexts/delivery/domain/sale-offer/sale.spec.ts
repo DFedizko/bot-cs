@@ -1,3 +1,4 @@
+import { Sale } from "@/contexts/delivery/domain/sale-offer/sale";
 import { InvalidTradeUrlError } from "@/contexts/delivery/domain/sale-offer/errors/invalid-trade-url.error";
 import { UnsupportedSaleItemError } from "@/contexts/delivery/domain/sale-offer/errors/unsupported-sale-item.error";
 import { InvalidSaleDeadlineError } from "@/contexts/delivery/domain/sale-offer/errors/invalid-sale-deadline.error";
@@ -5,7 +6,6 @@ import { InvalidSteamIdError } from "@/contexts/delivery/domain/delivery/errors/
 import { CS_APP_ID } from "@/contexts/shared-kernel/domain/cs-app-id";
 import { ASSET_ID } from "../__builders__/delivery.builder";
 import {
-    BEFORE_DEADLINE_MS,
     BUYER_STEAM_ID,
     BUYER_TRADE_URL,
     DEADLINE,
@@ -19,6 +19,7 @@ const OTHER_APP_ID = 440;
 const CS_CONTEXT_ID = "2";
 const OTHER_ASSET_ID = "99999999999";
 const AFTER_DEADLINE_MS = Date.parse(DEADLINE) + 1;
+const BEFORE_MARGIN_MS = Date.parse(DEADLINE) - 3_600_000;
 
 describe("Sale", () => {
     it("Should refuse an item that is not a CS2 item", () => {
@@ -65,17 +66,23 @@ describe("Sale", () => {
         });
     });
 
-    describe("Deadline", () => {
-        it("Should not be past before the deadline", () => {
-            expect(sale().isPastDeadline(BEFORE_DEADLINE_MS)).toBe(false);
+    describe("Time left to send", () => {
+        const lastMomentMs = Date.parse(DEADLINE) - Sale.SEND_MARGIN_MS;
+
+        it("Should leave time to send well before the deadline", () => {
+            expect(sale().isTooLateToSend(BEFORE_MARGIN_MS)).toBe(false);
         });
 
-        it("Should be past at the deadline", () => {
-            expect(sale().isPastDeadline(Date.parse(DEADLINE))).toBe(true);
+        it("Should leave time to send just before the margin", () => {
+            expect(sale().isTooLateToSend(lastMomentMs - 1)).toBe(false);
         });
 
-        it("Should be past after the deadline", () => {
-            expect(sale().isPastDeadline(AFTER_DEADLINE_MS)).toBe(true);
+        it("Should be too late once only the margin is left, so the offer can still be marked as sent", () => {
+            expect(sale().isTooLateToSend(lastMomentMs)).toBe(true);
+        });
+
+        it("Should be too late after the deadline", () => {
+            expect(sale().isTooLateToSend(AFTER_DEADLINE_MS)).toBe(true);
         });
     });
 
@@ -84,11 +91,19 @@ describe("Sale", () => {
         const LATER = "2025-02-24T21:40:00.000Z";
 
         it("Should keep the earlier deadline the marketplace gives", () => {
-            expect(sale().withDeadline(EARLIER).isPastDeadline(Date.parse(EARLIER))).toBe(true);
+            expect(
+                sale()
+                    .withDeadline(EARLIER)
+                    .isTooLateToSend(Date.parse(EARLIER) - Sale.SEND_MARGIN_MS),
+            ).toBe(true);
         });
 
         it("Should keep its own deadline when the marketplace gives a later one", () => {
-            expect(sale().withDeadline(LATER).isPastDeadline(Date.parse(DEADLINE))).toBe(true);
+            expect(
+                sale()
+                    .withDeadline(LATER)
+                    .isTooLateToSend(Date.parse(DEADLINE) - Sale.SEND_MARGIN_MS),
+            ).toBe(true);
         });
 
         it("Should refuse a marketplace deadline that is not a date", () => {

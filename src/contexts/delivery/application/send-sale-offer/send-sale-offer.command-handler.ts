@@ -76,12 +76,13 @@ export class SendSaleOfferCommandHandler implements CommandHandler<SendSaleOffer
 
     private async verifySale(sale: Sale): Promise<Sale | Refusal> {
         if (!sale.isTradeUrlOfBuyer()) return this.refusal(SaleOfferNotSentReason.TRADE_URL_NOT_BUYERS);
-        if (sale.isPastDeadline(this.ports.clock.now())) return this.refusal(SaleOfferNotSentReason.DEADLINE_PASSED);
+        if (sale.isTooLateToSend(this.ports.clock.now())) return this.refusal(SaleOfferNotSentReason.DEADLINE_PASSED);
         const trade = await this.ports.trades.findSaleTrade(sale.getDepositId());
         if (!trade?.awaitsOffer) return this.refusal(SaleOfferNotSentReason.TRADE_NOT_WAITING);
         if (!sale.isConfirmedBy(trade)) return this.refusal(SaleOfferNotSentReason.TRADE_MISMATCH);
         const bounded = sale.withDeadline(trade.expiresAt);
-        if (bounded.isPastDeadline(this.ports.clock.now())) return this.refusal(SaleOfferNotSentReason.DEADLINE_PASSED);
+        if (bounded.isTooLateToSend(this.ports.clock.now()))
+            return this.refusal(SaleOfferNotSentReason.DEADLINE_PASSED);
         return bounded;
     }
 
@@ -118,7 +119,7 @@ export class SendSaleOfferCommandHandler implements CommandHandler<SendSaleOffer
         const verdict = SaleOfferVerificationPolicy.forOffer(sale, offerId).verify(offer);
         if (!verdict.isAccepted())
             return this.refusal(SaleOfferNotSentReason.SENT_OFFER_REJECTED, [...verdict.getReasons()]);
-        if (sale.isPastDeadline(this.ports.clock.now())) return this.refusal(SaleOfferNotSentReason.DEADLINE_PASSED);
+        if (sale.isTooLateToSend(this.ports.clock.now())) return this.refusal(SaleOfferNotSentReason.DEADLINE_PASSED);
         if (offer.needsConfirmation()) await this.ports.offers.confirm(sale.getAccountId(), offerId);
         return undefined;
     }

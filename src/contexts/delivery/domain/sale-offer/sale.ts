@@ -32,6 +32,8 @@ type SaleValue = {
 const CS_CONTEXT_ID = "2";
 
 export class Sale extends ValueObject<SaleValue> {
+    static readonly SEND_MARGIN_MS = 2 * 60 * 1000;
+
     static create(props: SaleProps): Sale {
         if (props.appId !== CS_APP_ID) throw new UnsupportedSaleItemError(props.appId);
         return new Sale({
@@ -68,8 +70,8 @@ export class Sale extends ValueObject<SaleValue> {
         return this.value.tradeUrl.getPartnerSteamId() === this.getBuyerSteamId();
     }
 
-    isPastDeadline(nowMs: number): boolean {
-        return nowMs >= this.value.deadlineMs;
+    isTooLateToSend(nowMs: number): boolean {
+        return nowMs >= this.value.deadlineMs - Sale.SEND_MARGIN_MS;
     }
 
     withDeadline(deadline: string): Sale {
