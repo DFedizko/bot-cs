@@ -154,3 +154,18 @@ test("Should add the other wears and say which one is already wanted", async ({ 
     await page.keyboard.press("Escape");
     await expect(page.getByRole("article", { name: dragonLoreIn("Minimal Wear"), exact: true })).toBeVisible();
 });
+
+test("Should offer only the wears a skin and its StatTrak™ version exist in", async ({ page }) => {
+    await page.goto(WANTED_ITEMS_PATH);
+    const dialog = await openAddDialog(page, "karambit fade minimal", "★ Karambit | Fade (Minimal Wear)");
+
+    await expect(dialog.getByRole("group", { name: "Wears" }).getByRole("button")).toHaveText([
+        "Factory New",
+        "Minimal Wear",
+    ]);
+    await dialog.getByRole("button", { name: "Cancel" }).click();
+    const stattrak = await openAddDialog(page, "stattrak karambit fade", "★ StatTrak™ Karambit | Fade (Factory New)");
+
+    await expect(stattrak.getByRole("button", { name: "Add wanted item" })).toBeVisible();
+    await expect(stattrak.getByRole("group", { name: "Wears" })).toHaveCount(0);
+});

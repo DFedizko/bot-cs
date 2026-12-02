@@ -22,6 +22,27 @@ describe("createMockCatalog", () => {
         expect(findItem("★ Karambit")).toMatchObject({ skin: null, wear: null, category: "Knives" });
     });
 
+    it("Should hold a knife that exists only in Factory New and Minimal Wear", () => {
+        const fades = createMockCatalog().filter(
+            ({ weapon, skin, stattrak }) => weapon === "Karambit" && skin === "Fade" && !stattrak,
+        );
+
+        expect(fades.map(({ marketHashName }) => marketHashName)).toEqual([
+            "★ Karambit | Fade (Factory New)",
+            "★ Karambit | Fade (Minimal Wear)",
+        ]);
+    });
+
+    it("Should hold a StatTrak™ version with fewer wears than its normal one", () => {
+        const fades = createMockCatalog().filter(
+            ({ weapon, skin, stattrak }) => weapon === "Karambit" && skin === "Fade" && stattrak,
+        );
+
+        expect(fades.map(({ marketHashName }) => marketHashName)).toEqual([
+            "★ StatTrak™ Karambit | Fade (Factory New)",
+        ]);
+    });
+
     it("Should hold enough items of one weapon to scroll through several pages", () => {
         const awps = createMockCatalog().filter(({ weapon }) => weapon === "AWP");
 
