@@ -31,7 +31,7 @@ describe("EvaluateItemCommandHandler", () => {
         container = testContainer();
     });
 
-    it("Should evaluate and approve a item in auction when all criteria are met", async () => {
+    it("Should evaluate and approve a item in auction within its max for", async () => {
         const wantedItemRepo = container.get(WANTED_ITEM_REPOSITORY);
         await wantedItemRepo.save(
             buildWantedItem({
@@ -58,7 +58,7 @@ describe("EvaluateItemCommandHandler", () => {
         expect(event.payload.value).toBe(command.price);
         expect(event.payload.maxPrice).toBe(3647);
     });
-    it("Should evaluate and approve a item out of the auction when all criteria are met", async () => {
+    it("Should evaluate and approve a item out of the auction within its max for", async () => {
         const wantedItemRepo = container.get(WANTED_ITEM_REPOSITORY);
         await wantedItemRepo.save(
             buildWantedItem({

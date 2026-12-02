@@ -22,7 +22,6 @@ const ASIIMOV_PAGE = {
         {
             name: "AWP | Asiimov (Field-Tested)",
             maxFor: maxForPercentage("-3"),
-            criteria: [],
             enabled: true,
             addedAt: "2026-11-20T14:03:00.000Z",
             catalog: null,
