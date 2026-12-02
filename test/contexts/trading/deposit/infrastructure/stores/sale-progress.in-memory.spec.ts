@@ -3,8 +3,8 @@ import { SaleProgressInMemory } from "@/contexts/trading/deposit/infrastructure/
 const DEPOSIT_ID = 291452362;
 const OTHER_DEPOSIT_ID = 292732111;
 const TRADE_OFFER_ID = "22342312";
-const TIMED_OUT = 9;
-const DISPUTED = 11;
+const TIMED_OUT_ALERT = "291452362:timed-out";
+const DISPUTED_ALERT = "291452362:disputed";
 
 describe("SaleProgressInMemory", () => {
     describe("claimSale", () => {
@@ -107,20 +107,20 @@ describe("SaleProgressInMemory", () => {
     });
 
     describe("claimAlert", () => {
-        it("Should refuse to alert twice on the same status of a deposit", () => {
+        it("Should refuse to raise the same alert twice", () => {
             const progress = new SaleProgressInMemory();
-            progress.claimAlert(DEPOSIT_ID, TIMED_OUT);
+            progress.claimAlert(TIMED_OUT_ALERT);
 
-            const claimed = progress.claimAlert(DEPOSIT_ID, TIMED_OUT);
+            const claimed = progress.claimAlert(TIMED_OUT_ALERT);
 
             expect(claimed).toBe(false);
         });
 
-        it("Should alert again when the deposit reaches another status", () => {
+        it("Should raise another alert", () => {
             const progress = new SaleProgressInMemory();
-            progress.claimAlert(DEPOSIT_ID, TIMED_OUT);
+            progress.claimAlert(TIMED_OUT_ALERT);
 
-            const claimed = progress.claimAlert(DEPOSIT_ID, DISPUTED);
+            const claimed = progress.claimAlert(DISPUTED_ALERT);
 
             expect(claimed).toBe(true);
         });

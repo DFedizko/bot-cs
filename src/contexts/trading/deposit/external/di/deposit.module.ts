@@ -11,6 +11,7 @@ import { OwnAccountWsClientAdapter } from "../../infrastructure/gateways/own-acc
 import { SaleProgressInMemory } from "../../infrastructure/stores/sale-progress.in-memory";
 import { CsgDepositHttpAdapter } from "../http/csgoempire/csg-deposit.http.adapter";
 import { bindListingCommands } from "./deposit-commands.bindings";
+import { bindSaleSteps } from "./deposit-sale.bindings";
 import { RawCsgEventsSinkJsonlFileAdapter } from "../capture/raw-csg-events.sink.jsonl-file-adapter";
 import {
     ACTIVE_DEPOSITS_GATEWAY,
@@ -32,6 +33,7 @@ export class DepositModule extends ContainerModule {
         DepositModule.bindExternals(options);
         DepositModule.bindAdapters(options);
         bindListingCommands(options);
+        bindSaleSteps(options);
     }
 
     private static bindExternals({ bind }: ContainerModuleLoadOptions): void {

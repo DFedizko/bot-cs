@@ -9,7 +9,7 @@ export const DEPOSIT_ITEM_ID = 4209852853;
 export const DEPOSIT_ASSET_ID = 4189826749;
 export const DEPOSIT_MARKET_NAME = "AWP | Acheron (Factory New)";
 export const BUYER_STEAM_ID = "76561198382602085";
-export const BUYER_TRADE_URL = "https://steamcommunity.com/tradeoffer/new/?partner=100&token=hi";
+export const BUYER_TRADE_URL = "https://steamcommunity.com/tradeoffer/new/?partner=422336357&token=hi";
 export const DEPOSIT_TRADE_OFFER_ID = 22342312;
 export const DEPOSIT_EXPIRES_AT = 1740426816;
 export const DEPOSIT_VALUE = 499;

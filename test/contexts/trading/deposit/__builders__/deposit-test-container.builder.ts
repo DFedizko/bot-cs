@@ -1,5 +1,7 @@
 import type { Container } from "inversify";
 import { testContainer } from "../../../../__builders__/test-container.builder";
+import { CLOCK } from "@/packages/external/di/packages.identifiers";
+import { ClockFakeAdapter } from "../../../../packages/external/clock/clock.fake-adapter";
 import { CSG_DEPOSIT_HTTP, CSG_DEPOSIT_WS_CLIENT } from "@/contexts/trading/deposit/external/di/deposit.identifiers";
 import {
     CsgDepositHttpFakeAdapter,
@@ -14,5 +16,6 @@ export const depositTestContainer = (
     const container = testContainer(nodeEnv);
     container.rebind(CSG_DEPOSIT_WS_CLIENT).toConstantValue(new CsgDepositWsClientFakeAdapter());
     container.rebind(CSG_DEPOSIT_HTTP).toConstantValue(new CsgDepositHttpFakeAdapter(scenario));
+    container.rebind(CLOCK).toConstantValue(new ClockFakeAdapter());
     return container;
 };
