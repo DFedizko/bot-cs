@@ -1,3 +1,4 @@
+import type { SteamAccessTokenReader } from "./steam-access-token-reader";
 import type { SteamInventory } from "./steam-inventory";
 import type { SteamOfferAcceptor } from "./steam-offer-acceptor";
 import type { SteamOfferCanceller } from "./steam-offer-canceller";
@@ -16,4 +17,5 @@ export interface SteamTradeSession
         SteamOfferConfirmer,
         SteamSentOffers,
         SteamOfferSender,
-        SteamInventory {}
+        SteamInventory,
+        SteamAccessTokenReader {}

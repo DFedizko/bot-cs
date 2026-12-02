@@ -21,6 +21,7 @@ import {
 export type CsgTradeTrackingScenario = {
     status?: GetAutomationStatusData;
     rejectedTokens?: readonly string[];
+    tokenLifetimeMs?: number;
 };
 
 const TOKEN_LIFETIME_MS = 24 * 60 * 60 * 1000;
@@ -55,7 +56,9 @@ export class CsgTradeTrackingHttpFakeAdapter implements CsgTradeTrackingHttp {
     }
 
     private expiryFromNow(): string {
-        return new Date(this.clock.now() + TOKEN_LIFETIME_MS).toISOString().replace(ISO_MILLIS_END, CSG_MICROS_END);
+        return new Date(this.clock.now() + (this.scenario.tokenLifetimeMs ?? TOKEN_LIFETIME_MS))
+            .toISOString()
+            .replace(ISO_MILLIS_END, CSG_MICROS_END);
     }
 
     private refusal(status: HttpStatus, body: { message: string; message_localized: { key: string } }): HttpError {

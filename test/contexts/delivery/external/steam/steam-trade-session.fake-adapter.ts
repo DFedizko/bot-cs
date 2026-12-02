@@ -9,18 +9,23 @@ import {
     type SteamTradeOffer,
 } from "@/contexts/delivery/infrastructure/steam/steam-trade-offer";
 import type { SteamOfferSent, SteamOfferToSend } from "@/contexts/delivery/infrastructure/steam/steam-offer-sender";
+import type { SteamWebAccessToken } from "@/contexts/delivery/infrastructure/steam/steam-access-token-reader";
 import { SteamTradeError } from "@/contexts/delivery/infrastructure/steam/errors/steam-trade.error";
+import { STEAM_ACCESS_TOKEN, TRACKED_STEAM_ID } from "../http/csgoempire/__mocks__/trade-tracking.mock";
 
 export type SteamFakeScenario = {
     confirmationRequired?: boolean;
     acceptTimesOut?: boolean;
     inventory?: readonly SteamEconItem[];
     sendWithoutConfirmation?: boolean;
+    steamId?: string;
+    accessTokenUnavailable?: boolean;
 };
 
 const NO_HOLD_DAYS = 0;
 const TIMED_OUT = "ETIMEDOUT";
 const FIRST_SENT_OFFER_ID = 8_000_000_001;
+const NO_ACCESS_TOKEN = "Steam gave no web access token";
 
 export class SteamTradeSessionFakeAdapter implements SteamTradeSession {
     private readonly store: Map<string, SteamTradeOffer>;
@@ -77,6 +82,11 @@ export class SteamTradeSessionFakeAdapter implements SteamTradeSession {
 
     async cancelOffer(offerId: string): Promise<void> {
         this.moveTo(this.findActive(offerId), STEAM_OFFER_STATE.DECLINED, "accepted");
+    }
+
+    async getWebAccessToken(): Promise<SteamWebAccessToken> {
+        if (this.scenario.accessTokenUnavailable) throw new SteamTradeError(NO_ACCESS_TOKEN);
+        return { steamId: this.scenario.steamId ?? TRACKED_STEAM_ID, accessToken: STEAM_ACCESS_TOKEN };
     }
 
     async confirmOffer(offerId: string): Promise<void> {

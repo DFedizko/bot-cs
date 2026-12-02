@@ -13,6 +13,7 @@ import type {
     SteamOfferState,
     SteamTradeOffer,
 } from "../../infrastructure/steam/steam-trade-offer";
+import type { SteamWebAccessToken } from "../../infrastructure/steam/steam-access-token-reader";
 import type { SteamOfferSent, SteamOfferToSend } from "../../infrastructure/steam/steam-offer-sender";
 import { SteamTradeError } from "../../infrastructure/steam/errors/steam-trade.error";
 import { SteamLoginError } from "./errors/steam-login.error";
@@ -31,6 +32,13 @@ const ITEM_NOT_ADDED = "The sold item could not be added to the offer";
 const NO_OFFER_ID = "Steam sent the offer without an id";
 const TRADABLE_ONLY = true;
 const NOT_READ_FOR_SENT_OFFERS = 0;
+const ASYNC_CONFIG_URL = "https://steamcommunity.com/pointssummary/ajaxgetasyncconfig";
+const STEAM_SUCCESS = 1;
+const NO_ACCESS_TOKEN = "Steam gave no web access token";
+
+type AsyncConfigPage = { success?: number; data?: { webapi_token?: string } };
+type PageHandler = (error: Error | null, response: unknown, body: AsyncConfigPage | undefined) => void;
+type CommunityHttp = { httpRequestGet(options: { uri: string; json: true }, callback: PageHandler): void };
 
 type WebSessionHandler = (sessionId: string, cookies: string[]) => void;
 
@@ -135,6 +143,24 @@ export class SteamTradeSessionAdapter implements SteamTradeSession {
                 this.community.acceptConfirmationForObject(this.login.identitySecret, offerId, (error) =>
                     error ? reject(error) : resolve(),
                 ),
+            ),
+        );
+    }
+
+    async getWebAccessToken(): Promise<SteamWebAccessToken> {
+        this.forgetSession();
+        const page = await this.withSession(() => this.readAsyncConfig());
+        const steamId = this.client.steamID?.getSteamID64();
+        const accessToken = page?.success === STEAM_SUCCESS ? page.data?.webapi_token : undefined;
+        if (!steamId || !accessToken) throw new SteamTradeError(NO_ACCESS_TOKEN);
+        return { steamId, accessToken };
+    }
+
+    private readAsyncConfig(): Promise<AsyncConfigPage | undefined> {
+        const http = this.community as unknown as CommunityHttp;
+        return this.promise((resolve, reject) =>
+            http.httpRequestGet({ uri: ASYNC_CONFIG_URL, json: true }, (error, _response, body) =>
+                error ? reject(error) : resolve(body),
             ),
         );
     }
