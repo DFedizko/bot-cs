@@ -52,9 +52,9 @@ Rules:
 
 A bounded context owns its data and its implementations. Another context may **read its contracts, never its internals**:
 
-- Each bounded context exposes what others may use through a **barrel**: the `index.ts` at the context's root folder (create it if the context doesn't have one). It exports **only contracts**: event classes and their payload types, command classes, port interfaces and DTO types.
+- Each bounded context exposes what others may use through a **barrel**: the `index.ts` at the context's root folder (create it if the context doesn't have one). It exports **only contracts**: event classes and their payload types, port interfaces and DTO types, never command classes.
 - A context imports another context **only through its barrel** (`@/contexts/trading/bidding`), never a deep path into its `domain/`, `application/`, `infrastructure/` or `external/`.
-- A context never writes or changes another context's data, and never uses another context's implementations (repositories, gateways, handlers, adapters, aggregates). To make another context act, dispatch one of its exported commands; to react to it, listen to one of its exported events.
+- A context never writes or changes another context's data, and never uses another context's implementations (repositories, gateways, handlers, adapters, aggregates). A context **never dispatches another context's command**: it publishes an integration event in `shared-kernel/events/`, and the context that must react listens to it with its own listener, which dispatches its own command ([ADR-0007](../adr/0007-contexts-talk-only-through-integration-events.md)).
 - When the consumer needs the other context's data in its own terms, it translates at its edge (an anti-corruption layer in its own `infrastructure/`), so the other context's model doesn't leak into its domain.
 - **Exception: composition roots.** `src/main.ts` (and any other composition root, such as a context's wiring module) may know every implementation of every context, because wiring them together is its only job.
 
