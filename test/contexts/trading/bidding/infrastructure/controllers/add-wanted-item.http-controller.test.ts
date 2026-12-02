@@ -1,16 +1,20 @@
 import type { Container } from "inversify";
 import { testContainer } from "@/__builders__/test-container.builder";
-import { COMMAND_BUS, HTTP_SERVER } from "@/packages/external/di/packages.identifiers";
+import { COMMAND_BUS, EVENT_BUS, HTTP_SERVER } from "@/packages/external/di/packages.identifiers";
 import { HttpStatus } from "@/packages/infrastructure/http/http-status";
 import { UNKNOWN_MAX_CURRENCY } from "@/contexts/trading/bidding/infrastructure/docs/currency.error-examples";
 import { AddWantedItemCommand } from "@/contexts/trading/bidding/application/add-wanted-item/add-wanted-item.command";
 import { UserCurrency } from "@/contexts/trading/bidding/application/user-currency";
 import { MaxForType } from "@/contexts/trading/bidding/domain/wanted-item/max-for/max-for";
-import { WANTED_ITEM_REPOSITORY } from "@/contexts/trading/bidding/external/di/bidding.identifiers";
+import {
+    EVALUATE_ITEM_HANDLER,
+    WANTED_ITEM_REPOSITORY,
+} from "@/contexts/trading/bidding/external/di/bidding.identifiers";
+import { ItemApprovedInAuctionEvent } from "@/contexts/trading/bidding/application/evaluate-item/item-approved-in-auction.event";
+import { evaluateItemCommand } from "@/contexts/trading/bidding/application/evaluate-item/__mocks__/evaluate-item.command.mock";
 import { AccountId } from "@/contexts/shared-kernel/domain/account-id";
 import { MarketHashName } from "@/contexts/shared-kernel/domain/market-hash-name";
 import { WearName } from "@/contexts/shared-kernel/domain/wear-name";
-import { ItemCriterionType } from "@/contexts/trading/bidding/domain/wanted-item/criteria/item-criterion";
 import {
     maxForPercentage,
     maxForValue,
@@ -24,14 +28,11 @@ const MALFORMED_JSON = "{ not json";
 const MINUS_THREE_PERCENT = { type: "percentage", value: "-3" };
 const MAX_VALUE = { type: "value", value: 19400 };
 const TEN_DOLLARS = { type: MaxForType.VALUE, value: 1000, currency: UserCurrency.USD } as const;
-const asiimov = {
-    name: ITEM_NAME,
-    maxFor: MINUS_THREE_PERCENT,
-    criteria: [{ type: ItemCriterionType.IS_WEAR, value: WearName.FIELD_TESTED }],
-};
+const asiimov = { name: ITEM_NAME, maxFor: MINUS_THREE_PERCENT };
 
 const TOO_LONG_NAME = "A".repeat(MarketHashName.MAX_LENGTH + 1);
 const DOMAIN_ERROR_CODE = "DOMAIN_ERROR";
+const WEAR_CRITERION = "IsWear";
 
 let container: Container;
 
@@ -60,7 +61,7 @@ describe("AddWantedItemHttpController", () => {
         const wantedItem = await container
             .get(WANTED_ITEM_REPOSITORY)
             .findByName(new AccountId(ACCOUNT_ID), new MarketHashName(ITEM_NAME));
-        expect(wantedItem?.getCriteria()).toEqual([ItemCriterionType.IS_WEAR]);
+        expect(wantedItem?.getName()).toBe(ITEM_NAME);
     });
 
     it.each([
@@ -96,6 +97,19 @@ describe("AddWantedItemHttpController", () => {
         },
     );
 
+    it("Should get a matching item approved even when a wear is sent with the wanted item", async () => {
+        const { itemName, aboveRecommendedPercentage } = evaluateItemCommand();
+        const wear = [{ type: WEAR_CRITERION, value: WearName.FIELD_TESTED }];
+        const maxFor = { type: MaxForType.PERCENTAGE, value: aboveRecommendedPercentage };
+        const api = await startWantedItemsApi(container);
+        await api.send(POST, itemsPath(ACCOUNT_ID), { name: itemName, maxFor, criteria: wear });
+        const publishSpy = jest.spyOn(container.get(EVENT_BUS), "publish");
+
+        await container.get(EVALUATE_ITEM_HANDLER).handle(evaluateItemCommand());
+
+        expect(publishSpy).toHaveBeenCalledWith([expect.any(ItemApprovedInAuctionEvent)]);
+    });
+
     it("Should answer conflict when the account already wants the item", async () => {
         const api = await startWantedItemsApi(container);
         await api.send(POST, itemsPath(ACCOUNT_ID), asiimov);
@@ -116,15 +130,6 @@ describe("AddWantedItemHttpController", () => {
         expect(response.status).toBe(HttpStatus.UNPROCESSABLE_ENTITY);
     });
 
-    it("Should answer unprocessable entity for an unknown criterion", async () => {
-        const api = await startWantedItemsApi(container);
-        const criteria = [{ type: "IsShiny", value: WearName.FIELD_TESTED }];
-
-        const response = await api.send(POST, itemsPath(ACCOUNT_ID), { ...asiimov, criteria });
-
-        expect(response.status).toBe(HttpStatus.UNPROCESSABLE_ENTITY);
-    });
-
     it("Should answer unprocessable entity for a name too long to be a market hash name", async () => {
         const api = await startWantedItemsApi(container);
 
@@ -141,14 +146,6 @@ describe("AddWantedItemHttpController", () => {
         const api = await startWantedItemsApi(container);
 
         const response = await api.send(POST, itemsPath(ACCOUNT_ID), { maxFor: MINUS_THREE_PERCENT });
-
-        expect(response.status).toBe(HttpStatus.BAD_REQUEST);
-    });
-
-    it("Should answer bad request when the criteria are not a list", async () => {
-        const api = await startWantedItemsApi(container);
-
-        const response = await api.send(POST, itemsPath(ACCOUNT_ID), { ...asiimov, criteria: "IsWear" });
 
         expect(response.status).toBe(HttpStatus.BAD_REQUEST);
     });
@@ -214,7 +211,6 @@ describe("AddWantedItemHttpController", () => {
                     accountId: ACCOUNT_ID,
                     itemName: ITEM_NAME,
                     maxFor: TEN_DOLLARS,
-                    criteria: asiimov.criteria,
                 }),
             );
         });

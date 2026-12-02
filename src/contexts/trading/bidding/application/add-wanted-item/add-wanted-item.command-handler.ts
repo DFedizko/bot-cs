@@ -19,12 +19,11 @@ export class AddWantedItemCommandHandler implements CommandHandler<AddWantedItem
         return AddWantedItemCommand.COMMAND_NAME;
     }
 
-    async handle({ accountId, itemName, maxFor, criteria }: AddWantedItemCommand): Promise<void> {
+    async handle({ accountId, itemName, maxFor }: AddWantedItemCommand): Promise<void> {
         const wantedItem = WantedItem.create({
             accountId,
             name: itemName,
             maxFor: this.converter.readMaxFor(maxFor),
-            criteria,
             addedAt: this.clock.now(),
         });
         await this.rejectExistingItem(wantedItem);

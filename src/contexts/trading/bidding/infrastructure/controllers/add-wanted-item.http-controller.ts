@@ -6,14 +6,12 @@ import { HttpRequestInput } from "@/packages/infrastructure/http/http-request-in
 import type { Validator } from "@/packages/infrastructure/validation/validator";
 import type { HttpRouteDoc } from "@/packages/infrastructure/http/docs/http-route.doc";
 import { AddWantedItemCommand } from "../../application/add-wanted-item/add-wanted-item.command";
-import type { CriteriaPrimitives } from "../../domain/wanted-item/criteria/criteria.factory";
 import type { MaxForInCurrency } from "../../application/max-for-in-currency";
 
 export type AddWantedItemInput = {
     accountId: number;
     name: string;
     maxFor: MaxForInCurrency;
-    criteria?: CriteriaPrimitives;
 };
 
 export class AddWantedItemHttpController implements HttpController {

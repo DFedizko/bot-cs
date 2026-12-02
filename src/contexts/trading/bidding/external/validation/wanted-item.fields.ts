@@ -73,22 +73,6 @@ export const maxForField = z
     })
     .transform(toMaxForInCurrency);
 
-export const criteriaField = z
-    .array(
-        z.object({
-            type: z
-                .string()
-                .meta({ description: "The kind of criterion", examples: [WANTED_ITEM_EXAMPLE.criterionType] }),
-            value: z
-                .string()
-                .meta({ description: "The value the item must match", examples: [WANTED_ITEM_EXAMPLE.wear] }),
-        }),
-    )
-    .meta({
-        description: "Extra rules the item must match, such as its wear",
-        examples: [[{ type: WANTED_ITEM_EXAMPLE.criterionType, value: WANTED_ITEM_EXAMPLE.wear }]],
-    });
-
 export const enabledField = z.boolean().meta({
     description: "true to bid on the item again, false to pause it",
     examples: [WANTED_ITEM_EXAMPLE.enabled],

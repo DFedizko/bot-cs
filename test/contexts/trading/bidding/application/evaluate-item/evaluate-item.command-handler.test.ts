@@ -5,8 +5,6 @@ import { evaluateItemCommand } from "./__mocks__/evaluate-item.command.mock";
 import { WantedItem } from "@/contexts/trading/bidding/domain/wanted-item/wanted-item";
 import { ItemApprovedOffAuctionEvent } from "@/contexts/trading/bidding/application/evaluate-item/item-approved-off-auction.event";
 import { ItemApprovedInAuctionEvent } from "@/contexts/trading/bidding/application/evaluate-item/item-approved-in-auction.event";
-import { WearName } from "@/contexts/shared-kernel/domain/wear-name";
-import { ItemCriterionType } from "@/contexts/trading/bidding/domain/wanted-item/criteria/item-criterion";
 import { MarketHashName } from "@/contexts/shared-kernel/domain/market-hash-name";
 import { AccountId } from "@/contexts/shared-kernel/domain/account-id";
 import { testContainer } from "@/__builders__/test-container.builder";
@@ -86,15 +84,13 @@ describe("EvaluateItemCommandHandler", () => {
         expect(event.payload.accountId).toBe(command.accountId);
         expect(event.payload.value).toBe(command.price);
     });
-    it("Should evaluate reject a item when certain criteria aren't met", async () => {
-        const criterion = { type: ItemCriterionType.IS_WEAR, value: WearName.BATTLE_SCARRED };
+    it("Should evaluate and reject a item above its max for", async () => {
         const wantedItemRepo = container.get(WANTED_ITEM_REPOSITORY);
         await wantedItemRepo.save(
             buildWantedItem({
                 accountId: ACCOUNT_ID,
                 name: "M4A4 | Cyber Security (Field-Tested)",
                 maxFor: maxForPercentage("-4.06"),
-                criteria: [criterion],
             }),
         );
         const wantedItemRepoSpy = jest.spyOn(wantedItemRepo, "findByName");
@@ -108,7 +104,7 @@ describe("EvaluateItemCommandHandler", () => {
             new MarketHashName("M4A4 | Cyber Security (Field-Tested)"),
         );
         expect(loggerSpy).toHaveBeenCalledTimes(1);
-        expect(loggerSpy).toHaveBeenCalledWith(`AboveRecommendedPercentage(-4.06%); IsWear(Battle-Scarred)`);
+        expect(loggerSpy).toHaveBeenCalledWith("AboveRecommendedPercentage(-4.06%)");
         expect(publishSpy).not.toHaveBeenCalled();
     });
     it("Should ignore the same item wanted by another account", async () => {

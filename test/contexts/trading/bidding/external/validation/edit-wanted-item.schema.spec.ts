@@ -25,10 +25,10 @@ describe("editWantedItemSchema", () => {
         expect(input).toEqual({ accountId: 1, name: ITEM_NAME, maxFor: maxForValue(19400) });
     });
 
-    it("Should accept new criteria alone", () => {
+    it("Should drop the wear criteria an older client still sends, leaving the edit empty", () => {
         const input = editWantedItemSchema.parse({ accountId: "1", name: ITEM_NAME, criteria: [FIELD_TESTED] });
 
-        expect(input).toEqual({ accountId: 1, name: ITEM_NAME, criteria: [FIELD_TESTED] });
+        expect(input).toEqual({ accountId: 1, name: ITEM_NAME });
     });
 
     it("Should leave an empty edit for the domain to reject", () => {

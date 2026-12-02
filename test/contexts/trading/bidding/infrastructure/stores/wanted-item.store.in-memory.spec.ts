@@ -11,7 +11,6 @@ const record = (accountId: number, name: string) => ({
     accountId,
     name,
     maxFor: maxForPercentage("-3"),
-    criteria: [],
     enabled: true,
     addedAt: ADDED_AT,
 });

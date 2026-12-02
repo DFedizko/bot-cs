@@ -8,7 +8,7 @@ const ITEM_NAME = "AWP | Asiimov (Field-Tested)";
 const FIELD_TESTED = { type: "IsWear", value: "Field-Tested" };
 const MAX_PERCENTAGE = { type: "percentage", value: "-3" };
 const MAX_VALUE = { type: "value", value: 19400 };
-const asiimov = { accountId: "1", name: ITEM_NAME, maxFor: MAX_PERCENTAGE, criteria: [FIELD_TESTED] };
+const asiimov = { accountId: "1", name: ITEM_NAME, maxFor: MAX_PERCENTAGE };
 
 const failingPaths = (input: unknown): string[] =>
     addWantedItemSchema.safeParse(input).error?.issues.map(({ path }) => path.join(".")) ?? [];
@@ -21,7 +21,6 @@ describe("addWantedItemSchema", () => {
             accountId: 1,
             name: ITEM_NAME,
             maxFor: maxForPercentage("-3"),
-            criteria: [FIELD_TESTED],
         });
     });
 
@@ -43,16 +42,10 @@ describe("addWantedItemSchema", () => {
         expect(input.maxFor).toEqual(maxForValue(value));
     });
 
-    it("Should accept an item without criteria", () => {
-        const input = addWantedItemSchema.parse({ ...asiimov, criteria: undefined });
+    it("Should drop the wear criteria an older client still sends", () => {
+        const input = addWantedItemSchema.parse({ ...asiimov, criteria: [FIELD_TESTED] });
 
-        expect(input.criteria).toBeUndefined();
-    });
-
-    it("Should keep an unknown criterion type for the domain to judge", () => {
-        const input = addWantedItemSchema.parse({ ...asiimov, criteria: [{ type: "IsShiny", value: "yes" }] });
-
-        expect(input.criteria).toEqual([{ type: "IsShiny", value: "yes" }]);
+        expect(input).not.toHaveProperty("criteria");
     });
 
     it.each([["john"], ["0"], ["1.5"], [""]])("Should reject the account id %p", (accountId) => {
@@ -89,11 +82,5 @@ describe("addWantedItemSchema", () => {
         const paths = failingPaths({ ...asiimov, maxFor: { type: "value", value } });
 
         expect(paths).toEqual(["maxFor.value"]);
-    });
-
-    it("Should reject criteria that are not a list of type and value", () => {
-        const paths = failingPaths({ ...asiimov, criteria: [{ type: "IsWear" }] });
-
-        expect(paths).toEqual(["criteria.0.value"]);
     });
 });

@@ -11,6 +11,7 @@ import { UserCurrency } from "@/contexts/trading/bidding/application/user-curren
 import { MaxForType } from "@/contexts/trading/bidding/domain/wanted-item/max-for/max-for";
 import { HttpStatus } from "@/packages/infrastructure/http/http-status";
 import { UNKNOWN_MAX_CURRENCY } from "@/contexts/trading/bidding/infrastructure/docs/currency.error-examples";
+import { EMPTY_CHANGES } from "@/contexts/trading/bidding/infrastructure/docs/wanted-item.error-examples";
 import { WANTED_ITEM_REPOSITORY } from "@/contexts/trading/bidding/external/di/bidding.identifiers";
 import { AccountId } from "@/contexts/shared-kernel/domain/account-id";
 import { MarketHashName } from "@/contexts/shared-kernel/domain/market-hash-name";
@@ -21,6 +22,7 @@ const OTHER_ACCOUNT_ID = 2;
 const ITEM_NAME = "AWP | Asiimov (Field-Tested)";
 const OTHER_ITEM_NAME = "AK-47 | Redline (Field-Tested)";
 const PATCH = "PATCH";
+const FIELD_TESTED_WEAR = { type: "IsWear", value: "Field-Tested" };
 const MINUS_FIVE_PERCENT = { type: "percentage", value: "-5" };
 const MAX_VALUE = { type: "value", value: 19400 };
 const TEN_POUNDS = { type: MaxForType.VALUE, value: 1000, currency: UserCurrency.GBP } as const;
@@ -100,6 +102,17 @@ describe("EditWantedItemHttpController", () => {
         const response = await api.send(PATCH, itemPath(ACCOUNT_ID, ITEM_NAME), {});
 
         expect(response.status).toBe(HttpStatus.UNPROCESSABLE_ENTITY);
+    });
+
+    it("Should answer unprocessable entity when only a wear is sent", async () => {
+        const api = await startWantedItemsApi(container);
+
+        const response = await api.send(PATCH, itemPath(ACCOUNT_ID, ITEM_NAME), { criteria: [FIELD_TESTED_WEAR] });
+
+        expect({ ...response, body: JSON.parse(response.body) }).toEqual({
+            status: HttpStatus.UNPROCESSABLE_ENTITY,
+            body: EMPTY_CHANGES.value,
+        });
     });
 
     it("Should switch the item to a max value", async () => {

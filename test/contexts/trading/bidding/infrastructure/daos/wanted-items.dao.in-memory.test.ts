@@ -14,7 +14,6 @@ import {
     ADDED_AT_ISO,
     ASIIMOV,
     catalogDetails,
-    FIELD_TESTED,
     OTHER_ACCOUNT_ID,
     REDLINE,
     VULCAN,
@@ -33,7 +32,6 @@ const record = (name: string, enabled = true, accountId = ACCOUNT_ID) => wantedI
 const dto = (name: string, enabled = true) => ({
     name,
     maxFor: record(name).maxFor,
-    criteria: [FIELD_TESTED],
     enabled,
     addedAt: ADDED_AT_ISO,
     catalog: null,
@@ -110,7 +108,7 @@ describe("WantedItemsDaoInMemory", () => {
 
         const page = await listOf(container);
 
-        expect(page.items).toEqual([{ ...dto(ASIIMOV), maxFor: maxForValue(MAX_VALUE), criteria: [] }]);
+        expect(page.items).toEqual([{ ...dto(ASIIMOV), maxFor: maxForValue(MAX_VALUE) }]);
     });
 
     it("Should give no catalog details when the catalog doesn't know the item", async () => {
@@ -145,7 +143,7 @@ describe("WantedItemsDaoInMemory", () => {
         putAll(container, [record(ASIIMOV)]);
         const { items } = await listOf(container);
 
-        items.forEach((item) => item.criteria.pop());
+        items.forEach((item) => Object.assign(item.maxFor, maxForValue(MAX_VALUE)));
 
         expect((await listOf(container)).items).toEqual([dto(ASIIMOV)]);
     });

@@ -1,11 +1,8 @@
-import { WearName } from "@/contexts/shared-kernel/domain/wear-name";
-import { ItemCriterionType } from "@/contexts/trading/bidding/domain/wanted-item/criteria/item-criterion";
 import { WantedItem } from "@/contexts/trading/bidding/domain/wanted-item/wanted-item";
 import { maxForPercentage, maxForValue } from "./__builders__/max-for.builder";
 
 const ACCOUNT_ID = 1;
 const ITEM_NAME = "AWP | Asiimov (Field-Tested)";
-const FIELD_TESTED = { type: ItemCriterionType.IS_WEAR, value: WearName.FIELD_TESTED };
 const MAX_VALUE = 19400;
 const ADDED_AT = Date.parse("2026-11-20T14:03:00.000Z");
 
@@ -13,7 +10,6 @@ const ASIIMOV = {
     accountId: ACCOUNT_ID,
     name: ITEM_NAME,
     maxFor: maxForPercentage("-3"),
-    criteria: [FIELD_TESTED],
     enabled: true,
     addedAt: ADDED_AT,
 };
@@ -30,12 +26,6 @@ describe("Wanted Item primitives", () => {
         wantedItem.disable();
 
         expect(wantedItem.toPrimitives().enabled).toBe(false);
-    });
-
-    it("Should give back no criteria when it has none", () => {
-        const wantedItem = WantedItem.create({ ...ASIIMOV, criteria: undefined });
-
-        expect(wantedItem.toPrimitives().criteria).toEqual([]);
     });
 
     it("Should give back when it was added", () => {

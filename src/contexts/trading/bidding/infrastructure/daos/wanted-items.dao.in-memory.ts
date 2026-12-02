@@ -103,11 +103,10 @@ export class WantedItemsDaoInMemory implements WantedItemsDao {
     }
 
     private mapToDto({ record, catalog }: WantedItemEntry): WantedItemDto {
-        const { name, maxFor, criteria, enabled, addedAt } = record;
+        const { name, maxFor, enabled, addedAt } = record;
         return {
             name,
             maxFor: { ...maxFor },
-            criteria: criteria.map((criterion) => ({ ...criterion })),
             enabled,
             addedAt: new Date(addedAt).toISOString(),
             catalog: catalog && this.copyCatalog(catalog),

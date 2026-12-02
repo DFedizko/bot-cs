@@ -1,6 +1,4 @@
 import { buildWantedItem } from "@/contexts/trading/bidding/domain/wanted-item/__builders__/wanted-item.builder";
-import { WearName } from "@/contexts/shared-kernel/domain/wear-name";
-import { ItemCriterionType } from "@/contexts/trading/bidding/domain/wanted-item/criteria/item-criterion";
 import { WantedItem } from "@/contexts/trading/bidding/domain/wanted-item/wanted-item";
 import { EmptyWantedItemChangesError } from "@/contexts/trading/bidding/domain/wanted-item/errors/empty-wanted-item-changes.error";
 import { DomainError } from "@/packages/error/domain-error";
@@ -10,14 +8,11 @@ import { EmptyStringError } from "@/packages/error/empty-string.error";
 
 const ACCOUNT_ID = 1;
 const ITEM_NAME = "AWP | Asiimov (Field-Tested)";
-const FIELD_TESTED = { type: ItemCriterionType.IS_WEAR, value: WearName.FIELD_TESTED };
-const WELL_WORN = { type: ItemCriterionType.IS_WEAR, value: WearName.WELL_WORN };
 
 const MATCHING_CANDIDATE = {
     value: 19400,
     referencePrice: 20000,
     aboveRecommendedPercentage: "-3",
-    wearName: WearName.FIELD_TESTED,
 };
 
 const LONGEST_NAME = "A".repeat(MarketHashName.MAX_LENGTH);
@@ -25,13 +20,7 @@ const TOO_LONG_NAME = "A".repeat(MarketHashName.MAX_LENGTH + 1);
 
 const namedItem = (name: string) => buildWantedItem({ accountId: ACCOUNT_ID, name, maxFor: maxForPercentage("-3") });
 
-const asiimov = () =>
-    buildWantedItem({
-        accountId: ACCOUNT_ID,
-        name: ITEM_NAME,
-        maxFor: maxForPercentage("-3"),
-        criteria: [FIELD_TESTED],
-    });
+const asiimov = () => buildWantedItem({ accountId: ACCOUNT_ID, name: ITEM_NAME, maxFor: maxForPercentage("-3") });
 
 describe("Wanted Item", () => {
     it("Should create a wanted item", () => {
@@ -39,11 +28,9 @@ describe("Wanted Item", () => {
             accountId: ACCOUNT_ID,
             name: "AWP | Asiimov (Field-Tested)",
             maxFor: maxForPercentage("-3"),
-            criteria: [{ type: ItemCriterionType.IS_WEAR, value: WearName.FIELD_TESTED }],
         });
         expect(wantedItem.getName()).toBe("AWP | Asiimov (Field-Tested)");
         expect(wantedItem.getMaxFor()).toEqual(maxForPercentage("-3"));
-        expect(wantedItem.getCriteria()).toEqual(["IsWear"]);
     });
     it("Should belong to the account that wants it", () => {
         const wantedItem = asiimov();
@@ -85,33 +72,6 @@ describe("Wanted Item", () => {
 
             expect(wantedItem.getMaxFor()).toEqual(maxForPercentage("-5"));
         });
-        it("With new criteria replacing the old ones", () => {
-            const wantedItem = asiimov();
-
-            wantedItem.edit({ criteria: [] });
-
-            expect(wantedItem.getCriteria()).toEqual([]);
-        });
-        it("Keeping the max for when only the criteria change", () => {
-            const wantedItem = asiimov();
-
-            wantedItem.edit({ criteria: [WELL_WORN] });
-
-            expect(wantedItem.getMaxFor()).toEqual(maxForPercentage("-3"));
-        });
-        it("Evaluating with the replaced criteria", () => {
-            const wantedItem = asiimov();
-
-            wantedItem.edit({ criteria: [WELL_WORN] });
-
-            const decision = wantedItem.evaluate({
-                value: 19400,
-                referencePrice: 20000,
-                aboveRecommendedPercentage: "-3",
-                wearName: WearName.WELL_WORN,
-            });
-            expect(decision.approved).toBe(true);
-        });
     });
     describe("Should reject an edit", () => {
         it("With no changes", () => {
@@ -128,11 +88,10 @@ describe("Wanted Item", () => {
 
             expect(edit).toThrow(DomainError);
         });
-        it("Without changing anything when one of the changes is invalid", () => {
+        it("Keeping the old max for when the new one is invalid", () => {
             const wantedItem = asiimov();
 
-            const edit = () =>
-                wantedItem.edit({ maxFor: maxForPercentage("-5"), criteria: [{ ...WELL_WORN, value: "Brand New" }] });
+            const edit = () => wantedItem.edit({ maxFor: maxForPercentage("a lot") });
 
             expect(edit).toThrow(DomainError);
             expect(wantedItem.getMaxFor()).toEqual(maxForPercentage("-3"));
@@ -180,7 +139,7 @@ describe("Wanted Item", () => {
 
             wantedItem.disable();
 
-            expect([wantedItem.getMaxFor(), wantedItem.getCriteria()]).toEqual([maxForPercentage("-3"), ["IsWear"]]);
+            expect(wantedItem.getMaxFor()).toEqual(maxForPercentage("-3"));
         });
     });
     describe("Should skip evaluating an item when disabled", () => {
@@ -221,26 +180,6 @@ describe("Wanted Item", () => {
                 failures: [],
             });
         });
-        it("With negative above recommended percentage and a criterion", () => {
-            const wantedItem = buildWantedItem({
-                accountId: ACCOUNT_ID,
-                name: "AWP | Asiimov (Field-Tested)",
-                maxFor: maxForPercentage("-3"),
-                criteria: [{ type: ItemCriterionType.IS_WEAR, value: WearName.FIELD_TESTED }],
-            });
-            expect(
-                wantedItem.evaluate({
-                    value: 19400,
-                    referencePrice: 20000,
-                    aboveRecommendedPercentage: "-3",
-                    wearName: WearName.FIELD_TESTED,
-                }),
-            ).toMatchObject({
-                approved: true,
-                maxPrice: 19400,
-                failures: [],
-            });
-        });
         it("With positive above recommended percentage", () => {
             const wantedItem = buildWantedItem({
                 accountId: ACCOUNT_ID,
@@ -269,26 +208,6 @@ describe("Wanted Item", () => {
                 approved: false,
                 maxPrice: 19400,
                 failures: ["AboveRecommendedPercentage(-3%)"],
-            });
-        });
-        it("With a value above recommended recommended percentage and without met a criterion", () => {
-            const wantedItem = buildWantedItem({
-                accountId: ACCOUNT_ID,
-                name: "AWP | Asiimov (Field-Tested)",
-                maxFor: maxForPercentage("-3"),
-                criteria: [{ type: ItemCriterionType.IS_WEAR, value: WearName.FIELD_TESTED }],
-            });
-            expect(
-                wantedItem.evaluate({
-                    value: 19600,
-                    referencePrice: 20000,
-                    aboveRecommendedPercentage: "-2.99",
-                    wearName: WearName.WELL_WORN,
-                }),
-            ).toMatchObject({
-                approved: false,
-                maxPrice: 19400,
-                failures: ["AboveRecommendedPercentage(-3%)", "IsWear(Field-Tested)"],
             });
         });
     });
