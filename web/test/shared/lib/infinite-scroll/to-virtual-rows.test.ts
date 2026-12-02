@@ -45,4 +45,10 @@ describe("toVirtualRows", () => {
 
         expect(row.failed).toBe(false);
     });
+
+    it("Should mark only the first shown row of the failed page", () => {
+        const rows = toVirtualRows([slot(1), slot(2)], KEPT_PAGES, FAILED_FIRST_PAGE);
+
+        expect(rows.map(({ failed }) => failed)).toEqual([true, false]);
+    });
 });

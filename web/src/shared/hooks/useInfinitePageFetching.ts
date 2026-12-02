@@ -27,21 +27,21 @@ export function useInfinitePageFetching<TItem>({ query, pages, nearby, jumpTo }:
     const firstKept = pages.at(0);
     const lastKept = pages.at(-1);
     const { isFetching, hasNextPage, hasPreviousPage, fetchNextPage, fetchPreviousPage } = query;
-    const pageFailed = query.isFetchNextPageError || query.isFetchPreviousPageError;
+    const { isFetchNextPageError, isFetchPreviousPageError } = query;
     useEffect(() => {
-        if (isFetching || pageFailed || firstRow === undefined || lastRow === undefined || !firstKept || !lastKept)
-            return;
+        if (isFetching || firstRow === undefined || lastRow === undefined || !firstKept || !lastKept) return;
         const fetch = toInfiniteFetch({
             rows: { first: firstRow, last: lastRow },
             kept: { first: firstKept.page, last: lastKept.page },
             pageSize: firstKept.pageSize,
         });
-        if (fetch.kind === "next" && hasNextPage) void fetchNextPage();
-        if (fetch.kind === "previous" && hasPreviousPage) void fetchPreviousPage();
+        if (fetch.kind === "next" && hasNextPage && !isFetchNextPageError) void fetchNextPage();
+        if (fetch.kind === "previous" && hasPreviousPage && !isFetchPreviousPageError) void fetchPreviousPage();
         if (fetch.kind === "jump") jumpTo(fetch.page);
     }, [
         isFetching,
-        pageFailed,
+        isFetchNextPageError,
+        isFetchPreviousPageError,
         firstRow,
         lastRow,
         firstKept,

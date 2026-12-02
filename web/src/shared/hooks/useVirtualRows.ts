@@ -3,6 +3,7 @@ import type { Range } from "@tanstack/react-virtual";
 import { useEffect, useState } from "react";
 import { includeActiveRow } from "@/shared/lib/infinite-scroll/include-active-row";
 import type { RowSpan } from "@/shared/lib/infinite-scroll/row-span";
+import { toNearbyRows } from "@/shared/lib/infinite-scroll/to-nearby-rows";
 
 type VirtualRowsOptions = {
     count: number;
@@ -14,7 +15,6 @@ type VirtualRowsOptions = {
 
 const NO_ROWS = 0;
 const FIRST_ROW = 0;
-const LAST_ROW_OFFSET = 1;
 
 export function useVirtualRows({ count, activeIndex, resetKey, rowHeight, overscan }: VirtualRowsOptions) {
     const [list, setList] = useState<HTMLElement | null>(null);
@@ -33,12 +33,7 @@ export function useVirtualRows({ count, activeIndex, resetKey, rowHeight, oversc
         if (hasRows) virtualizer.scrollToIndex(FIRST_ROW);
     }, [virtualizer, resetKey, hasRows]);
     const range = virtualizer.range;
-    const nearby: RowSpan | null = range
-        ? {
-              first: Math.max(range.startIndex - overscan, FIRST_ROW),
-              last: Math.min(range.endIndex + overscan, count - LAST_ROW_OFFSET),
-          }
-        : null;
+    const nearby: RowSpan | null = range ? toNearbyRows(range, overscan, count) : null;
     return {
         listRef: setList,
         scrollToIndex: (index: number) => virtualizer.scrollToIndex(index),

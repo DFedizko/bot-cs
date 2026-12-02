@@ -19,7 +19,7 @@ const failOnSecondPage = async () => {
     await searchCatalog(user, "awp");
     await screen.findByRole("option", { name: FIRST_AWP, selected: true });
     await user.keyboard(`{ArrowDown>${ROWS_PER_PAGE}/}`);
-    await screen.findAllByRole("alert");
+    await screen.findByRole("alert");
     return user;
 };
 
@@ -33,13 +33,13 @@ describe("WantedItemsPage search when a page of results fails", () => {
     it("Should say where the results couldn't load", async () => {
         await failOnSecondPage();
 
-        expect(screen.getAllByRole("alert")[0]).toHaveTextContent("These results couldn't load");
+        expect(screen.getByRole("alert")).toHaveTextContent("These results couldn't load");
     });
 
     it("Should load them when asked to retry", async () => {
         const user = await failOnSecondPage();
 
-        await user.click(screen.getAllByRole("button", { name: "Retry" })[0]);
+        await user.click(screen.getByRole("button", { name: "Retry" }));
 
         expect(await screen.findByRole("option", { name: FIRST_OF_SECOND_PAGE })).toBeInTheDocument();
     });

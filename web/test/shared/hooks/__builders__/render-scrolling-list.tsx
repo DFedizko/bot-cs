@@ -13,14 +13,14 @@ const MAX_PAGES = 4;
 const FIRST_KEY = "first";
 const SECOND_KEY = "second";
 
-type ScrollingListProps = { fetchPage: (page: number) => Promise<InfinitePage<string>> };
+type ScrollingListProps = { fetchPage: (page: number, key: string) => Promise<InfinitePage<string>> };
 
 function ScrollingList({ fetchPage }: ScrollingListProps) {
     const [resetKey, setResetKey] = useState(FIRST_KEY);
     const { start, jumpTo } = useInfiniteStart(resetKey);
     const pages = useInfiniteQuery({
         queryKey: ["rows", resetKey, start.page, start.jump],
-        queryFn: ({ pageParam }) => fetchPage(pageParam),
+        queryFn: ({ pageParam }) => fetchPage(pageParam, resetKey),
         ...infinitePageOptions<string>(start, MAX_PAGES),
     });
     const { listRef, moveActiveRow, activateRow, activeIndex, rows, total, totalSize, retryFailedPage } =
@@ -35,6 +35,9 @@ function ScrollingList({ fetchPage }: ScrollingListProps) {
         <>
             <button type="button" onClick={() => setResetKey(SECOND_KEY)}>
                 Reset
+            </button>
+            <button type="button" onClick={() => setResetKey(FIRST_KEY)}>
+                Back
             </button>
             <output>{total}</output>
             <ul role="listbox" tabIndex={0} ref={listRef} onKeyDown={moveActiveRow}>
