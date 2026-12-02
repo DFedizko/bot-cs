@@ -46,7 +46,7 @@ const vanillaKarambit = (stattrak: boolean): MockCatalogItem => ({
 
 const toPartialWearItems = ({ wears, ...skin }: (typeof MOCK_PARTIAL_WEAR_SKINS)[number]): Array<MockCatalogItem> =>
     wears.map((wear) => {
-        const parts = { ...skin, wear, category: MOCK_CATALOG_CATEGORIES[skin.weapon] ?? "" };
+        const parts = { ...skin, wear, category: MOCK_CATALOG_CATEGORIES[skin.weapon] };
         return { ...parts, marketHashName: toMockMarketName(parts) };
     });
 

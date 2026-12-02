@@ -4,14 +4,20 @@ import { FilterChip } from "@/shared/ui/components/filter-chips";
 import type { Wear } from "@/shared/model/wear/wear";
 import type { WearChoice } from "../../model/wear-choice";
 
-type WearPickerProps = { choices: Array<WearChoice>; onChange: (wears: Array<Wear>) => void };
+type WearPickerProps = { choices: Array<WearChoice>; checking: boolean; onChange: (wears: Array<Wear>) => void };
 
 const pickedOf = (choices: Array<WearChoice>) => choices.filter(({ picked }) => picked).map(({ wear }) => wear);
 
-export function WearPicker({ choices, onChange }: WearPickerProps) {
+export function WearPicker({ choices, checking, onChange }: WearPickerProps) {
     const labelId = useId();
     const pickWears = (values: Array<unknown>) =>
         onChange(choices.filter(({ wear }) => values.includes(wear)).map(({ wear }) => wear));
+    if (checking)
+        return (
+            <p role="status" className="text-xs text-muted">
+                Checking which wears exist…
+            </p>
+        );
     if (choices.length === 0) return null;
     return (
         <section className="flex flex-col gap-2">

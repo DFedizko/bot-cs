@@ -21,7 +21,18 @@ import { WearPicker } from "./components/wear-picker";
 type AddWantedItemFormProps = AddWantedItemViewModel & { maxInput: RefObject<HTMLInputElement | null> };
 
 function AddWantedItemForm({ maxInput, ...viewModel }: AddWantedItemFormProps) {
-    const { item, draft, wears, addLabel, maxError, percentageHint, alreadyWanted, failed, pauseFailed } = viewModel;
+    const {
+        item,
+        draft,
+        wears,
+        checkingWears,
+        addLabel,
+        maxError,
+        percentageHint,
+        alreadyWanted,
+        failed,
+        pauseFailed,
+    } = viewModel;
     const { failures, addable, pending, changeDraft, pickWears, submit, close } = viewModel;
     if (!item || !draft) return null;
     const handleSubmit = (event: FormEvent) => {
@@ -49,7 +60,7 @@ function AddWantedItemForm({ maxInput, ...viewModel }: AddWantedItemFormProps) {
                         <WantedItemTags stattrak={item.stattrak} souvenir={item.souvenir} />
                     </span>
                 </ItemHero>
-                <WearPicker choices={wears} onChange={pickWears} />
+                <WearPicker choices={wears} checking={checkingWears} onChange={pickWears} />
                 <WantedItemMaxFields
                     draft={draft}
                     error={maxError}

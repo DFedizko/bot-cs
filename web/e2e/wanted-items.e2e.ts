@@ -167,5 +167,6 @@ test("Should offer only the wears a skin and its StatTrak™ version exist in", 
     const stattrak = await openAddDialog(page, "stattrak karambit fade", "★ StatTrak™ Karambit | Fade (Factory New)");
 
     await expect(stattrak.getByRole("button", { name: "Add wanted item" })).toBeVisible();
+    await expect(stattrak.getByRole("status")).toHaveCount(0);
     await expect(stattrak.getByRole("group", { name: "Wears" })).toHaveCount(0);
 });

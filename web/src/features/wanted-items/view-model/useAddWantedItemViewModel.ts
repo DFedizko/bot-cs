@@ -65,6 +65,7 @@ export function useAddWantedItemViewModel(accountId: string) {
         item: item ? toCatalogItemView(item) : null,
         draft,
         wears: toWearChoices(wears, pickedWears),
+        checkingWears: wearsQuery.isLoading,
         addLabel: describeAddButton(unsettled.length || names.length),
         maxError: submitted ? maxError : null,
         percentageHint: describePercentage(draft?.percentage ?? ""),
