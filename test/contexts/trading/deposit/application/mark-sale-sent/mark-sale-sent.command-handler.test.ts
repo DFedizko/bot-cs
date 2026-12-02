@@ -90,11 +90,9 @@ describe("MarkSaleSentCommandHandler", () => {
             new CsgRateLimitedError("list the active deposits", "Too Many Requests"),
         );
 
-        await container
-            .get(MARK_SALE_SENT_HANDLER)
-            .handle(command())
-            .catch(() => {});
+        const marking = container.get(MARK_SALE_SENT_HANDLER).handle(command());
 
+        await expect(marking).rejects.toBeInstanceOf(CsgRateLimitedError);
         expect(container.get(SALE_PROGRESS).sentOfferOf(DEPOSIT_ID)).toBe(TRADE_OFFER_ID);
     });
 
