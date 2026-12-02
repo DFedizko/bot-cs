@@ -37,4 +37,5 @@ export interface SteamTradeOffer {
     isOurOffer: boolean;
     isGlitched: boolean;
     escrowDays: number;
+    confirmationMethod: number;
 }
