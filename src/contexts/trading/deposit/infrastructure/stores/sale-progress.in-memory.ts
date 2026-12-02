@@ -39,8 +39,8 @@ export class SaleProgressInMemory implements SaleProgress {
         this.claimedCredits.delete(depositId);
     }
 
-    claimAlert(depositId: number, status: number): boolean {
-        return this.claim(this.claimedAlerts, `${depositId}:${status}`);
+    claimAlert(key: string): boolean {
+        return this.claim(this.claimedAlerts, key);
     }
 
     private claim<T>(claimed: Set<T>, key: T): boolean {

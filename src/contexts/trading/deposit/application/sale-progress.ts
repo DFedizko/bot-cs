@@ -7,5 +7,5 @@ export interface SaleProgress {
     releaseMarking(depositId: number): void;
     claimCredit(depositId: number): boolean;
     releaseCredit(depositId: number): void;
-    claimAlert(depositId: number, status: number): boolean;
+    claimAlert(key: string): boolean;
 }
