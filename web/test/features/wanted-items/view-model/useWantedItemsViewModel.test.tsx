@@ -84,7 +84,7 @@ describe("useWantedItemsViewModel", () => {
 
         await renderReady({ sort: "max-desc" });
 
-        expect(requests.at(-1)?.searchParams.toString()).toBe("page=1&pageSize=18&sort=max&order=desc");
+        expect(requests.at(-1)?.searchParams.toString()).toBe("page=1&pageSize=18&sort=max&order=desc&currency=COIN");
     });
 
     it("Should go back to the first page when the filter changes", async () => {

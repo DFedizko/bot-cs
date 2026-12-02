@@ -19,6 +19,7 @@ import { createWindowKeyboardShortcuts } from "@/shared/adapters/create-window-k
 import { readShortcutModifier } from "@/shared/adapters/read-shortcut-modifier";
 import { readSidebarCookie } from "@/shared/adapters/read-sidebar-cookie";
 import { useCommandPaletteStore } from "@/shared/adapters/store/command-palette.store";
+import { useCurrencyPreferenceStore } from "@/shared/adapters/store/currency-preference.store";
 import { useFailedImagesStore } from "@/shared/adapters/store/failed-images.store";
 import { HttpClientProvider } from "@/shared/lib/http/http-client";
 import type { HttpClient } from "@/shared/lib/http/http-client";
@@ -27,6 +28,7 @@ import { ShortcutPlatformProvider } from "@/shared/lib/keyboard/shortcut-platfor
 import type { ShortcutPlatform } from "@/shared/lib/keyboard/shortcut-platform";
 import { SidebarPreferenceProvider } from "@/shared/lib/sidebar/sidebar-preference";
 import { CommandPaletteStoreProvider } from "@/shared/lib/store/command-palette.store";
+import { CurrencyPreferenceStoreProvider } from "@/shared/lib/store/currency-preference.store";
 import { FailedImagesStoreProvider } from "@/shared/lib/store/failed-images.store";
 
 export type AppDependencies = {
@@ -53,29 +55,31 @@ export function AppProviders({
     return (
         <QueryClientProvider client={queryClient}>
             <HttpClientProvider value={httpClient}>
-                <FailedImagesStoreProvider value={useFailedImagesStore}>
-                    <CommandPaletteStoreProvider value={useCommandPaletteStore}>
-                        <SidebarPreferenceProvider value={sidebarPreference}>
-                            <ShortcutPlatformProvider value={shortcutPlatform}>
-                                <KeyboardShortcutsProvider value={keyboardShortcuts}>
-                                    <AccountsServiceProvider value={accountsService}>
-                                        <WantedItemsServiceProvider value={wantedItemsService}>
-                                            <CatalogServiceProvider value={catalogService}>
-                                                <AddWantedItemStoreProvider value={useAddWantedItemStore}>
-                                                    <RemoveWantedItemStoreProvider value={useRemoveWantedItemStore}>
-                                                        <EditWantedItemStoreProvider value={useEditWantedItemStore}>
-                                                            {children}
-                                                        </EditWantedItemStoreProvider>
-                                                    </RemoveWantedItemStoreProvider>
-                                                </AddWantedItemStoreProvider>
-                                            </CatalogServiceProvider>
-                                        </WantedItemsServiceProvider>
-                                    </AccountsServiceProvider>
-                                </KeyboardShortcutsProvider>
-                            </ShortcutPlatformProvider>
-                        </SidebarPreferenceProvider>
-                    </CommandPaletteStoreProvider>
-                </FailedImagesStoreProvider>
+                <CurrencyPreferenceStoreProvider value={useCurrencyPreferenceStore}>
+                    <FailedImagesStoreProvider value={useFailedImagesStore}>
+                        <CommandPaletteStoreProvider value={useCommandPaletteStore}>
+                            <SidebarPreferenceProvider value={sidebarPreference}>
+                                <ShortcutPlatformProvider value={shortcutPlatform}>
+                                    <KeyboardShortcutsProvider value={keyboardShortcuts}>
+                                        <AccountsServiceProvider value={accountsService}>
+                                            <WantedItemsServiceProvider value={wantedItemsService}>
+                                                <CatalogServiceProvider value={catalogService}>
+                                                    <AddWantedItemStoreProvider value={useAddWantedItemStore}>
+                                                        <RemoveWantedItemStoreProvider value={useRemoveWantedItemStore}>
+                                                            <EditWantedItemStoreProvider value={useEditWantedItemStore}>
+                                                                {children}
+                                                            </EditWantedItemStoreProvider>
+                                                        </RemoveWantedItemStoreProvider>
+                                                    </AddWantedItemStoreProvider>
+                                                </CatalogServiceProvider>
+                                            </WantedItemsServiceProvider>
+                                        </AccountsServiceProvider>
+                                    </KeyboardShortcutsProvider>
+                                </ShortcutPlatformProvider>
+                            </SidebarPreferenceProvider>
+                        </CommandPaletteStoreProvider>
+                    </FailedImagesStoreProvider>
+                </CurrencyPreferenceStoreProvider>
             </HttpClientProvider>
         </QueryClientProvider>
     );

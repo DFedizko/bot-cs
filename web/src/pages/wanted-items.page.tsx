@@ -1,5 +1,6 @@
 import { useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import { Plus } from "lucide-react";
+import { CurrencyPickerScreen } from "@/features/currency";
 import { EditWantedItemScreen, WantedItemsScreen } from "@/features/wanted-items";
 import type { SearchChangeOptions, WantedItemsSearch } from "@/features/wanted-items";
 import { useCommandPaletteStore } from "@/shared/lib/store/command-palette.store";
@@ -20,6 +21,7 @@ export function WantedItemsPage() {
             <AppTopbar>
                 <AppTopbarTitle>Wanted items</AppTopbarTitle>
                 <AppTopbarSearch />
+                <CurrencyPickerScreen />
                 <Button onClick={() => setPaletteOpen(true)}>
                     <Plus data-icon="inline-start" aria-hidden />
                     Add wanted item

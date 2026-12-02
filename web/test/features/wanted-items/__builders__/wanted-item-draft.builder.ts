@@ -3,9 +3,10 @@ import type { WantedItemDraft } from "@/features/wanted-items/model/wanted-item-
 const BASE_DRAFT: WantedItemDraft = {
     maxMode: "percentage",
     percentage: "-3",
-    value: "",
+    value: 0,
     wear: "Field-Tested",
     enabled: true,
+    currency: "COIN",
 };
 
 export const wantedItemDraftBuilder = (overrides: Partial<WantedItemDraft> = {}): WantedItemDraft => ({

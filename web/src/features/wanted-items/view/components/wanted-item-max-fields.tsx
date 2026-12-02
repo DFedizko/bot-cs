@@ -26,6 +26,7 @@ export function WantedItemMaxFields({ draft, error, percentageHint, onChange, in
                 <MaxValueField
                     inputRef={inputRef}
                     value={draft.value}
+                    currency={draft.currency}
                     error={error}
                     onChange={(value) => onChange({ value })}
                 />

@@ -21,7 +21,7 @@ const changeCriteria = (item: WantedItem, original: WantedItemDraft, draft: Want
 };
 
 export const toWantedItemChanges = (item: WantedItem, draft: WantedItemDraft): WantedItemChanges | null => {
-    const original = createEditDraft(item);
+    const original = createEditDraft(item, draft.currency);
     const changes = { ...changeMax(original, draft), ...changeCriteria(item, original, draft) };
     return Object.keys(changes).length > 0 ? changes : null;
 };

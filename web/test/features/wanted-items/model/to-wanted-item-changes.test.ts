@@ -7,18 +7,18 @@ import { wantedItemBuilder } from "../__builders__/wanted-item.builder";
 
 const WEAR = { type: "IsWear", value: "Field-Tested" };
 const OTHER = { type: "IsStickered", value: "true" };
-const ITEM = wantedItemBuilder({ maxFor: { type: "value", value: 8750 }, criteria: [OTHER, WEAR] });
+const ITEM = wantedItemBuilder({ maxFor: { type: "value", value: 8750, currency: "EUR" }, criteria: [OTHER, WEAR] });
 
 const edit = (item: WantedItem, changes: Partial<WantedItemDraft>) =>
-    toWantedItemChanges(item, { ...createEditDraft(item), ...changes });
+    toWantedItemChanges(item, { ...createEditDraft(item, "COIN"), ...changes });
 
 describe("toWantedItemChanges", () => {
     it("Should find no changes in an untouched draft", () => {
         expect(edit(ITEM, {})).toBeNull();
     });
 
-    it("Should send only a new max value, in coin cents", () => {
-        expect(edit(ITEM, { value: "90" })).toEqual({ maxFor: { type: "value", value: 9000 } });
+    it("Should send only a new max value, in the minor units of its currency", () => {
+        expect(edit(ITEM, { value: 9000 })).toEqual({ maxFor: { type: "value", value: 9000, currency: "EUR" } });
     });
 
     it("Should send a switch to a max percentage", () => {

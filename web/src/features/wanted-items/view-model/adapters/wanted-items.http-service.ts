@@ -1,5 +1,6 @@
 import type { paths } from "@/shared/api/bot-api";
 import type { HttpClient } from "@/shared/lib/http/http-client";
+import type { Currency } from "@/shared/model/currency/currency";
 import { HttpError } from "@/shared/lib/http/http-error";
 import { AlreadyWantedError } from "../../model/already-wanted.error";
 import type { MaxFor } from "../../model/max-for";
@@ -30,9 +31,11 @@ export class WantedItemsHttpService implements WantedItemsService {
 
     constructor(private readonly http: HttpClient) {}
 
-    async list(accountId: string, query: WantedItemsQuery): Promise<WantedItemsPage> {
-        const body = await this.http.get<WantedItemsBody>(this.wantedItemsPath(accountId), { query: { ...query } });
-        return { ...body, items: body.items.map((item) => this.toWantedItem(item)) };
+    async list(accountId: string, query: WantedItemsQuery, currency: Currency): Promise<WantedItemsPage> {
+        const path = this.wantedItemsPath(accountId);
+        const body = await this.http.get<WantedItemsBody>(path, { query: { ...query, currency } });
+        const listed = body.currency ?? currency;
+        return { ...body, items: body.items.map((item) => this.toWantedItem(item, listed)) };
     }
 
     async setEnabled(accountId: string, name: string, enabled: boolean): Promise<void> {
@@ -78,12 +81,15 @@ export class WantedItemsHttpService implements WantedItemsService {
         return `/accounts/${encodeURIComponent(accountId)}/wanted-items`;
     }
 
-    private toWantedItem({ name, maxFor, criteria, enabled, addedAt, catalog }: WantedItemBody): WantedItem {
-        return { name, maxFor: this.toMaxFor(maxFor), criteria, enabled, addedAt, catalog };
+    private toWantedItem(item: WantedItemBody, currency: Currency): WantedItem {
+        const { name, maxFor, criteria, enabled, addedAt, catalog } = item;
+        return { name, maxFor: this.toMaxFor(maxFor, currency), criteria, enabled, addedAt, catalog };
     }
 
-    private toMaxFor(maxFor: WantedItemBody["maxFor"]): MaxFor {
-        return maxFor.type === "percentage" ? { type: "percentage", value: Number(maxFor.value) } : maxFor;
+    private toMaxFor(maxFor: WantedItemBody["maxFor"], currency: Currency): MaxFor {
+        return maxFor.type === "percentage"
+            ? { type: "percentage", value: Number(maxFor.value) }
+            : { type: "value", value: maxFor.value, currency };
     }
 
     private itemPath(accountId: string, name: string): string {

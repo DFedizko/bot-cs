@@ -1,8 +1,8 @@
-import { formatCoins } from "@/shared/lib/format-coins";
+import { formatMoney } from "@/shared/model/currency/format-money";
 import type { MaxFor } from "./max-for";
 import type { MaxTone } from "./max-tone";
 
-export type MaxDescription = { tone: MaxTone; value: string; relative: boolean };
+export type MaxDescription = { tone: MaxTone; value: string; relative: boolean; coin: boolean };
 
 const MINUS = "−";
 const PLUS = "+";
@@ -19,11 +19,15 @@ const signOf = (percentage: number) => {
 };
 
 export function describeMax(maxFor: MaxFor): MaxDescription {
-    if (maxFor.type === "value") return { tone: "even", value: formatCoins(maxFor.value), relative: false };
+    if (maxFor.type === "value") {
+        const { text, coin } = formatMoney(maxFor.value, maxFor.currency);
+        return { tone: "even", value: text, relative: false, coin };
+    }
     const percentage = maxFor.value;
     return {
         tone: toneOf(percentage),
         value: `${signOf(percentage)}${Math.abs(percentage)}${PERCENT}`,
         relative: true,
+        coin: false,
     };
 }
