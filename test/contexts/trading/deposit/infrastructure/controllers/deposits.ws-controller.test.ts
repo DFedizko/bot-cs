@@ -88,6 +88,18 @@ describe("DepositsWsController", () => {
             );
         });
 
+        it("Should announce a credited deposit even without its value", async () => {
+            stubReconciler();
+            const dispatchSpy = stubBus();
+            const { data } = statusUpdateFromDocs(CREDITED_FROM_DOCS, "Credited");
+
+            await receive(TRADE_STATUS, [{ type: "deposit", data: { ...data, total_value: undefined } }]);
+
+            expect(dispatchSpy).toHaveBeenCalledWith(
+                new AnnounceDepositCreditCommand(DEPOSITOR_ACCOUNT_ID, DEPOSIT_ID, null),
+            );
+        });
+
         it("Should alert on a disputed deposit", async () => {
             stubReconciler();
             const dispatchSpy = stubBus();

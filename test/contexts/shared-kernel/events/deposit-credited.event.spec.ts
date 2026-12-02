@@ -16,6 +16,12 @@ describe("DepositCreditedEvent", () => {
         expect(event.payload).toEqual(PAYLOAD);
     });
 
+    it("Should carry no value when CSGOEmpire sent none", () => {
+        const event = new DepositCreditedEvent({ ...PAYLOAD, coinValue: null });
+
+        expect(event.payload.coinValue).toBeNull();
+    });
+
     it("Should be an integration event", () => {
         const event = new DepositCreditedEvent({ ...PAYLOAD });
 
