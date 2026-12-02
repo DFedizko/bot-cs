@@ -1,6 +1,7 @@
 import { definePort } from "@/shared/lib/define-port";
 import type { CatalogItem } from "../../../model/catalog-item";
 import type { WantedItemDraft } from "../../../model/wanted-item-draft";
+import type { Wear } from "@/shared/model/wear/wear";
 
 const ADD_WANTED_ITEM_STORE_PORT = "AddWantedItemStore";
 
@@ -8,8 +9,10 @@ export type AddWantedItemState = {
     item: CatalogItem | null;
     draft: WantedItemDraft | null;
     submitted: boolean;
-    startAdding: (item: CatalogItem, draft: WantedItemDraft) => void;
+    pickedWears: Array<Wear>;
+    startAdding: (item: CatalogItem, draft: WantedItemDraft, pickedWears: Array<Wear>) => void;
     changeDraft: (changes: Partial<WantedItemDraft>) => void;
+    pickWears: (pickedWears: Array<Wear>) => void;
     markSubmitted: () => void;
     stopAdding: () => void;
 };
