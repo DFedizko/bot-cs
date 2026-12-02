@@ -9,7 +9,7 @@ import { DEPOSIT_ID } from "../../external/http/csgoempire/__mocks__/active-trad
 
 const OTHER_ACCOUNT_ID = 1;
 const ALERT_PREFIX = "[DEPOSIT ALERT]";
-const ALERTING = [
+const ALERTING_FROM_DOCS = [
     { status: 9, statusMessage: "Timed Out" },
     { status: 11, statusMessage: "Disputed" },
     { status: 14, statusMessage: "TradeReversed" },
@@ -27,7 +27,7 @@ describe("AlertDepositOutcomeCommandHandler", () => {
         container = depositTestContainer();
     });
 
-    it.each(ALERTING)("Should alert when the deposit is $statusMessage", async (outcome) => {
+    it.each(ALERTING_FROM_DOCS)("Should alert when the deposit is $statusMessage", async (outcome) => {
         const alertSpy = jest.spyOn(container.get(LOGGER), "error").mockImplementation(() => {});
 
         await container.get(ALERT_DEPOSIT_OUTCOME_HANDLER).handle(command(outcome));
@@ -37,9 +37,9 @@ describe("AlertDepositOutcomeCommandHandler", () => {
 
     it("Should alert only once per deposit and status", async () => {
         const alertSpy = jest.spyOn(container.get(LOGGER), "error").mockImplementation(() => {});
-        await container.get(ALERT_DEPOSIT_OUTCOME_HANDLER).handle(command(ALERTING[0]!));
+        await container.get(ALERT_DEPOSIT_OUTCOME_HANDLER).handle(command(ALERTING_FROM_DOCS[0]!));
 
-        await container.get(ALERT_DEPOSIT_OUTCOME_HANDLER).handle(command(ALERTING[0]!));
+        await container.get(ALERT_DEPOSIT_OUTCOME_HANDLER).handle(command(ALERTING_FROM_DOCS[0]!));
 
         expect(alertSpy).toHaveBeenCalledTimes(1);
     });
@@ -53,7 +53,9 @@ describe("AlertDepositOutcomeCommandHandler", () => {
     });
 
     it("Should refuse an account the bot doesn't sell for", async () => {
-        const alerting = container.get(ALERT_DEPOSIT_OUTCOME_HANDLER).handle(command(ALERTING[0]!, OTHER_ACCOUNT_ID));
+        const alerting = container
+            .get(ALERT_DEPOSIT_OUTCOME_HANDLER)
+            .handle(command(ALERTING_FROM_DOCS[0]!, OTHER_ACCOUNT_ID));
 
         await expect(alerting).rejects.toBeInstanceOf(UnknownAccountError);
     });

@@ -17,21 +17,23 @@ import {
     acceptedUpdate,
     sellerClickedSendUpdate,
     sendingUpdate,
-    statusUpdate,
+    statusUpdateFromDocs,
     tradeStatusEvent,
     withdrawalUpdate,
 } from "../../external/ws/csgoempire/__mocks__/deposit-trade-status.mock";
 import {
-    depositFailed,
+    depositFailedFromDocs,
     FAILED_ERROR_KEY,
     FAILED_ITEM_ID,
-} from "../../external/ws/csgoempire/__mocks__/deposit-failed.mock";
+} from "../../external/ws/csgoempire/__mocks__/deposit-failed.from-docs.mock";
 
 const TRADE_STATUS = "trade_status";
 const DEPOSIT_FAILED = "deposit_failed";
 const ALERT_PREFIX = "[DEPOSIT ALERT]";
-const CREDITED = 10;
-const DISPUTED = 11;
+const CREDITED_FROM_DOCS = 10;
+const DISPUTED_FROM_DOCS = 11;
+const UNKNOWN_STATUS = 12;
+const TRADE_URL_TOKEN = "hi";
 
 let container: Container;
 
@@ -79,7 +81,7 @@ describe("DepositsWsController", () => {
             stubReconciler();
             const dispatchSpy = stubBus();
 
-            await receive(TRADE_STATUS, tradeStatusEvent(statusUpdate(CREDITED, "Credited")));
+            await receive(TRADE_STATUS, tradeStatusEvent(statusUpdateFromDocs(CREDITED_FROM_DOCS, "Credited")));
 
             expect(dispatchSpy).toHaveBeenCalledWith(
                 new AnnounceDepositCreditCommand(DEPOSITOR_ACCOUNT_ID, DEPOSIT_ID, DEPOSIT_VALUE),
@@ -90,10 +92,10 @@ describe("DepositsWsController", () => {
             stubReconciler();
             const dispatchSpy = stubBus();
 
-            await receive(TRADE_STATUS, tradeStatusEvent(statusUpdate(DISPUTED, "Disputed")));
+            await receive(TRADE_STATUS, tradeStatusEvent(statusUpdateFromDocs(DISPUTED_FROM_DOCS, "Disputed")));
 
             expect(dispatchSpy).toHaveBeenCalledWith(
-                new AlertDepositOutcomeCommand(DEPOSITOR_ACCOUNT_ID, DEPOSIT_ID, DISPUTED, "Disputed"),
+                new AlertDepositOutcomeCommand(DEPOSITOR_ACCOUNT_ID, DEPOSIT_ID, DISPUTED_FROM_DOCS, "Disputed"),
             );
         });
 
@@ -125,6 +127,44 @@ describe("DepositsWsController", () => {
         });
     });
 
+    describe("when the event isn't what the contract expects", () => {
+        it.each([null, "garbage", [null], [{ type: "deposit" }], [{ type: "deposit", data: { id: "x" } }]])(
+            "Should not throw on %p",
+            async (payload) => {
+                const receiving = receive(TRADE_STATUS, payload);
+
+                await expect(receiving).resolves.toBeUndefined();
+            },
+        );
+
+        it("Should alert on a status it doesn't know", async () => {
+            stubReconciler();
+            const alertSpy = jest.spyOn(container.get(LOGGER), "error");
+
+            const update = sendingUpdate();
+
+            await receive(TRADE_STATUS, [{ ...update, data: { ...update.data, status: UNKNOWN_STATUS } }]);
+
+            expect(alertSpy).toHaveBeenCalledWith(expect.stringContaining(String(UNKNOWN_STATUS)));
+        });
+
+        it("Should redact the trade URL token from the raw event it alerts with", async () => {
+            stubReconciler();
+            const alertSpy = jest.spyOn(container.get(LOGGER), "error");
+            const update = sendingUpdate();
+
+            await receive(TRADE_STATUS, [{ ...update, data: { ...update.data, status: UNKNOWN_STATUS } }]);
+
+            expect(alertSpy).not.toHaveBeenCalledWith(expect.stringContaining(`token=${TRADE_URL_TOKEN}`));
+        });
+
+        it("Should not throw on a malformed failed deposit", async () => {
+            const receiving = receive(DEPOSIT_FAILED, [{ response: null }]);
+
+            await expect(receiving).resolves.toBeUndefined();
+        });
+    });
+
     it("Should ignore a trade status with only withdrawals", async () => {
         const reconcileSpy = stubReconciler();
 
@@ -137,7 +177,7 @@ describe("DepositsWsController", () => {
         it("Should alert with the item and CSGOEmpire's reason", async () => {
             const alertSpy = jest.spyOn(container.get(LOGGER), "error");
 
-            await receive(DEPOSIT_FAILED, depositFailed());
+            await receive(DEPOSIT_FAILED, depositFailedFromDocs());
 
             expect(alertSpy).toHaveBeenCalledWith(
                 expect.stringMatching(

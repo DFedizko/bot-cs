@@ -21,8 +21,8 @@ const OTHER_ACCOUNT_ID = 1;
 const OTHER_DEPOSIT_ID = 292732111;
 const TRADE_OFFER_ID = "7712345678";
 const LISTED = { status: 2, status_message: "Processing" } as const;
-const CREDITED = { status: 10, status_message: "Credited" } as const;
-const TIMED_OUT = { status: 9, status_message: "Timed Out" } as const;
+const CREDITED_FROM_DOCS = { status: 10, status_message: "Credited" } as const;
+const TIMED_OUT_FROM_DOCS = { status: 9, status_message: "Timed Out" } as const;
 const ACCEPTED = { status: 13, status_message: "Completed But Reversible" } as const;
 
 let container: Container;
@@ -110,7 +110,7 @@ describe("DepositReconciler", () => {
     });
 
     it("Should announce a credited deposit", async () => {
-        container = depositTestContainer({ deposits: [activeDeposit(CREDITED)] });
+        container = depositTestContainer({ deposits: [activeDeposit(CREDITED_FROM_DOCS)] });
         const dispatchSpy = stubBus();
 
         await reconcile();
@@ -121,7 +121,7 @@ describe("DepositReconciler", () => {
     });
 
     it("Should alert on a timed out deposit", async () => {
-        container = depositTestContainer({ deposits: [activeDeposit(TIMED_OUT)] });
+        container = depositTestContainer({ deposits: [activeDeposit(TIMED_OUT_FROM_DOCS)] });
         const dispatchSpy = stubBus();
 
         await reconcile();
@@ -130,14 +130,17 @@ describe("DepositReconciler", () => {
             new AlertDepositOutcomeCommand(
                 DEPOSITOR_ACCOUNT_ID,
                 DEPOSIT_ID,
-                TIMED_OUT.status,
-                TIMED_OUT.status_message,
+                TIMED_OUT_FROM_DOCS.status,
+                TIMED_OUT_FROM_DOCS.status_message,
             ),
         );
     });
 
     it("Should stop once every deposit has ended", async () => {
-        const ended = [activeDeposit(CREDITED), activeDeposit({ ...TIMED_OUT, id: OTHER_DEPOSIT_ID })];
+        const ended = [
+            activeDeposit(CREDITED_FROM_DOCS),
+            activeDeposit({ ...TIMED_OUT_FROM_DOCS, id: OTHER_DEPOSIT_ID }),
+        ];
         container = depositTestContainer({ deposits: ended });
         stubBus();
 

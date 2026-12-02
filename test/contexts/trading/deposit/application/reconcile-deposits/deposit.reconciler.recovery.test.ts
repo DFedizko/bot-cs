@@ -14,7 +14,7 @@ import { activeDeposit, DEPOSIT_ID } from "../../external/http/csgoempire/__mock
 
 const TRADE_OFFER_ID = "7712345678";
 const SENT = { status: 5, status_message: "Sent" } as const;
-const CREDITED = { status: 10, status_message: "Credited" } as const;
+const CREDITED_FROM_DOCS = { status: 10, status_message: "Credited" } as const;
 const SENDING = activeDeposit();
 
 let container: Container;
@@ -41,7 +41,7 @@ describe("DepositReconciler recovery", () => {
         });
 
         it("Should announce the credit from what CSGOEmpire lists", async () => {
-            restartWith(activeDeposit(CREDITED));
+            restartWith(activeDeposit(CREDITED_FROM_DOCS));
             const publishSpy = publishSpyOf();
 
             await reconcile();
@@ -101,7 +101,7 @@ describe("DepositReconciler recovery", () => {
         });
 
         it("Should announce a credit once over several passes", async () => {
-            restartWith(activeDeposit(CREDITED));
+            restartWith(activeDeposit(CREDITED_FROM_DOCS));
             const publishSpy = publishSpyOf();
             await reconcile();
 
