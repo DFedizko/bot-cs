@@ -1,4 +1,10 @@
 import { identifier } from "@/packages/external/di/identifier";
+import type { ListInventoryHttpController } from "../../infrastructure/controllers/list-inventory.http-controller";
+import type { ListDepositsHttpController } from "../../infrastructure/controllers/list-deposits.http-controller";
+import type { DepositItemsHttpController } from "../../infrastructure/controllers/deposit-items.http-controller";
+import type { UpdateDepositPriceHttpController } from "../../infrastructure/controllers/update-deposit-price.http-controller";
+import type { CancelDepositHttpController } from "../../infrastructure/controllers/cancel-deposit.http-controller";
+import type { SellDepositNowHttpController } from "../../infrastructure/controllers/sell-deposit-now.http-controller";
 import type { DepositsDao } from "../../application/list-deposits/deposits.dao";
 import type { InventoryDao } from "../../application/list-inventory/inventory.dao";
 import type { ListDepositsQueryHandler } from "../../application/list-deposits/list-deposits.query-handler";
@@ -61,3 +67,11 @@ export const DEPOSITS_DAO = identifier<DepositsDao>("DepositsDao");
 export const INVENTORY_DAO = identifier<InventoryDao>("InventoryDao");
 export const LIST_DEPOSITS_HANDLER = identifier<ListDepositsQueryHandler>("ListDepositsQueryHandler");
 export const LIST_INVENTORY_HANDLER = identifier<ListInventoryQueryHandler>("ListInventoryQueryHandler");
+export const LIST_INVENTORY_CONTROLLER = identifier<ListInventoryHttpController>("ListInventoryHttpController");
+export const LIST_DEPOSITS_CONTROLLER = identifier<ListDepositsHttpController>("ListDepositsHttpController");
+export const DEPOSIT_ITEMS_CONTROLLER = identifier<DepositItemsHttpController>("DepositItemsHttpController");
+export const UPDATE_DEPOSIT_PRICE_CONTROLLER = identifier<UpdateDepositPriceHttpController>(
+    "UpdateDepositPriceHttpController",
+);
+export const CANCEL_DEPOSIT_CONTROLLER = identifier<CancelDepositHttpController>("CancelDepositHttpController");
+export const SELL_DEPOSIT_NOW_CONTROLLER = identifier<SellDepositNowHttpController>("SellDepositNowHttpController");

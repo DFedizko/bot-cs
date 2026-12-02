@@ -1,5 +1,10 @@
 import type { ContainerModule } from "inversify";
 import { BiddingHttpModule } from "@/contexts/trading/bidding/external/di/bidding-http.module";
+import { DepositHttpModule } from "@/contexts/trading/deposit/external/di/deposit-http.module";
 import { CatalogHttpModule } from "@/contexts/catalog/external/di/catalog-http.module";
 
-export const HTTP_MODULES = (): ContainerModule[] => [new BiddingHttpModule(), new CatalogHttpModule()];
+export const HTTP_MODULES = (): ContainerModule[] => [
+    new BiddingHttpModule(),
+    new CatalogHttpModule(),
+    new DepositHttpModule(),
+];
