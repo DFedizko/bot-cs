@@ -52,7 +52,7 @@ export const PUBLISH_ITEM_SOLD_HANDLER = identifier<PublishItemSoldCommandHandle
 export const MARK_SALE_SENT_HANDLER = identifier<MarkSaleSentCommandHandler>("MarkSaleSentCommandHandler");
 export const RETRY_DELAY = identifier<RetryDelay>("RetryDelay");
 export const ON_SALE_OFFER_SENT = identifier<EventListener>("OnSaleOfferSentMarkSent");
-export const ANNOUNCE_DEPOSIT_CREDIT_HANDLER = identifier<AnnounceDepositCreditCommandHandler>(
+export const ANNOUNCE_CREDIT_HANDLER = identifier<AnnounceDepositCreditCommandHandler>(
     "AnnounceDepositCreditCommandHandler",
 );
 export const ALERT_DEPOSIT_OUTCOME_HANDLER = identifier<AlertDepositOutcomeCommandHandler>(
@@ -70,8 +70,6 @@ export const LIST_INVENTORY_HANDLER = identifier<ListInventoryQueryHandler>("Lis
 export const LIST_INVENTORY_CONTROLLER = identifier<ListInventoryHttpController>("ListInventoryHttpController");
 export const LIST_DEPOSITS_CONTROLLER = identifier<ListDepositsHttpController>("ListDepositsHttpController");
 export const DEPOSIT_ITEMS_CONTROLLER = identifier<DepositItemsHttpController>("DepositItemsHttpController");
-export const UPDATE_DEPOSIT_PRICE_CONTROLLER = identifier<UpdateDepositPriceHttpController>(
-    "UpdateDepositPriceHttpController",
-);
+export const UPDATE_PRICE_CONTROLLER = identifier<UpdateDepositPriceHttpController>("UpdateDepositPriceHttpController");
 export const CANCEL_DEPOSIT_CONTROLLER = identifier<CancelDepositHttpController>("CancelDepositHttpController");
 export const SELL_DEPOSIT_NOW_CONTROLLER = identifier<SellDepositNowHttpController>("SellDepositNowHttpController");

@@ -41,7 +41,7 @@ import {
     LIST_DEPOSITS_CONTROLLER,
     LIST_INVENTORY_CONTROLLER,
     SELL_DEPOSIT_NOW_CONTROLLER,
-    UPDATE_DEPOSIT_PRICE_CONTROLLER,
+    UPDATE_PRICE_CONTROLLER,
 } from "./deposit.identifiers";
 
 export class DepositHttpModule extends ContainerModule {
@@ -49,7 +49,7 @@ export class DepositHttpModule extends ContainerModule {
         LIST_INVENTORY_CONTROLLER,
         LIST_DEPOSITS_CONTROLLER,
         DEPOSIT_ITEMS_CONTROLLER,
-        UPDATE_DEPOSIT_PRICE_CONTROLLER,
+        UPDATE_PRICE_CONTROLLER,
         CANCEL_DEPOSIT_CONTROLLER,
         SELL_DEPOSIT_NOW_CONTROLLER,
     ];
@@ -104,7 +104,7 @@ export class DepositHttpModule extends ContainerModule {
                 [HTTP_SERVER, COMMAND_BUS],
             )
             .inSingletonScope();
-        bind(UPDATE_DEPOSIT_PRICE_CONTROLLER)
+        bind(UPDATE_PRICE_CONTROLLER)
             .toResolvedValue(
                 (http: HttpServer, bus: CommandBus) =>
                     new UpdateDepositPriceHttpController(
