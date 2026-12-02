@@ -1,18 +1,21 @@
-import type { SaleProgress } from "../../application/sale-progress";
+import type { SaleHold, SaleProgress } from "../../application/sale-progress";
 
 export class SaleProgressInMemory implements SaleProgress {
-    private readonly claimedSales = new Set<number>();
+    private readonly saleHolds = new Map<number, number>();
     private readonly sentOffers = new Map<number, string>();
     private readonly claimedMarkings = new Set<number>();
     private readonly claimedCredits = new Set<number>();
     private readonly claimedAlerts = new Set<string>();
 
-    claimSale(depositId: number): boolean {
-        return this.claim(this.claimedSales, depositId);
+    claimSale(depositId: number, { now, holdUntil }: SaleHold): boolean {
+        const currentHold = this.saleHolds.get(depositId);
+        if (currentHold !== undefined && now < currentHold) return false;
+        this.saleHolds.set(depositId, holdUntil);
+        return true;
     }
 
     releaseSale(depositId: number): void {
-        this.claimedSales.delete(depositId);
+        this.saleHolds.delete(depositId);
     }
 
     recordOfferSent(depositId: number, tradeOfferId: string): void {

@@ -5,41 +5,70 @@ const OTHER_DEPOSIT_ID = 292732111;
 const TRADE_OFFER_ID = "22342312";
 const TIMED_OUT_ALERT = "291452362:timed-out";
 const DISPUTED_ALERT = "291452362:disputed";
+const NOW = 1_740_000_000_000;
+const HOLD_MS = 120_000;
+const HOLD = { now: NOW, holdUntil: NOW + HOLD_MS };
 
 describe("SaleProgressInMemory", () => {
     describe("claimSale", () => {
         it("Should let the first claim of a deposit's sale through", () => {
             const progress = new SaleProgressInMemory();
 
-            const claimed = progress.claimSale(DEPOSIT_ID);
+            const claimed = progress.claimSale(DEPOSIT_ID, HOLD);
 
             expect(claimed).toBe(true);
         });
 
         it("Should refuse a second claim of the same sale", () => {
             const progress = new SaleProgressInMemory();
-            progress.claimSale(DEPOSIT_ID);
+            progress.claimSale(DEPOSIT_ID, HOLD);
 
-            const claimed = progress.claimSale(DEPOSIT_ID);
+            const claimed = progress.claimSale(DEPOSIT_ID, HOLD);
 
             expect(claimed).toBe(false);
         });
 
         it("Should let another deposit's sale be claimed", () => {
             const progress = new SaleProgressInMemory();
-            progress.claimSale(DEPOSIT_ID);
+            progress.claimSale(DEPOSIT_ID, HOLD);
 
-            const claimed = progress.claimSale(OTHER_DEPOSIT_ID);
+            const claimed = progress.claimSale(OTHER_DEPOSIT_ID, HOLD);
 
             expect(claimed).toBe(true);
         });
 
         it("Should let a released sale be claimed again", () => {
             const progress = new SaleProgressInMemory();
-            progress.claimSale(DEPOSIT_ID);
+            progress.claimSale(DEPOSIT_ID, HOLD);
             progress.releaseSale(DEPOSIT_ID);
 
-            const claimed = progress.claimSale(DEPOSIT_ID);
+            const claimed = progress.claimSale(DEPOSIT_ID, HOLD);
+
+            expect(claimed).toBe(true);
+        });
+    });
+
+    describe("a sale's hold", () => {
+        it("Should refuse a claim before the hold ends", () => {
+            const progress = new SaleProgressInMemory();
+            progress.claimSale(DEPOSIT_ID, HOLD);
+
+            const claimed = progress.claimSale(DEPOSIT_ID, {
+                now: HOLD.holdUntil - 1,
+                holdUntil: HOLD.holdUntil + HOLD_MS,
+            });
+
+            expect(claimed).toBe(false);
+        });
+
+        it("Should let the sale be claimed again once the hold ends", () => {
+            const progress = new SaleProgressInMemory();
+            progress.claimSale(DEPOSIT_ID, HOLD);
+
+            const claimed = progress.claimSale(DEPOSIT_ID, {
+                now: HOLD.holdUntil,
+                holdUntil: HOLD.holdUntil + HOLD_MS,
+            });
 
             expect(claimed).toBe(true);
         });

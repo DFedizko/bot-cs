@@ -1,5 +1,7 @@
+export type SaleHold = { now: number; holdUntil: number };
+
 export interface SaleProgress {
-    claimSale(depositId: number): boolean;
+    claimSale(depositId: number, hold: SaleHold): boolean;
     releaseSale(depositId: number): void;
     recordOfferSent(depositId: number, tradeOfferId: string): void;
     sentOfferOf(depositId: number): string | undefined;
