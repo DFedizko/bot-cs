@@ -3,7 +3,10 @@
 import type { CsgDeliveryHttp } from "@/contexts/delivery/infrastructure/http/csgoempire/csg-delivery.http";
 import type { DisputeTrade } from "@/contexts/delivery/infrastructure/http/csgoempire/dispute-trade";
 import type { GetTrade, GetTradeWithdrawal } from "@/contexts/delivery/infrastructure/http/csgoempire/get-trade";
-import type { GetActiveTrades } from "@/contexts/delivery/infrastructure/http/csgoempire/get-active-trades";
+import type {
+    GetActiveTrades,
+    GetActiveTradesDeposit,
+} from "@/contexts/delivery/infrastructure/http/csgoempire/get-active-trades";
 import type { TradeWithdrawal } from "@/contexts/delivery/infrastructure/http/csgoempire/types/trade-withdrawal";
 import type { MarkAsReceived } from "@/contexts/delivery/infrastructure/http/csgoempire/mark-as-received";
 import { NotFoundError } from "@/packages/infrastructure/http/errors/not-found.error";
@@ -21,6 +24,7 @@ export class CsgDeliveryHttpFakeAdapter implements CsgDeliveryHttp {
     constructor(
         withdrawals: readonly GetTradeWithdrawal[] = [sentWithdrawal()],
         private readonly activeWithdrawals: readonly TradeWithdrawal[] = [],
+        private readonly activeDeposits: readonly GetActiveTradesDeposit[] = [],
     ) {
         this.store = new Map(withdrawals.map((withdrawal) => [withdrawal.id, { ...withdrawal }]));
     }
@@ -36,7 +40,7 @@ export class CsgDeliveryHttpFakeAdapter implements CsgDeliveryHttp {
     }
 
     async getActiveTrades(): Promise<GetActiveTrades.Response> {
-        return activeTrades(structuredClone([...this.activeWithdrawals]));
+        return activeTrades(structuredClone([...this.activeWithdrawals]), structuredClone([...this.activeDeposits]));
     }
 
     async getTrade(request: GetTrade.Request): Promise<GetTrade.Response | GetTrade.NotFoundResponse> {

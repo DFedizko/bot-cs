@@ -7,6 +7,7 @@ import { TRADE_ID, TRADE_OFFER_ID } from "@/contexts/delivery/domain/__builders_
 import { CsgDeliveryHttpFakeAdapter } from "./csg-delivery.http.fake-adapter";
 import { sentWithdrawal, tradeNotFound } from "./__mocks__/trade.mock";
 import { activeTrades, tradeWithdrawal } from "./__mocks__/trade-withdrawal.mock";
+import { tradeDeposit } from "./__mocks__/trade-deposit.mock";
 
 const UNKNOWN_ID = 1;
 const WITHDRAWAL = "withdrawal";
@@ -22,6 +23,12 @@ describe("CsgDeliveryHttp", () => {
 
         expectTypeOf(response).toEqualTypeOf<GetActiveTrades.Response>();
         expect(response).toEqual(activeTrades([tradeWithdrawal()]));
+    });
+
+    it("Should list the active deposits of the account", async () => {
+        const response = await new CsgDeliveryHttpFakeAdapter([], [], [tradeDeposit()]).getActiveTrades();
+
+        expect(response).toEqual(activeTrades([], [tradeDeposit()]));
     });
 
     it("Should list no active trades by default", async () => {

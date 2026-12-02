@@ -79,6 +79,25 @@ describe("Sale", () => {
         });
     });
 
+    describe("Marketplace deadline", () => {
+        const EARLIER = "2025-02-24T21:20:00.000Z";
+        const LATER = "2025-02-24T21:40:00.000Z";
+
+        it("Should keep the earlier deadline the marketplace gives", () => {
+            expect(sale().withDeadline(EARLIER).isPastDeadline(Date.parse(EARLIER))).toBe(true);
+        });
+
+        it("Should keep its own deadline when the marketplace gives a later one", () => {
+            expect(sale().withDeadline(LATER).isPastDeadline(Date.parse(DEADLINE))).toBe(true);
+        });
+
+        it("Should refuse a marketplace deadline that is not a date", () => {
+            const tighten = () => sale().withDeadline("later");
+
+            expect(tighten).toThrow(InvalidSaleDeadlineError);
+        });
+    });
+
     describe("Confirmed by the marketplace", () => {
         const trade = { assetId: ASSET_ID, buyerSteamId: BUYER_STEAM_ID, tradeUrl: BUYER_TRADE_URL };
 

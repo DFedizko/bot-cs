@@ -72,6 +72,13 @@ export class Sale extends ValueObject<SaleValue> {
         return nowMs >= this.value.deadlineMs;
     }
 
+    withDeadline(deadline: string): Sale {
+        return new Sale({
+            ...this.value,
+            deadlineMs: Math.min(this.value.deadlineMs, Sale.parseDeadline(deadline)),
+        });
+    }
+
     isConfirmedBy(trade: MarketplaceTrade): boolean {
         return (
             trade.assetId === this.value.assetId.getValue() &&
