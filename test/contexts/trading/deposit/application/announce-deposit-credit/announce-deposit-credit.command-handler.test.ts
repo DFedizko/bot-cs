@@ -1,6 +1,6 @@
 import type { Container } from "inversify";
 import { ASYNC_EVENT_BUS } from "@/packages/external/di/packages.identifiers";
-import { ANNOUNCE_DEPOSIT_CREDIT_HANDLER } from "@/contexts/trading/deposit/external/di/deposit.identifiers";
+import { ANNOUNCE_CREDIT_HANDLER } from "@/contexts/trading/deposit/external/di/deposit.identifiers";
 import { AnnounceDepositCreditCommand } from "@/contexts/trading/deposit/application/announce-deposit-credit/announce-deposit-credit.command";
 import { DepositCreditedEvent } from "@/contexts/shared-kernel/events/deposit-credited.event";
 import { UnknownAccountError } from "@/contexts/trading/deposit/application/unknown-account.error";
@@ -22,7 +22,7 @@ describe("AnnounceDepositCreditCommandHandler", () => {
     it("Should announce the credited deposit", async () => {
         const publishSpy = jest.spyOn(container.get(ASYNC_EVENT_BUS), "publish").mockResolvedValue();
 
-        await container.get(ANNOUNCE_DEPOSIT_CREDIT_HANDLER).handle(command());
+        await container.get(ANNOUNCE_CREDIT_HANDLER).handle(command());
 
         expect(publishSpy).toHaveBeenCalledWith([
             expect.objectContaining({
@@ -34,9 +34,9 @@ describe("AnnounceDepositCreditCommandHandler", () => {
 
     it("Should announce a credit only once", async () => {
         const publishSpy = jest.spyOn(container.get(ASYNC_EVENT_BUS), "publish").mockResolvedValue();
-        await container.get(ANNOUNCE_DEPOSIT_CREDIT_HANDLER).handle(command());
+        await container.get(ANNOUNCE_CREDIT_HANDLER).handle(command());
 
-        await container.get(ANNOUNCE_DEPOSIT_CREDIT_HANDLER).handle(command());
+        await container.get(ANNOUNCE_CREDIT_HANDLER).handle(command());
 
         expect(publishSpy).toHaveBeenCalledTimes(1);
     });
@@ -46,15 +46,15 @@ describe("AnnounceDepositCreditCommandHandler", () => {
             .spyOn(container.get(ASYNC_EVENT_BUS), "publish")
             .mockRejectedValueOnce(new Error("bus down"))
             .mockResolvedValue();
-        await expect(container.get(ANNOUNCE_DEPOSIT_CREDIT_HANDLER).handle(command())).rejects.toThrow();
+        await expect(container.get(ANNOUNCE_CREDIT_HANDLER).handle(command())).rejects.toThrow();
 
-        await container.get(ANNOUNCE_DEPOSIT_CREDIT_HANDLER).handle(command());
+        await container.get(ANNOUNCE_CREDIT_HANDLER).handle(command());
 
         expect(publishSpy).toHaveBeenCalledTimes(2);
     });
 
     it("Should refuse an account the bot doesn't sell for", async () => {
-        const announcing = container.get(ANNOUNCE_DEPOSIT_CREDIT_HANDLER).handle(command(OTHER_ACCOUNT_ID));
+        const announcing = container.get(ANNOUNCE_CREDIT_HANDLER).handle(command(OTHER_ACCOUNT_ID));
 
         await expect(announcing).rejects.toBeInstanceOf(UnknownAccountError);
     });

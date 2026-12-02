@@ -8,15 +8,15 @@ import { AnnounceDepositCreditCommandHandler } from "../../application/announce-
 import { AlertDepositOutcomeCommandHandler } from "../../application/alert-deposit-outcome/alert-deposit-outcome.command-handler";
 import {
     ALERT_DEPOSIT_OUTCOME_HANDLER,
-    ANNOUNCE_DEPOSIT_CREDIT_HANDLER,
+    ANNOUNCE_CREDIT_HANDLER,
     OWN_ACCOUNT,
     SALE_PROGRESS,
 } from "./deposit.identifiers";
 
-const OUTCOME_HANDLERS = [ANNOUNCE_DEPOSIT_CREDIT_HANDLER, ALERT_DEPOSIT_OUTCOME_HANDLER];
+const OUTCOME_HANDLERS = [ANNOUNCE_CREDIT_HANDLER, ALERT_DEPOSIT_OUTCOME_HANDLER];
 
 export const bindOutcomeSteps = ({ bind }: ContainerModuleLoadOptions): void => {
-    bind(ANNOUNCE_DEPOSIT_CREDIT_HANDLER)
+    bind(ANNOUNCE_CREDIT_HANDLER)
         .toResolvedValue(
             (account: OwnAccount, progress: SaleProgress, bus: EventBus) =>
                 new AnnounceDepositCreditCommandHandler(account, progress, bus),
