@@ -1,0 +1,87 @@
+import type { CommandBus } from "@/packages/application/command-bus";
+import type { Command } from "@/packages/building-blocks/command";
+import type { Logger } from "@/packages/application/logger";
+import type { ActiveDepositDTO, ActiveDepositsGateway } from "../active-deposits.gateway";
+import type { OwnAccount } from "../own-account";
+import { ENDED_STATUSES } from "../deposit-status";
+import type { DepositStepPlanner } from "./deposit-step.planner";
+import type { ScheduledTask, Timer } from "./timer";
+
+const UNKNOWN_REASON = "unknown error";
+
+export class DepositReconciler {
+    static readonly INTERVAL_MS = 60_000;
+    private readonly nextPasses = new Map<number, ScheduledTask>();
+
+    constructor(
+        private readonly ownAccount: OwnAccount,
+        private readonly deposits: ActiveDepositsGateway,
+        private readonly planner: DepositStepPlanner,
+        private readonly commandBus: CommandBus,
+        private readonly timer: Timer,
+        private readonly logger: Logger,
+    ) {}
+
+    async reconcile(accountId: number): Promise<void> {
+        this.ownAccount.verify(accountId);
+        this.stop(accountId);
+        const deposits = await this.listOrKeepRunning(accountId);
+        if (!deposits) return;
+        await deposits.reduce(
+            (previous, deposit) => previous.then(() => this.runNextStep(accountId, deposit)),
+            Promise.resolve(),
+        );
+        this.scheduleNextPass(accountId, deposits);
+    }
+
+    private stop(accountId: number): void {
+        this.nextPasses.get(accountId)?.cancel();
+        this.nextPasses.delete(accountId);
+    }
+
+    private async listOrKeepRunning(accountId: number): Promise<ActiveDepositDTO[] | undefined> {
+        try {
+            return await this.deposits.listActive();
+        } catch (error: unknown) {
+            this.logger.log(`Couldn't reconcile the deposits of account ${accountId}: ${this.reasonOf(error)}`);
+            this.keepRunning(accountId);
+            return undefined;
+        }
+    }
+
+    private reasonOf(error: unknown): string {
+        return error instanceof Error ? error.message : UNKNOWN_REASON;
+    }
+
+    private keepRunning(accountId: number): void {
+        const nextPass = this.timer.after(DepositReconciler.INTERVAL_MS, () => this.passSafely(accountId));
+        this.nextPasses.set(accountId, nextPass);
+    }
+
+    private async passSafely(accountId: number): Promise<void> {
+        this.nextPasses.delete(accountId);
+        try {
+            await this.reconcile(accountId);
+        } catch (error: unknown) {
+            this.logger.log(`Deposit reconciliation of account ${accountId} failed: ${this.reasonOf(error)}`);
+        }
+    }
+
+    private async runNextStep(accountId: number, deposit: ActiveDepositDTO): Promise<void> {
+        const step = this.planner.nextStepOf(accountId, deposit);
+        if (step) await this.dispatchSafely(step, deposit);
+    }
+
+    private async dispatchSafely(step: Command, deposit: ActiveDepositDTO): Promise<void> {
+        try {
+            await this.commandBus.dispatch(step);
+        } catch (error: unknown) {
+            this.logger.log(`Step "${step.name}" of deposit "${deposit.depositId}" failed: ${this.reasonOf(error)}`);
+        }
+    }
+
+    private scheduleNextPass(accountId: number, deposits: ActiveDepositDTO[]): void {
+        const anyActive = deposits.some((deposit) => !ENDED_STATUSES.includes(deposit.status));
+        if (anyActive) this.keepRunning(accountId);
+    }
+}
