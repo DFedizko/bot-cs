@@ -14,10 +14,11 @@ const itemsOf = (page: number, { total, pageSize }: FakePagerOptions) =>
 export function createFakePager(options: FakePagerOptions) {
     const asked: Array<number> = [];
     const held: Array<() => void> = [];
-    const state = { holding: false };
+    const state = { holding: false, broken: new Set<number>() };
     const answer = (page: number): InfinitePage<string> => ({ items: itemsOf(page, options), page, ...options });
     const fetchPage = (page: number) => {
         asked.push(page);
+        if (state.broken.has(page)) return Promise.reject(new Error(`Page ${page} failed`));
         if (!state.holding) return Promise.resolve(answer(page));
         return new Promise<InfinitePage<string>>((resolve) => held.push(() => resolve(answer(page))));
     };
@@ -25,6 +26,8 @@ export function createFakePager(options: FakePagerOptions) {
         fetchPage,
         asked,
         hold: () => (state.holding = true),
+        breakPage: (page: number) => state.broken.add(page),
+        mend: () => state.broken.clear(),
         release: () => held.splice(NO_ITEMS).forEach((resolve) => resolve()),
     };
 }

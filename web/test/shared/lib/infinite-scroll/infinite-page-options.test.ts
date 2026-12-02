@@ -4,6 +4,7 @@ import { infinitePageBuilder } from "./__builders__/infinite-page.builder";
 
 const START = { page: 3, jump: 0 };
 const MAX_PAGES = 4;
+const A_FEW_SECONDS_MS = 10_000;
 const START_OF_A_JUMP = { page: 3, jump: 1 };
 
 describe("infinitePageOptions", () => {
@@ -33,5 +34,12 @@ describe("infinitePageOptions", () => {
         const kept = { pages: [infinitePageBuilder()] };
 
         expect(infinitePageOptions(START, MAX_PAGES).placeholderData(kept)).toBeUndefined();
+    });
+
+    it("Should let pages nobody shows leave memory within seconds", () => {
+        const { gcTime } = infinitePageOptions(START, MAX_PAGES);
+
+        expect(gcTime).toBeGreaterThan(0);
+        expect(gcTime).toBeLessThanOrEqual(A_FEW_SECONDS_MS);
     });
 });

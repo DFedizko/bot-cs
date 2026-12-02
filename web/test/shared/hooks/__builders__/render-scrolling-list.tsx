@@ -23,13 +23,14 @@ function ScrollingList({ fetchPage }: ScrollingListProps) {
         queryFn: ({ pageParam }) => fetchPage(pageParam),
         ...infinitePageOptions<string>(start, MAX_PAGES),
     });
-    const { listRef, moveActiveRow, activateRow, activeIndex, rows, total, totalSize } = useVirtualizedInfiniteScroll({
-        pages,
-        resetKey,
-        jumpTo,
-        rowHeight: ROW_HEIGHT,
-        overscan: OVERSCAN,
-    });
+    const { listRef, moveActiveRow, activateRow, activeIndex, rows, total, totalSize, retryFailedPage } =
+        useVirtualizedInfiniteScroll({
+            pages,
+            resetKey,
+            jumpTo,
+            rowHeight: ROW_HEIGHT,
+            overscan: OVERSCAN,
+        });
     return (
         <>
             <button type="button" onClick={() => setResetKey(SECOND_KEY)}>
@@ -38,8 +39,15 @@ function ScrollingList({ fetchPage }: ScrollingListProps) {
             <output>{total}</output>
             <ul role="listbox" tabIndex={0} ref={listRef} onKeyDown={moveActiveRow}>
                 <li role="presentation" style={{ height: totalSize }} />
-                {rows.map(({ index, item }) =>
-                    item === null ? (
+                {rows.map(({ index, item, failed }) =>
+                    failed ? (
+                        <li key={index} role="alert">
+                            Could not load
+                            <button type="button" onClick={retryFailedPage}>
+                                Retry
+                            </button>
+                        </li>
+                    ) : item === null ? (
                         <li key={index} data-testid="loading-row" />
                     ) : (
                         <li

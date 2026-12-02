@@ -8,6 +8,8 @@ export type InfinitePagesQuery<TItem> = {
     isFetching: boolean;
     hasNextPage: boolean;
     hasPreviousPage: boolean;
+    isFetchNextPageError: boolean;
+    isFetchPreviousPageError: boolean;
     fetchNextPage: () => Promise<unknown>;
     fetchPreviousPage: () => Promise<unknown>;
 };
@@ -25,8 +27,10 @@ export function useInfinitePageFetching<TItem>({ query, pages, nearby, jumpTo }:
     const firstKept = pages.at(0);
     const lastKept = pages.at(-1);
     const { isFetching, hasNextPage, hasPreviousPage, fetchNextPage, fetchPreviousPage } = query;
+    const pageFailed = query.isFetchNextPageError || query.isFetchPreviousPageError;
     useEffect(() => {
-        if (isFetching || firstRow === undefined || lastRow === undefined || !firstKept || !lastKept) return;
+        if (isFetching || pageFailed || firstRow === undefined || lastRow === undefined || !firstKept || !lastKept)
+            return;
         const fetch = toInfiniteFetch({
             rows: { first: firstRow, last: lastRow },
             kept: { first: firstKept.page, last: lastKept.page },
@@ -37,6 +41,7 @@ export function useInfinitePageFetching<TItem>({ query, pages, nearby, jumpTo }:
         if (fetch.kind === "jump") jumpTo(fetch.page);
     }, [
         isFetching,
+        pageFailed,
         firstRow,
         lastRow,
         firstKept,

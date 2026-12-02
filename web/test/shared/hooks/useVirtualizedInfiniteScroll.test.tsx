@@ -9,6 +9,8 @@ const TOTAL = 130;
 const PAGE_SIZE = 25;
 const PAGES_TO_THE_END = 5;
 const FIRST_POSITION = 1;
+const SECOND_PAGE = 2;
+const LAST_OF_FIRST_PAGE = `Item ${PAGE_SIZE - 1}`;
 
 const startList = async (pager = createFakePager({ total: TOTAL, pageSize: PAGE_SIZE })) => {
     const user = userEvent.setup();
@@ -99,5 +101,45 @@ describe("useVirtualizedInfiniteScroll", () => {
         await user.hover(screen.getByRole("option", { name: "Item 2" }));
 
         expect(screen.getByRole("option", { name: "Item 2" })).toHaveAttribute("aria-selected", "true");
+    });
+
+    describe("when a page fails", () => {
+        const failOnSecondPage = async () => {
+            const pager = createFakePager({ total: TOTAL, pageSize: PAGE_SIZE });
+            pager.breakPage(SECOND_PAGE);
+            const started = await startList(pager);
+            await started.user.keyboard(`{ArrowDown>${PAGE_SIZE}/}`);
+            await screen.findAllByRole("alert");
+            return started;
+        };
+
+        it("Should show an error with a retry where the failed page is", async () => {
+            await failOnSecondPage();
+
+            expect(screen.getAllByRole("alert")[0]).toHaveTextContent("Could not load");
+        });
+
+        it("Should keep the rows already loaded", async () => {
+            await failOnSecondPage();
+
+            expect(screen.getByRole("option", { name: LAST_OF_FIRST_PAGE })).toBeInTheDocument();
+        });
+
+        it("Should not ask for the failed page again by itself", async () => {
+            const { user, pager } = await failOnSecondPage();
+
+            await user.keyboard("{ArrowUp}{ArrowDown}");
+
+            expect(pager.asked.filter((page) => page === SECOND_PAGE)).toHaveLength(1);
+        });
+
+        it("Should load the failed page when asked to retry", async () => {
+            const { user, pager } = await failOnSecondPage();
+            pager.mend();
+
+            await user.click(screen.getAllByRole("button", { name: "Retry" })[0]);
+
+            expect(await screen.findByRole("option", { name: `Item ${PAGE_SIZE}` })).toBeInTheDocument();
+        });
     });
 });

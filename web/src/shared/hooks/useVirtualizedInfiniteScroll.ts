@@ -5,6 +5,7 @@ import { toNextActiveRow } from "@/shared/lib/infinite-scroll/to-next-active-row
 import { toRowKey } from "@/shared/lib/infinite-scroll/to-row-key";
 import { toVirtualRows } from "@/shared/lib/infinite-scroll/to-virtual-rows";
 import { useActiveRow } from "./useActiveRow";
+import { useFailedPage } from "./useFailedPage";
 import { useInfinitePageFetching } from "./useInfinitePageFetching";
 import type { InfinitePagesQuery } from "./useInfinitePageFetching";
 import { useVirtualRows } from "./useVirtualRows";
@@ -39,6 +40,7 @@ export function useVirtualizedInfiniteScroll<TItem>({
         overscan,
     });
     useInfinitePageFetching({ query, pages, nearby, jumpTo });
+    const { failedPage, retryFailedPage } = useFailedPage(query, pages);
 
     const moveActiveRow = (event: KeyboardEvent) => {
         if (event.nativeEvent.isComposing || event.keyCode === COMPOSING_KEY_CODE) return;
@@ -51,7 +53,7 @@ export function useVirtualizedInfiniteScroll<TItem>({
 
     return {
         listRef,
-        rows: toVirtualRows(slots, pages),
+        rows: toVirtualRows(slots, pages, failedPage),
         total,
         totalSize,
         items: pages.flatMap(({ items }) => items),
@@ -60,5 +62,6 @@ export function useVirtualizedInfiniteScroll<TItem>({
         activateRow,
         moveActiveRow,
         scrollToIndex,
+        retryFailedPage,
     };
 }
