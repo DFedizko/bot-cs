@@ -1,4 +1,4 @@
-import type { CatalogStart } from "../../model/catalog-start";
+import type { InfiniteStart } from "@/shared/lib/infinite-scroll/infinite-start";
 
-export const catalogKey = (query: string | null, { page, jump }: CatalogStart) =>
+export const catalogKey = (query: string | null, { page, jump }: InfiniteStart) =>
     ["catalog", query, page, jump] as const;
