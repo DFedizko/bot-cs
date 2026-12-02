@@ -4,6 +4,7 @@ import { BiddingDevModule } from "@/contexts/trading/bidding/external/di/bidding
 import { BiddingProdModule } from "@/contexts/trading/bidding/external/di/bidding.prod-module";
 import { DeliveryDevModule } from "@/contexts/delivery/external/di/delivery.dev-module";
 import { DepositDevModule } from "@/contexts/trading/deposit/external/di/deposit.dev-module";
+import { DepositProdModule } from "@/contexts/trading/deposit/external/di/deposit.prod-module";
 import { DeliveryProdModule } from "@/contexts/delivery/external/di/delivery.prod-module";
 
 const DEVELOPMENT_MODULES = (): ContainerModule[] => [
@@ -12,7 +13,11 @@ const DEVELOPMENT_MODULES = (): ContainerModule[] => [
     new DeliveryDevModule(),
     new DepositDevModule(),
 ];
-const PRODUCTION_MODULES = (): ContainerModule[] => [new BiddingProdModule(), new DeliveryProdModule()];
+const PRODUCTION_MODULES = (): ContainerModule[] => [
+    new BiddingProdModule(),
+    new DeliveryProdModule(),
+    new DepositProdModule(),
+];
 
 export const ENVIRONMENT_MODULES: Record<AppEnv["NODE_ENV"], () => ContainerModule[]> = {
     test: DEVELOPMENT_MODULES,
