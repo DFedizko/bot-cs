@@ -7,50 +7,61 @@ import { AlertDepositOutcomeCommand } from "../../application/alert-deposit-outc
 import { ALERT_STATUSES, DepositStatus } from "../../application/deposit-status";
 import { DEPOSIT_ALERT } from "../../application/deposit-alert";
 import type { CsgDepositWsClient } from "../ws/csgoempire/csg-deposit.ws-client";
-import type {
-    DepositTradeStatusData,
-    DepositTradeStatusEvent,
-    DepositTradeStatusUpdate,
-} from "../ws/csgoempire/deposit-trade-status";
-import type { DepositFailedEvent, DepositFailure } from "../ws/csgoempire/deposit-failed";
+import {
+    type DepositFailureNotice,
+    type DepositStatusChange,
+    DepositWsPayloadReader,
+} from "../ws/csgoempire/deposit-ws-payload.reader";
 
 const TRADE_STATUS = "trade_status";
 const DEPOSIT_FAILED = "deposit_failed";
-const DEPOSIT_TYPE = "deposit";
 const UNKNOWN_REASON = "unknown error";
-const NO_STATUS_MESSAGE = "";
+const UNKNOWN_TEXT = "unknown";
+const TRADE_URL_TOKEN = /token=[^&"\\]+/g;
+const REDACTED_TOKEN = "token=<redacted>";
 
 export class DepositsWsController {
+    static readonly KNOWN_STATUSES: readonly number[] = [-1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 14, 15];
+
     constructor(
         private readonly wsClient: CsgDepositWsClient,
         private readonly reconciler: DepositReconciler,
         private readonly dispatcher: CommandDispatcher,
         private readonly logger: Logger,
     ) {
-        wsClient.on(TRADE_STATUS, (event: DepositTradeStatusEvent) => this.onTradeStatus(event));
-        wsClient.on(DEPOSIT_FAILED, (event: DepositFailedEvent) => this.onDepositFailed(event));
+        wsClient.on(TRADE_STATUS, (payload: unknown) => this.onTradeStatus(payload));
+        wsClient.on(DEPOSIT_FAILED, (payload: unknown) => this.onDepositFailed(payload));
     }
 
-    private async onTradeStatus(event: DepositTradeStatusEvent): Promise<void> {
-        const deposits = event.filter((update): update is DepositTradeStatusUpdate => update.type === DEPOSIT_TYPE);
-        if (deposits.length === 0) return;
+    private async onTradeStatus(payload: unknown): Promise<void> {
+        const changes = DepositWsPayloadReader.changesOf(payload);
+        if (changes.length === 0) return;
         const accountId = this.wsClient.accountId;
-        await Promise.all(deposits.map(({ data }) => this.dispatchOutcome(accountId, data)));
+        changes.filter((change) => this.isUnknown(change)).forEach((change) => this.alertUnknown(change));
+        await Promise.all(changes.map((change) => this.dispatchOutcome(accountId, change)));
         await this.wakeReconciler(accountId);
     }
 
-    private async dispatchOutcome(accountId: number, data: DepositTradeStatusData): Promise<void> {
-        const command = this.outcomeCommandOf(accountId, data);
-        if (command) await this.dispatcher.dispatch(command, { accountId, depositId: data.id });
+    private isUnknown({ status }: DepositStatusChange): boolean {
+        return status !== undefined && !DepositsWsController.KNOWN_STATUSES.includes(status);
     }
 
-    private outcomeCommandOf(
-        accountId: number,
-        { id, status, status_message, total_value }: DepositTradeStatusData,
-    ): Command | undefined {
-        if (status === DepositStatus.CREDITED) return new AnnounceDepositCreditCommand(accountId, id, total_value);
+    private alertUnknown({ depositId, status, raw }: DepositStatusChange): void {
+        const redacted = JSON.stringify(raw).replace(TRADE_URL_TOKEN, REDACTED_TOKEN);
+        this.logger.error(`${DEPOSIT_ALERT} Deposit "${depositId}" has unknown status ${status}: ${redacted}`);
+    }
+
+    private async dispatchOutcome(accountId: number, change: DepositStatusChange): Promise<void> {
+        const command = this.outcomeCommandOf(accountId, change);
+        if (command) await this.dispatcher.dispatch(command, { accountId, depositId: change.depositId });
+    }
+
+    private outcomeCommandOf(accountId: number, change: DepositStatusChange): Command | undefined {
+        const { depositId, status, statusMessage = UNKNOWN_TEXT, coinValue } = change;
+        if (status === DepositStatus.CREDITED && coinValue !== undefined)
+            return new AnnounceDepositCreditCommand(accountId, depositId, coinValue);
         if (status !== undefined && ALERT_STATUSES.includes(status))
-            return new AlertDepositOutcomeCommand(accountId, id, status, status_message ?? NO_STATUS_MESSAGE);
+            return new AlertDepositOutcomeCommand(accountId, depositId, status, statusMessage);
         return undefined;
     }
 
@@ -63,12 +74,13 @@ export class DepositsWsController {
         }
     }
 
-    private onDepositFailed(event: DepositFailedEvent): void {
-        event.forEach((failure) => this.alertFailure(failure));
+    private onDepositFailed(payload: unknown): void {
+        DepositWsPayloadReader.failuresOf(payload).forEach((failure) => this.alertFailure(failure));
     }
 
-    private alertFailure({ response }: DepositFailure): void {
-        const { item_id, error_key, message } = response.data;
-        this.logger.error(`${DEPOSIT_ALERT} Deposit of item ${item_id} failed: ${error_key} (${message})`);
+    private alertFailure({ itemId, errorKey = UNKNOWN_TEXT, message = UNKNOWN_TEXT }: DepositFailureNotice): void {
+        this.logger.error(
+            `${DEPOSIT_ALERT} Deposit of item ${itemId ?? UNKNOWN_TEXT} failed: ${errorKey} (${message})`,
+        );
     }
 }

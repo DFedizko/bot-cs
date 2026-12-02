@@ -91,7 +91,7 @@ export const acceptedUpdate = () =>
         },
     });
 
-export const statusUpdate = (status: TradeStatus, statusMessage: TradeStatusMessage) =>
+export const statusUpdateFromDocs = (status: TradeStatus, statusMessage: TradeStatusMessage) =>
     depositUpdate({ status, status_message: statusMessage });
 
 export const withdrawalUpdate = (): WithdrawalTradeStatusUpdate => ({

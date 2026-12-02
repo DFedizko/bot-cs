@@ -3,7 +3,7 @@ import type { DepositFailedEvent } from "@/contexts/trading/deposit/infrastructu
 export const FAILED_ITEM_ID = 30013;
 export const FAILED_ERROR_KEY = "item_already_deposited";
 
-export const depositFailed = (): DepositFailedEvent => [
+export const depositFailedFromDocs = (): DepositFailedEvent => [
     {
         response: {
             data: {
