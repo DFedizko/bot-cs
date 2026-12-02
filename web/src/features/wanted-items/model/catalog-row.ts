@@ -1,5 +1,6 @@
+import type { VirtualRow, VirtualSlot } from "@/shared/lib/infinite-scroll/virtual-row";
 import type { CatalogItemView } from "./catalog-item-view";
 
-export type CatalogRowSlot = { index: number; start: number; size: number };
+export type CatalogRowSlot = VirtualSlot;
 
-export type CatalogRow = CatalogRowSlot & { item: CatalogItemView | null };
+export type CatalogRow = VirtualRow<CatalogItemView>;

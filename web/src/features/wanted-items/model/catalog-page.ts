@@ -1,8 +1,4 @@
+import type { InfinitePage } from "@/shared/lib/infinite-scroll/infinite-page";
 import type { CatalogItem } from "./catalog-item";
 
-export type CatalogPage = {
-    items: Array<CatalogItem>;
-    page: number;
-    pageSize: number;
-    total: number;
-};
+export type CatalogPage = InfinitePage<CatalogItem>;

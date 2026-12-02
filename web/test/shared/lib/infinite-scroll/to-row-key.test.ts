@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { toRowKey } from "@/features/wanted-items/model/to-row-key";
+import { toRowKey } from "@/shared/lib/infinite-scroll/to-row-key";
 
 const PLAIN = { metaKey: false, ctrlKey: false };
 const WITH_META = { metaKey: true, ctrlKey: false };

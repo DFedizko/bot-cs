@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { toNextActiveRow } from "@/features/wanted-items/model/to-next-active-row";
+import { toNextActiveRow } from "@/shared/lib/infinite-scroll/to-next-active-row";
 
 const TOTAL = 60;
 

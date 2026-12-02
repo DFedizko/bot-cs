@@ -1,28 +1,20 @@
 import { describe, expect, it } from "bun:test";
 import { toCatalogRows } from "@/features/wanted-items/model/to-catalog-rows";
-import { catalogPageBuilder } from "../__builders__/catalog-page.builder";
+import { catalogItemBuilder } from "../__builders__/catalog-item.builder";
 
 const ROW_HEIGHT = 64;
-const KEPT_PAGES = [catalogPageBuilder({ page: 2 })];
-
-const slot = (index: number) => ({ index, start: index * ROW_HEIGHT, size: ROW_HEIGHT });
+const ASIIMOV = catalogItemBuilder();
 
 describe("toCatalogRows", () => {
-    it("Should show the item of a row on a kept page", () => {
-        const [row] = toCatalogRows([slot(3)], KEPT_PAGES);
+    it("Should show a loaded row as its item's view", () => {
+        const [row] = toCatalogRows([{ index: 0, start: 0, size: ROW_HEIGHT, item: ASIIMOV }]);
 
-        expect(row.item?.name).toBe("Item 3");
+        expect(row.item?.name).toBe(ASIIMOV.marketHashName);
     });
 
-    it("Should keep the row's place in the whole list", () => {
-        const [row] = toCatalogRows([slot(4)], KEPT_PAGES);
+    it("Should keep a row that isn't loaded as a skeleton, in its place", () => {
+        const [row] = toCatalogRows([{ index: 30, start: 30 * ROW_HEIGHT, size: ROW_HEIGHT, item: null }]);
 
-        expect(row).toMatchObject({ index: 4, start: 4 * ROW_HEIGHT, size: ROW_HEIGHT });
-    });
-
-    it("Should show a skeleton for a row of a page that isn't kept", () => {
-        const [row] = toCatalogRows([slot(0)], KEPT_PAGES);
-
-        expect(row.item).toBeNull();
+        expect(row).toEqual({ index: 30, start: 30 * ROW_HEIGHT, size: ROW_HEIGHT, item: null });
     });
 });

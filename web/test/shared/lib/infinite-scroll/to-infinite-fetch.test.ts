@@ -1,13 +1,13 @@
 import { describe, expect, it } from "bun:test";
-import { toCatalogFetch } from "@/features/wanted-items/model/to-catalog-fetch";
+import { toInfiniteFetch } from "@/shared/lib/infinite-scroll/to-infinite-fetch";
 
 const PAGE_SIZE = 10;
 const KEPT = { first: 3, last: 5 };
 
 const fetchFor = (firstRow: number, lastRow: number) =>
-    toCatalogFetch({ rows: { first: firstRow, last: lastRow }, kept: KEPT, pageSize: PAGE_SIZE });
+    toInfiniteFetch({ rows: { first: firstRow, last: lastRow }, kept: KEPT, pageSize: PAGE_SIZE });
 
-describe("toCatalogFetch", () => {
+describe("toInfiniteFetch", () => {
     it("Should fetch nothing while the visible rows are on kept pages", () => {
         expect(fetchFor(25, 49)).toEqual({ kind: "none" });
     });
@@ -29,7 +29,7 @@ describe("toCatalogFetch", () => {
     });
 
     it("Should start on the first visible page before any page is kept", () => {
-        expect(toCatalogFetch({ rows: { first: 0, last: 6 }, kept: null, pageSize: PAGE_SIZE })).toEqual({
+        expect(toInfiniteFetch({ rows: { first: 0, last: 6 }, kept: null, pageSize: PAGE_SIZE })).toEqual({
             kind: "none",
         });
     });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { includeActiveRow } from "@/features/wanted-items/model/include-active-row";
+import { includeActiveRow } from "@/shared/lib/infinite-scroll/include-active-row";
 
 describe("includeActiveRow", () => {
     it("Should keep the rendered rows when they hold the active one", () => {

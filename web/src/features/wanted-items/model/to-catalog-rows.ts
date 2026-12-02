@@ -1,13 +1,7 @@
-import type { CatalogPage } from "./catalog-page";
-import type { CatalogRow, CatalogRowSlot } from "./catalog-row";
-import { findCatalogItem } from "./find-catalog-item";
+import type { VirtualRow } from "@/shared/lib/infinite-scroll/virtual-row";
+import type { CatalogItem } from "./catalog-item";
+import type { CatalogRow } from "./catalog-row";
 import { toCatalogItemView } from "./to-catalog-item-view";
 
-export const toCatalogRows = (
-    slots: ReadonlyArray<CatalogRowSlot>,
-    pages: ReadonlyArray<CatalogPage>,
-): Array<CatalogRow> =>
-    slots.map(({ index, start, size }) => {
-        const item = findCatalogItem(pages, index);
-        return { index, start, size, item: item ? toCatalogItemView(item) : null };
-    });
+export const toCatalogRows = (rows: ReadonlyArray<VirtualRow<CatalogItem>>): Array<CatalogRow> =>
+    rows.map(({ item, ...slot }) => ({ ...slot, item: item ? toCatalogItemView(item) : null }));
