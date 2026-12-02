@@ -9,6 +9,7 @@ import {
 import { MarkSaleSentCommand } from "@/contexts/trading/deposit/application/mark-sale-sent/mark-sale-sent.command";
 import { MarkSaleSentCommandHandler } from "@/contexts/trading/deposit/application/mark-sale-sent/mark-sale-sent.command-handler";
 import { CsgUnavailableError } from "@/contexts/trading/deposit/application/csg-unavailable.error";
+import { CsgRateLimitedError } from "@/contexts/trading/deposit/application/csg-rate-limited.error";
 import { CsgRefusedError } from "@/contexts/trading/deposit/application/csg-refused.error";
 import { UnknownAccountError } from "@/contexts/trading/deposit/application/unknown-account.error";
 import { ClockFakeAdapter } from "../../../../../packages/external/clock/clock.fake-adapter";
@@ -83,6 +84,14 @@ describe("MarkSaleSentCommandHandler", () => {
         expect(markSpy).not.toHaveBeenCalled();
     });
 
+    it("Should not remember an offer for a deposit no longer waiting for it", async () => {
+        container = quietContainer({ deposits: [activeDeposit(SENT)] });
+
+        await container.get(MARK_SALE_SENT_HANDLER).handle(command());
+
+        expect(container.get(SALE_PROGRESS).sentOfferOf(DEPOSIT_ID)).toBeUndefined();
+    });
+
     it("Should not mark a deposit CSGOEmpire no longer lists", async () => {
         container = quietContainer({ deposits: [] });
         const markSpy = markSpyOf();
@@ -136,6 +145,16 @@ describe("MarkSaleSentCommandHandler", () => {
 
             expect(markSpy).toHaveBeenLastCalledWith(DEPOSIT_ID);
             expect(markSpy).toHaveBeenCalledTimes(RETRIES + 2);
+        });
+
+        it("Should wait out CSGOEmpire's rate limit before retrying", async () => {
+            markSpyOf().mockRejectedValueOnce(new CsgRateLimitedError("mark", "Too Many Requests")).mockResolvedValue();
+
+            await container.get(MARK_SALE_SENT_HANDLER).handle(command());
+
+            expect((container.get(RETRY_DELAY) as RetryDelayFakeAdapter).waits).toEqual([
+                CsgRateLimitedError.RETRY_AFTER_MS,
+            ]);
         });
 
         it("Should not retry when CSGOEmpire refuses", async () => {
