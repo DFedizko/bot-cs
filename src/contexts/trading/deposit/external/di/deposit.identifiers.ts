@@ -1,4 +1,6 @@
 import { identifier } from "@/packages/external/di/identifier";
+import type { AnnounceDepositCreditCommandHandler } from "../../application/announce-deposit-credit/announce-deposit-credit.command-handler";
+import type { AlertDepositOutcomeCommandHandler } from "../../application/alert-deposit-outcome/alert-deposit-outcome.command-handler";
 import type { EventListener } from "@/packages/application/event-listener";
 import type { MarkSaleSentCommandHandler } from "../../application/mark-sale-sent/mark-sale-sent.command-handler";
 import type { RetryDelay } from "../../application/mark-sale-sent/retry-delay";
@@ -36,3 +38,9 @@ export const PUBLISH_ITEM_SOLD_HANDLER = identifier<PublishItemSoldCommandHandle
 export const MARK_SALE_SENT_HANDLER = identifier<MarkSaleSentCommandHandler>("MarkSaleSentCommandHandler");
 export const RETRY_DELAY = identifier<RetryDelay>("RetryDelay");
 export const ON_SALE_OFFER_SENT = identifier<EventListener>("OnSaleOfferSentMarkSent");
+export const ANNOUNCE_DEPOSIT_CREDIT_HANDLER = identifier<AnnounceDepositCreditCommandHandler>(
+    "AnnounceDepositCreditCommandHandler",
+);
+export const ALERT_DEPOSIT_OUTCOME_HANDLER = identifier<AlertDepositOutcomeCommandHandler>(
+    "AlertDepositOutcomeCommandHandler",
+);

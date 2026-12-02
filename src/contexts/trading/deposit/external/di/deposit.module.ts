@@ -12,6 +12,7 @@ import { SaleProgressInMemory } from "../../infrastructure/stores/sale-progress.
 import { CsgDepositHttpAdapter } from "../http/csgoempire/csg-deposit.http.adapter";
 import { bindListingCommands } from "./deposit-commands.bindings";
 import { bindSaleSteps } from "./deposit-sale.bindings";
+import { bindOutcomeSteps } from "./deposit-outcome.bindings";
 import { RawCsgEventsSinkJsonlFileAdapter } from "../capture/raw-csg-events.sink.jsonl-file-adapter";
 import {
     ACTIVE_DEPOSITS_GATEWAY,
@@ -34,6 +35,7 @@ export class DepositModule extends ContainerModule {
         DepositModule.bindAdapters(options);
         bindListingCommands(options);
         bindSaleSteps(options);
+        bindOutcomeSteps(options);
     }
 
     private static bindExternals({ bind }: ContainerModuleLoadOptions): void {
