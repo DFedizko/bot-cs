@@ -54,6 +54,22 @@ describe("ActiveDepositsGatewayCsgAdapter", () => {
         expect(deposit?.appId).toBe(CS_APP_ID);
     });
 
+    it("Should list a deposit no buyer has bought yet, without buyer, offer or deadline", async () => {
+        const listed = { ...activeDeposit(), status: 2, status_message: undefined, tradeoffer_id: undefined } as const;
+        container = depositTestContainer({ deposits: [{ ...listed, metadata: { auction_number_of_bids: 0 } }] });
+
+        const [deposit] = await container.get(ACTIVE_DEPOSITS_GATEWAY).listActive();
+
+        expect(deposit).toMatchObject({
+            status: 2,
+            statusMessage: undefined,
+            tradeOfferId: undefined,
+            deadline: undefined,
+            tradeUrl: undefined,
+            buyerSteamId: undefined,
+        });
+    });
+
     it("Should report CSGOEmpire as unavailable when it rate limits", async () => {
         container = depositTestContainer({ failure: "rate-limited" });
 

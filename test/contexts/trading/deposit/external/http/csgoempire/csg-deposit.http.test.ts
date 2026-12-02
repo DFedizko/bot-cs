@@ -14,6 +14,7 @@ import { DEPOSITABLE_ITEM_ID, IN_DEPOSIT_ITEM_ID } from "./__mocks__/inventory.m
 import { createDepositRequest, DEPOSIT_COIN_VALUE, updatePriceInvalid } from "./__mocks__/deposit-writes.mock";
 
 const NEW_PRICE = 600;
+const NO_BIDS = 0;
 const UNKNOWN_DEPOSIT_ID = 1;
 const WITH_BIDS = activeDeposit({ metadata: { ...activeDeposit().metadata, auction_number_of_bids: 2 } });
 const BAD_REQUEST = { httpStatus: HttpStatus.BAD_REQUEST, message: "{}" };
@@ -144,7 +145,9 @@ describe("CsgDepositHttp", () => {
             const response = await http.sellNow({ deposit_id: DEPOSIT_ID });
 
             expectTypeOf(response).toEqualTypeOf<SellDepositNow.Response>();
-            expect(response.auction_data.auction_number_of_bids).toBe(WITH_BIDS.metadata.auction_number_of_bids);
+            expect(response.auction_data.auction_number_of_bids).toBe(
+                WITH_BIDS.metadata.auction_number_of_bids ?? NO_BIDS,
+            );
         });
 
         it("Should refuse to sell an auction without bids", async () => {

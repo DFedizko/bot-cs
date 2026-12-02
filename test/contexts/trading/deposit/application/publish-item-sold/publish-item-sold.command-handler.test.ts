@@ -159,6 +159,24 @@ describe("PublishItemSoldCommandHandler", () => {
             expect(alertSpy).not.toHaveBeenCalledWith(expect.stringContaining("secret-token"));
         });
 
+        it("Should not announce a sale CSGOEmpire sends no trade URL for", async () => {
+            container = quietContainer({ deposits: [withMetadata({ trade_url: undefined })] });
+            const publishSpy = publishSpyOf();
+
+            await container.get(PUBLISH_ITEM_SOLD_HANDLER).handle(command());
+
+            expect(publishSpy).not.toHaveBeenCalled();
+        });
+
+        it("Should not announce a sale CSGOEmpire sends no deadline for", async () => {
+            container = quietContainer({ deposits: [withMetadata({ expires_at: undefined })] });
+            const publishSpy = publishSpyOf();
+
+            await container.get(PUBLISH_ITEM_SOLD_HANDLER).handle(command());
+
+            expect(publishSpy).not.toHaveBeenCalled();
+        });
+
         it("Should not announce an item of another game", async () => {
             const template = activeDeposit();
             const deposit = { ...template, item: { ...template.item, app_id: OTHER_GAME_APP_ID } };

@@ -173,14 +173,14 @@ export class CsgDepositHttpFakeAdapter implements CsgDepositHttp {
     }
 
     private hasBids(deposit: ActiveDeposit): boolean {
-        return deposit.metadata.auction_number_of_bids > NO_BIDS;
+        return (deposit.metadata.auction_number_of_bids ?? NO_BIDS) > NO_BIDS;
     }
 
     private auctionDataOf(deposit: ActiveDeposit): SellDepositNow.Response["auction_data"] {
         return {
             ...sellNowSuccess.auction_data,
             id: deposit.item_id,
-            auction_number_of_bids: deposit.metadata.auction_number_of_bids,
+            auction_number_of_bids: deposit.metadata.auction_number_of_bids ?? NO_BIDS,
         };
     }
 

@@ -20,8 +20,8 @@ export interface ActiveDeposit {
     item_id: number;
     item: ActiveDepositItem;
     status: TradeStatus;
-    status_message: TradeStatusMessage;
-    tradeoffer_id: number;
+    status_message?: TradeStatusMessage;
+    tradeoffer_id?: number;
     metadata: ActiveDepositMetadata;
     created_at: string;
     updated_at: string;
@@ -56,12 +56,12 @@ export interface ActiveDepositItem {
 }
 
 export interface ActiveDepositMetadata {
-    item_validation: ItemValidation;
-    expires_at: number;
-    trade_url: string;
-    item_inspected: boolean;
-    partner: TradePartner;
-    auction_number_of_bids: number;
+    item_validation?: ItemValidation;
+    expires_at?: number;
+    trade_url?: string;
+    item_inspected?: boolean;
+    partner?: TradePartner;
+    auction_number_of_bids?: number;
 }
 
 export interface ActiveTradesWithdrawal {

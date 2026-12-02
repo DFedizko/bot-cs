@@ -7,6 +7,8 @@ import { MarkSaleSentCommand } from "../mark-sale-sent/mark-sale-sent.command";
 import { AnnounceDepositCreditCommand } from "../announce-deposit-credit/announce-deposit-credit.command";
 import { AlertDepositOutcomeCommand } from "../alert-deposit-outcome/alert-deposit-outcome.command";
 
+const UNKNOWN_STATUS_MESSAGE = "unknown";
+
 export class DepositStepPlanner {
     constructor(private readonly progress: SaleProgress) {}
 
@@ -16,7 +18,12 @@ export class DepositStepPlanner {
         if (status === DepositStatus.CREDITED)
             return new AnnounceDepositCreditCommand(accountId, depositId, deposit.coinValue);
         if (ALERT_STATUSES.includes(status))
-            return new AlertDepositOutcomeCommand(accountId, depositId, status, deposit.statusMessage);
+            return new AlertDepositOutcomeCommand(
+                accountId,
+                depositId,
+                status,
+                deposit.statusMessage ?? UNKNOWN_STATUS_MESSAGE,
+            );
         return undefined;
     }
 

@@ -26,9 +26,13 @@ export class ActiveDepositsGatewayCsgAdapter implements ActiveDepositsGateway {
             status: deposit.status,
             statusMessage: deposit.status_message,
             tradeOfferId: deposit.tradeoffer_id,
-            deadline: deposit.metadata.expires_at * MS_IN_SECOND,
+            deadline: this.deadlineOf(deposit.metadata.expires_at),
             tradeUrl: deposit.metadata.trade_url,
-            buyerSteamId: deposit.metadata.partner.steam_id,
+            buyerSteamId: deposit.metadata.partner?.steam_id,
         };
+    }
+
+    private deadlineOf(expiresAt?: number): number | undefined {
+        return expiresAt === undefined ? undefined : expiresAt * MS_IN_SECOND;
     }
 }
