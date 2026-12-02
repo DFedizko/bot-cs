@@ -34,4 +34,8 @@ describe("toCatalogSearchStatus", () => {
     it("Should say when the search failed", () => {
         expect(toCatalogSearchStatus({ query: "awp", searched: "awp", total: undefined, failed: true })).toBe("error");
     });
+
+    it("Should keep showing the results when a later page fails", () => {
+        expect(toCatalogSearchStatus({ query: "awp", searched: "awp", total: FOUND, failed: true })).toBe("results");
+    });
 });

@@ -18,7 +18,7 @@ function describeFooter({ status, resultCount }: CatalogSearchViewModel) {
 }
 
 function CatalogSearchContent(viewModel: CatalogSearchViewModel) {
-    const { status, rows, total, totalSize, query, chooseItem, activateRow } = viewModel;
+    const { status, rows, total, totalSize, query, chooseItem, activateRow, retryFailedPage } = viewModel;
     if (status === "idle")
         return <CatalogSearchMessage>Type at least 2 characters to search the catalog.</CatalogSearchMessage>;
     if (status === "loading") return <CatalogSearchLoading />;
@@ -42,6 +42,7 @@ function CatalogSearchContent(viewModel: CatalogSearchViewModel) {
             query={query}
             onChoose={chooseItem}
             onActivate={activateRow}
+            onRetry={retryFailedPage}
         />
     );
 }

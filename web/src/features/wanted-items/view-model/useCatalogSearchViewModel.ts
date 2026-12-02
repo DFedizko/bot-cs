@@ -45,6 +45,7 @@ export function useCatalogSearchViewModel() {
         chooseItem,
         moveActiveRow: results.moveActiveRow,
         activateRow: results.activateRow,
+        retryFailedPage: results.retryFailedPage,
     };
 }
 

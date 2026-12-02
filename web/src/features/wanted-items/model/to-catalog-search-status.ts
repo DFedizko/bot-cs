@@ -12,7 +12,6 @@ type CatalogSearchState = {
 export function toCatalogSearchStatus({ query, searched, total, failed }: CatalogSearchState): CatalogSearchStatus {
     if (query === null) return "idle";
     if (query !== searched) return "loading";
-    if (failed) return "error";
-    if (total === undefined) return "loading";
+    if (total === undefined) return failed ? "error" : "loading";
     return total === NONE ? "empty" : "results";
 }
