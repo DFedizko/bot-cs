@@ -1,4 +1,5 @@
 export const DepositStatus = {
+    SENDING: 3,
     COMPLETED: 6,
     CANCELED: 8,
     TIMED_OUT: 9,
@@ -20,4 +21,4 @@ export const ALERT_STATUSES: readonly number[] = [
     DepositStatus.TRADE_REVERSED,
 ];
 
-export const AWAITING_SEND_STATUSES: readonly number[] = [];
+export const AWAITING_SEND_STATUSES: readonly number[] = [DepositStatus.SENDING];

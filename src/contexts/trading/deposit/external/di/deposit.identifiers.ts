@@ -1,4 +1,8 @@
 import { identifier } from "@/packages/external/di/identifier";
+import type { DepositItemsCommandHandler } from "../../application/deposit-items/deposit-items.command-handler";
+import type { UpdateDepositPriceCommandHandler } from "../../application/update-deposit-price/update-deposit-price.command-handler";
+import type { CancelDepositCommandHandler } from "../../application/cancel-deposit/cancel-deposit.command-handler";
+import type { SellDepositNowCommandHandler } from "../../application/sell-deposit-now/sell-deposit-now.command-handler";
 import type { ActiveDepositsGateway } from "../../application/active-deposits.gateway";
 import type { DepositActionsGateway } from "../../application/deposit-actions.gateway";
 import type { OwnAccount } from "../../application/own-account";
@@ -18,3 +22,9 @@ export const ACTIVE_DEPOSITS_GATEWAY = identifier<ActiveDepositsGateway>("Active
 export const DEPOSIT_ACTIONS_GATEWAY = identifier<DepositActionsGateway>("DepositActionsGateway");
 export const OWN_ACCOUNT = identifier<OwnAccount>("OwnAccount");
 export const SALE_PROGRESS = identifier<SaleProgress>("SaleProgress");
+export const DEPOSIT_ITEMS_HANDLER = identifier<DepositItemsCommandHandler>("DepositItemsCommandHandler");
+export const UPDATE_DEPOSIT_PRICE_HANDLER = identifier<UpdateDepositPriceCommandHandler>(
+    "UpdateDepositPriceCommandHandler",
+);
+export const CANCEL_DEPOSIT_HANDLER = identifier<CancelDepositCommandHandler>("CancelDepositCommandHandler");
+export const SELL_DEPOSIT_NOW_HANDLER = identifier<SellDepositNowCommandHandler>("SellDepositNowCommandHandler");
