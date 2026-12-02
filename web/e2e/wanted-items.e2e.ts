@@ -44,7 +44,7 @@ test("Should add an item with a max value in coins", async ({ page }) => {
     const dialog = await openAddDialog(page, "karambit", VANILLA_KARAMBIT);
 
     await dialog.getByRole("radio", { name: "Fixed value" }).click();
-    await dialog.getByRole("textbox", { name: "Max value" }).fill("10");
+    await dialog.getByRole("textbox", { name: "Max value" }).fill("1000");
     await dialog.getByRole("button", ADD).click();
 
     await expect(page.getByRole("article", { name: VANILLA_KARAMBIT, exact: true })).toContainText("10.00");
@@ -91,7 +91,7 @@ test("Should switch a wanted item to a max value in coins", async ({ page }) => 
     const dialog = await openEditDialog(page, ITEM);
 
     await dialog.getByRole("radio", { name: "Fixed value" }).click();
-    await dialog.getByRole("textbox", { name: "Max value" }).fill("150");
+    await dialog.getByRole("textbox", { name: "Max value" }).fill("15000");
     await dialog.getByRole("button", SAVE).click();
 
     await expect(dialog).toBeHidden();
