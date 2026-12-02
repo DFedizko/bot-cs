@@ -25,6 +25,7 @@ import type { SaleClock } from "../../application/send-sale-offer/sale-clock";
 import type { SendSaleOfferCommand } from "../../application/send-sale-offer/send-sale-offer.command";
 import type { ItemSoldEvent } from "@/contexts/shared-kernel/events/item-sold.event";
 import type { CsgDeliveryHttp } from "../../infrastructure/http/csgoempire/csg-delivery.http";
+import type { CsgTradeTrackingHttp } from "../../infrastructure/http/csgoempire/csg-trade-tracking.http";
 import type { SteamSessions } from "../../infrastructure/steam/steam-sessions";
 import type { DeliveryTrackers } from "../../application/delivery-trackers";
 import type { TrackDeliveryCommand } from "../../application/track-delivery/track-delivery.command";
@@ -38,6 +39,7 @@ import type { TradeStatusWsController } from "../../infrastructure/controllers/t
 import type { ActiveWithdrawalsStartupController } from "../../infrastructure/controllers/active-withdrawals.startup-controller";
 
 export const CSG_DELIVERY_HTTP = identifier<CsgDeliveryHttp>("CsgDeliveryHttp");
+export const CSG_TRADE_TRACKING_HTTP = identifier<CsgTradeTrackingHttp>("CsgTradeTrackingHttp");
 export const STEAM_SESSIONS = identifier<SteamSessions>("SteamSessions");
 export const STEAM_CREDENTIALS = identifier<SteamCredentials>("SteamCredentials");
 type SteamTradeOffers = ReceivedOffersGateway &
