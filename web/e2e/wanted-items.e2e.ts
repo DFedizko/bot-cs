@@ -109,3 +109,48 @@ test("Should say when the item left the wanted list before saving", async ({ pag
     await expect(dialog.getByRole("alert")).toContainText("This item is no longer in your wanted list");
     await expect(dialog.getByRole("button", SAVE)).toBeDisabled();
 });
+
+const DRAGON_LORE = "AWP | Dragon Lore";
+const dragonLoreIn = (wear: string) => `${DRAGON_LORE} (${wear})`;
+
+test("Should add three wears of a skin at once", async ({ page }) => {
+    await page.goto(WANTED_ITEMS_PATH);
+    const dialog = await openAddDialog(page, "dragon lore field", dragonLoreIn("Field-Tested"));
+    const wears = dialog.getByRole("group", { name: "Wears" });
+
+    await wears.getByRole("button", { name: "Factory New" }).click();
+    await wears.getByRole("button", { name: "Well-Worn" }).click();
+    await dialog.getByRole("button", { name: "Add 3 wanted items" }).click();
+
+    await expect(dialog).toBeHidden();
+    await expect(page.getByText(/Bot is bidding on/)).toContainText("44 of 50");
+    await expect(page.getByRole("article", { name: dragonLoreIn("Well-Worn"), exact: true })).toBeVisible();
+});
+
+test("Should add the picked item when no wear is selected", async ({ page }) => {
+    await page.goto(WANTED_ITEMS_PATH);
+    const dialog = await openAddDialog(page, "dragon lore field", dragonLoreIn("Field-Tested"));
+
+    await dialog.getByRole("group", { name: "Wears" }).getByRole("button", { name: "Field-Tested" }).click();
+    await dialog.getByRole("button", ADD).click();
+
+    await expect(dialog).toBeHidden();
+    await expect(page.getByRole("article").first()).toHaveAccessibleName(dragonLoreIn("Field-Tested"));
+    await expect(page.getByText(/Bot is bidding on/)).toContainText("42 of 48");
+});
+
+test("Should add the other wears and say which one is already wanted", async ({ page }) => {
+    await page.goto(WANTED_ITEMS_PATH);
+    const first = await openAddDialog(page, "dragon lore field", dragonLoreIn("Field-Tested"));
+    await first.getByRole("button", ADD).click();
+    await expect(first).toBeHidden();
+    const dialog = await openAddDialog(page, "dragon lore minimal", dragonLoreIn("Minimal Wear"));
+
+    await dialog.getByRole("group", { name: "Wears" }).getByRole("button", { name: "Field-Tested" }).click();
+    await dialog.getByRole("button", { name: "Add 2 wanted items" }).click();
+
+    await expect(dialog.getByRole("alert")).toContainText("Added 1 of 2. Field-Tested: already in your wanted list");
+    await expect(dialog.getByRole("group", { name: "Wears" }).getByRole("button", { pressed: true })).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("article", { name: dragonLoreIn("Minimal Wear"), exact: true })).toBeVisible();
+});
