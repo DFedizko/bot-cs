@@ -30,6 +30,13 @@ const withMetadata = (metadata: Partial<ReturnType<typeof activeDeposit>["metada
 
 let container: Container;
 
+const quietContainer = (scenario: Parameters<typeof depositTestContainer>[0]) => {
+    const quiet = depositTestContainer(scenario);
+    jest.spyOn(quiet.get(LOGGER), "log").mockImplementation(() => {});
+    jest.spyOn(quiet.get(LOGGER), "error").mockImplementation(() => {});
+    return quiet;
+};
+
 const publishSpyOf = () => jest.spyOn(container.get(ASYNC_EVENT_BUS), "publish").mockResolvedValue();
 
 describe("PublishItemSoldCommandHandler", () => {
@@ -79,7 +86,7 @@ describe("PublishItemSoldCommandHandler", () => {
     });
 
     it("Should not announce a deposit CSGOEmpire no longer lists", async () => {
-        container = depositTestContainer({ deposits: [] });
+        container = quietContainer({ deposits: [] });
         const publishSpy = publishSpyOf();
 
         await container.get(PUBLISH_ITEM_SOLD_HANDLER).handle(command());
@@ -88,7 +95,7 @@ describe("PublishItemSoldCommandHandler", () => {
     });
 
     it("Should not announce a deposit no buyer is waiting for", async () => {
-        container = depositTestContainer({ deposits: [activeDeposit(LISTED)] });
+        container = quietContainer({ deposits: [activeDeposit(LISTED)] });
         const publishSpy = publishSpyOf();
 
         await container.get(PUBLISH_ITEM_SOLD_HANDLER).handle(command());
@@ -134,7 +141,7 @@ describe("PublishItemSoldCommandHandler", () => {
 
         it("Should not announce it when the trade URL's partner isn't the buyer", async () => {
             const url = "https://steamcommunity.com/tradeoffer/new/?partner=1&token=x";
-            container = depositTestContainer({ deposits: [withMetadata({ trade_url: url })] });
+            container = quietContainer({ deposits: [withMetadata({ trade_url: url })] });
             const publishSpy = publishSpyOf();
 
             await container.get(PUBLISH_ITEM_SOLD_HANDLER).handle(command());
@@ -144,7 +151,7 @@ describe("PublishItemSoldCommandHandler", () => {
 
         it("Should never log the buyer's trade URL", async () => {
             const url = "https://steamcommunity.com/tradeoffer/new/?partner=1&token=secret-token";
-            container = depositTestContainer({ deposits: [withMetadata({ trade_url: url })] });
+            container = quietContainer({ deposits: [withMetadata({ trade_url: url })] });
             const alertSpy = jest.spyOn(container.get(LOGGER), "error").mockImplementation(() => {});
 
             await container.get(PUBLISH_ITEM_SOLD_HANDLER).handle(command());
@@ -155,7 +162,7 @@ describe("PublishItemSoldCommandHandler", () => {
         it("Should not announce an item of another game", async () => {
             const template = activeDeposit();
             const deposit = { ...template, item: { ...template.item, app_id: OTHER_GAME_APP_ID } };
-            container = depositTestContainer({ deposits: [deposit] });
+            container = quietContainer({ deposits: [deposit] });
             const publishSpy = publishSpyOf();
 
             await container.get(PUBLISH_ITEM_SOLD_HANDLER).handle(command());
