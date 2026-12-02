@@ -14,7 +14,6 @@ const VALUE_ITEM = "StatTrak™ AK-47 | Redline (Factory New)";
 const SAVE = { name: "Save changes" };
 const PERCENTAGE_INPUT = { name: "Max price vs recommended" };
 const VALUE_INPUT = { name: /^Max value/ };
-const WEAR = { name: "Wear" };
 
 const save = async (user: UserEvent, dialog: HTMLElement) => user.click(within(dialog).getByRole("button", SAVE));
 
@@ -44,7 +43,11 @@ describe("WantedItemsPage edit", () => {
 
             const dialog = await openEditDialog(user, NEWEST_ITEM);
 
-            expect(within(dialog).queryByRole("radiogroup", WEAR)).not.toBeInTheDocument();
+            expect(
+                within(dialog)
+                    .getAllByRole("radio")
+                    .map((radio) => radio.textContent),
+            ).toEqual(["% vs recommended", "Fixed value"]);
         });
 
         it("Should show a fixed max value exactly", async () => {
