@@ -12,11 +12,9 @@ type CurrencyInputOptions = {
 
 const NUMERIC = "numeric";
 const FOCUSED = ":focus";
-const SMALLEST_AMOUNT = 1;
-const ANY_DIGIT = /\d/g;
-const ZERO_DIGIT = "0";
+const NO_AMOUNT = 0;
 
-const toPlaceholder = (currency: Currency) => formatAmount(SMALLEST_AMOUNT, currency).replace(ANY_DIGIT, ZERO_DIGIT);
+const toShown = (value: number, currency: Currency) => (value > NO_AMOUNT ? formatAmount(value, currency) : "");
 
 const moveCaretToEnd = (input: HTMLInputElement | null) => {
     if (!input || !input.matches(FOCUSED) || input.selectionStart !== input.selectionEnd) return;
@@ -27,7 +25,7 @@ const moveCaretToEnd = (input: HTMLInputElement | null) => {
 export function useCurrencyInput({ value, currency, onValueChange }: CurrencyInputOptions) {
     const ref = useRef<HTMLInputElement>(null);
     const [composing, setComposing] = useState<string | null>(null);
-    const shown = composing ?? formatAmount(value, currency);
+    const shown = composing ?? toShown(value, currency);
     useLayoutEffect(() => moveCaretToEnd(ref.current), [shown]);
 
     const onChange = (event: ChangeEvent<HTMLInputElement>) => {
@@ -50,7 +48,7 @@ export function useCurrencyInput({ value, currency, onValueChange }: CurrencyInp
     return {
         ref,
         value: shown,
-        placeholder: toPlaceholder(currency),
+        placeholder: formatAmount(NO_AMOUNT, currency),
         inputMode: NUMERIC,
         onChange,
         onCompositionStart,

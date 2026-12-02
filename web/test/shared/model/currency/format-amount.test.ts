@@ -12,8 +12,8 @@ describe("formatAmount", () => {
         expect(formatAmount(minorUnits, "USD")).toBe(text);
     });
 
-    it("Should show nothing for no amount", () => {
-        expect(formatAmount(0, "EUR")).toBe("");
+    it("Should show zero with its decimals", () => {
+        expect(formatAmount(0, "EUR")).toBe("0.00");
     });
 
     it.each(["COIN", "USD", "EUR", "GBP"] as const)("Should show %p without its symbol", (currency) => {
@@ -22,5 +22,9 @@ describe("formatAmount", () => {
 
     it("Should show the largest amount exactly, cent by cent", () => {
         expect(formatAmount(999999999999999, "GBP")).toBe("9,999,999,999,999.99");
+    });
+
+    it("Should put the sign of a negative amount first", () => {
+        expect(formatAmount(-505, "USD")).toBe("-5.05");
     });
 });

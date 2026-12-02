@@ -17,4 +17,11 @@ describe("formatMoney", () => {
     ] as const)("Should show %p cents with its symbol", (currency, text) => {
         expect(formatMoney(123456, currency)).toEqual({ text, coin: false });
     });
+
+    it.each([
+        ["COIN", "0.00"],
+        ["USD", "$0.00"],
+    ] as const)("Should show a zero %p amount in full", (currency, text) => {
+        expect(formatMoney(0, currency).text).toBe(text);
+    });
 });
