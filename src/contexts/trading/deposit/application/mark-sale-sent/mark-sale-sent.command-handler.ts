@@ -8,6 +8,7 @@ import type { SaleProgress } from "../sale-progress";
 import { AWAITING_SEND_STATUSES } from "../deposit-status";
 import { DEPOSIT_ALERT } from "../deposit-alert";
 import { CsgUnavailableError } from "../csg-unavailable.error";
+import { CsgRateLimitedError } from "../csg-rate-limited.error";
 import type { RetryDelay } from "./retry-delay";
 import { MarkSaleSentCommand } from "./mark-sale-sent.command";
 
@@ -33,10 +34,10 @@ export class MarkSaleSentCommandHandler implements CommandHandler<MarkSaleSentCo
 
     async handle({ accountId, depositId, tradeOfferId }: MarkSaleSentCommand): Promise<void> {
         this.ownAccount.verify(accountId);
-        this.progress.recordOfferSent(depositId, tradeOfferId);
         const deposits = await this.deposits.listActive();
         const deposit = deposits.find((candidate) => candidate.depositId === depositId);
         if (!deposit || !AWAITING_SEND_STATUSES.includes(deposit.status)) return this.skip(depositId, deposit);
+        this.progress.recordOfferSent(depositId, tradeOfferId);
         if (!this.progress.claimMarking(depositId)) return;
         await this.markBeforeDeadline(deposit, FIRST_ATTEMPT);
     }
@@ -67,11 +68,16 @@ export class MarkSaleSentCommandHandler implements CommandHandler<MarkSaleSentCo
     private async retryOrGiveUp(deposit: ActiveDepositDTO, attempt: number, error: unknown): Promise<void> {
         const backoff = MarkSaleSentCommandHandler.BACKOFF_MS[attempt];
         if (error instanceof CsgUnavailableError && backoff !== undefined) {
-            await this.retryDelay.wait(backoff);
+            await this.retryDelay.wait(this.waitFor(error, backoff));
             return this.markBeforeDeadline(deposit, attempt + 1);
         }
         this.progress.releaseMarking(deposit.depositId);
         const reason = error instanceof Error ? error.message : UNKNOWN_REASON;
         this.logger.error(`${DEPOSIT_ALERT} Couldn't mark deposit "${deposit.depositId}" as sent: ${reason}`);
+    }
+
+    private waitFor(error: CsgUnavailableError, backoff: number): number {
+        if (error instanceof CsgRateLimitedError) return Math.max(backoff, CsgRateLimitedError.RETRY_AFTER_MS);
+        return backoff;
     }
 }
