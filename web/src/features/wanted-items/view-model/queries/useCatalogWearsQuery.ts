@@ -7,5 +7,6 @@ export function useCatalogWearsQuery(service: CatalogService, marketHashName: st
         queryKey: catalogWearsKey(marketHashName),
         queryFn: () => service.listWears(marketHashName ?? ""),
         enabled: marketHashName !== null,
+        staleTime: Infinity,
     });
 }
