@@ -33,6 +33,13 @@ const command = (accountId = DEPOSITOR_ACCOUNT_ID) => new MarkSaleSentCommand(ac
 
 let container: Container;
 
+const quietContainer = (scenario: Parameters<typeof depositTestContainer>[0]) => {
+    const quiet = depositTestContainer(scenario);
+    jest.spyOn(quiet.get(LOGGER), "log").mockImplementation(() => {});
+    jest.spyOn(quiet.get(LOGGER), "error").mockImplementation(() => {});
+    return quiet;
+};
+
 const markSpyOf = () => jest.spyOn(container.get(DEPOSIT_ACTIONS_GATEWAY), "markAsSent");
 
 describe("MarkSaleSentCommandHandler", () => {
@@ -68,7 +75,7 @@ describe("MarkSaleSentCommandHandler", () => {
     });
 
     it("Should not mark a deposit CSGOEmpire no longer waits for", async () => {
-        container = depositTestContainer({ deposits: [activeDeposit(SENT)] });
+        container = quietContainer({ deposits: [activeDeposit(SENT)] });
         const markSpy = markSpyOf();
 
         await container.get(MARK_SALE_SENT_HANDLER).handle(command());
@@ -77,7 +84,7 @@ describe("MarkSaleSentCommandHandler", () => {
     });
 
     it("Should not mark a deposit CSGOEmpire no longer lists", async () => {
-        container = depositTestContainer({ deposits: [] });
+        container = quietContainer({ deposits: [] });
         const markSpy = markSpyOf();
 
         await container.get(MARK_SALE_SENT_HANDLER).handle(command());
