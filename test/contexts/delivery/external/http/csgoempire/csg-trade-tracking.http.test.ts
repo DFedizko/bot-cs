@@ -16,7 +16,8 @@ import {
     updateAccessTokenSuccess,
 } from "./__mocks__/trade-tracking.mock";
 
-const DAY_MS = 24 * 60 * 60 * 1000;
+const HOUR_MS = 60 * 60 * 1000;
+const DAY_MS = 24 * HOUR_MS;
 const NO_TOKEN = { has_access_token: false };
 const EMPTY_TOKEN = "";
 
@@ -54,6 +55,15 @@ describe("CsgTradeTrackingHttp", () => {
             has_access_token: true,
             access_token_expires_at: new Date(clock.now() + DAY_MS).toISOString().replace("Z", "000Z"),
         });
+    });
+
+    it("Should track trades for the scenario's token lifetime", async () => {
+        const clock = new ClockFakeAdapter();
+        const http = new CsgTradeTrackingHttpFakeAdapter(clock, { tokenLifetimeMs: HOUR_MS });
+
+        await http.updateAccessToken({ access_token: STEAM_ACCESS_TOKEN });
+
+        expect(Date.parse((await http.getAutomationStatus()).data.access_token_expires_at)).toBe(clock.now() + HOUR_MS);
     });
 
     it("Should refuse an access token Steam did not issue with the documented bad request", async () => {

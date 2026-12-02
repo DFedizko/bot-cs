@@ -19,6 +19,7 @@ import { INIT_CSG_SESSION, SOCKET_METADATA } from "@/contexts/trading/shared/ext
 import { NEW_ITEM_CONTROLLER } from "@/contexts/trading/bidding/external/di/bidding.identifiers";
 import {
     ACTIVE_WITHDRAWALS_CONTROLLER,
+    TRACKING_STARTUP,
     TRADE_STATUS_CONTROLLER,
 } from "@/contexts/delivery/external/di/delivery.identifiers";
 import {
@@ -48,6 +49,7 @@ export class Bootstrap {
         await commandBus.dispatch(new SynchronizeAccountCommand(user.id, user.steam_name, user.balance));
         await this.container.getAsync(NEW_ITEM_CONTROLLER);
         await this.startDeliveryTracking(user.id);
+        await this.startTradeTracking(user.id);
         await this.startDepositTracking(user.id);
         await this.startRawCsgCapture();
     }
@@ -65,6 +67,10 @@ export class Bootstrap {
     private async startDeliveryTracking(accountId: number): Promise<void> {
         await this.container.getAsync(TRADE_STATUS_CONTROLLER);
         await (await this.container.getAsync(ACTIVE_WITHDRAWALS_CONTROLLER)).resume(accountId);
+    }
+
+    private async startTradeTracking(accountId: number): Promise<void> {
+        void (await this.container.getAsync(TRACKING_STARTUP)).start(accountId);
     }
 
     private async startDepositTracking(accountId: number): Promise<void> {
