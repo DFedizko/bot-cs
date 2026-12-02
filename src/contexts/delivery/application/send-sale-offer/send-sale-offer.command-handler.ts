@@ -122,9 +122,11 @@ export class SendSaleOfferCommandHandler implements CommandHandler<SendSaleOffer
     private async confirmOffer(sale: Sale, offerId: string): Promise<Refusal | undefined> {
         const offer = SentOffer.create(await this.ports.offers.getSent(sale.getAccountId(), offerId));
         const verdict = SaleOfferVerificationPolicy.forOffer(sale, offerId).verify(offer);
+        const offerDetail = `offer ${offerId}`;
         if (!verdict.isAccepted())
-            return this.refusal(SaleOfferNotSentReason.SENT_OFFER_REJECTED, [...verdict.getReasons()]);
-        if (sale.isTooLateToSend(this.ports.clock.now())) return this.refusal(SaleOfferNotSentReason.DEADLINE_PASSED);
+            return this.refusal(SaleOfferNotSentReason.SENT_OFFER_REJECTED, [offerDetail, ...verdict.getReasons()]);
+        if (sale.isTooLateToSend(this.ports.clock.now()))
+            return this.refusal(SaleOfferNotSentReason.DEADLINE_PASSED, [offerDetail]);
         if (offer.needsConfirmation()) await this.ports.offers.confirm(sale.getAccountId(), offerId);
         return undefined;
     }

@@ -181,6 +181,18 @@ describe("SendSaleOfferCommandHandler", () => {
             expect(confirmSpy).not.toHaveBeenCalled();
         });
 
+        it("Should name the offer it left unconfirmed", async () => {
+            givenSale(container);
+            tamperedOffer();
+            const publishSpy = jest.spyOn(container.get(ASYNC_EVENT_BUS), "publish");
+
+            await sendSaleOffer(container);
+
+            const [offer] = await sentOffers(container);
+            const [[[event]]] = publishSpy.mock.calls;
+            expect(event.payload).toMatchObject({ details: expect.arrayContaining([`offer ${offer.id}`]) });
+        });
+
         it("Should report it was not sent, with the reasons", async () => {
             givenSale(container);
             tamperedOffer();
