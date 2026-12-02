@@ -18,7 +18,7 @@ describe("toWantedItemChanges", () => {
     });
 
     it("Should send only a new max value, in the minor units of its currency", () => {
-        expect(edit(ITEM, { value: "90" })).toEqual({ maxFor: { type: "value", value: 9000, currency: "EUR" } });
+        expect(edit(ITEM, { value: 9000 })).toEqual({ maxFor: { type: "value", value: 9000, currency: "EUR" } });
     });
 
     it("Should send a switch to a max percentage", () => {

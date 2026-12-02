@@ -11,14 +11,14 @@ describe("toNewWantedItem", () => {
         expect(toNewWantedItem(NAME, draft).maxFor).toEqual({ type: "percentage", value: -3 });
     });
 
-    it("Should send a max value of whole coins in coin cents", () => {
-        const draft = wantedItemDraftBuilder({ maxMode: "value", value: "10" });
+    it("Should send a max value in coin cents exactly as typed", () => {
+        const draft = wantedItemDraftBuilder({ maxMode: "value", value: 1000 });
 
         expect(toNewWantedItem(NAME, draft).maxFor).toEqual({ type: "value", value: 1000, currency: "COIN" });
     });
 
     it("Should send a max value in the minor units of the draft's currency", () => {
-        const draft = wantedItemDraftBuilder({ maxMode: "value", value: "10", currency: "USD" });
+        const draft = wantedItemDraftBuilder({ maxMode: "value", value: 1000, currency: "USD" });
 
         expect(toNewWantedItem(NAME, draft).maxFor).toEqual({ type: "value", value: 1000, currency: "USD" });
     });

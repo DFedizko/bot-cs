@@ -82,7 +82,7 @@ describe("WantedItemsPage currency", () => {
         const posts = captureBodies("POST");
         const dialog = await openAddDialog(user, "★ karambit", VANILLA_KARAMBIT);
         await user.click(within(dialog).getByRole("radio", { name: "Fixed value" }));
-        await user.type(within(dialog).getByRole("textbox", MAX_VALUE), "10");
+        await user.type(within(dialog).getByRole("textbox", MAX_VALUE), "1000");
 
         await user.click(within(dialog).getByRole("button", ADD_BUTTON));
 
@@ -91,15 +91,20 @@ describe("WantedItemsPage currency", () => {
         );
     });
 
-    it("Should name the chosen currency beside the max value", async () => {
+    it.each([
+        ["British pounds (£)", "£", "British pounds"],
+        ["Euros (€)", "€", "Euros"],
+        ["US dollars ($)", "$", "US dollars"],
+    ])("Should show the %s symbol before the max value", async (choice, symbol, name) => {
         const user = userEvent.setup();
         await renderPage();
-        await chooseCurrency(user, "British pounds (£)");
+        await chooseCurrency(user, choice);
 
         const dialog = await openAddDialog(user, "★ karambit", VANILLA_KARAMBIT);
         await user.click(within(dialog).getByRole("radio", { name: "Fixed value" }));
 
-        expect(within(dialog).getByText("pounds")).toBeInTheDocument();
+        expect(within(dialog).getByText(symbol)).toBeInTheDocument();
+        expect(within(dialog).getByRole("textbox", MAX_VALUE)).toHaveAccessibleDescription(new RegExp(name));
     });
 
     it("Should prefill the max value in the chosen currency", async () => {
@@ -110,7 +115,7 @@ describe("WantedItemsPage currency", () => {
 
         const dialog = await openEditDialog(user, ASIIMOV);
 
-        expect(within(dialog).getByRole("textbox", MAX_VALUE)).toHaveValue("120");
+        expect(within(dialog).getByRole("textbox", MAX_VALUE)).toHaveValue("119.17");
     });
 
     it("Should send an edited max value in the chosen currency", async () => {
@@ -121,7 +126,7 @@ describe("WantedItemsPage currency", () => {
         const patches = captureBodies("PATCH");
         const dialog = await openEditDialog(user, ASIIMOV);
         await user.clear(within(dialog).getByRole("textbox", MAX_VALUE));
-        await user.type(within(dialog).getByRole("textbox", MAX_VALUE), "150");
+        await user.type(within(dialog).getByRole("textbox", MAX_VALUE), "15000");
 
         await user.click(within(dialog).getByRole("button", { name: "Save changes" }));
 

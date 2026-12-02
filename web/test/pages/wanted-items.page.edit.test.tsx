@@ -48,14 +48,14 @@ describe("WantedItemsPage edit", () => {
             expect(within(wear).getByRole("radio", { name: "Factory New" })).toBeChecked();
         });
 
-        it("Should show a fixed max value in whole coins", async () => {
+        it("Should show a fixed max value exactly", async () => {
             const user = userEvent.setup();
             await renderWantedItems();
 
             const dialog = await openEditDialog(user, VALUE_ITEM);
 
             expect(within(dialog).getByRole("radio", { name: "Fixed value" })).toBeChecked();
-            expect(within(dialog).getByRole("textbox", VALUE_INPUT)).toHaveValue("88");
+            expect(within(dialog).getByRole("textbox", VALUE_INPUT)).toHaveValue("87.50");
         });
     });
 
@@ -80,7 +80,7 @@ describe("WantedItemsPage edit", () => {
             ]);
         });
 
-        it("Should switch to a max value in whole coins, sent in coin cents", async () => {
+        it("Should switch to a max value, sent in coin cents", async () => {
             const user = userEvent.setup();
             await renderWantedItems();
             const patches = captureBodies("PATCH");
@@ -88,7 +88,7 @@ describe("WantedItemsPage edit", () => {
             const dialog = await openEditDialog(user, NEWEST_ITEM);
 
             await user.click(within(dialog).getByRole("radio", { name: "Fixed value" }));
-            await user.type(within(dialog).getByRole("textbox", VALUE_INPUT), "10");
+            await user.type(within(dialog).getByRole("textbox", VALUE_INPUT), "1000");
             await save(user, dialog);
 
             await waitFor(() => expect(card).toHaveTextContent("10.00"));

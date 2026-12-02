@@ -1,4 +1,3 @@
-import { CURRENCY_UNIT_NAMES } from "@/shared/model/currency/currency-unit-names";
 import type { AddedWantedItem } from "../model/added-wanted-item";
 import { describePercentage } from "../model/describe-percentage";
 import { isAlreadyWanted } from "../model/is-already-wanted";
@@ -40,7 +39,6 @@ export function useAddWantedItemViewModel(accountId: string) {
         draft,
         maxError: submitted ? maxError : null,
         percentageHint: describePercentage(draft?.percentage ?? ""),
-        valueUnit: draft ? CURRENCY_UNIT_NAMES[draft.currency] : "",
         alreadyWanted,
         failed: error !== null && !alreadyWanted,
         pauseFailed: data?.enabledAsAsked === false,

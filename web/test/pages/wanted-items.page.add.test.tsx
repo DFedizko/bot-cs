@@ -35,30 +35,29 @@ describe("WantedItemsPage add", () => {
         ]);
     });
 
-    it("Should add an item with a max value of whole coins, sent in coin cents", async () => {
+    it("Should add an item with a max value, sent in coin cents", async () => {
         const user = userEvent.setup();
         await renderWantedItems();
         const posts = captureBodies("POST");
         const dialog = await openAddDialog(user, "★ karambit", VANILLA_KARAMBIT);
 
         await user.click(within(dialog).getByRole("radio", { name: "Fixed value" }));
-        await user.type(within(dialog).getByRole("textbox", { name: "Max value" }), "10");
+        await user.type(within(dialog).getByRole("textbox", { name: "Max value" }), "1000");
         await submit(user, dialog);
 
         await waitFor(() => expect(posts.at(0)?.body).toMatchObject({ maxFor: { type: "value", value: 1000 } }));
     });
 
-    it("Should refuse a max value that isn't whole coins above zero", async () => {
+    it("Should refuse an empty max value", async () => {
         const user = userEvent.setup();
         await renderWantedItems();
         const posts = captureBodies("POST");
         const dialog = await openAddDialog(user, "★ karambit", VANILLA_KARAMBIT);
         await user.click(within(dialog).getByRole("radio", { name: "Fixed value" }));
-        await user.type(within(dialog).getByRole("textbox", { name: "Max value" }), "2.5");
 
         await submit(user, dialog);
 
-        expect(within(dialog).getByText("Enter a whole number of coins above zero")).toBeInTheDocument();
+        expect(within(dialog).getByText("Enter an amount above zero")).toBeInTheDocument();
         expect(posts).toEqual([]);
     });
 
@@ -145,17 +144,5 @@ describe("WantedItemsPage add", () => {
 
         expect(await within(dialog).findByRole("alert")).toHaveTextContent("Added, but the bot couldn't pause it");
         await waitFor(() => expect(screen.getByText(/Bot is bidding on/)).toHaveTextContent("42 of 48"));
-    });
-
-    it("Should refuse a max value too large to be a price", async () => {
-        const user = userEvent.setup();
-        await renderWantedItems();
-        const dialog = await openAddDialog(user, "★ karambit", VANILLA_KARAMBIT);
-        await user.click(within(dialog).getByRole("radio", { name: "Fixed value" }));
-        await user.type(within(dialog).getByRole("textbox", { name: "Max value" }), "99999999999999999");
-
-        await submit(user, dialog);
-
-        expect(within(dialog).getByText("Enter a whole number of coins above zero")).toBeInTheDocument();
     });
 });

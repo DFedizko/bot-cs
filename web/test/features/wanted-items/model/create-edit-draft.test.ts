@@ -8,13 +8,13 @@ describe("createEditDraft", () => {
     it("Should prefill the item's max percentage", () => {
         const item = wantedItemBuilder({ maxFor: { type: "percentage", value: -5 } });
 
-        expect(createEditDraft(item, "COIN")).toMatchObject({ maxMode: "percentage", percentage: "-5", value: "" });
+        expect(createEditDraft(item, "COIN")).toMatchObject({ maxMode: "percentage", percentage: "-5", value: 0 });
     });
 
-    it("Should prefill the item's max value as a whole amount of its currency", () => {
+    it("Should prefill the item's max value exactly, in the minor units of its currency", () => {
         const item = wantedItemBuilder({ maxFor: { type: "value", value: 11917, currency: "USD" } });
 
-        expect(createEditDraft(item, "EUR")).toMatchObject({ maxMode: "value", value: "120", currency: "USD" });
+        expect(createEditDraft(item, "EUR")).toMatchObject({ maxMode: "value", value: 11917, currency: "USD" });
     });
 
     it("Should take the chosen currency when the max is a percentage", () => {

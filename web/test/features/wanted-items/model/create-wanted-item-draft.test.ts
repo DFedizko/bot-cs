@@ -7,7 +7,7 @@ describe("createWantedItemDraft", () => {
         expect(createWantedItemDraft(catalogItemBuilder({ wear: "Minimal Wear" }), "USD")).toEqual({
             maxMode: "percentage",
             percentage: "-3",
-            value: "",
+            value: 0,
             wear: "Minimal Wear",
             enabled: true,
             currency: "USD",
