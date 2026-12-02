@@ -8,4 +8,8 @@ export class LoggerConsoleAdapter implements Logger {
     debug(message: string): void {
         console.debug(message);
     }
+
+    error(message: string): void {
+        console.error(message);
+    }
 }

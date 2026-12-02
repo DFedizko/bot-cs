@@ -22,4 +22,12 @@ describe("LoggerConsoleAdapter", () => {
 
         expect(consoleSpy).toHaveBeenCalledWith(MESSAGE);
     });
+
+    it("Should write an alert to the console's error level", () => {
+        const consoleSpy = jest.spyOn(console, "error").mockImplementation(() => {});
+
+        new LoggerConsoleAdapter().error(MESSAGE);
+
+        expect(consoleSpy).toHaveBeenCalledWith(MESSAGE);
+    });
 });
