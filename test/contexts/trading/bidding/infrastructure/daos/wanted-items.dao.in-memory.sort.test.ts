@@ -1,6 +1,8 @@
 import type { Container } from "inversify";
 import { testContainer } from "@/__builders__/test-container.builder";
 import { Rarity } from "@/contexts/shared-kernel/domain/rarity";
+import { CS2StickerRarity } from "@/contexts/shared-kernel/domain/sticker-rarity";
+import { AgentRarity } from "@/contexts/shared-kernel/domain/agent-rarity";
 import {
     maxForPercentage,
     maxForValue,
@@ -27,6 +29,9 @@ import { CatalogDetailsGatewayFakeAdapter } from "../gateways/catalog-details.ga
 const ONE_MINUTE_MS = 60_000;
 const KARAMBIT = "★ Karambit | Doppler (Factory New)";
 const KNIFE = "★ Bayonet";
+const STICKER = "Sticker | Crown (Foil)";
+const AGENT = "Cmdr. Mae 'Dead Cold' Jamison | SWAT";
+const KEY = "CS:GO Case Key";
 const EVERY_ITEM = { page: 1, pageSize: 10 };
 const SECOND_PAGE = { page: 2, pageSize: 2 };
 
@@ -149,6 +154,27 @@ describe("WantedItemsDaoInMemory sort", () => {
         const names = await namesSortedBy(container, "rarity", "asc");
 
         expect(names).toEqual([VULCAN, REDLINE, ASIIMOV, KARAMBIT, KNIFE]);
+    });
+
+    it("Should rank the rarities of stickers and agents with the skin rarities of their tier, ascending", async () => {
+        container.rebind(CATALOG_DETAILS_GATEWAY).toConstantValue(
+            new CatalogDetailsGatewayFakeAdapter(
+                new Map([
+                    [REDLINE, catalogDetails({ rarity: Rarity.CLASSIFIED })],
+                    [STICKER, catalogDetails({ rarity: CS2StickerRarity.REMARKABLE })],
+                    [AGENT, catalogDetails({ rarity: AgentRarity.MASTER })],
+                    [KEY, catalogDetails({ rarity: null })],
+                ]),
+            ),
+        );
+        putAll(
+            container,
+            [REDLINE, STICKER, AGENT, KEY].map((name) => wantedItemRecord({ name })),
+        );
+
+        const names = await namesSortedBy(container, "rarity", "asc");
+
+        expect(names).toEqual([KEY, STICKER, REDLINE, AGENT]);
     });
 
     it.each(["asc", "desc"] as const)(

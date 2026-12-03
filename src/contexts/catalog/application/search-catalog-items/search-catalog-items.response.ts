@@ -1,17 +1,19 @@
 import type { Paginated } from "@/packages/building-blocks/paginated";
-import type { Rarity } from "@/contexts/shared-kernel/domain/rarity";
+import type { ItemRarity } from "@/contexts/shared-kernel/domain/item-rarity";
+import type { ItemType } from "@/contexts/shared-kernel/domain/item-type";
 import type { WearName } from "@/contexts/shared-kernel/domain/wear-name";
 
 export type CatalogItemDto = {
+    type: ItemType;
     marketHashName: string;
-    weapon: string;
+    name: string;
+    rarity: ItemRarity | null;
+    imageUrl: string;
+    weapon: string | null;
     skin: string | null;
     wear: WearName | null;
-    stattrak: boolean;
-    souvenir: boolean;
-    category: string;
-    rarity: Rarity;
-    imageUrl: string;
+    stattrak: boolean | null;
+    souvenir: boolean | null;
 };
 
 export type SearchCatalogItemsResponse = Paginated<CatalogItemDto>;

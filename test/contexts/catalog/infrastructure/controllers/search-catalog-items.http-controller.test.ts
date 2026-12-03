@@ -4,6 +4,7 @@ import { HTTP_SERVER, QUERY_BUS } from "@/packages/external/di/packages.identifi
 import { HttpStatus } from "@/packages/infrastructure/http/http-status";
 import { WearName } from "@/contexts/shared-kernel/domain/wear-name";
 import { Rarity } from "@/contexts/shared-kernel/domain/rarity";
+import { ItemType } from "@/contexts/shared-kernel/domain/item-type";
 import { DEFAULT_PAGE_SIZE, FIRST_PAGE, MAX_PAGE_SIZE } from "@/packages/building-blocks/pagination";
 import { SearchCatalogItemsQuery } from "@/contexts/catalog/application/search-catalog-items/search-catalog-items.query";
 import { awpAsiimovFieldTested } from "../../external/http/bymykel/__mocks__/bymykel-skin.mock";
@@ -12,17 +13,19 @@ import { loadCatalog, startCatalogApi } from "./__builders__/catalog-api.builder
 const PAGE = 2;
 const PAGE_SIZE = 5;
 const ASIIMOV = {
+    type: ItemType.SKIN,
     marketHashName: "AWP | Asiimov (Field-Tested)",
+    name: "AWP | Asiimov (Field-Tested)",
+    rarity: Rarity.COVERT,
+    imageUrl: awpAsiimovFieldTested.image,
     weapon: "AWP",
     skin: "Asiimov",
     wear: WearName.FIELD_TESTED,
     stattrak: false,
     souvenir: false,
-    category: "Rifles",
-    rarity: Rarity.COVERT,
-    imageUrl: awpAsiimovFieldTested.image,
 };
-const STATTRAK_ASIIMOV = { ...ASIIMOV, marketHashName: "StatTrak™ AWP | Asiimov (Field-Tested)", stattrak: true };
+const STATTRAK_NAME = "StatTrak™ AWP | Asiimov (Field-Tested)";
+const STATTRAK_ASIIMOV = { ...ASIIMOV, marketHashName: STATTRAK_NAME, name: STATTRAK_NAME, stattrak: true };
 
 let container: Container;
 

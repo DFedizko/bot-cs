@@ -5,11 +5,19 @@ type Compare = (left: MockWantedItem, right: MockWantedItem) => number;
 type Rarity = NonNullable<MockWantedItem["catalog"]>["rarity"];
 
 const RARITY_ORDER: ReadonlyArray<Rarity> = [
+    "Base Grade",
     "Consumer Grade",
     "Industrial Grade",
+    "High Grade",
+    "Distinguished",
     "Mil-Spec Grade",
+    "Remarkable",
+    "Exceptional",
     "Restricted",
+    "Exotic",
+    "Superior",
     "Classified",
+    "Master",
     "Covert",
     "Extraordinary",
     "Contraband",
@@ -20,7 +28,8 @@ const ASCENDING = 1;
 
 const timeOf = ({ addedAt }: MockWantedItem) => Date.parse(addedAt);
 
-const rarityRank = ({ catalog }: MockWantedItem) => (catalog ? RARITY_ORDER.indexOf(catalog.rarity) : UNKNOWN_RANK);
+const rarityRank = ({ catalog }: MockWantedItem) =>
+    catalog?.rarity ? RARITY_ORDER.indexOf(catalog.rarity) : UNKNOWN_RANK;
 
 const maxRank = ({ maxFor }: MockWantedItem): [number, number] =>
     maxFor.type === "percentage" ? [0, Number(maxFor.value)] : [1, maxFor.value];

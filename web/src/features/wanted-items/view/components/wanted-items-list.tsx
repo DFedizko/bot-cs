@@ -38,7 +38,7 @@ export function WantedItemsList({ items, onToggle, onEdit, onRemove }: WantedIte
                         <WantedItemRowName>
                             <WantedItemRowTitle>{item.shortName}</WantedItemRowTitle>
                             <WantedItemRowCaption tone={item.tone}>
-                                {item.rarityName ?? NO_CATALOG}
+                                {item.rarityName ?? item.kind ?? NO_CATALOG}
                             </WantedItemRowCaption>
                         </WantedItemRowName>
                         <WantedItemRowCell className="w-30">

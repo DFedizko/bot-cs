@@ -1,4 +1,5 @@
 import type { CatalogItemDto, CatalogLookup } from "@/contexts/catalog";
+import { ItemType } from "@/contexts/shared-kernel/domain/item-type";
 import type {
     CatalogDetailsByName,
     CatalogDetailsDto,
@@ -16,8 +17,11 @@ export class CatalogDetailsGatewayAdapter implements CatalogDetailsGateway {
     }
 
     private mapToDetails(item: CatalogItemDto): CatalogDetailsDto {
-        const { imageUrl, rarity, weapon, skin, wear, stattrak, souvenir } = item;
-        const displayedSkin = skin ?? CatalogDetailsGatewayAdapter.VANILLA_SKIN;
-        return { imageUrl, rarity, weapon, skin: displayedSkin, wear, stattrak, souvenir };
+        const { type, imageUrl, rarity, weapon, wear, stattrak, souvenir } = item;
+        return { type, imageUrl, rarity, weapon, skin: this.displayedSkin(item), wear, stattrak, souvenir };
+    }
+
+    private displayedSkin({ type, skin }: CatalogItemDto): string | null {
+        return type === ItemType.SKIN ? (skin ?? CatalogDetailsGatewayAdapter.VANILLA_SKIN) : null;
     }
 }

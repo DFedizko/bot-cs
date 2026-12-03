@@ -23,8 +23,8 @@ import { CsgDeliveryHttpFakeAdapter } from "@/contexts/delivery/external/http/cs
 
 import { RAW_CSG_EVENTS_SINK } from "@/contexts/trading/deposit/external/di/deposit.identifiers";
 import { RawCsgEventsSinkFakeAdapter } from "@/contexts/trading/deposit/external/capture/raw-csg-events.sink.fake-adapter";
-import { BYMYKEL_SKINS_HTTP } from "@/contexts/catalog/external/di/catalog.identifiers";
-import { ByMykelSkinsHttpFakeAdapter } from "@/contexts/catalog/external/http/bymykel/bymykel-skins.http.fake-adapter";
+import { BYMYKEL_CATALOG_HTTP } from "@/contexts/catalog/external/di/catalog.identifiers";
+import { ByMykelCatalogHttpFakeAdapter } from "@/contexts/catalog/external/http/bymykel/bymykel-catalog.http.fake-adapter";
 
 const FAKE_WS_URL = "ws://localhost";
 
@@ -37,7 +37,7 @@ export const fakeExternals = (container: Container): Container => {
     container.rebind(CSG_DELIVERY_HTTP).toConstantValue(new CsgDeliveryHttpFakeAdapter());
     container.rebind(SCHEDULER).toConstantValue(new SchedulerFakeAdapter());
     container.rebind(CLOCK).toConstantValue(new ClockFakeAdapter());
-    container.rebind(BYMYKEL_SKINS_HTTP).toConstantValue(new ByMykelSkinsHttpFakeAdapter());
+    container.rebind(BYMYKEL_CATALOG_HTTP).toConstantValue(new ByMykelCatalogHttpFakeAdapter());
     container.rebind(RAW_CSG_EVENTS_SINK).toConstantValue(new RawCsgEventsSinkFakeAdapter());
     container.rebind(PROCESS_EVENTS).toConstantValue(new EventEmitter());
     return container;

@@ -11,7 +11,7 @@ import { findItems, itemNames, renderWantedItems } from "./__builders__/render-w
 const NEWEST_ITEM = "AWP | Asiimov (Factory New)";
 const PAUSED_ITEM = "AK-47 | Redline (Factory New)";
 const OTHER_ITEM = "★ Karambit | Doppler (Factory New)";
-const UNKNOWN_ITEM = "Sticker | Titan (Holo) | Katowice 2014";
+const UNKNOWN_ITEM = "Name Tag";
 const FIRST_BY_NAME = "★ Karambit | Doppler (Battle-Scarred)";
 const PAGE_SIZE = 18;
 const SIZED_IMAGE = /\/256fx256f$/;

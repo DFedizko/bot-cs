@@ -9,7 +9,8 @@ import {
     ASIIMOV_WANTED,
     WANTED_ITEMS_PAGE,
 } from "../../infrastructure/docs/wanted-items-page.example";
-import { Rarity } from "@/contexts/shared-kernel/domain/rarity";
+import { itemRaritySchema } from "@/contexts/shared-kernel/external/validation/item-rarity.schema";
+import { ItemType } from "@/contexts/shared-kernel/domain/item-type";
 
 const { name, maxPercentage, maxValue } = WANTED_ITEM_EXAMPLE;
 const PERCENTAGE_EXAMPLE = { type: MaxForType.PERCENTAGE, value: maxPercentage };
@@ -38,28 +39,49 @@ const maxValueSchema = z
     })
     .meta({ examples: [VALUE_EXAMPLE] });
 
+const ONLY_FOR_SKINS = "only for skins, null for other items";
+
 const catalogSchema = z
     .object({
+        type: z.enum(ItemType).meta({
+            description: "The kind of item: a skin (weapons, knives and gloves), a sticker, a case, an agent…",
+            examples: [ASIIMOV_CATALOG.type],
+        }),
         imageUrl: z.url().meta({
-            description: "The picture of the skin, on Steam's image server",
+            description: "The picture of the item, on Steam's image server",
             examples: [ASIIMOV_CATALOG.imageUrl],
         }),
-        rarity: z.enum(Rarity).meta({
-            description: "The rarity of the skin, from Consumer Grade up to Contraband",
+        rarity: itemRaritySchema.nullable().meta({
+            description:
+                "The rarity, as CS2 names it for the item's type (Covert for a skin, Exotic for a sticker, Master for an agent), or null for an item without rarity, such as a key",
             examples: [ASIIMOV_CATALOG.rarity],
         }),
-        weapon: z.string().meta({ description: "The weapon the skin is for", examples: [ASIIMOV_CATALOG.weapon] }),
-        skin: z.string().meta({ description: "The name of the skin", examples: [ASIIMOV_CATALOG.skin] }),
+        weapon: z
+            .string()
+            .nullable()
+            .meta({ description: `The weapon the skin is for; ${ONLY_FOR_SKINS}`, examples: [ASIIMOV_CATALOG.weapon] }),
+        skin: z
+            .string()
+            .nullable()
+            .meta({ description: `The name of the skin; ${ONLY_FOR_SKINS}`, examples: [ASIIMOV_CATALOG.skin] }),
         wear: z
             .string()
             .nullable()
             .meta({ description: "The wear of the item, or null when it has none", examples: [ASIIMOV_CATALOG.wear] }),
         stattrak: z
             .boolean()
-            .meta({ description: "Whether the item is StatTrak™", examples: [ASIIMOV_CATALOG.stattrak] }),
+            .nullable()
+            .meta({
+                description: `Whether the item is StatTrak™; ${ONLY_FOR_SKINS}`,
+                examples: [ASIIMOV_CATALOG.stattrak],
+            }),
         souvenir: z
             .boolean()
-            .meta({ description: "Whether the item is a souvenir", examples: [ASIIMOV_CATALOG.souvenir] }),
+            .nullable()
+            .meta({
+                description: `Whether the item is a souvenir; ${ONLY_FOR_SKINS}`,
+                examples: [ASIIMOV_CATALOG.souvenir],
+            }),
     })
     .meta({ examples: [ASIIMOV_CATALOG] });
 

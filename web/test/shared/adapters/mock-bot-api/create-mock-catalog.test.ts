@@ -3,6 +3,20 @@ import { createMockCatalog } from "@/shared/adapters/mock-bot-api/create-mock-ca
 import { createMockWantedItems } from "@/shared/adapters/mock-bot-api/create-mock-wanted-items";
 
 const SEVERAL_PAGES = 100;
+const EVERY_TYPE = [
+    "Skin",
+    "Sticker",
+    "Sticker Slab",
+    "Graffiti",
+    "Souvenir Charm",
+    "Case",
+    "Music Kit",
+    "Patch",
+    "Collectible",
+    "Charm",
+    "Agent",
+    "Key",
+];
 
 const findItem = (name: string) => createMockCatalog().find(({ marketHashName }) => marketHashName === name);
 
@@ -14,12 +28,37 @@ describe("createMockCatalog", () => {
         expect(wanted.every(({ name }) => names.has(name))).toBe(true);
     });
 
-    it("Should file each item under its category", () => {
-        expect(findItem("AWP | Asiimov (Field-Tested)")?.category).toBe("Sniper Rifles");
+    it("Should give a skin its type and the name CS2 displays", () => {
+        expect(findItem("AWP | Asiimov (Field-Tested)")).toMatchObject({
+            type: "Skin",
+            name: "AWP | Asiimov (Field-Tested)",
+        });
     });
 
     it("Should hold items nobody wants yet, without wear", () => {
-        expect(findItem("★ Karambit")).toMatchObject({ skin: null, wear: null, category: "Knives" });
+        expect(findItem("★ Karambit")).toMatchObject({ type: "Skin", skin: null, wear: null });
+    });
+
+    it("Should hold items of every type", () => {
+        const types = new Set<string>(createMockCatalog().map(({ type }) => type));
+
+        expect([...types].sort()).toEqual([...EVERY_TYPE].sort());
+    });
+
+    it("Should hold items that are not skins without the fields only skins have", () => {
+        expect(findItem("Sticker | Crown (Foil)")).toMatchObject({
+            type: "Sticker",
+            rarity: "Exotic",
+            weapon: null,
+            skin: null,
+            wear: null,
+            stattrak: null,
+            souvenir: null,
+        });
+    });
+
+    it("Should hold items without rarity, such as a key", () => {
+        expect(findItem("CS:GO Case Key")).toMatchObject({ type: "Key", rarity: null });
     });
 
     it("Should hold a knife that exists only in Factory New and Minimal Wear", () => {

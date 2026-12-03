@@ -5,7 +5,8 @@ export type WantedItemView = {
     name: string;
     title: string;
     shortName: string;
-    weapon: string | null;
+    kind: string | null;
+    caption: string | null;
     rarityName: string | null;
     tone: RarityTone | null;
     imageUrl: string | null;

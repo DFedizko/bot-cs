@@ -1,3 +1,4 @@
+import { ItemType } from "@/contexts/shared-kernel/domain/item-type";
 import { WearName } from "@/contexts/shared-kernel/domain/wear-name";
 import { Rarity } from "@/contexts/shared-kernel/domain/rarity";
 import { maxForPercentage } from "@/contexts/trading/bidding/domain/wanted-item/__builders__/max-for.builder";
@@ -23,6 +24,7 @@ export const wantedItemRecord = (overrides: RecordOverrides): WantedItemRecord =
 });
 
 export const catalogDetails = (overrides: Partial<CatalogDetailsDto> = {}): CatalogDetailsDto => ({
+    type: ItemType.SKIN,
     imageUrl: "https://community.akamai.steamstatic.com/economy/image/asiimov",
     rarity: Rarity.COVERT,
     weapon: "AWP",
