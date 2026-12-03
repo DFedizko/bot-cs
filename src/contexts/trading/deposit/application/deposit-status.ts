@@ -1,6 +1,13 @@
 export const DepositStatus = {
+    ERROR: -1,
+    PENDING: 0,
+    RECEIVED: 1,
+    PROCESSING: 2,
     SENDING: 3,
+    CONFIRMING: 4,
+    SENT: 5,
     COMPLETED: 6,
+    DECLINED: 7,
     CANCELED: 8,
     TIMED_OUT: 9,
     CREDITED: 10,
@@ -9,6 +16,8 @@ export const DepositStatus = {
     TRADE_REVERSED: 14,
     TIMED_OUT_BUT_REVERSIBLE: 15,
 } as const;
+
+export type DepositStatus = (typeof DepositStatus)[keyof typeof DepositStatus];
 
 export const ENDED_STATUSES: readonly number[] = [
     DepositStatus.COMPLETED,
