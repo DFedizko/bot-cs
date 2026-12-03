@@ -90,9 +90,8 @@ export const bindReconciler = ({ bind }: ContainerModuleLoadOptions): void => {
         .inSingletonScope();
     bind(DEPOSITS_WS_CONTROLLER)
         .toResolvedValue(
-            (ws: CsgDepositWsClient, reconciler: DepositReconciler, dispatcher: CommandDispatcher, logger: Logger) =>
-                new DepositsWsController(ws, reconciler, dispatcher, logger),
-            [CSG_DEPOSIT_WS_CLIENT, DEPOSIT_RECONCILER, COMMAND_DISPATCHER, LOGGER],
+            (ws: CsgDepositWsClient, dispatcher: CommandDispatcher) => new DepositsWsController(ws, dispatcher),
+            [CSG_DEPOSIT_WS_CLIENT, COMMAND_DISPATCHER],
         )
         .inSingletonScope();
 };

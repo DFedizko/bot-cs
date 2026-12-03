@@ -1,4 +1,5 @@
 import { DepositWsPayloadReader } from "@/contexts/trading/deposit/infrastructure/ws/csgoempire/deposit-ws-payload.reader";
+import { DEPOSITOR_ACCOUNT_ID } from "../../../external/ws/csgoempire/csg-deposit.ws-client.fake-adapter";
 import { DEPOSIT_ID, DEPOSIT_VALUE } from "../../../external/http/csgoempire/__mocks__/active-trades.mock";
 import {
     acceptedUpdate,
@@ -27,19 +28,24 @@ const CAPTURED_FLOW = [
 
 describe("DepositWsPayloadReader", () => {
     it.each(CAPTURED_FLOW)("Should read the captured deposit with status $status", ({ update, status }) => {
-        const [change] = DepositWsPayloadReader.changesOf(tradeStatusEvent(update));
+        const [change] = DepositWsPayloadReader.changesOf(DEPOSITOR_ACCOUNT_ID, tradeStatusEvent(update));
 
-        expect(change).toMatchObject({ depositId: DEPOSIT_ID, status, coinValue: DEPOSIT_VALUE });
+        expect(change).toMatchObject({
+            accountId: DEPOSITOR_ACCOUNT_ID,
+            depositId: DEPOSIT_ID,
+            status,
+            coinValue: DEPOSIT_VALUE,
+        });
     });
 
     it("Should skip the withdrawals", () => {
-        const changes = DepositWsPayloadReader.changesOf(tradeStatusEvent(withdrawalUpdate()));
+        const changes = DepositWsPayloadReader.changesOf(DEPOSITOR_ACCOUNT_ID, tradeStatusEvent(withdrawalUpdate()));
 
         expect(changes).toEqual([]);
     });
 
     it("Should read a single update sent outside an array", () => {
-        const changes = DepositWsPayloadReader.changesOf(sendingUpdate());
+        const changes = DepositWsPayloadReader.changesOf(DEPOSITOR_ACCOUNT_ID, sendingUpdate());
 
         expect(changes).toHaveLength(1);
     });

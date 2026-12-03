@@ -1,28 +1,17 @@
-export type DepositStatusChange = {
-    depositId: number;
-    status?: number;
-    statusMessage?: string;
-    coinValue?: number;
-    raw: Record<string, unknown>;
-};
-
-export type DepositFailureNotice = {
-    itemId?: number;
-    errorKey?: string;
-    message?: string;
-};
+import type { DepositStatusChange } from "../../../application/track-deposit-update/deposit-status-change";
+import type { DepositFailureNotice } from "../../../application/alert-deposit-failure/deposit-failure-notice";
 
 type Entry = Record<string, unknown>;
 
 const DEPOSIT_TYPE = "deposit";
 
 export class DepositWsPayloadReader {
-    static changesOf(payload: unknown): DepositStatusChange[] {
+    static changesOf(accountId: number, payload: unknown): DepositStatusChange[] {
         return DepositWsPayloadReader.entriesOf(payload)
             .filter((update) => update.type === DEPOSIT_TYPE)
             .map((update) => DepositWsPayloadReader.entryOf(update.data))
             .filter((data) => typeof data.id === "number")
-            .map((data) => DepositWsPayloadReader.changeOf(data));
+            .map((data) => DepositWsPayloadReader.changeOf(accountId, data));
     }
 
     static failuresOf(payload: unknown): DepositFailureNotice[] {
@@ -45,8 +34,9 @@ export class DepositWsPayloadReader {
         return typeof value === "object" && value !== null ? (value as Entry) : {};
     }
 
-    private static changeOf(data: Entry): DepositStatusChange {
+    private static changeOf(accountId: number, data: Entry): DepositStatusChange {
         return {
+            accountId,
             depositId: Number(data.id),
             status: DepositWsPayloadReader.numberOf(data.status),
             statusMessage: DepositWsPayloadReader.textOf(data.status_message),
