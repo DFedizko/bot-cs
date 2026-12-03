@@ -1,6 +1,6 @@
 import { ContainerModule, type ContainerModuleLoadOptions } from "inversify";
-import { HTTP_CLIENT_FACTORY, LOGGER, QUERY_HANDLER } from "@/packages/external/di/packages.identifiers";
-import type { HttpClientFactory } from "@/packages/external/http/client/http-client.factory";
+import { LOGGER, QUERY_HANDLER } from "@/packages/external/di/packages.identifiers";
+import { HttpClientFetchAdapter } from "@/packages/external/http/client/http-client.fetch-adapter";
 import { ValidatorZodAdapter } from "@/packages/external/validation/validator.zod-adapter";
 import type { Logger } from "@/packages/application/logger";
 import type { HttpClient } from "@/packages/infrastructure/http/http-client";
@@ -50,10 +50,7 @@ export class CatalogModule extends ContainerModule {
 
     private static bindSource({ bind }: ContainerModuleLoadOptions): void {
         bind(BYMYKEL_HTTP_CLIENT)
-            .toResolvedValue(
-                (factory: HttpClientFactory) => factory.create(ByMykelCatalogHttpAdapter.BASE_URL),
-                [HTTP_CLIENT_FACTORY],
-            )
+            .toResolvedValue(() => new HttpClientFetchAdapter(ByMykelCatalogHttpAdapter.BASE_URL))
             .inSingletonScope();
         bind(BYMYKEL_CATALOG_HTTP)
             .toResolvedValue((client: HttpClient) => new ByMykelCatalogHttpAdapter(client), [BYMYKEL_HTTP_CLIENT])
