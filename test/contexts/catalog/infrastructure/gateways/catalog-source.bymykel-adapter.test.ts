@@ -4,8 +4,8 @@ import { LOGGER } from "@/packages/external/di/packages.identifiers";
 import { NotFoundError } from "@/packages/infrastructure/http/errors/not-found.error";
 import { WearName } from "@/contexts/shared-kernel/domain/wear-name";
 import { Rarity } from "@/contexts/shared-kernel/domain/rarity";
-import { BYMYKEL_SKINS_HTTP, CATALOG_SOURCE } from "@/contexts/catalog/external/di/catalog.identifiers";
-import { ByMykelSkinsHttpFakeAdapter } from "../../external/http/bymykel/bymykel-skins.http.fake-adapter";
+import { BYMYKEL_CATALOG_HTTP, CATALOG_SOURCE } from "@/contexts/catalog/external/di/catalog.identifiers";
+import { ByMykelCatalogHttpFakeAdapter } from "../../external/http/bymykel/bymykel-catalog.http.fake-adapter";
 import { awpAsiimovFieldTested, byMykelSkin } from "../../external/http/bymykel/__mocks__/bymykel-skin.mock";
 import {
     akCraneFlight,
@@ -30,7 +30,7 @@ const DOPPLER_PHASE_ONE = { ...karambitDopplerBlackPearl, phase: "Phase 1", imag
 const DOPPLER_PHASE_TWO = { ...karambitDopplerBlackPearl, phase: "Phase 2", image: "https://example.com/phase-2.png" };
 
 const sourceServes = (container: Container, skins: readonly unknown[]) =>
-    container.rebind(BYMYKEL_SKINS_HTTP).toConstantValue(new ByMykelSkinsHttpFakeAdapter(skins));
+    container.rebind(BYMYKEL_CATALOG_HTTP).toConstantValue(new ByMykelCatalogHttpFakeAdapter(skins));
 
 const loadedItem = async (container: Container, marketHashName: string) => {
     const rows = await container.get(CATALOG_SOURCE).load();
@@ -142,7 +142,7 @@ describe("CatalogSourceByMykelAdapter", () => {
     });
 
     it("Should fail as the source fails", async () => {
-        container.rebind(BYMYKEL_SKINS_HTTP).toConstantValue(ByMykelSkinsHttpFakeAdapter.unpublished());
+        container.rebind(BYMYKEL_CATALOG_HTTP).toConstantValue(ByMykelCatalogHttpFakeAdapter.unpublished());
 
         const loading = container.get(CATALOG_SOURCE).load();
 

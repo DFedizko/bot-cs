@@ -10,18 +10,18 @@ import type { CatalogItemWearsDao } from "../../application/list-catalog-item-we
 import { ListCatalogItemWearsQueryHandler } from "../../application/list-catalog-item-wears/list-catalog-item-wears.query-handler";
 import type { CatalogItemsDao } from "../../application/search-catalog-items/catalog-items.dao";
 import { SearchCatalogItemsQueryHandler } from "../../application/search-catalog-items/search-catalog-items.query-handler";
-import type { ByMykelSkinsHttp } from "../../infrastructure/http/bymykel/bymykel-skins.http";
-import type { ByMykelCatalogEntry } from "../../infrastructure/http/bymykel/types/bymykel-catalog-entry";
+import type { ByMykelCatalogHttp } from "../../infrastructure/http/bymykel/bymykel-catalog.http";
+import type { ByMykelSkinEntry } from "../../infrastructure/http/bymykel/types/bymykel-skin-entry";
 import { CatalogSourceByMykelAdapter } from "../../infrastructure/gateways/catalog-source.bymykel-adapter";
 import { CatalogItemsDaoMemoryCache } from "../../infrastructure/daos/catalog-items.dao.memory-cache";
 import { CatalogLoadingStartupController } from "../../infrastructure/controllers/catalog-loading.startup-controller";
-import { ByMykelSkinsHttpAdapter } from "../http/bymykel/bymykel-skins.http.adapter";
-import { byMykelCatalogEntrySchema } from "../validation/bymykel-catalog-entry.schema";
+import { ByMykelCatalogHttpAdapter } from "../http/bymykel/bymykel-catalog.http.adapter";
+import { byMykelSkinEntrySchema } from "../validation/bymykel-skin-entry.schema";
 import {
     BYMYKEL_HTTP_CLIENT,
-    BYMYKEL_SKINS_HTTP,
+    BYMYKEL_CATALOG_HTTP,
     CATALOG_CACHE,
-    CATALOG_ENTRY_VALIDATOR,
+    SKIN_ENTRY_VALIDATOR,
     CATALOG_ITEMS_DAO,
     CATALOG_ITEM_WEARS_DAO,
     CATALOG_LOADING_CONTROLLER,
@@ -45,21 +45,21 @@ export class CatalogModule extends ContainerModule {
     private static bindSource({ bind }: ContainerModuleLoadOptions): void {
         bind(BYMYKEL_HTTP_CLIENT)
             .toResolvedValue(
-                (factory: HttpClientFactory) => factory.create(ByMykelSkinsHttpAdapter.BASE_URL),
+                (factory: HttpClientFactory) => factory.create(ByMykelCatalogHttpAdapter.BASE_URL),
                 [HTTP_CLIENT_FACTORY],
             )
             .inSingletonScope();
-        bind(BYMYKEL_SKINS_HTTP)
-            .toResolvedValue((client: HttpClient) => new ByMykelSkinsHttpAdapter(client), [BYMYKEL_HTTP_CLIENT])
+        bind(BYMYKEL_CATALOG_HTTP)
+            .toResolvedValue((client: HttpClient) => new ByMykelCatalogHttpAdapter(client), [BYMYKEL_HTTP_CLIENT])
             .inSingletonScope();
-        bind(CATALOG_ENTRY_VALIDATOR)
-            .toResolvedValue(() => new ValidatorZodAdapter(byMykelCatalogEntrySchema))
+        bind(SKIN_ENTRY_VALIDATOR)
+            .toResolvedValue(() => new ValidatorZodAdapter(byMykelSkinEntrySchema))
             .inSingletonScope();
         bind(CATALOG_SOURCE)
             .toResolvedValue(
-                (http: ByMykelSkinsHttp, validator: Validator<ByMykelCatalogEntry>, logger: Logger) =>
+                (http: ByMykelCatalogHttp, validator: Validator<ByMykelSkinEntry>, logger: Logger) =>
                     new CatalogSourceByMykelAdapter(http, validator, logger),
-                [BYMYKEL_SKINS_HTTP, CATALOG_ENTRY_VALIDATOR, LOGGER],
+                [BYMYKEL_CATALOG_HTTP, SKIN_ENTRY_VALIDATOR, LOGGER],
             )
             .inSingletonScope();
     }

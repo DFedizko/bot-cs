@@ -11,7 +11,7 @@ import type { CatalogItemWearsDao } from "../../application/list-catalog-item-we
 import type { CatalogLookup } from "../../application/look-up-catalog-items/catalog-lookup";
 import type { CatalogSource } from "../../infrastructure/sources/catalog.source";
 import type { CatalogItemsDaoMemoryCache } from "../../infrastructure/daos/catalog-items.dao.memory-cache";
-import type { ByMykelSkinsHttp } from "../../infrastructure/http/bymykel/bymykel-skins.http";
+import type { ByMykelCatalogHttp } from "../../infrastructure/http/bymykel/bymykel-catalog.http";
 import type {
     SearchCatalogItemsHttpController,
     SearchCatalogItemsInput,
@@ -21,11 +21,11 @@ import type {
     ListCatalogItemWearsInput,
 } from "../../infrastructure/controllers/list-catalog-item-wears.http-controller";
 import type { CatalogLoadingStartupController } from "../../infrastructure/controllers/catalog-loading.startup-controller";
-import type { ByMykelCatalogEntry } from "../../infrastructure/http/bymykel/types/bymykel-catalog-entry";
+import type { ByMykelSkinEntry } from "../../infrastructure/http/bymykel/types/bymykel-skin-entry";
 
 export const BYMYKEL_HTTP_CLIENT = identifier<HttpClient>("ByMykelHttpClient");
-export const BYMYKEL_SKINS_HTTP = identifier<ByMykelSkinsHttp>("ByMykelSkinsHttp");
-export const CATALOG_ENTRY_VALIDATOR = identifier<Validator<ByMykelCatalogEntry>>("CatalogEntryValidator");
+export const BYMYKEL_CATALOG_HTTP = identifier<ByMykelCatalogHttp>("ByMykelCatalogHttp");
+export const SKIN_ENTRY_VALIDATOR = identifier<Validator<ByMykelSkinEntry>>("SkinEntryValidator");
 export const CATALOG_SOURCE = identifier<CatalogSource>("CatalogSource");
 export const CATALOG_CACHE = identifier<CatalogItemsDaoMemoryCache>("CatalogCache");
 export const CATALOG_ITEMS_DAO = identifier<CatalogItemsDao>("CatalogItemsDao");

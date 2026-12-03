@@ -1,5 +1,5 @@
 import type { GetSkinsNotGrouped } from "./get-skins-not-grouped";
 
-export interface ByMykelSkinsHttp {
+export interface ByMykelCatalogHttp {
     getSkinsNotGrouped(): Promise<GetSkinsNotGrouped.Response>;
 }

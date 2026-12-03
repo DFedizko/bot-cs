@@ -2,9 +2,9 @@ import { Rarity } from "@/contexts/shared-kernel/domain/rarity";
 import type { Logger } from "@/packages/application/logger";
 import type { Validator } from "@/packages/infrastructure/validation/validator";
 import type { CatalogRow, CatalogSource } from "../sources/catalog.source";
-import type { ByMykelSkinsHttp } from "../http/bymykel/bymykel-skins.http";
+import type { ByMykelCatalogHttp } from "../http/bymykel/bymykel-catalog.http";
 import type { ByMykelRarityId } from "../http/bymykel/types/bymykel-skin";
-import type { ByMykelCatalogEntry } from "../http/bymykel/types/bymykel-catalog-entry";
+import type { ByMykelSkinEntry } from "../http/bymykel/types/bymykel-skin-entry";
 
 const RARITY_BY_SOURCE_ID: Record<ByMykelRarityId, Rarity> = {
     rarity_common_weapon: Rarity.CONSUMER_GRADE,
@@ -21,8 +21,8 @@ const NONE = 0;
 
 export class CatalogSourceByMykelAdapter implements CatalogSource {
     constructor(
-        private readonly http: ByMykelSkinsHttp,
-        private readonly validator: Validator<ByMykelCatalogEntry>,
+        private readonly http: ByMykelCatalogHttp,
+        private readonly validator: Validator<ByMykelSkinEntry>,
         private readonly logger: Logger,
     ) {}
 
@@ -33,7 +33,7 @@ export class CatalogSourceByMykelAdapter implements CatalogSource {
         return this.keepFirstOfEachName(accepted.map((entry) => this.mapToRow(entry)));
     }
 
-    private parseEntry(skin: unknown): ByMykelCatalogEntry | undefined {
+    private parseEntry(skin: unknown): ByMykelSkinEntry | undefined {
         try {
             return this.validator.validate(skin);
         } catch {
@@ -56,7 +56,7 @@ export class CatalogSourceByMykelAdapter implements CatalogSource {
         if (!byName.has(row.marketHashName)) byName.set(row.marketHashName, row);
     }
 
-    private mapToRow(entry: ByMykelCatalogEntry): CatalogRow {
+    private mapToRow(entry: ByMykelSkinEntry): CatalogRow {
         return {
             marketHashName: entry.market_hash_name,
             weapon: entry.weapon.name,
