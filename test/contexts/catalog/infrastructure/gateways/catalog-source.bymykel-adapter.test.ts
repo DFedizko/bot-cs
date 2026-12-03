@@ -30,7 +30,9 @@ const DOPPLER_PHASE_ONE = { ...karambitDopplerBlackPearl, phase: "Phase 1", imag
 const DOPPLER_PHASE_TWO = { ...karambitDopplerBlackPearl, phase: "Phase 2", image: "https://example.com/phase-2.png" };
 
 const sourceServes = (container: Container, skins: readonly unknown[]) =>
-    container.rebind(BYMYKEL_CATALOG_HTTP).toConstantValue(new ByMykelCatalogHttpFakeAdapter(skins));
+    container
+        .rebind(BYMYKEL_CATALOG_HTTP)
+        .toConstantValue(new ByMykelCatalogHttpFakeAdapter({ getSkinsNotGrouped: skins }));
 
 const loadedItem = async (container: Container, marketHashName: string) => {
     const rows = await container.get(CATALOG_SOURCE).load();
@@ -142,7 +144,9 @@ describe("CatalogSourceByMykelAdapter", () => {
     });
 
     it("Should fail as the source fails", async () => {
-        container.rebind(BYMYKEL_CATALOG_HTTP).toConstantValue(ByMykelCatalogHttpFakeAdapter.unpublished());
+        container
+            .rebind(BYMYKEL_CATALOG_HTTP)
+            .toConstantValue(ByMykelCatalogHttpFakeAdapter.unpublished("getSkinsNotGrouped"));
 
         const loading = container.get(CATALOG_SOURCE).load();
 

@@ -136,6 +136,4 @@ export const skinsNotGrouped = (): GetSkinsNotGrouped.Response =>
         karambitDopplerBlackPearl,
     ].map((skin) => structuredClone(skin));
 
-export const skinsNotFound = "404: Not Found" satisfies GetSkinsNotGrouped.ErrorResponse;
-
 export { awpAsiimovFieldTested };
