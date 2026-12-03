@@ -17,7 +17,7 @@ import type { SteamWebAccessToken } from "../../infrastructure/steam/steam-acces
 import type { SteamOfferSent, SteamOfferToSend } from "../../infrastructure/steam/steam-offer-sender";
 import { SteamTradeError } from "../../infrastructure/steam/errors/steam-trade.error";
 import { SteamLoginError } from "./errors/steam-login.error";
-import { ASYNC_CONFIG_URL, readWebAccessToken, type AsyncConfigPage } from "./steam-access-token-page";
+import { ASYNC_CONFIG_REQUEST, readWebAccessToken } from "./steam-access-token-page";
 import type { SteamLoginPause } from "./steam-login-pause";
 import type { SteamRetry } from "./steam-retry";
 
@@ -33,8 +33,8 @@ const ITEM_NOT_ADDED = "The sold item could not be added to the offer";
 const NO_OFFER_ID = "Steam sent the offer without an id";
 const TRADABLE_ONLY = true;
 const NOT_READ_FOR_SENT_OFFERS = 0;
-type PageHandler = (error: Error | null, response: unknown, body: AsyncConfigPage | undefined) => void;
-type CommunityHttp = { httpRequestGet(options: { uri: string; json: true }, callback: PageHandler): void };
+type PageHandler = (error: Error | null, response: unknown, body: unknown) => void;
+type CommunityHttp = { httpRequestGet(options: typeof ASYNC_CONFIG_REQUEST, callback: PageHandler): void };
 
 type WebSessionHandler = (sessionId: string, cookies: string[]) => void;
 
@@ -155,10 +155,10 @@ export class SteamTradeSessionAdapter implements SteamTradeSession {
         if (!this.loggingIn) this.forgetSession();
     }
 
-    private readAsyncConfig(): Promise<AsyncConfigPage | undefined> {
+    private readAsyncConfig(): Promise<unknown> {
         const http = this.community as unknown as CommunityHttp;
         return this.promise((resolve, reject) =>
-            http.httpRequestGet({ uri: ASYNC_CONFIG_URL, json: true }, (error, _response, body) =>
+            http.httpRequestGet(ASYNC_CONFIG_REQUEST, (error, _response, body) =>
                 error ? reject(error) : resolve(body),
             ),
         );
