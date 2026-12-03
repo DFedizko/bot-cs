@@ -1,0 +1,113 @@
+import type { CommandBus } from "@/packages/application/command-bus";
+import type { Logger } from "@/packages/application/logger";
+import type { StrategyContext } from "@/packages/application/strategy/strategy-context";
+import type { ActiveDepositDTO, ActiveDepositsGateway } from "../active-deposits.gateway";
+import type { OwnAccount } from "../own-account";
+import { ENDED_STATUSES } from "../deposit-status";
+import type { DepositStatusChange } from "../track-deposit-update/deposit-status-change";
+import type { DepositStepPlanner } from "./deposit-step.planner";
+import type { ScheduledTask, Timer } from "./timer";
+
+const UNKNOWN_REASON = "unknown error";
+
+export class DepositReconciler {
+    static readonly INTERVAL_MS = 60_000;
+    private readonly nextPasses = new Map<number, ScheduledTask>();
+    private readonly passesInFlight = new Set<number>();
+    private readonly rerunsAsked = new Set<number>();
+
+    constructor(
+        private readonly ownAccount: OwnAccount,
+        private readonly deposits: ActiveDepositsGateway,
+        private readonly planner: DepositStepPlanner,
+        private readonly stepBus: CommandBus,
+        private readonly strategy: StrategyContext<DepositStatusChange>,
+        private readonly timer: Timer,
+        private readonly logger: Logger,
+    ) {}
+
+    async reconcile(accountId: number): Promise<void> {
+        this.ownAccount.verify(accountId);
+        if (this.passesInFlight.has(accountId)) return this.askRerun(accountId);
+        this.passesInFlight.add(accountId);
+        try {
+            await this.pass(accountId);
+        } finally {
+            this.passesInFlight.delete(accountId);
+        }
+        if (this.rerunsAsked.delete(accountId)) await this.reconcile(accountId);
+    }
+
+    private askRerun(accountId: number): void {
+        this.rerunsAsked.add(accountId);
+    }
+
+    private async pass(accountId: number): Promise<void> {
+        this.stop(accountId);
+        const deposits = await this.listOrKeepRunning(accountId);
+        if (!deposits) return;
+        await deposits.reduce(
+            (previous, deposit) => previous.then(() => this.runNextStep(accountId, deposit)),
+            Promise.resolve(),
+        );
+        this.scheduleNextPass(accountId, deposits);
+    }
+
+    private stop(accountId: number): void {
+        this.nextPasses.get(accountId)?.cancel();
+        this.nextPasses.delete(accountId);
+    }
+
+    private async listOrKeepRunning(accountId: number): Promise<ActiveDepositDTO[] | undefined> {
+        try {
+            return await this.deposits.listActive();
+        } catch (error: unknown) {
+            this.logger.log(`Couldn't reconcile the deposits of account ${accountId}: ${this.reasonOf(error)}`);
+            this.keepRunning(accountId);
+            return undefined;
+        }
+    }
+
+    private reasonOf(error: unknown): string {
+        return error instanceof Error ? error.message : UNKNOWN_REASON;
+    }
+
+    private keepRunning(accountId: number): void {
+        this.stop(accountId);
+        const nextPass = this.timer.after(DepositReconciler.INTERVAL_MS, () => this.passSafely(accountId));
+        this.nextPasses.set(accountId, nextPass);
+    }
+
+    private async passSafely(accountId: number): Promise<void> {
+        this.nextPasses.delete(accountId);
+        try {
+            await this.reconcile(accountId);
+        } catch (error: unknown) {
+            this.logger.log(`Deposit reconciliation of account ${accountId} failed: ${this.reasonOf(error)}`);
+        }
+    }
+
+    private async runNextStep(accountId: number, deposit: ActiveDepositDTO): Promise<void> {
+        try {
+            await this.stepOf(accountId, deposit);
+        } catch (error: unknown) {
+            this.logger.log(`Step of deposit "${deposit.depositId}" failed: ${this.reasonOf(error)}`);
+        }
+    }
+
+    private stepOf(accountId: number, deposit: ActiveDepositDTO): Promise<void> {
+        const deliveryStep = this.planner.deliveryStepOf(accountId, deposit);
+        if (deliveryStep) return this.stepBus.dispatch(deliveryStep);
+        return this.strategy.execute(this.changeOf(accountId, deposit));
+    }
+
+    private changeOf(accountId: number, deposit: ActiveDepositDTO): DepositStatusChange {
+        const { depositId, status, statusMessage, coinValue } = deposit;
+        return { accountId, depositId, status, statusMessage, coinValue, raw: { id: depositId, status } };
+    }
+
+    private scheduleNextPass(accountId: number, deposits: ActiveDepositDTO[]): void {
+        const anyActive = deposits.some((deposit) => !ENDED_STATUSES.includes(deposit.status));
+        if (anyActive) this.keepRunning(accountId);
+    }
+}
