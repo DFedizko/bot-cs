@@ -9,3 +9,5 @@ export type MockSkin = {
     stattrak: boolean;
     souvenir: boolean;
 };
+
+export const MOCK_SKIN_TYPE = "Skin";
