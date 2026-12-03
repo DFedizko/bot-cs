@@ -10,6 +10,14 @@ const TONE_BY_RARITY: Readonly<Record<Rarity, RarityTone>> = {
     Covert: "covert",
     Extraordinary: "covert",
     Contraband: "contraband",
+    "Base Grade": "consumer",
+    "High Grade": "milspec",
+    Remarkable: "restricted",
+    Exotic: "classified",
+    Distinguished: "milspec",
+    Exceptional: "restricted",
+    Superior: "classified",
+    Master: "covert",
 };
 
 export const toRarityTone = (rarity: Rarity): RarityTone => TONE_BY_RARITY[rarity];
