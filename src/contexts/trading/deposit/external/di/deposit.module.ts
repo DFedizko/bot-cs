@@ -13,6 +13,7 @@ import { CsgDepositHttpAdapter } from "../http/csgoempire/csg-deposit.http.adapt
 import { bindListingCommands } from "./deposit-commands.bindings";
 import { bindSaleSteps } from "./deposit-sale.bindings";
 import { bindOutcomeSteps } from "./deposit-outcome.bindings";
+import { bindStatusStrategy } from "./deposit-status-strategy.bindings";
 import { bindReconciler } from "./deposit-reconciler.bindings";
 import { bindDepositQueries } from "./deposit-queries.bindings";
 import { RawCsgEventsSinkJsonlFileAdapter } from "../capture/raw-csg-events.sink.jsonl-file-adapter";
@@ -38,6 +39,7 @@ export class DepositModule extends ContainerModule {
         bindListingCommands(options);
         bindSaleSteps(options);
         bindOutcomeSteps(options);
+        bindStatusStrategy(options);
         bindReconciler(options);
         bindDepositQueries(options);
     }
