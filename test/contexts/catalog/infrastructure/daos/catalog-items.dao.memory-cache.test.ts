@@ -5,7 +5,8 @@ import type { CatalogRow } from "@/contexts/catalog/infrastructure/sources/catal
 import { CatalogUnavailableError } from "@/contexts/catalog/application/search-catalog-items/catalog-unavailable.error";
 import { DEFAULT_PAGE_SIZE, FIRST_PAGE, type Pagination } from "@/packages/building-blocks/pagination";
 import { CATALOG_CACHE, CATALOG_ITEMS_DAO, CATALOG_SOURCE } from "@/contexts/catalog/external/di/catalog.identifiers";
-import { catalogRow, namedRows } from "../../__builders__/catalog-row.builder";
+import { catalogRow, itemRow, namedRows } from "../../__builders__/catalog-row.builder";
+import { ItemType } from "@/contexts/shared-kernel/domain/item-type";
 
 const ASIIMOV = "AWP | Asiimov (Field-Tested)";
 const STATTRAK_ASIIMOV = "StatTrak™ AWP | Asiimov (Field-Tested)";
@@ -50,6 +51,19 @@ describe("CatalogItemsDaoMemoryCache", () => {
             const found = await searchNames(container, namedRows(ASIIMOV, DRAGON_LORE, REDLINE), "awp asii");
 
             expect(found).toEqual([ASIIMOV]);
+        });
+
+        it("Should find items of every type by the same rule, such as stickers, cases and agents", async () => {
+            const rows = [
+                itemRow({ marketHashName: "Sticker | Crown (Foil)" }),
+                itemRow({ marketHashName: "Kilowatt Case", type: ItemType.CASE }),
+                itemRow({ marketHashName: "Crown Foil Agent | SWAT", type: ItemType.AGENT }),
+                ...namedRows(ASIIMOV),
+            ];
+
+            const found = await searchNames(container, rows, "crown foil");
+
+            expect(found).toEqual(["Crown Foil Agent | SWAT", "Sticker | Crown (Foil)"]);
         });
 
         it("Should ignore the case of the text and of the market name", async () => {

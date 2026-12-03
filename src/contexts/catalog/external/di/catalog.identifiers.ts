@@ -22,10 +22,12 @@ import type {
 } from "../../infrastructure/controllers/list-catalog-item-wears.http-controller";
 import type { CatalogLoadingStartupController } from "../../infrastructure/controllers/catalog-loading.startup-controller";
 import type { ByMykelSkinEntry } from "../../infrastructure/http/bymykel/types/bymykel-skin-entry";
+import type { ByMykelItemEntry } from "../../infrastructure/http/bymykel/types/bymykel-item-entry";
 
 export const BYMYKEL_HTTP_CLIENT = identifier<HttpClient>("ByMykelHttpClient");
 export const BYMYKEL_CATALOG_HTTP = identifier<ByMykelCatalogHttp>("ByMykelCatalogHttp");
 export const SKIN_ENTRY_VALIDATOR = identifier<Validator<ByMykelSkinEntry>>("SkinEntryValidator");
+export const ITEM_ENTRY_VALIDATOR = identifier<Validator<ByMykelItemEntry>>("ItemEntryValidator");
 export const CATALOG_SOURCE = identifier<CatalogSource>("CatalogSource");
 export const CATALOG_CACHE = identifier<CatalogItemsDaoMemoryCache>("CatalogCache");
 export const CATALOG_ITEMS_DAO = identifier<CatalogItemsDao>("CatalogItemsDao");

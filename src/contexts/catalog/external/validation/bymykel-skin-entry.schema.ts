@@ -18,8 +18,8 @@ const named = z.object({ name: z.string().min(1) });
 
 export const byMykelSkinEntrySchema = z.object({
     market_hash_name: z.string().trim().min(1),
+    name: z.string().min(1),
     weapon: named,
-    category: named,
     pattern: named.optional(),
     wear: z.object({ name: z.enum(WearName) }).optional(),
     stattrak: z.boolean(),
