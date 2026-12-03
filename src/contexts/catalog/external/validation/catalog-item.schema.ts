@@ -1,7 +1,7 @@
 import z from "zod";
 import { WearName } from "@/contexts/shared-kernel/domain/wear-name";
 import { ItemType } from "@/contexts/shared-kernel/domain/item-type";
-import { itemRaritySchema } from "./item-rarity.schema";
+import { itemRaritySchema } from "@/contexts/shared-kernel/external/validation/item-rarity.schema";
 import {
     CASE_ITEM_EXAMPLE,
     CATALOG_ITEM_EXAMPLE,

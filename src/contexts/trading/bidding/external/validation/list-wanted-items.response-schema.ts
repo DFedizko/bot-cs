@@ -9,9 +9,7 @@ import {
     ASIIMOV_WANTED,
     WANTED_ITEMS_PAGE,
 } from "../../infrastructure/docs/wanted-items-page.example";
-import { Rarity } from "@/contexts/shared-kernel/domain/rarity";
-import { CS2StickerRarity } from "@/contexts/shared-kernel/domain/sticker-rarity";
-import { AgentRarity } from "@/contexts/shared-kernel/domain/agent-rarity";
+import { itemRaritySchema } from "@/contexts/shared-kernel/external/validation/item-rarity.schema";
 import { ItemType } from "@/contexts/shared-kernel/domain/item-type";
 
 const { name, maxPercentage, maxValue } = WANTED_ITEM_EXAMPLE;
@@ -42,8 +40,6 @@ const maxValueSchema = z
     .meta({ examples: [VALUE_EXAMPLE] });
 
 const ONLY_FOR_SKINS = "only for skins, null for other items";
-
-const itemRaritySchema = z.union([z.enum(Rarity), z.enum(CS2StickerRarity), z.enum(AgentRarity)]);
 
 const catalogSchema = z
     .object({
