@@ -1,9 +1,10 @@
 import type { CommandBus } from "@/packages/application/command-bus";
-import type { Command } from "@/packages/building-blocks/command";
 import type { Logger } from "@/packages/application/logger";
+import type { StrategyContext } from "@/packages/application/strategy/strategy-context";
 import type { ActiveDepositDTO, ActiveDepositsGateway } from "../active-deposits.gateway";
 import type { OwnAccount } from "../own-account";
 import { ENDED_STATUSES } from "../deposit-status";
+import type { DepositStatusChange } from "../track-deposit-update/deposit-status-change";
 import type { DepositStepPlanner } from "./deposit-step.planner";
 import type { ScheduledTask, Timer } from "./timer";
 
@@ -19,7 +20,8 @@ export class DepositReconciler {
         private readonly ownAccount: OwnAccount,
         private readonly deposits: ActiveDepositsGateway,
         private readonly planner: DepositStepPlanner,
-        private readonly commandBus: CommandBus,
+        private readonly stepBus: CommandBus,
+        private readonly strategy: StrategyContext<DepositStatusChange>,
         private readonly timer: Timer,
         private readonly logger: Logger,
     ) {}
@@ -86,16 +88,22 @@ export class DepositReconciler {
     }
 
     private async runNextStep(accountId: number, deposit: ActiveDepositDTO): Promise<void> {
-        const step = this.planner.nextStepOf(accountId, deposit);
-        if (step) await this.dispatchSafely(step, deposit);
+        try {
+            await this.stepOf(accountId, deposit);
+        } catch (error: unknown) {
+            this.logger.log(`Step of deposit "${deposit.depositId}" failed: ${this.reasonOf(error)}`);
+        }
     }
 
-    private async dispatchSafely(step: Command, deposit: ActiveDepositDTO): Promise<void> {
-        try {
-            await this.commandBus.dispatch(step);
-        } catch (error: unknown) {
-            this.logger.log(`Step "${step.name}" of deposit "${deposit.depositId}" failed: ${this.reasonOf(error)}`);
-        }
+    private stepOf(accountId: number, deposit: ActiveDepositDTO): Promise<void> {
+        const deliveryStep = this.planner.deliveryStepOf(accountId, deposit);
+        if (deliveryStep) return this.stepBus.dispatch(deliveryStep);
+        return this.strategy.execute(this.changeOf(accountId, deposit));
+    }
+
+    private changeOf(accountId: number, deposit: ActiveDepositDTO): DepositStatusChange {
+        const { depositId, status, statusMessage, coinValue } = deposit;
+        return { accountId, depositId, status, statusMessage, coinValue, raw: { id: depositId, status } };
     }
 
     private scheduleNextPass(accountId: number, deposits: ActiveDepositDTO[]): void {

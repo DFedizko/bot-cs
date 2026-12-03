@@ -1,5 +1,5 @@
 import type { ContainerModuleLoadOptions } from "inversify";
-import { ASYNC_EVENT_BUS, LOGGER } from "@/packages/external/di/packages.identifiers";
+import { ASYNC_EVENT_BUS, COMMAND_HANDLER, LOGGER } from "@/packages/external/di/packages.identifiers";
 import type { EventBus } from "@/packages/application/event-bus";
 import type { Logger } from "@/packages/application/logger";
 import type { StrategyHandler } from "@/packages/application/strategy/strategy-handler";
@@ -14,8 +14,17 @@ import { CreditedStatusHandler } from "../../application/track-deposit-update/cr
 import { AlertOutcomeStatusHandler } from "../../application/track-deposit-update/alert-outcome.status-handler";
 import { NoOpStatusHandler } from "../../application/track-deposit-update/no-op.status-handler";
 import { UnknownStatusHandler } from "../../application/track-deposit-update/unknown.status-handler";
+import type { StrategyContext } from "@/packages/application/strategy/strategy-context";
+import type { OwnAccount } from "../../application/own-account";
+import type { DepositReconciler } from "../../application/reconcile-deposits/deposit.reconciler";
+import { TrackDepositUpdateCommandHandler } from "../../application/track-deposit-update/track-deposit-update.command-handler";
+import { AlertDepositFailureCommandHandler } from "../../application/alert-deposit-failure/alert-deposit-failure.command-handler";
 import {
+    ALERT_DEPOSIT_FAILURE_HANDLER,
     ALERT_OUTCOME_STATUS_HANDLER,
+    DEPOSIT_RECONCILER,
+    OWN_ACCOUNT,
+    TRACK_DEPOSIT_UPDATE_HANDLER,
     CREDITED_STATUS_HANDLER,
     DEPOSIT_STATUS_STRATEGY,
     NO_OP_STATUS_HANDLER,
@@ -62,7 +71,10 @@ export const bindStatusStrategy = ({ bind }: ContainerModuleLoadOptions): void =
         .toResolvedValue(() => new NoOpStatusHandler())
         .inSingletonScope();
     bind(UNKNOWN_STATUS_HANDLER)
-        .toResolvedValue((logger: Logger) => new UnknownStatusHandler(logger), [LOGGER])
+        .toResolvedValue(
+            (progress: SaleProgress, logger: Logger) => new UnknownStatusHandler(progress, logger),
+            [SALE_PROGRESS, LOGGER],
+        )
         .inSingletonScope();
     bind(DEPOSIT_STATUS_STRATEGY)
         .toResolvedValue(
@@ -71,4 +83,23 @@ export const bindStatusStrategy = ({ bind }: ContainerModuleLoadOptions): void =
             [CREDITED_STATUS_HANDLER, ALERT_OUTCOME_STATUS_HANDLER, NO_OP_STATUS_HANDLER, UNKNOWN_STATUS_HANDLER],
         )
         .inSingletonScope();
+    bind(TRACK_DEPOSIT_UPDATE_HANDLER)
+        .toResolvedValue(
+            (
+                account: OwnAccount,
+                strategy: StrategyContext<DepositStatusChange>,
+                reconciler: DepositReconciler,
+                logger: Logger,
+            ) => new TrackDepositUpdateCommandHandler(account, strategy, reconciler, logger),
+            [OWN_ACCOUNT, DEPOSIT_STATUS_STRATEGY, DEPOSIT_RECONCILER, LOGGER],
+        )
+        .inSingletonScope();
+    bind(ALERT_DEPOSIT_FAILURE_HANDLER)
+        .toResolvedValue(
+            (account: OwnAccount, logger: Logger) => new AlertDepositFailureCommandHandler(account, logger),
+            [OWN_ACCOUNT, LOGGER],
+        )
+        .inSingletonScope();
+    bind(COMMAND_HANDLER).toService(TRACK_DEPOSIT_UPDATE_HANDLER);
+    bind(COMMAND_HANDLER).toService(ALERT_DEPOSIT_FAILURE_HANDLER);
 };
