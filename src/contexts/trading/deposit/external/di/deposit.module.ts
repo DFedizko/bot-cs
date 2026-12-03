@@ -12,7 +12,6 @@ import { SaleProgressInMemory } from "../../infrastructure/stores/sale-progress.
 import { CsgDepositHttpAdapter } from "../http/csgoempire/csg-deposit.http.adapter";
 import { bindListingCommands } from "./deposit-commands.bindings";
 import { bindSaleSteps } from "./deposit-sale.bindings";
-import { bindOutcomeSteps } from "./deposit-outcome.bindings";
 import { bindStatusStrategy } from "./deposit-status-strategy.bindings";
 import { bindReconciler } from "./deposit-reconciler.bindings";
 import { bindDepositQueries } from "./deposit-queries.bindings";
@@ -38,7 +37,6 @@ export class DepositModule extends ContainerModule {
         DepositModule.bindAdapters(options);
         bindListingCommands(options);
         bindSaleSteps(options);
-        bindOutcomeSteps(options);
         bindStatusStrategy(options);
         bindReconciler(options);
         bindDepositQueries(options);

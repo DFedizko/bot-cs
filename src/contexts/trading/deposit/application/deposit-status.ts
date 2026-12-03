@@ -28,11 +28,4 @@ export const ENDED_STATUSES: readonly number[] = [
     DepositStatus.TIMED_OUT_BUT_REVERSIBLE,
 ];
 
-export const ALERT_STATUSES: readonly number[] = [
-    DepositStatus.TIMED_OUT,
-    DepositStatus.DISPUTED,
-    DepositStatus.TRADE_REVERSED,
-    DepositStatus.TIMED_OUT_BUT_REVERSIBLE,
-];
-
 export const AWAITING_SEND_STATUSES: readonly number[] = [DepositStatus.SENDING];
