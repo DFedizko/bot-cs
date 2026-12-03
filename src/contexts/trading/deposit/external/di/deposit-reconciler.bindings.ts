@@ -1,10 +1,10 @@
 import type { ContainerModuleLoadOptions } from "inversify";
-import {
-    ASYNC_EVENT_LISTENER,
-    COMMAND_BUS,
-    COMMAND_DISPATCHER,
-    LOGGER,
-} from "@/packages/external/di/packages.identifiers";
+import { ASYNC_EVENT_LISTENER, COMMAND_DISPATCHER, LOGGER } from "@/packages/external/di/packages.identifiers";
+import { CommandBusInMemory } from "@/packages/infrastructure/command-bus/command-bus.in-memory";
+import type { StrategyContext } from "@/packages/application/strategy/strategy-context";
+import type { DepositStatusChange } from "../../application/track-deposit-update/deposit-status-change";
+import type { PublishItemSoldCommandHandler } from "../../application/publish-item-sold/publish-item-sold.command-handler";
+import type { MarkSaleSentCommandHandler } from "../../application/mark-sale-sent/mark-sale-sent.command-handler";
 import type { CommandBus } from "@/packages/application/command-bus";
 import type { Logger } from "@/packages/application/logger";
 import type { CommandDispatcher } from "@/packages/infrastructure/command-bus/command-dispatcher";
@@ -24,6 +24,10 @@ import {
     CSG_DEPOSIT_WS_CLIENT,
     DEPOSITS_WS_CONTROLLER,
     DEPOSIT_RECONCILER,
+    DEPOSIT_STATUS_STRATEGY,
+    DEPOSIT_STEP_BUS,
+    MARK_SALE_SENT_HANDLER,
+    PUBLISH_ITEM_SOLD_HANDLER,
     DEPOSIT_TIMER,
     DEPOSITS_STARTUP_CONTROLLER,
     ON_ITEMS_DEPOSITED,
@@ -35,17 +39,40 @@ export const bindReconciler = ({ bind }: ContainerModuleLoadOptions): void => {
     bind(DEPOSIT_TIMER)
         .toResolvedValue(() => new TimerTimeoutAdapter())
         .inSingletonScope();
+    bind(DEPOSIT_STEP_BUS)
+        .toResolvedValue(
+            (publishItemSold: PublishItemSoldCommandHandler, markSaleSent: MarkSaleSentCommandHandler) => {
+                const stepBus = new CommandBusInMemory();
+                stepBus.register(publishItemSold);
+                stepBus.register(markSaleSent);
+                return stepBus;
+            },
+            [PUBLISH_ITEM_SOLD_HANDLER, MARK_SALE_SENT_HANDLER],
+        )
+        .inSingletonScope();
     bind(DEPOSIT_RECONCILER)
         .toResolvedValue(
             (
                 account: OwnAccount,
                 deposits: ActiveDepositsGateway,
                 progress: SaleProgress,
-                bus: CommandBus,
+                stepBus: CommandBus,
+                strategy: StrategyContext<DepositStatusChange>,
                 timer: Timer,
                 logger: Logger,
-            ) => new DepositReconciler(account, deposits, new DepositStepPlanner(progress), bus, timer, logger),
-            [OWN_ACCOUNT, ACTIVE_DEPOSITS_GATEWAY, SALE_PROGRESS, COMMAND_BUS, DEPOSIT_TIMER, LOGGER],
+            ) => {
+                const planner = new DepositStepPlanner(progress);
+                return new DepositReconciler(account, deposits, planner, stepBus, strategy, timer, logger);
+            },
+            [
+                OWN_ACCOUNT,
+                ACTIVE_DEPOSITS_GATEWAY,
+                SALE_PROGRESS,
+                DEPOSIT_STEP_BUS,
+                DEPOSIT_STATUS_STRATEGY,
+                DEPOSIT_TIMER,
+                LOGGER,
+            ],
         )
         .inSingletonScope();
     bind(ON_ITEMS_DEPOSITED)

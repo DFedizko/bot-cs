@@ -1,16 +1,16 @@
 import type { Container } from "inversify";
-import { COMMAND_BUS, LOGGER } from "@/packages/external/di/packages.identifiers";
+import { LOGGER } from "@/packages/external/di/packages.identifiers";
 import {
     CSG_DEPOSIT_HTTP,
     DEPOSIT_RECONCILER,
+    DEPOSIT_STATUS_STRATEGY,
+    DEPOSIT_STEP_BUS,
     DEPOSIT_TIMER,
     SALE_PROGRESS,
 } from "@/contexts/trading/deposit/external/di/deposit.identifiers";
 import { DepositReconciler } from "@/contexts/trading/deposit/application/reconcile-deposits/deposit.reconciler";
 import { PublishItemSoldCommand } from "@/contexts/trading/deposit/application/publish-item-sold/publish-item-sold.command";
 import { MarkSaleSentCommand } from "@/contexts/trading/deposit/application/mark-sale-sent/mark-sale-sent.command";
-import { AnnounceDepositCreditCommand } from "@/contexts/trading/deposit/application/announce-deposit-credit/announce-deposit-credit.command";
-import { AlertDepositOutcomeCommand } from "@/contexts/trading/deposit/application/alert-deposit-outcome/alert-deposit-outcome.command";
 import { UnknownAccountError } from "@/contexts/trading/deposit/application/unknown-account.error";
 import type { TimerFakeAdapter } from "../../external/scheduling/timer.fake-adapter";
 import { depositTestContainer } from "../../__builders__/deposit-test-container.builder";
@@ -27,7 +27,8 @@ const ACCEPTED = { status: 13, status_message: "Completed But Reversible" } as c
 
 let container: Container;
 
-const stubBus = () => jest.spyOn(container.get(COMMAND_BUS), "dispatch").mockResolvedValue();
+const stubBus = () => jest.spyOn(container.get(DEPOSIT_STEP_BUS), "dispatch").mockResolvedValue();
+const stubStrategy = () => jest.spyOn(container.get(DEPOSIT_STATUS_STRATEGY), "execute").mockResolvedValue();
 const timer = () => container.get(DEPOSIT_TIMER) as TimerFakeAdapter;
 const reconcile = (accountId = DEPOSITOR_ACCOUNT_ID) => container.get(DEPOSIT_RECONCILER).reconcile(accountId);
 
@@ -129,31 +130,44 @@ describe("DepositReconciler", () => {
         );
     });
 
-    it("Should announce a credited deposit", async () => {
+    it("Should hand a credited deposit to the status strategy", async () => {
         container = depositTestContainer({ deposits: [activeDeposit(CREDITED_FROM_DOCS)] });
-        const dispatchSpy = stubBus();
+        const executeSpy = stubStrategy();
 
         await reconcile();
 
-        expect(dispatchSpy).toHaveBeenCalledWith(
-            new AnnounceDepositCreditCommand(DEPOSITOR_ACCOUNT_ID, DEPOSIT_ID, DEPOSIT_VALUE),
+        expect(executeSpy).toHaveBeenCalledWith(
+            expect.objectContaining({
+                accountId: DEPOSITOR_ACCOUNT_ID,
+                depositId: DEPOSIT_ID,
+                status: CREDITED_FROM_DOCS.status,
+                coinValue: DEPOSIT_VALUE,
+            }),
         );
     });
 
-    it("Should alert on a timed out deposit", async () => {
+    it("Should hand a timed out deposit to the status strategy", async () => {
         container = depositTestContainer({ deposits: [activeDeposit(TIMED_OUT_FROM_DOCS)] });
-        const dispatchSpy = stubBus();
+        const executeSpy = stubStrategy();
 
         await reconcile();
 
-        expect(dispatchSpy).toHaveBeenCalledWith(
-            new AlertDepositOutcomeCommand(
-                DEPOSITOR_ACCOUNT_ID,
-                DEPOSIT_ID,
-                TIMED_OUT_FROM_DOCS.status,
-                TIMED_OUT_FROM_DOCS.status_message,
-            ),
+        expect(executeSpy).toHaveBeenCalledWith(
+            expect.objectContaining({
+                status: TIMED_OUT_FROM_DOCS.status,
+                statusMessage: TIMED_OUT_FROM_DOCS.status_message,
+            }),
         );
+    });
+
+    it("Should keep reconciling when the status strategy fails", async () => {
+        const deposits = [activeDeposit(CREDITED_FROM_DOCS), activeDeposit({ ...LISTED, id: OTHER_DEPOSIT_ID })];
+        container = depositTestContainer({ deposits });
+        stubStrategy().mockRejectedValueOnce(new Error("bus down"));
+
+        await reconcile();
+
+        expect(timer().pending()).toHaveLength(1);
     });
 
     it("Should stop once every deposit has ended", async () => {

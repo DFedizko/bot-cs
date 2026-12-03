@@ -30,6 +30,15 @@ describe("UnknownStatusHandler", () => {
         expect(alertSpy).not.toHaveBeenCalledWith(expect.stringContaining(TRADE_URL_TOKEN));
     });
 
+    it("Should alert only once per deposit and unknown status", async () => {
+        const alertSpy = jest.spyOn(container.get(LOGGER), "error").mockImplementation(() => {});
+        await container.get(UNKNOWN_STATUS_HANDLER).handle(statusChange({ status: UNKNOWN_STATUS }));
+
+        await container.get(UNKNOWN_STATUS_HANDLER).handle(statusChange({ status: UNKNOWN_STATUS }));
+
+        expect(alertSpy).toHaveBeenCalledTimes(1);
+    });
+
     it("Should stay silent on an update without status", async () => {
         const alertSpy = jest.spyOn(container.get(LOGGER), "error");
 

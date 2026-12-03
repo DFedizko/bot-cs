@@ -1,7 +1,10 @@
 import { identifier } from "@/packages/external/di/identifier";
+import type { CommandBus } from "@/packages/application/command-bus";
 import type { StrategyContext } from "@/packages/application/strategy/strategy-context";
 import type { StrategyHandler } from "@/packages/application/strategy/strategy-handler";
 import type { DepositStatusChange } from "../../application/track-deposit-update/deposit-status-change";
+import type { TrackDepositUpdateCommandHandler } from "../../application/track-deposit-update/track-deposit-update.command-handler";
+import type { AlertDepositFailureCommandHandler } from "../../application/alert-deposit-failure/alert-deposit-failure.command-handler";
 import type { ListInventoryHttpController } from "../../infrastructure/controllers/list-inventory.http-controller";
 import type { ListDepositsHttpController } from "../../infrastructure/controllers/list-deposits.http-controller";
 import type { DepositItemsHttpController } from "../../infrastructure/controllers/deposit-items.http-controller";
@@ -76,9 +79,16 @@ export const DEPOSIT_ITEMS_CONTROLLER = identifier<DepositItemsHttpController>("
 export const UPDATE_PRICE_CONTROLLER = identifier<UpdateDepositPriceHttpController>("UpdateDepositPriceHttpController");
 export const CANCEL_DEPOSIT_CONTROLLER = identifier<CancelDepositHttpController>("CancelDepositHttpController");
 export const SELL_DEPOSIT_NOW_CONTROLLER = identifier<SellDepositNowHttpController>("SellDepositNowHttpController");
+export const DEPOSIT_STEP_BUS = identifier<CommandBus>("DepositStepBus");
 export const DEPOSIT_STATUS_STRATEGY = identifier<StrategyContext<DepositStatusChange>>("DepositStatusStrategy");
 export const CREDITED_STATUS_HANDLER = identifier<StrategyHandler<DepositStatusChange>>("CreditedStatusHandler");
 export const ALERT_OUTCOME_STATUS_HANDLER =
     identifier<StrategyHandler<DepositStatusChange>>("AlertOutcomeStatusHandler");
 export const NO_OP_STATUS_HANDLER = identifier<StrategyHandler<DepositStatusChange>>("NoOpStatusHandler");
 export const UNKNOWN_STATUS_HANDLER = identifier<StrategyHandler<DepositStatusChange>>("UnknownStatusHandler");
+export const TRACK_DEPOSIT_UPDATE_HANDLER = identifier<TrackDepositUpdateCommandHandler>(
+    "TrackDepositUpdateCommandHandler",
+);
+export const ALERT_DEPOSIT_FAILURE_HANDLER = identifier<AlertDepositFailureCommandHandler>(
+    "AlertDepositFailureCommandHandler",
+);
