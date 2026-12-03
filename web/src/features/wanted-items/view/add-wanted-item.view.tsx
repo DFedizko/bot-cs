@@ -52,7 +52,7 @@ function AddWantedItemForm({ maxInput, ...viewModel }: AddWantedItemFormProps) {
                 <ItemHero
                     tone={item.tone}
                     imageUrl={item.imageUrl}
-                    rarity={`${item.rarity} · ${item.weapon}`}
+                    rarity={item.caption}
                     title={item.title}
                     detail={item.wear}
                 >

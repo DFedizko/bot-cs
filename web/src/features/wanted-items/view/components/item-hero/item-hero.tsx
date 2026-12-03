@@ -32,9 +32,14 @@ export function ItemHero({ tone, imageUrl, rarity, title, detail, size = "lg", c
                 />
             </RarityTile>
             <span className="flex min-w-0 flex-col gap-1">
-                {tone && rarity && (
-                    <span className={cn("flex items-center gap-2 text-xs font-medium", RARITY_COLORS[tone].text)}>
-                        <i aria-hidden className={cn("size-2 rounded-sm", RARITY_COLORS[tone].dot)} />
+                {rarity && (
+                    <span
+                        className={cn(
+                            "flex items-center gap-2 text-xs font-medium",
+                            tone ? RARITY_COLORS[tone].text : "text-muted",
+                        )}
+                    >
+                        {tone && <i aria-hidden className={cn("size-2 rounded-sm", RARITY_COLORS[tone].dot)} />}
                         {rarity}
                     </span>
                 )}

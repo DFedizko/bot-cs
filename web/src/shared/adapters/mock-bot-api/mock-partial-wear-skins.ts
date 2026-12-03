@@ -1,8 +1,8 @@
 import { MOCK_CATALOG_EXAMPLES } from "./mock-catalog-examples";
-import type { MockCatalogItem } from "./mock-catalog-item";
+import type { MockSkin } from "./mock-skin";
 
-type MockPartialWearSkin = Omit<MockCatalogItem, "marketHashName" | "wear" | "category"> & {
-    wears: ReadonlyArray<NonNullable<MockCatalogItem["wear"]>>;
+type MockPartialWearSkin = Omit<MockSkin, "wear"> & {
+    wears: ReadonlyArray<NonNullable<MockSkin["wear"]>>;
 };
 
 const NO_IMAGE = "";

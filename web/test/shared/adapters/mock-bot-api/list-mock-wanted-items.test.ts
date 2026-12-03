@@ -1,5 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import { listMockWantedItems } from "@/shared/adapters/mock-bot-api/list-mock-wanted-items";
+import type { MockWantedItem } from "@/shared/adapters/mock-bot-api/mock-wanted-item";
 import { mockWantedItemBuilder } from "./__builders__/mock-wanted-item.builder";
 
 const NEWEST = mockWantedItemBuilder({ name: "B newest", addedAt: "2026-11-20T00:00:00.000Z" });
@@ -8,6 +9,7 @@ const OLDEST = mockWantedItemBuilder({ name: "A oldest", addedAt: "2026-11-18T00
 const ITEMS = [MIDDLE, OLDEST, NEWEST];
 
 const COVERT = {
+    type: "Skin",
     rarity: "Covert",
     weapon: "AWP",
     skin: "Asiimov",
@@ -15,7 +17,9 @@ const COVERT = {
     stattrak: false,
     souvenir: false,
 } as const;
-const catalogOf = (rarity: "Covert" | "Restricted" | "Contraband") => ({
+type Rarity = NonNullable<MockWantedItem["catalog"]>["rarity"];
+
+const catalogOf = (rarity: Rarity) => ({
     ...COVERT,
     imageUrl: "https://x.test/a.png",
     rarity,
@@ -71,6 +75,17 @@ describe("listMockWantedItems", () => {
             "restricted",
             "unknown",
         ]);
+    });
+
+    it("Should rank the rarities of other items with the skin rarities of their tier, items without rarity lowest", () => {
+        const items = [
+            mockWantedItemBuilder({ name: "restricted", catalog: catalogOf("Restricted") }),
+            mockWantedItemBuilder({ name: "key", catalog: { ...catalogOf(null), type: "Key" } }),
+            mockWantedItemBuilder({ name: "remarkable", catalog: { ...catalogOf("Remarkable"), type: "Sticker" } }),
+            mockWantedItemBuilder({ name: "master", catalog: { ...catalogOf("Master"), type: "Agent" } }),
+        ];
+
+        expect(namesOf({ sort: "rarity", order: "asc" }, items)).toEqual(["key", "remarkable", "restricted", "master"]);
     });
 
     it("Should keep items that tie newest first", () => {
