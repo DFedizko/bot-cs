@@ -9,16 +9,21 @@ export class CatalogSourceByMykelAdapter implements CatalogSource {
     ) {}
 
     async load(): Promise<CatalogRow[]> {
-        const results = await Promise.allSettled(this.files.map((file) => file.load()));
-        results.forEach((result, index) => this.logIfFailed(result, this.files[index]));
+        const results = await Promise.all(this.files.map((file) => this.settle(file)));
         if (results.every((result) => result.status === "rejected")) throw this.firstFailureOf(results);
         const loaded = results.filter((result) => result.status === "fulfilled");
         return this.keepFirstOfEachName(loaded.flatMap(({ value }) => value));
     }
 
-    private logIfFailed(result: PromiseSettledResult<CatalogRow[]>, file?: CatalogFileSource): void {
+    private async settle(file: CatalogFileSource): Promise<PromiseSettledResult<CatalogRow[]>> {
+        const [result] = await Promise.allSettled([file.load()]);
+        this.logIfFailed(result, file);
+        return result;
+    }
+
+    private logIfFailed(result: PromiseSettledResult<CatalogRow[]>, file: CatalogFileSource): void {
         if (result.status === "rejected")
-            this.logger.log(`Could not load the ${file?.type} items of the catalog: ${this.describe(result.reason)}`);
+            this.logger.log(`Could not load the ${file.type} items of the catalog: ${this.describe(result.reason)}`);
     }
 
     private describe(reason: unknown): string {

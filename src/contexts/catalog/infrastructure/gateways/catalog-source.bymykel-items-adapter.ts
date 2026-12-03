@@ -61,7 +61,7 @@ export class CatalogSourceByMykelItemsAdapter extends CatalogSourceByMykelFile<B
         return {
             type: this.itemType,
             marketHashName: entry.market_hash_name,
-            name: this.displayedName(entry.name, entry.market_hash_name),
+            name: this.reuseMarketNameIfSame(entry.name, entry.market_hash_name),
             rarity: entry.rarity ? CatalogSourceByMykelItemsAdapter.RARITY_BY_SOURCE_ID[entry.rarity.id] : null,
             imageUrl: entry.image,
             weapon: null,

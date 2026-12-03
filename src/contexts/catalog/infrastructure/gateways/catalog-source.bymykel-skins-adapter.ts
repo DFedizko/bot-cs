@@ -36,7 +36,7 @@ export class CatalogSourceByMykelSkinsAdapter extends CatalogSourceByMykelFile<B
         return {
             type: ItemType.SKIN,
             marketHashName: entry.market_hash_name,
-            name: this.displayedName(entry.name, entry.market_hash_name),
+            name: this.reuseMarketNameIfSame(entry.name, entry.market_hash_name),
             rarity: CatalogSourceByMykelSkinsAdapter.RARITY_BY_SOURCE_ID[entry.rarity.id],
             imageUrl: entry.image,
             weapon: entry.weapon.name,

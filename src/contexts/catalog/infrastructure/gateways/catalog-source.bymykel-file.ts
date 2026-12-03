@@ -27,7 +27,7 @@ export abstract class CatalogSourceByMykelFile<TEntry> implements CatalogFileSou
 
     protected abstract mapToRow(entry: TEntry): CatalogRow;
 
-    protected displayedName(name: string, marketHashName: string): string {
+    protected reuseMarketNameIfSame(name: string, marketHashName: string): string {
         return name === marketHashName ? marketHashName : name;
     }
 
