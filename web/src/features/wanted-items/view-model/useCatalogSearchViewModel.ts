@@ -7,6 +7,7 @@ import { describeResultCount } from "../model/describe-result-count";
 import { toCatalogQuery } from "../model/to-catalog-query";
 import { toCatalogRows } from "../model/to-catalog-rows";
 import { toCatalogSearchStatus } from "../model/to-catalog-search-status";
+import { toOwnWears } from "../model/to-own-wears";
 import { useAddWantedItemStore } from "./ports/store/add-wanted-item.store";
 import { useCatalogService } from "./ports/catalog.service";
 import { useCatalogResults } from "./hooks/useCatalogResults";
@@ -30,7 +31,7 @@ export function useCatalogSearchViewModel() {
         if (!item) return;
         setPaletteOpen(false);
         setText("");
-        startAdding(item, createWantedItemDraft(item, currency));
+        startAdding(item, createWantedItemDraft(item, currency), toOwnWears(item));
     };
 
     return {

@@ -16,12 +16,24 @@ import {
 import { WantedItemMaxFields } from "./components/wanted-item-max-fields";
 import { WantedItemTags } from "./components/wanted-item-tags";
 import { StartEnabledField } from "./components/wanted-item-form";
+import { WearPicker } from "./components/wear-picker";
 
 type AddWantedItemFormProps = AddWantedItemViewModel & { maxInput: RefObject<HTMLInputElement | null> };
 
 function AddWantedItemForm({ maxInput, ...viewModel }: AddWantedItemFormProps) {
-    const { item, draft, maxError, percentageHint, alreadyWanted, failed, pauseFailed, pending } = viewModel;
-    const { changeDraft, submit, close } = viewModel;
+    const {
+        item,
+        draft,
+        wears,
+        checkingWears,
+        addLabel,
+        maxError,
+        percentageHint,
+        alreadyWanted,
+        failed,
+        pauseFailed,
+    } = viewModel;
+    const { failures, addable, pending, changeDraft, pickWears, submit, close } = viewModel;
     if (!item || !draft) return null;
     const handleSubmit = (event: FormEvent) => {
         event.preventDefault();
@@ -48,6 +60,7 @@ function AddWantedItemForm({ maxInput, ...viewModel }: AddWantedItemFormProps) {
                         <WantedItemTags stattrak={item.stattrak} souvenir={item.souvenir} />
                     </span>
                 </ItemHero>
+                <WearPicker choices={wears} checking={checkingWears} onChange={pickWears} />
                 <WantedItemMaxFields
                     draft={draft}
                     error={maxError}
@@ -62,13 +75,14 @@ function AddWantedItemForm({ maxInput, ...viewModel }: AddWantedItemFormProps) {
                     </DialogFailure>
                 )}
                 {failed && <DialogFailure>The bot couldn't add this item. Try again in a moment.</DialogFailure>}
+                {failures && <DialogFailure>{failures}</DialogFailure>}
             </WantedItemDialogBody>
             <WantedItemDialogFooter>
                 <Button type="button" variant="ghost" onClick={close}>
                     Cancel
                 </Button>
-                <Button type="submit" disabled={pending || alreadyWanted || pauseFailed}>
-                    Add wanted item
+                <Button type="submit" disabled={pending || !addable}>
+                    {addLabel}
                 </Button>
             </WantedItemDialogFooter>
         </form>

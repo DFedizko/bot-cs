@@ -9,6 +9,7 @@ import { createMockCatalog } from "./create-mock-catalog";
 import { createMockWantedItems } from "./create-mock-wanted-items";
 import { editMockWantedItem } from "./edit-mock-wanted-item";
 import type { MockWantedItemChanges } from "./edit-mock-wanted-item";
+import { listMockCatalogWears } from "./list-mock-catalog-wears";
 import { listMockWantedItems } from "./list-mock-wanted-items";
 import type { MockAccount } from "./mock-account";
 import { MOCK_ACCOUNT_EXAMPLES } from "./mock-account-examples";
@@ -87,6 +88,10 @@ export function createMockBotApiHandlers(baseUrl: string, data: MockBotApiData =
                 pageSize: query.get("pageSize"),
             });
             return response(200).json(found);
+        }),
+        http.get("/catalog/items/wears", async ({ query, response }) => {
+            await wait();
+            return response(200).json(listMockCatalogWears(catalog, query.get("marketHashName")));
         }),
         http.post("/accounts/{accountId}/wanted-items", async ({ params, request, response }) => {
             await wait();

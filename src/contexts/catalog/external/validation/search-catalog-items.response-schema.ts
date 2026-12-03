@@ -1,38 +1,8 @@
-import z from "zod";
+import type z from "zod";
 import { paginatedSchema } from "@/packages/external/validation/paginated.schema";
-import { WearName } from "@/contexts/shared-kernel/domain/wear-name";
-import { Rarity } from "@/contexts/shared-kernel/domain/rarity";
 import type { SearchCatalogItemsResponse } from "../../application/search-catalog-items/search-catalog-items.response";
-import { CATALOG_ITEM_EXAMPLE, VANILLA_ITEM_EXAMPLE } from "../../infrastructure/docs/catalog-item.example";
 import { CATALOG_ITEMS_FOUND } from "../../infrastructure/docs/search-catalog-items.route-doc";
-
-const { marketHashName, weapon, skin, wear, category, rarity, imageUrl } = CATALOG_ITEM_EXAMPLE;
-
-const catalogItemSchema = z
-    .object({
-        marketHashName: z
-            .string()
-            .meta({ description: "The market name, as wanted items name the item", examples: [marketHashName] }),
-        weapon: z.string().meta({ description: "The weapon, knife or gloves", examples: [weapon] }),
-        skin: z
-            .string()
-            .nullable()
-            .meta({ description: "The skin's name, or null for a vanilla item", examples: [skin] }),
-        wear: z
-            .enum(WearName)
-            .nullable()
-            .meta({ description: "The wear, or null for an item without wear", examples: [wear] }),
-        stattrak: z.boolean().meta({ description: "Whether it is the StatTrak™ version", examples: [false] }),
-        souvenir: z.boolean().meta({ description: "Whether it is the Souvenir version", examples: [false] }),
-        category: z
-            .string()
-            .meta({ description: "The item's category, such as Rifles or Knives", examples: [category] }),
-        rarity: z.enum(Rarity).meta({ description: "The rarity, as CS2 names it", examples: [rarity] }),
-        imageUrl: z
-            .string()
-            .meta({ description: "The picture of the item, loaded straight from its CDN", examples: [imageUrl] }),
-    })
-    .meta({ examples: [CATALOG_ITEM_EXAMPLE, VANILLA_ITEM_EXAMPLE] });
+import { catalogItemSchema } from "./catalog-item.schema";
 
 export const searchCatalogItemsResponseSchema = paginatedSchema(
     catalogItemSchema,

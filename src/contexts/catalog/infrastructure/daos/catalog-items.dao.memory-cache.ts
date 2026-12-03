@@ -7,8 +7,12 @@ import type {
     SearchCatalogItemsResponse,
 } from "../../application/search-catalog-items/search-catalog-items.response";
 import type { CatalogLookup, CatalogLookupResponse } from "../../application/look-up-catalog-items/catalog-lookup";
+import type { CatalogItemWearsDao } from "../../application/list-catalog-item-wears/catalog-item-wears.dao";
+import type { ListCatalogItemWearsResponse } from "../../application/list-catalog-item-wears/list-catalog-item-wears.response";
 import { CatalogUnavailableError } from "../../application/search-catalog-items/catalog-unavailable.error";
 import type { CatalogRow, CatalogSource } from "../sources/catalog.source";
+import { WearName } from "@/contexts/shared-kernel/domain/wear-name";
+import { RankComparator } from "@/packages/infrastructure/in-memory-query/comparators/rank.comparator";
 
 type Match = { row: CatalogRow; startsWithText: boolean };
 
@@ -18,8 +22,20 @@ const WORD_SEPARATOR = " ";
 const STARTS_FIRST = -1;
 const STARTS_LATER = 1;
 
-export class CatalogItemsDaoMemoryCache implements CatalogItemsDao, CatalogLookup {
+export class CatalogItemsDaoMemoryCache implements CatalogItemsDao, CatalogLookup, CatalogItemWearsDao {
     private static readonly RECENT_TEXTS_KEPT = 8;
+    private static readonly WEAR_ORDER: readonly WearName[] = [
+        WearName.FACTORY_NEW,
+        WearName.MINIMAL_WEAR,
+        WearName.FIELD_TESTED,
+        WearName.WELL_WORN,
+        WearName.BATTLE_SCARRED,
+    ];
+    private static readonly BEST_WEAR_FIRST = new RankComparator<CatalogRow, WearName>(
+        ({ wear }) => wear,
+        CatalogItemsDaoMemoryCache.WEAR_ORDER,
+        CatalogItemsDaoMemoryCache.WEAR_ORDER.length,
+    );
     private readonly recentMatches = new Map<string, CatalogRow[]>();
     private rows?: readonly CatalogRow[];
     private rowsByName?: ReadonlyMap<string, CatalogRow>;
@@ -48,6 +64,22 @@ export class CatalogItemsDaoMemoryCache implements CatalogItemsDao, CatalogLooku
         if (!rowsByName) return this.findNothingWhileLoading();
         const found = [...new Set(names)].map((name) => rowsByName.get(name)).filter((row) => row !== undefined);
         return { items: found.map((row) => this.mapToDto(row)) };
+    }
+
+    async listWearsOf(marketHashName: string): Promise<ListCatalogItemWearsResponse> {
+        const rows = this.rows;
+        if (!rows) return this.refuseWhileLoading();
+        const item = this.rowsByName?.get(marketHashName);
+        const wears = item?.wear ? rows.filter((row) => this.isWearOf(item, row)) : [];
+        const sorted = wears.toSorted((first, second) =>
+            CatalogItemsDaoMemoryCache.BEST_WEAR_FIRST.compare(first, second),
+        );
+        return { items: sorted.map((row) => this.mapToDto(row)) };
+    }
+
+    private isWearOf(item: CatalogRow, row: CatalogRow): boolean {
+        const sameVariant = row.stattrak === item.stattrak && row.souvenir === item.souvenir;
+        return sameVariant && row.weapon === item.weapon && row.skin === item.skin && row.wear !== null;
     }
 
     private async load(): Promise<void> {

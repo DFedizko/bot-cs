@@ -6,6 +6,8 @@ import type { Logger } from "@/packages/application/logger";
 import type { HttpClient } from "@/packages/infrastructure/http/http-client";
 import type { Validator } from "@/packages/infrastructure/validation/validator";
 import type { CatalogSource } from "../../infrastructure/sources/catalog.source";
+import type { CatalogItemWearsDao } from "../../application/list-catalog-item-wears/catalog-item-wears.dao";
+import { ListCatalogItemWearsQueryHandler } from "../../application/list-catalog-item-wears/list-catalog-item-wears.query-handler";
 import type { CatalogItemsDao } from "../../application/search-catalog-items/catalog-items.dao";
 import { SearchCatalogItemsQueryHandler } from "../../application/search-catalog-items/search-catalog-items.query-handler";
 import type { ByMykelSkinsHttp } from "../../infrastructure/http/bymykel/bymykel-skins.http";
@@ -21,9 +23,11 @@ import {
     CATALOG_CACHE,
     CATALOG_ENTRY_VALIDATOR,
     CATALOG_ITEMS_DAO,
+    CATALOG_ITEM_WEARS_DAO,
     CATALOG_LOADING_CONTROLLER,
     CATALOG_LOOKUP,
     CATALOG_SOURCE,
+    ITEM_WEARS_HANDLER,
     SEARCH_CATALOG_ITEMS_HANDLER,
 } from "./catalog.identifiers";
 
@@ -69,6 +73,7 @@ export class CatalogModule extends ContainerModule {
             .inSingletonScope();
         bind(CATALOG_ITEMS_DAO).toService(CATALOG_CACHE);
         bind(CATALOG_LOOKUP).toService(CATALOG_CACHE);
+        bind(CATALOG_ITEM_WEARS_DAO).toService(CATALOG_CACHE);
     }
 
     private static bindHandlers({ bind }: ContainerModuleLoadOptions): void {
@@ -76,6 +81,13 @@ export class CatalogModule extends ContainerModule {
             .toResolvedValue((dao: CatalogItemsDao) => new SearchCatalogItemsQueryHandler(dao), [CATALOG_ITEMS_DAO])
             .inSingletonScope();
         bind(QUERY_HANDLER).toService(SEARCH_CATALOG_ITEMS_HANDLER);
+        bind(ITEM_WEARS_HANDLER)
+            .toResolvedValue(
+                (dao: CatalogItemWearsDao) => new ListCatalogItemWearsQueryHandler(dao),
+                [CATALOG_ITEM_WEARS_DAO],
+            )
+            .inSingletonScope();
+        bind(QUERY_HANDLER).toService(ITEM_WEARS_HANDLER);
         bind(CATALOG_LOADING_CONTROLLER)
             .toResolvedValue(
                 (cache: CatalogItemsDaoMemoryCache) => new CatalogLoadingStartupController(cache),

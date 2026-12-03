@@ -18,18 +18,41 @@ import {
 import { searchCatalogItemsDoc } from "../../infrastructure/docs/search-catalog-items.route-doc";
 import { searchCatalogItemsSchema } from "../validation/search-catalog-items.schema";
 import { searchCatalogItemsResponseSchema } from "../validation/search-catalog-items.response-schema";
-import { SEARCH_CATALOG_ITEMS_CONTROLLER, SEARCH_CATALOG_ITEMS_VALIDATOR } from "./catalog.identifiers";
+import {
+    ListCatalogItemWearsHttpController,
+    type ListCatalogItemWearsInput,
+} from "../../infrastructure/controllers/list-catalog-item-wears.http-controller";
+import { listCatalogItemWearsDoc } from "../../infrastructure/docs/list-catalog-item-wears.route-doc";
+import { itemWearsSchema } from "../validation/list-catalog-item-wears.schema";
+import { itemWearsResponseSchema } from "../validation/list-catalog-item-wears.response-schema";
+import {
+    ITEM_WEARS_CONTROLLER,
+    ITEM_WEARS_VALIDATOR,
+    SEARCH_CATALOG_ITEMS_CONTROLLER,
+    SEARCH_CATALOG_ITEMS_VALIDATOR,
+} from "./catalog.identifiers";
 
 export class CatalogHttpModule extends ContainerModule {
     private static readonly SEARCH_DOC = searchCatalogItemsDoc(
         new ValidatorZodAdapter(searchCatalogItemsResponseSchema),
     );
 
+    private static readonly WEARS_DOC = listCatalogItemWearsDoc(new ValidatorZodAdapter(itemWearsResponseSchema));
+
     constructor() {
         super((options) => CatalogHttpModule.bindAll(options));
     }
 
-    private static bindAll({ bind }: ContainerModuleLoadOptions): void {
+    private static bindAll(options: ContainerModuleLoadOptions): void {
+        CatalogHttpModule.bindSearch(options);
+        CatalogHttpModule.bindWears(options);
+        options.bind(HTTP_ERROR_MAPPING).toConstantValue({
+            error: CatalogUnavailableError,
+            status: HttpStatus.SERVICE_UNAVAILABLE,
+        });
+    }
+
+    private static bindSearch({ bind }: ContainerModuleLoadOptions): void {
         bind(SEARCH_CATALOG_ITEMS_VALIDATOR)
             .toResolvedValue(() => new ValidatorZodAdapter(searchCatalogItemsSchema))
             .inSingletonScope();
@@ -41,9 +64,19 @@ export class CatalogHttpModule extends ContainerModule {
             )
             .inSingletonScope();
         bind(HTTP_CONTROLLER).toService(SEARCH_CATALOG_ITEMS_CONTROLLER);
-        bind(HTTP_ERROR_MAPPING).toConstantValue({
-            error: CatalogUnavailableError,
-            status: HttpStatus.SERVICE_UNAVAILABLE,
-        });
+    }
+
+    private static bindWears({ bind }: ContainerModuleLoadOptions): void {
+        bind(ITEM_WEARS_VALIDATOR)
+            .toResolvedValue(() => new ValidatorZodAdapter(itemWearsSchema))
+            .inSingletonScope();
+        bind(ITEM_WEARS_CONTROLLER)
+            .toResolvedValue(
+                (http: HttpServer, bus: QueryBus, validator: Validator<ListCatalogItemWearsInput>) =>
+                    new ListCatalogItemWearsHttpController(http, bus, validator, CatalogHttpModule.WEARS_DOC),
+                [HTTP_SERVER, QUERY_BUS, ITEM_WEARS_VALIDATOR],
+            )
+            .inSingletonScope();
+        bind(HTTP_CONTROLLER).toService(ITEM_WEARS_CONTROLLER);
     }
 }

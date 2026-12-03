@@ -3,6 +3,7 @@ import { MOCK_CATALOG_EXAMPLES } from "./mock-catalog-examples";
 import { MOCK_CATALOG_SKINS } from "./mock-catalog-skins";
 import { WEARS } from "@/shared/model/wear/wears";
 import type { MockCatalogItem } from "./mock-catalog-item";
+import { MOCK_PARTIAL_WEAR_SKINS } from "./mock-partial-wear-skins";
 import { toMockMarketName } from "./to-mock-market-name";
 
 type MockCatalog = Omit<(typeof MOCK_CATALOG_EXAMPLES)[number], "wear"> & { wear: MockCatalogItem["wear"] };
@@ -43,6 +44,16 @@ const vanillaKarambit = (stattrak: boolean): MockCatalogItem => ({
     marketHashName: toMockMarketName({ ...VANILLA_KARAMBIT, stattrak }),
 });
 
+const toPartialWearItems = ({ wears, ...skin }: (typeof MOCK_PARTIAL_WEAR_SKINS)[number]): Array<MockCatalogItem> =>
+    wears.map((wear) => {
+        const parts = { ...skin, wear, category: MOCK_CATALOG_CATEGORIES[skin.weapon] };
+        return { ...parts, marketHashName: toMockMarketName(parts) };
+    });
+
 export function createMockCatalog(): Array<MockCatalogItem> {
-    return [...WEARS.flatMap(variantsOf).map(toCatalogItem), ...STATTRAK_VARIANTS.map(vanillaKarambit)];
+    return [
+        ...WEARS.flatMap(variantsOf).map(toCatalogItem),
+        ...STATTRAK_VARIANTS.map(vanillaKarambit),
+        ...MOCK_PARTIAL_WEAR_SKINS.flatMap(toPartialWearItems),
+    ];
 }
