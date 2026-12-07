@@ -59,6 +59,8 @@ describe("PriorSaleOffers", () => {
         ],
         ["was accepted", { status: SentOfferStatus.ACCEPTED }, PriorOfferBlock.ALREADY_DELIVERED],
         ["was closed", { status: SentOfferStatus.CLOSED }, PriorOfferBlock.PREVIOUS_OFFER_CLOSED],
+        ["was cancelled", { status: SentOfferStatus.CANCELLED }, PriorOfferBlock.PREVIOUS_OFFER_CLOSED],
+        ["was declined", { status: SentOfferStatus.DECLINED }, PriorOfferBlock.PREVIOUS_OFFER_DECLINED],
     ])("Should block sending when an offer giving the sold item %s", (_case, overrides, block) => {
         const offers = priorOffers([sentOffer(overrides)]);
 
@@ -102,5 +104,67 @@ describe("PriorSaleOffers", () => {
         const offers = priorOffers([sentOffer({ status: SentOfferStatus.CLOSED })]);
 
         expect(offers.isClear()).toBe(false);
+    });
+
+    describe("When re-sending a declined offer", () => {
+        const resending = (offers: SentOffer[], replacedOfferId = SENT_OFFER_ID): PriorSaleOffers =>
+            PriorSaleOffers.of(sale(), offers, replacedOfferId);
+        const declined = (id: string): SentOffer => sentOffer({ id, status: SentOfferStatus.DECLINED });
+        const declinedOffers = (count: number): SentOffer[] =>
+            Array.from({ length: count }, (_unused, index) => declined(index === 0 ? SENT_OFFER_ID : `${index}`));
+
+        it("Should not block sending again", () => {
+            const offers = resending([declined(SENT_OFFER_ID)]);
+
+            expect(offers.getBlock()).toBeUndefined();
+        });
+
+        it("Should have nothing to resume", () => {
+            const offers = resending([declined(SENT_OFFER_ID)]);
+
+            expect(offers.getResumable()).toBeUndefined();
+        });
+
+        it("Should block once the buyer declined more offers than we may re-send", () => {
+            const offers = resending(declinedOffers(PriorSaleOffers.MAX_RESENDS + 1));
+
+            expect(offers.getBlock()).toBe(PriorOfferBlock.RESEND_LIMIT_REACHED);
+        });
+
+        it("Should allow the last re-send", () => {
+            const offers = resending(declinedOffers(PriorSaleOffers.MAX_RESENDS));
+
+            expect(offers.getBlock()).toBeUndefined();
+        });
+
+        it("Should block when the replaced offer is not a declined offer of the item", () => {
+            const offers = resending([declined(SENT_OFFER_ID)], OTHER_SENT_OFFER_ID);
+
+            expect(offers.getBlock()).toBe(PriorOfferBlock.REPLACED_OFFER_NOT_DECLINED);
+        });
+
+        it("Should resume the open offer already sent in place of the declined one", () => {
+            const offers = resending([declined(SENT_OFFER_ID), sentOffer({ id: OTHER_SENT_OFFER_ID })]);
+
+            expect(offers.getResumable()?.getId()).toBe(OTHER_SENT_OFFER_ID);
+        });
+
+        it("Should still block a re-send when an offer was cancelled", () => {
+            const offers = resending([
+                declined(SENT_OFFER_ID),
+                sentOffer({ id: OTHER_SENT_OFFER_ID, status: SentOfferStatus.CANCELLED }),
+            ]);
+
+            expect(offers.getBlock()).toBe(PriorOfferBlock.PREVIOUS_OFFER_CLOSED);
+        });
+    });
+
+    it("Should resume the open offer that replaced a declined one when not re-sending", () => {
+        const offers = priorOffers([
+            sentOffer({ status: SentOfferStatus.DECLINED }),
+            sentOffer({ id: OTHER_SENT_OFFER_ID }),
+        ]);
+
+        expect(offers.getResumable()?.getId()).toBe(OTHER_SENT_OFFER_ID);
     });
 });

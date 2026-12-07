@@ -21,6 +21,10 @@ const STATUSES_BY_STATE: Partial<Record<SteamOfferState, SentOfferStatus>> = {
     [STEAM_OFFER_STATE.CREATED_NEEDS_CONFIRMATION]: SentOfferStatus.NEEDS_CONFIRMATION,
     [STEAM_OFFER_STATE.ACCEPTED]: SentOfferStatus.ACCEPTED,
     [STEAM_OFFER_STATE.IN_ESCROW]: SentOfferStatus.ACCEPTED,
+    [STEAM_OFFER_STATE.DECLINED]: SentOfferStatus.DECLINED,
+    [STEAM_OFFER_STATE.EXPIRED]: SentOfferStatus.DECLINED,
+    [STEAM_OFFER_STATE.CANCELED]: SentOfferStatus.CANCELLED,
+    [STEAM_OFFER_STATE.CANCELED_BY_SECOND_FACTOR]: SentOfferStatus.CANCELLED,
 };
 
 export class SteamSaleOffersAdapter implements SaleOffersGateway, SaleInventoryGateway {

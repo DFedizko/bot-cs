@@ -1,7 +1,7 @@
 import type { ItemSoldPayload } from "@/contexts/shared-kernel/events/item-sold.event";
 import { DeliveryStepCommand } from "../delivery-step.command";
 
-export type SendSaleOfferProps = ItemSoldPayload;
+export type SendSaleOfferProps = ItemSoldPayload & { replacesOfferId?: string };
 
 export class SendSaleOfferCommand extends DeliveryStepCommand {
     static readonly COMMAND_NAME = "send_sale_offer";
@@ -14,6 +14,7 @@ export class SendSaleOfferCommand extends DeliveryStepCommand {
     readonly buyerSteamId: string;
     readonly tradeUrl: string;
     readonly deadline: string;
+    readonly replacesOfferId?: string;
 
     constructor(props: SendSaleOfferProps) {
         super();
@@ -26,6 +27,7 @@ export class SendSaleOfferCommand extends DeliveryStepCommand {
         this.buyerSteamId = props.buyerSteamId;
         this.tradeUrl = props.tradeUrl;
         this.deadline = props.deadline;
+        this.replacesOfferId = props.replacesOfferId;
     }
 
     toProps(): SendSaleOfferProps {
