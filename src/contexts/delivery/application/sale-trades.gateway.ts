@@ -1,10 +1,13 @@
+import type { SaleTradePhase } from "./sale-trade-phase";
+
 export type SaleTradeDTO = {
     depositId: number;
     assetId: string;
+    marketHashName: string;
     buyerSteamId: string;
     tradeUrl: string;
     expiresAt?: string;
-    awaitsOffer: boolean;
+    phase: SaleTradePhase;
 };
 
 export interface SaleTradesGateway {

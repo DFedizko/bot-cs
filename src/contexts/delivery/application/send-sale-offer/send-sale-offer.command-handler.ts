@@ -9,6 +9,7 @@ import { PriorSaleOffers } from "../../domain/sale-offer-verification/prior-sale
 import { PriorOfferBlock } from "../../domain/sale-offer-verification/prior-offer-block";
 import { SaleOfferVerificationPolicy } from "../../domain/sale-offer-verification/sale-offer-verification-policy";
 import type { SaleTradesGateway } from "../sale-trades.gateway";
+import { SaleTradePhase } from "../sale-trade-phase";
 import type { SaleOffersGateway } from "../sale-offers.gateway";
 import type { SaleInventoryGateway } from "./sale-inventory.gateway";
 import type { SaleClock } from "../sale-clock";
@@ -83,7 +84,7 @@ export class SendSaleOfferCommandHandler implements CommandHandler<SendSaleOffer
         if (!sale.isTradeUrlOfBuyer()) return this.refusal(SaleOfferNotSentReason.TRADE_URL_NOT_BUYERS);
         if (sale.isTooLateToSend(this.ports.clock.now())) return this.refusal(SaleOfferNotSentReason.DEADLINE_PASSED);
         const trade = await this.ports.trades.findSaleTrade(sale.getDepositId());
-        if (!trade?.awaitsOffer || trade.expiresAt === undefined)
+        if (trade?.phase !== SaleTradePhase.AWAITING_OFFER || trade.expiresAt === undefined)
             return this.refusal(SaleOfferNotSentReason.TRADE_NOT_WAITING);
         if (!sale.isConfirmedBy(trade)) return this.refusal(SaleOfferNotSentReason.TRADE_MISMATCH);
         const bounded = sale.withDeadline(trade.expiresAt);

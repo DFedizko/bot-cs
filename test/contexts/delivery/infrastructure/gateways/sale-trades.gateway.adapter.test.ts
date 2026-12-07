@@ -3,7 +3,8 @@ import { testContainer } from "@/__builders__/test-container.builder";
 import { CSG_DELIVERY_HTTP, SALE_TRADES } from "@/contexts/delivery/external/di/delivery.identifiers";
 import { CsgDeliveryHttpFakeAdapter } from "@/contexts/delivery/external/http/csgoempire/csg-delivery.http.fake-adapter";
 import type { TradeStatus } from "@/contexts/delivery/infrastructure/http/csgoempire/types/trade-status";
-import { ASSET_ID } from "../../domain/__builders__/delivery.builder";
+import { SaleTradePhase } from "@/contexts/delivery/application/sale-trade-phase";
+import { ASSET_ID, MARKET_NAME } from "../../domain/__builders__/delivery.builder";
 import { BUYER_STEAM_ID, BUYER_TRADE_URL, DEPOSIT_ID } from "../../domain/__builders__/sale.builder";
 import { tradeDeposit } from "../../external/http/csgoempire/__mocks__/trade-deposit.mock";
 import {
@@ -18,7 +19,15 @@ import {
 
 const OTHER_DEPOSIT_ID = 1;
 const EXPIRES_AT = "2025-02-24T21:30:00.000Z";
-const NOT_AWAITING_STATUSES: TradeStatus[] = [-1, 0, 1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 13, 14, 15];
+const IN_PROGRESS_STATUSES: TradeStatus[] = [-1, 0, 1, 2, 4, 5, 7, 11, 14];
+const PHASES_BY_STATUS: [TradeStatus, SaleTradePhase][] = [
+    [6, SaleTradePhase.COMPLETED],
+    [10, SaleTradePhase.COMPLETED],
+    [13, SaleTradePhase.COMPLETED],
+    [8, SaleTradePhase.CANCELLED],
+    [9, SaleTradePhase.TIMED_OUT],
+    [15, SaleTradePhase.TIMED_OUT],
+];
 
 let container: Container;
 
@@ -39,10 +48,11 @@ describe("SaleTradesGatewayAdapter", () => {
         expect(trade).toEqual({
             depositId: DEPOSIT_ID,
             assetId: ASSET_ID,
+            marketHashName: MARKET_NAME,
             buyerSteamId: BUYER_STEAM_ID,
             tradeUrl: BUYER_TRADE_URL,
             expiresAt: EXPIRES_AT,
-            awaitsOffer: true,
+            phase: SaleTradePhase.AWAITING_OFFER,
         });
     });
 
@@ -67,7 +77,7 @@ describe("SaleTradesGatewayAdapter", () => {
 
         const trade = await container.get(SALE_TRADES).findSaleTrade(DEPOSIT_ID);
 
-        expect(trade?.awaitsOffer).toBe(true);
+        expect(trade?.phase).toBe(SaleTradePhase.AWAITING_OFFER);
     });
 
     it("Should not wait for our offer when the deposit has no status", async () => {
@@ -75,7 +85,7 @@ describe("SaleTradesGatewayAdapter", () => {
 
         const trade = await container.get(SALE_TRADES).findSaleTrade(DEPOSIT_ID);
 
-        expect(trade?.awaitsOffer).toBe(false);
+        expect(trade?.phase).not.toBe(SaleTradePhase.AWAITING_OFFER);
     });
 
     describe("Captured deposit cycle", () => {
@@ -84,7 +94,7 @@ describe("SaleTradesGatewayAdapter", () => {
 
             const trade = await container.get(SALE_TRADES).findSaleTrade(CAPTURED_DEPOSIT_ID);
 
-            expect(trade?.awaitsOffer).toBe(true);
+            expect(trade?.phase).toBe(SaleTradePhase.AWAITING_OFFER);
         });
 
         it.each([
@@ -98,15 +108,31 @@ describe("SaleTradesGatewayAdapter", () => {
 
             const trade = await container.get(SALE_TRADES).findSaleTrade(CAPTURED_DEPOSIT_ID);
 
-            expect(trade?.awaitsOffer).toBe(false);
+            expect(trade?.phase).not.toBe(SaleTradePhase.AWAITING_OFFER);
         });
     });
 
-    it.each(NOT_AWAITING_STATUSES)("Should not wait for our offer in status %p", async (status) => {
+    it.each(IN_PROGRESS_STATUSES)("Should see the trade still in progress in status %p", async (status) => {
         withDeposits(tradeDeposit({ status }));
 
         const trade = await container.get(SALE_TRADES).findSaleTrade(DEPOSIT_ID);
 
-        expect(trade?.awaitsOffer).toBe(false);
+        expect(trade?.phase).toBe(SaleTradePhase.IN_PROGRESS);
+    });
+
+    it.each(PHASES_BY_STATUS)("Should see the trade in status %p as %s", async (status, phase) => {
+        withDeposits(tradeDeposit({ status }));
+
+        const trade = await container.get(SALE_TRADES).findSaleTrade(DEPOSIT_ID);
+
+        expect(trade?.phase).toBe(phase);
+    });
+
+    it("Should not wait for our offer in status Sending without the buyer's trade url", async () => {
+        withDeposits(tradeDeposit({ metadata: { ...tradeDeposit().metadata, trade_url: undefined } }));
+
+        const trade = await container.get(SALE_TRADES).findSaleTrade(DEPOSIT_ID);
+
+        expect(trade?.phase).toBe(SaleTradePhase.IN_PROGRESS);
     });
 });
