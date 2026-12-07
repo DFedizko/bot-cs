@@ -10,7 +10,7 @@ import { PriorOfferBlock } from "../../domain/sale-offer-verification/prior-offe
 import { SaleOfferVerificationPolicy } from "../../domain/sale-offer-verification/sale-offer-verification-policy";
 import type { SaleTradesGateway } from "../sale-trades.gateway";
 import { SaleTradePhase } from "../../domain/sale-offer-follow-up/sale-trade-phase";
-import type { SaleOffersGateway } from "../sale-offers.gateway";
+import { SENT_OFFERS_LOOKBACK_MS, type SaleOffersGateway } from "../sale-offers.gateway";
 import type { SaleInventoryGateway } from "./sale-inventory.gateway";
 import type { SaleClock } from "../sale-clock";
 import { SendSaleOfferCommand } from "./send-sale-offer.command";
@@ -27,7 +27,6 @@ export type SaleOfferPorts = {
 };
 
 export const SALE_ALERT = "[sale-alert]";
-const PRIOR_OFFERS_LOOKBACK_MS = 24 * 60 * 60 * 1000;
 const QUIET_REASONS: readonly SaleOfferNotSentReason[] = [
     SaleOfferNotSentReason.TRADE_NOT_WAITING,
     SaleOfferNotSentReason.ALREADY_DELIVERED,
@@ -107,7 +106,7 @@ export class SendSaleOfferCommandHandler implements CommandHandler<SendSaleOffer
     }
 
     private async listPriorOffers(sale: Sale): Promise<SentOffer[]> {
-        const sinceMs = this.ports.clock.now() - PRIOR_OFFERS_LOOKBACK_MS;
+        const sinceMs = this.ports.clock.now() - SENT_OFFERS_LOOKBACK_MS;
         const offers = await this.ports.offers.listSentSince(sale.getAccountId(), sinceMs);
         return offers.map((offer) => SentOffer.create(offer));
     }

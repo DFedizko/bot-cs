@@ -9,6 +9,8 @@ export type SentOfferDTO = {
     itemsToReceive: SaleItem[];
 };
 
+export const SENT_OFFERS_LOOKBACK_MS = 24 * 60 * 60 * 1000;
+
 export type OfferToSendDTO = { tradeUrl: string; partnerSteamId: string; item: SaleItem };
 
 export interface SaleOffersGateway {

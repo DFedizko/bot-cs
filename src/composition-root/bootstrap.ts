@@ -20,6 +20,8 @@ import { NEW_ITEM_CONTROLLER } from "@/contexts/trading/bidding/external/di/bidd
 import {
     ACTIVE_WITHDRAWALS_CONTROLLER,
     TRACKING_STARTUP,
+    SALE_OFFERS_STARTUP_CONTROLLER,
+    SALE_TRADE_STATUS_CONTROLLER,
     TRADE_STATUS_CONTROLLER,
 } from "@/contexts/delivery/external/di/delivery.identifiers";
 import {
@@ -67,6 +69,8 @@ export class Bootstrap {
     private async startDeliveryTracking(accountId: number): Promise<void> {
         await this.container.getAsync(TRADE_STATUS_CONTROLLER);
         await (await this.container.getAsync(ACTIVE_WITHDRAWALS_CONTROLLER)).resume(accountId);
+        await this.container.getAsync(SALE_TRADE_STATUS_CONTROLLER);
+        await (await this.container.getAsync(SALE_OFFERS_STARTUP_CONTROLLER)).resume(accountId);
     }
 
     private async startTradeTracking(accountId: number): Promise<void> {

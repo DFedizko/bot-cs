@@ -18,12 +18,14 @@ import type { SaleOfferWatch } from "../../application/sale-offer-watch";
 import { FollowSaleOfferCommandHandler } from "../../application/follow-sale-offer/follow-sale-offer.command-handler";
 import { OnSaleOfferSentFollow } from "../../application/follow-sale-offer/on-sale-offer-sent-follow";
 import { SaleOfferWatchSchedulerAdapter } from "../../infrastructure/tracking/sale-offer-watch.scheduler-adapter";
+import { SaleOffersStartupController } from "../../infrastructure/controllers/sale-offers.startup-controller";
 import { SaleTradeStatusWsController } from "../../infrastructure/controllers/sale-trade-status.ws-controller";
 import type { CsgDeliveryWsClient } from "../../infrastructure/ws/csgoempire/csg-delivery.ws-client";
 import {
     CHECK_SALE_OFFER_HANDLER,
     CSG_DELIVERY_WS_CLIENT,
     SALE_TRADE_STATUS_CONTROLLER,
+    SALE_OFFERS_STARTUP_CONTROLLER,
     CLOCK,
     DELIVERY_COMMAND_BUS,
     SALE_CLOCK,
@@ -67,6 +69,18 @@ export class DeliverySaleFollowBindings {
                 (wsClient: CsgDeliveryWsClient, watch: SaleOfferWatch, commandBus: CommandBus) =>
                     new SaleTradeStatusWsController(wsClient, watch, commandBus),
                 [CSG_DELIVERY_WS_CLIENT, SALE_OFFER_WATCH, DELIVERY_COMMAND_BUS],
+            )
+            .inSingletonScope();
+        bind(SALE_OFFERS_STARTUP_CONTROLLER)
+            .toResolvedValue(
+                (
+                    trades: SaleTradesGateway,
+                    offers: SaleOffersGateway,
+                    clock: SaleClock,
+                    commandBus: CommandBus,
+                    logger: Logger,
+                ) => new SaleOffersStartupController({ trades, offers, clock }, commandBus, logger),
+                [SALE_TRADES, SALE_OFFERS, SALE_CLOCK, DELIVERY_COMMAND_BUS, LOGGER],
             )
             .inSingletonScope();
     }
