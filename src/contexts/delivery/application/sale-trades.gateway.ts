@@ -1,4 +1,4 @@
-import type { SaleTradePhase } from "./sale-trade-phase";
+import type { SaleTradePhase } from "../domain/sale-offer-follow-up/sale-trade-phase";
 
 export type SaleTradeDTO = {
     depositId: number;

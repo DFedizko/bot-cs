@@ -9,7 +9,7 @@ import { PriorSaleOffers } from "../../domain/sale-offer-verification/prior-sale
 import { PriorOfferBlock } from "../../domain/sale-offer-verification/prior-offer-block";
 import { SaleOfferVerificationPolicy } from "../../domain/sale-offer-verification/sale-offer-verification-policy";
 import type { SaleTradesGateway } from "../sale-trades.gateway";
-import { SaleTradePhase } from "../sale-trade-phase";
+import { SaleTradePhase } from "../../domain/sale-offer-follow-up/sale-trade-phase";
 import type { SaleOffersGateway } from "../sale-offers.gateway";
 import type { SaleInventoryGateway } from "./sale-inventory.gateway";
 import type { SaleClock } from "../sale-clock";

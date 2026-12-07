@@ -3,7 +3,7 @@ import { testContainer } from "@/__builders__/test-container.builder";
 import { CSG_DELIVERY_HTTP, SALE_TRADES } from "@/contexts/delivery/external/di/delivery.identifiers";
 import { CsgDeliveryHttpFakeAdapter } from "@/contexts/delivery/external/http/csgoempire/csg-delivery.http.fake-adapter";
 import type { TradeStatus } from "@/contexts/delivery/infrastructure/http/csgoempire/types/trade-status";
-import { SaleTradePhase } from "@/contexts/delivery/application/sale-trade-phase";
+import { SaleTradePhase } from "@/contexts/delivery/domain/sale-offer-follow-up/sale-trade-phase";
 import { ASSET_ID, MARKET_NAME } from "../../domain/__builders__/delivery.builder";
 import { BUYER_STEAM_ID, BUYER_TRADE_URL, DEPOSIT_ID } from "../../domain/__builders__/sale.builder";
 import { tradeDeposit } from "../../external/http/csgoempire/__mocks__/trade-deposit.mock";

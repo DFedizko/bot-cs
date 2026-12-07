@@ -1,5 +1,5 @@
 import type { SaleTradeDTO, SaleTradesGateway } from "../../application/sale-trades.gateway";
-import { SaleTradePhase } from "../../application/sale-trade-phase";
+import { SaleTradePhase } from "../../domain/sale-offer-follow-up/sale-trade-phase";
 import type { CsgDeliveryHttp } from "../http/csgoempire/csg-delivery.http";
 import type { GetActiveTradesDeposit } from "../http/csgoempire/get-active-trades";
 import type { TradeStatus } from "../http/csgoempire/types/trade-status";

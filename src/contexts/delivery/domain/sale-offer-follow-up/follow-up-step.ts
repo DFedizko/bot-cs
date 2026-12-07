@@ -1,0 +1,10 @@
+export enum FollowUpStep {
+    ANNOUNCE_ACCEPTED = "announce_accepted",
+    CANCEL_OFFER = "cancel_offer",
+    RESEND = "resend",
+    RESUME_SEND = "resume_send",
+    ALERT_UNKNOWN_CANCEL = "alert_unknown_cancel",
+    TOO_LATE_TO_RESEND = "too_late_to_resend",
+    STOP = "stop",
+    WAIT = "wait",
+}
