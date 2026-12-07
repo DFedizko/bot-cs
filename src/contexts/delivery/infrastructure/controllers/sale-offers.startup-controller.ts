@@ -7,12 +7,22 @@ import type { SaleClock } from "../../application/sale-clock";
 import { SendSaleOfferCommand } from "../../application/send-sale-offer/send-sale-offer.command";
 import { FollowSaleOfferCommand } from "../../application/follow-sale-offer/follow-sale-offer.command";
 import { CheckSaleOfferCommand } from "../../application/check-sale-offer/check-sale-offer.command";
+import { SALE_ALERT } from "../../application/send-sale-offer/send-sale-offer.command-handler";
 import { SentOffer } from "../../domain/sale-offer-verification/sent-offer";
 import { SaleTradePhase } from "../../domain/sale-offer-follow-up/sale-trade-phase";
+import type { ScheduledTask, Scheduler } from "../tracking/scheduler";
 
-export type SaleStartupPorts = { trades: SaleTradesGateway; offers: SaleOffersGateway; clock: SaleClock };
+export type SaleStartupPorts = {
+    trades: SaleTradesGateway;
+    offers: SaleOffersGateway;
+    clock: SaleClock;
+    scheduler: Scheduler;
+};
 
 export class SaleOffersStartupController {
+    static readonly RETRY_MS = 60_000;
+    private readonly retries = new Map<number, ScheduledTask>();
+
     constructor(
         private readonly ports: SaleStartupPorts,
         private readonly commandBus: CommandBus,
@@ -21,17 +31,21 @@ export class SaleOffersStartupController {
 
     async resume(accountId: number): Promise<void> {
         try {
-            const trades = await this.ports.trades.listSaleTrades();
-            if (trades.length === 0) return;
-            const offers = await this.listSentOffers(accountId);
-            await trades.reduce(
-                (previous, trade) => previous.then(() => this.resumeSale(accountId, trade, offers)),
-                Promise.resolve(),
-            );
+            await this.rebuild(accountId);
+            this.stopRetrying(accountId);
         } catch (error) {
-            const reason = error instanceof Error ? error.message : String(error);
-            this.logger.log(`Could not resume the sale offers of account "${accountId}": ${reason}`);
+            this.alertAndRetry(accountId, error);
         }
+    }
+
+    private async rebuild(accountId: number): Promise<void> {
+        const trades = await this.ports.trades.listSaleTrades();
+        const offers = await this.listSentOffers(accountId);
+        await trades.reduce(
+            (previous, trade) => previous.then(() => this.resumeSale(accountId, trade, offers)),
+            Promise.resolve(),
+        );
+        this.alertOrphans(offers, trades);
     }
 
     private async listSentOffers(accountId: number): Promise<SentOffer[]> {
@@ -71,5 +85,29 @@ export class SaleOffersStartupController {
 
     private later(latest: SentOffer | undefined, offer: SentOffer): SentOffer {
         return latest && BigInt(latest.getId()) > BigInt(offer.getId()) ? latest : offer;
+    }
+
+    private alertOrphans(offers: SentOffer[], trades: SaleTradeDTO[]): void {
+        offers
+            .filter((offer) => offer.isOpen() && !trades.some((trade) => offer.givesAsset(trade.assetId)))
+            .forEach((offer) =>
+                this.logger.error(
+                    `${SALE_ALERT} Open offer "${offer.getId()}" gives an item of no trade CSGOEmpire lists; not touching it, check it by hand`,
+                ),
+            );
+    }
+
+    private stopRetrying(accountId: number): void {
+        this.retries.get(accountId)?.cancel();
+        this.retries.delete(accountId);
+    }
+
+    private alertAndRetry(accountId: number, error: unknown): void {
+        const reason = error instanceof Error ? error.message : String(error);
+        const message = `Could not resume the sale offers of account "${accountId}": ${reason}`;
+        if (this.retries.has(accountId)) return this.logger.log(message);
+        this.logger.error(`${SALE_ALERT} ${message}`);
+        const retry = this.ports.scheduler.every(SaleOffersStartupController.RETRY_MS, () => this.resume(accountId));
+        this.retries.set(accountId, retry);
     }
 }

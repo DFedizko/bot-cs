@@ -14,15 +14,22 @@ import { SaleOfferSentEvent } from "@/contexts/shared-kernel/events/sale-offer-s
 import { ACCOUNT_ID } from "@/contexts/delivery/domain/__builders__/delivery.builder";
 import { DEPOSIT_ID } from "@/contexts/delivery/domain/__builders__/sale.builder";
 import { tradeDeposit } from "../../external/http/csgoempire/__mocks__/trade-deposit.mock";
-import { publishedNames, sentOffers, steamSession } from "../../application/__builders__/delivery-scenario.builder";
+import { publishedNames, sentOffers } from "../../application/__builders__/delivery-scenario.builder";
 import { givenSale } from "../../application/send-sale-offer/__builders__/selling-scenario.builder";
 import { ourSaleOffer, depositIn } from "../../application/check-sale-offer/__builders__/followed-sale.builder";
-import { SALE_OFFER_ID } from "../../application/__mocks__/sale-offer.mock";
+import { OTHER_DEPOSIT_ID, SALE_OFFER_ID } from "../../application/__mocks__/sale-offer.mock";
+import { fakeScheduler } from "../../__builders__/tracking.builder";
+import { SaleOfferWatchSchedulerAdapter } from "@/contexts/delivery/infrastructure/tracking/sale-offer-watch.scheduler-adapter";
 
 const SENT: TradeStatus = 5;
 const CANCELED: TradeStatus = 8;
 const COMPLETED_BUT_REVERSIBLE: TradeStatus = 13;
 const OLDER_OFFER_ID = "7555000100";
+const OUTAGE = "HTTP error 503";
+const OTHER_ASSET_ID = 40000000001;
+
+const otherSoldDeposit = (): GetActiveTradesDeposit =>
+    tradeDeposit({ status: SENT, id: OTHER_DEPOSIT_ID, item: { ...tradeDeposit().item, asset_id: OTHER_ASSET_ID } });
 
 const restartWith = async (deposits: GetActiveTradesDeposit[], offers: SteamTradeOffer[]): Promise<void> => {
     givenSale(container, { deposits, offers });
@@ -43,13 +50,13 @@ describe("SaleOffersStartupController", () => {
         jest.spyOn(container.get(LOGGER), "error").mockImplementation(() => {});
     });
 
-    it("Should ask Steam nothing while the marketplace shows no deposit", async () => {
-        await restartWith([], []);
-        const listSpy = jest.spyOn(steamSession(container), "getSentOffersSince");
+    it("Should raise an alert for an open sale offer while the marketplace lists no trade at all", async () => {
+        await restartWith([], [ourSaleOffer()]);
+        const alertSpy = jest.spyOn(container.get(LOGGER), "error");
 
         await resume();
 
-        expect(listSpy).not.toHaveBeenCalled();
+        expect(alertSpy).toHaveBeenCalledWith(expect.stringContaining(`"${SALE_OFFER_ID}"`));
     });
 
     it("Should follow an offer sent before the restart", async () => {
@@ -129,13 +136,63 @@ describe("SaleOffersStartupController", () => {
         expect(container.get(SALE_OFFER_WATCH).find(DEPOSIT_ID)?.tradeOfferId).toBe(SALE_OFFER_ID);
     });
 
-    it("Should log and carry on when the marketplace cannot be read", async () => {
-        await restartWith([], []);
-        jest.spyOn(container.get(CSG_DELIVERY_HTTP), "getActiveTrades").mockRejectedValue(new Error("HTTP error 503"));
-        const loggerSpy = jest.spyOn(container.get(LOGGER), "log");
+    describe("When the marketplace or Steam cannot be read at startup", () => {
+        it("Should raise an alert", async () => {
+            await restartWith([depositIn(SENT)], [ourSaleOffer()]);
+            jest.spyOn(container.get(CSG_DELIVERY_HTTP), "getActiveTrades").mockRejectedValueOnce(new Error(OUTAGE));
+            const alertSpy = jest.spyOn(container.get(LOGGER), "error");
+
+            await resume();
+
+            expect(alertSpy).toHaveBeenCalledWith(expect.stringContaining(OUTAGE));
+        });
+
+        it("Should retry on a schedule until the offers are followed again", async () => {
+            await restartWith([depositIn(SENT)], [ourSaleOffer()]);
+            jest.spyOn(container.get(CSG_DELIVERY_HTTP), "getActiveTrades").mockRejectedValueOnce(new Error(OUTAGE));
+            await resume();
+
+            await fakeScheduler(container).tick();
+
+            expect(container.get(SALE_OFFER_WATCH).find(DEPOSIT_ID)?.tradeOfferId).toBe(SALE_OFFER_ID);
+        });
+
+        it("Should raise the alert only once while the retries keep failing", async () => {
+            await restartWith([depositIn(SENT)], [ourSaleOffer()]);
+            jest.spyOn(container.get(CSG_DELIVERY_HTTP), "getActiveTrades").mockRejectedValue(new Error(OUTAGE));
+            const alertSpy = jest.spyOn(container.get(LOGGER), "error");
+            await resume();
+
+            await fakeScheduler(container).tick();
+
+            expect(alertSpy).toHaveBeenCalledTimes(1);
+        });
+
+        it("Should stop retrying once the rebuild succeeded", async () => {
+            await restartWith([depositIn(SENT)], [ourSaleOffer()]);
+            jest.spyOn(container.get(CSG_DELIVERY_HTTP), "getActiveTrades").mockRejectedValueOnce(new Error(OUTAGE));
+            await resume();
+
+            await fakeScheduler(container).tick();
+
+            expect(fakeScheduler(container).activeIntervals()).toEqual([SaleOfferWatchSchedulerAdapter.INTERVAL_MS]);
+        });
+    });
+
+    it("Should raise an alert for an open sale offer whose trade the marketplace no longer lists", async () => {
+        await restartWith([otherSoldDeposit()], [ourSaleOffer()]);
+        const alertSpy = jest.spyOn(container.get(LOGGER), "error");
 
         await resume();
 
-        expect(loggerSpy).toHaveBeenCalledWith(expect.stringContaining("HTTP error 503"));
+        expect(alertSpy).toHaveBeenCalledWith(expect.stringContaining(`"${SALE_OFFER_ID}"`));
+    });
+
+    it("Should never cancel an open offer it cannot tie to a marketplace trade", async () => {
+        await restartWith([otherSoldDeposit()], [ourSaleOffer()]);
+
+        await resume();
+
+        expect(await ourOfferState()).toBe(STEAM_OFFER_STATE.ACTIVE);
     });
 });
