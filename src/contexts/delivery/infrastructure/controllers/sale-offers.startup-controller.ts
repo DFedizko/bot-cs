@@ -22,6 +22,7 @@ export type SaleStartupPorts = {
 export class SaleOffersStartupController {
     static readonly RETRY_MS = 60_000;
     private readonly retries = new Map<number, ScheduledTask>();
+    private readonly resuming = new Set<number>();
 
     constructor(
         private readonly ports: SaleStartupPorts,
@@ -30,11 +31,15 @@ export class SaleOffersStartupController {
     ) {}
 
     async resume(accountId: number): Promise<void> {
+        if (this.resuming.has(accountId)) return;
+        this.resuming.add(accountId);
         try {
             await this.rebuild(accountId);
             this.stopRetrying(accountId);
         } catch (error) {
             this.alertAndRetry(accountId, error);
+        } finally {
+            this.resuming.delete(accountId);
         }
     }
 

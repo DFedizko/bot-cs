@@ -14,7 +14,7 @@ import { SaleOfferSentEvent } from "@/contexts/shared-kernel/events/sale-offer-s
 import { ACCOUNT_ID } from "@/contexts/delivery/domain/__builders__/delivery.builder";
 import { DEPOSIT_ID } from "@/contexts/delivery/domain/__builders__/sale.builder";
 import { tradeDeposit } from "../../external/http/csgoempire/__mocks__/trade-deposit.mock";
-import { publishedNames, sentOffers } from "../../application/__builders__/delivery-scenario.builder";
+import { publishedNames, sentOffers, steamSession } from "../../application/__builders__/delivery-scenario.builder";
 import { givenSale } from "../../application/send-sale-offer/__builders__/selling-scenario.builder";
 import { ourSaleOffer, depositIn } from "../../application/check-sale-offer/__builders__/followed-sale.builder";
 import { OTHER_DEPOSIT_ID, SALE_OFFER_ID } from "../../application/__mocks__/sale-offer.mock";
@@ -30,6 +30,9 @@ const OTHER_ASSET_ID = 40000000001;
 
 const otherSoldDeposit = (): GetActiveTradesDeposit =>
     tradeDeposit({ status: SENT, id: OTHER_DEPOSIT_ID, item: { ...tradeDeposit().item, asset_id: OTHER_ASSET_ID } });
+
+const otherAwaitingDeposit = (): GetActiveTradesDeposit =>
+    tradeDeposit({ id: OTHER_DEPOSIT_ID, item: { ...tradeDeposit().item, asset_id: OTHER_ASSET_ID } });
 
 const restartWith = async (deposits: GetActiveTradesDeposit[], offers: SteamTradeOffer[]): Promise<void> => {
     givenSale(container, { deposits, offers });
@@ -177,6 +180,26 @@ describe("SaleOffersStartupController", () => {
 
             expect(fakeScheduler(container).activeIntervals()).toEqual([SaleOfferWatchSchedulerAdapter.INTERVAL_MS]);
         });
+    });
+
+    describe("When resuming one sale fails", () => {
+        it("Should still resume the sales after it", async () => {
+            await restartWith([otherAwaitingDeposit(), depositIn(SENT)], [ourSaleOffer()]);
+            jest.spyOn(container.get(COMMAND_BUS), "dispatch").mockRejectedValueOnce(new Error(OUTAGE));
+
+            await resume();
+
+            expect(container.get(SALE_OFFER_WATCH).find(DEPOSIT_ID)?.tradeOfferId).toBe(SALE_OFFER_ID);
+        });
+    });
+
+    it("Should rebuild only once when two resumes overlap", async () => {
+        await restartWith([depositIn(SENT)], [ourSaleOffer()]);
+        const listSpy = jest.spyOn(steamSession(container), "getSentOffersSince");
+
+        await Promise.all([resume(), resume()]);
+
+        expect(listSpy).toHaveBeenCalledTimes(1);
     });
 
     it("Should raise an alert for an open sale offer whose trade the marketplace no longer lists", async () => {
