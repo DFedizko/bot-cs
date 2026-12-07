@@ -1,8 +1,4 @@
-import type {
-    OfferToSendDTO,
-    SaleOffersGateway,
-    SentOfferDTO,
-} from "../../application/send-sale-offer/sale-offers.gateway";
+import type { OfferToSendDTO, SaleOffersGateway, SentOfferDTO } from "../../application/sale-offers.gateway";
 import type { SaleInventoryGateway } from "../../application/send-sale-offer/sale-inventory.gateway";
 import type { SteamCredentials } from "../../application/steam-credentials";
 import type { SaleItem } from "../../domain/sale-offer/sale-item";

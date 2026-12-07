@@ -1,9 +1,5 @@
 import type { Logger } from "@/packages/application/logger";
-import type {
-    OfferToSendDTO,
-    SaleOffersGateway,
-    SentOfferDTO,
-} from "../../application/send-sale-offer/sale-offers.gateway";
+import type { OfferToSendDTO, SaleOffersGateway, SentOfferDTO } from "../../application/sale-offers.gateway";
 import type { SaleInventoryGateway } from "../../application/send-sale-offer/sale-inventory.gateway";
 import type { SaleItem } from "../../domain/sale-offer/sale-item";
 import { SentOfferStatus } from "../../domain/sale-offer-verification/sent-offer-status";

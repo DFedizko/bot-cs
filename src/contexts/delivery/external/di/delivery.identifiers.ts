@@ -18,10 +18,10 @@ import type { MarkDeliveryReceivedCommand } from "../../application/mark-deliver
 import type { DisputeDeliveryCommand } from "../../application/dispute-delivery/dispute-delivery.command";
 import type { TradeOfferAcceptedEvent } from "../../domain/delivery/events/trade-offer-accepted.event";
 import type { DeliveryConfirmedEvent } from "../../domain/delivery/events/delivery-confirmed.event";
-import type { SaleTradesGateway } from "../../application/send-sale-offer/sale-trades.gateway";
-import type { SaleOffersGateway } from "../../application/send-sale-offer/sale-offers.gateway";
+import type { SaleTradesGateway } from "../../application/sale-trades.gateway";
+import type { SaleOffersGateway } from "../../application/sale-offers.gateway";
 import type { SaleInventoryGateway } from "../../application/send-sale-offer/sale-inventory.gateway";
-import type { SaleClock } from "../../application/send-sale-offer/sale-clock";
+import type { SaleClock } from "../../application/sale-clock";
 import type { SendSaleOfferCommand } from "../../application/send-sale-offer/send-sale-offer.command";
 import type { ItemSoldEvent } from "@/contexts/shared-kernel/events/item-sold.event";
 import type { CsgDeliveryHttp } from "../../infrastructure/http/csgoempire/csg-delivery.http";

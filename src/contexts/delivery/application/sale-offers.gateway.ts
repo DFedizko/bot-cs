@@ -1,5 +1,5 @@
-import type { SaleItem } from "../../domain/sale-offer/sale-item";
-import type { SentOfferStatus } from "../../domain/sale-offer-verification/sent-offer-status";
+import type { SaleItem } from "../domain/sale-offer/sale-item";
+import type { SentOfferStatus } from "../domain/sale-offer-verification/sent-offer-status";
 
 export type SentOfferDTO = {
     id: string;
