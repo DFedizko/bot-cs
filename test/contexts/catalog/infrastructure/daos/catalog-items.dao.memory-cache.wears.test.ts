@@ -151,6 +151,20 @@ describe("CatalogItemsDaoMemoryCache as the catalog item wears", () => {
         await expect(listing).rejects.toBeInstanceOf(CatalogUnavailableError);
     });
 
+    it("Should list the wears of the rows of the load that succeeded after a failed one", async () => {
+        jest.spyOn(container.get(CATALOG_SOURCE), "load")
+            .mockRejectedValueOnce(new Error("The catalog source is down"))
+            .mockResolvedValueOnce([FIELD_TESTED, WELL_WORN]);
+        await container.get(CATALOG_CACHE).warmUp();
+        await container.get(CATALOG_CACHE).warmUp();
+
+        const { items } = await container.get(CATALOG_ITEM_WEARS_DAO).listWearsOf(WELL_WORN.marketHashName);
+
+        expect(items.map((item) => item.marketHashName)).toEqual(
+            [FIELD_TESTED, WELL_WORN].map((row) => row.marketHashName),
+        );
+    });
+
     it("Should start loading the catalog when asked before it is loaded", async () => {
         const loadSpy = sourceGives(container, [FIELD_TESTED]);
 
