@@ -12,7 +12,7 @@ import { Sale } from "../../domain/sale-offer/sale";
 import type { SaleTradeDTO, SaleTradesGateway } from "../sale-trades.gateway";
 import type { SaleOffersGateway } from "../sale-offers.gateway";
 import type { SaleClock } from "../sale-clock";
-import type { SaleOfferWatch } from "../sale-offer-watch";
+import type { SaleOfferWatch, WatchedSaleOffer } from "../sale-offer-watch";
 import { SALE_ALERT } from "../send-sale-offer/send-sale-offer.command-handler";
 import type { SaleResender } from "./sale-resender";
 import type { SaleCheck } from "./sale-check";
@@ -84,14 +84,18 @@ export class CheckSaleOfferCommandHandler implements CommandHandler<CheckSaleOff
     }
 
     private async cancelOffer({ watched, trade }: SaleCheck): Promise<void> {
-        const reason = trade && CSG_CANCELLATIONS[trade.phase];
+        const reason = trade ? CSG_CANCELLATIONS[trade.phase] : SaleCancellationReason.TRADE_NO_LONGER_LISTED;
         if (!reason) return;
         await this.ports.offers.cancel(watched.accountId, watched.tradeOfferId);
         this.ports.watch.unwatch(watched);
-        this.logger.log(
-            `Cancelled sale offer "${watched.tradeOfferId}" of deposit "${watched.depositId}": CSGOEmpire ${trade.phase} the trade`,
-        );
+        this.reportCancel(watched, trade);
         await this.eventBus.publish([new SaleOfferCancelledEvent({ ...watched, reason })]);
+    }
+
+    private reportCancel(watched: WatchedSaleOffer, trade?: SaleTradeDTO): void {
+        const offer = `sale offer "${watched.tradeOfferId}" of deposit "${watched.depositId}"`;
+        if (trade) return this.logger.log(`Cancelled ${offer}: CSGOEmpire ${trade.phase} the trade`);
+        this.logger.error(`${SALE_ALERT} Cancelled open ${offer}: CSGOEmpire no longer lists the trade`);
     }
 
     private async alertUnknownCancel({ watched, offer }: SaleCheck): Promise<void> {

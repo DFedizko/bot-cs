@@ -10,6 +10,7 @@ export type FollowUpFacts = {
 
 const OPEN_STATUSES: readonly SentOfferStatus[] = [SentOfferStatus.NEEDS_CONFIRMATION, SentOfferStatus.ACTIVE];
 const ENDED_BY_CSG: readonly (SaleTradePhase | undefined)[] = [SaleTradePhase.CANCELLED, SaleTradePhase.TIMED_OUT];
+const NOT_LISTED = undefined;
 const ENDED_UNEXPECTEDLY: readonly SentOfferStatus[] = [SentOfferStatus.CANCELLED, SentOfferStatus.CLOSED];
 
 export class SaleOfferFollowUp {
@@ -25,6 +26,7 @@ export class SaleOfferFollowUp {
     }
 
     private static decideOpen({ offerStatus, tradePhase, tooLateToSend }: FollowUpFacts): FollowUpStep {
+        if (tradePhase === NOT_LISTED) return FollowUpStep.CANCEL_OFFER;
         const unconfirmed = offerStatus === SentOfferStatus.NEEDS_CONFIRMATION;
         const awaited = tradePhase === SaleTradePhase.AWAITING_OFFER;
         return unconfirmed && awaited && !tooLateToSend ? FollowUpStep.RESUME_SEND : FollowUpStep.WAIT;

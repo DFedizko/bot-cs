@@ -154,12 +154,36 @@ describe("CheckSaleOfferCommandHandler", () => {
         ]);
     });
 
-    it("Should leave an open offer alone when the marketplace no longer lists the trade", async () => {
-        givenFollowedSale(container, { deposits: [] });
+    describe("When the marketplace no longer lists the trade of an open offer", () => {
+        it("Should cancel the offer, so the buyer cannot take the item without paying", async () => {
+            givenFollowedSale(container, { deposits: [] });
 
-        await checkSaleOffer(container);
+            await checkSaleOffer(container);
 
-        expect([isWatched(container), await offerState()]).toEqual([true, STEAM_OFFER_STATE.ACTIVE]);
+            expect([isWatched(container), await offerState()]).toEqual([false, STEAM_OFFER_STATE.CANCELED]);
+        });
+
+        it("Should raise an alert", async () => {
+            givenFollowedSale(container, { deposits: [] });
+            const alertSpy = jest.spyOn(container.get(LOGGER), "error");
+
+            await checkSaleOffer(container);
+
+            expect(alertSpy).toHaveBeenCalledWith(expect.stringContaining("no longer lists"));
+        });
+
+        it("Should announce the cancelled sale offer", async () => {
+            givenFollowedSale(container, { deposits: [] });
+            const publishSpy = jest.spyOn(container.get(ASYNC_EVENT_BUS), "publish");
+
+            await checkSaleOffer(container);
+
+            expect(publishSpy).toHaveBeenCalledWith([
+                expect.objectContaining({
+                    payload: { ...watchedSaleOffer(), reason: SaleCancellationReason.TRADE_NO_LONGER_LISTED },
+                }),
+            ]);
+        });
     });
 
     it("Should do nothing for an offer it no longer follows", async () => {

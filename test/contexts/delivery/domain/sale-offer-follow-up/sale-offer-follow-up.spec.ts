@@ -19,7 +19,7 @@ const CASES: Case[] = [
         ["open, trade timed out", status, SaleTradePhase.TIMED_OUT, FollowUpStep.CANCEL_OFFER],
         ["open, trade completed", status, SaleTradePhase.COMPLETED, FollowUpStep.STOP],
         ["open, trade in progress", status, SaleTradePhase.IN_PROGRESS, FollowUpStep.WAIT],
-        ["open, trade no longer listed", status, undefined, FollowUpStep.WAIT],
+        ["open, trade no longer listed", status, undefined, FollowUpStep.CANCEL_OFFER],
     ]),
     [
         "unconfirmed, trade awaits us",
