@@ -34,6 +34,14 @@ describe("CsgTradeTrackingGatewayAdapter", () => {
         expect(status.expiresAtMs).toBeUndefined();
     });
 
+    it("Should give no expiry when CSGOEmpire has no token and sends a null expiry", async () => {
+        givenTracking(container, { status: { has_access_token: false, access_token_expires_at: null } });
+
+        const status = await container.get(TRADE_TRACKING).getStatus();
+
+        expect(status).toEqual({ steamId: TRACKED_STEAM_ID, hasToken: false, expiresAtMs: undefined });
+    });
+
     it("Should send CSGOEmpire the revealed token", async () => {
         const http = givenTracking(container);
         const updateSpy = jest.spyOn(http, "updateAccessToken");

@@ -13,7 +13,7 @@ import {
     renewalTimer,
 } from "./__builders__/tracking-scenario.builder";
 
-const NO_TOKEN = { has_access_token: false };
+const NO_TOKEN = { has_access_token: false, access_token_expires_at: null };
 const ONE_HOUR_LEFT = HOUR_MS;
 const TEN_HOURS_LEFT = 10 * HOUR_MS;
 

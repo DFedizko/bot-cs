@@ -7,7 +7,7 @@ import { ACCOUNT_ID } from "@/contexts/delivery/domain/__builders__/delivery.bui
 import { DAY_MS, RENEWAL_MARGIN_MS, givenTracking, renewalTimer } from "./__builders__/tracking-scenario.builder";
 
 const DRY_RUN_ENV = "development";
-const NO_TOKEN = { has_access_token: false };
+const NO_TOKEN = { has_access_token: false, access_token_expires_at: null };
 
 const renewTracking = (container: Container): Promise<void> =>
     container.get(RENEW_TRACKING_HANDLER).handle(new RenewTradeTrackingCommand(ACCOUNT_ID));

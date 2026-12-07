@@ -18,7 +18,7 @@ import {
 
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
-const NO_TOKEN = { has_access_token: false };
+const NO_TOKEN = { has_access_token: false, access_token_expires_at: null };
 const EMPTY_TOKEN = "";
 
 const trackingHttp = (status = automationStatus().data) =>
@@ -63,7 +63,9 @@ describe("CsgTradeTrackingHttp", () => {
 
         await http.updateAccessToken({ access_token: STEAM_ACCESS_TOKEN });
 
-        expect(Date.parse((await http.getAutomationStatus()).data.access_token_expires_at)).toBe(clock.now() + HOUR_MS);
+        expect((await http.getAutomationStatus()).data.access_token_expires_at).toBe(
+            new Date(clock.now() + HOUR_MS).toISOString().replace("Z", "000Z"),
+        );
     });
 
     it("Should refuse an access token Steam did not issue with the documented bad request", async () => {

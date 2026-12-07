@@ -19,6 +19,7 @@ export class CsgTradeTrackingGatewayAdapter implements TradeTrackingGateway {
     }
 
     private expiryOf(data: GetAutomationStatusData): number | undefined {
+        if (data.access_token_expires_at === null) return undefined;
         const expiresAtMs = Date.parse(data.access_token_expires_at);
         return Number.isNaN(expiresAtMs) ? undefined : expiresAtMs;
     }
