@@ -23,7 +23,7 @@ export class SaleOfferWatchSchedulerAdapter implements SaleOfferWatch {
 
     constructor(
         private readonly scheduler: Scheduler,
-        private readonly commandBus: CommandBus,
+        private readonly resolveBus: () => CommandBus,
         private readonly clock: Clock,
         private readonly logger: Logger,
     ) {}
@@ -68,7 +68,7 @@ export class SaleOfferWatchSchedulerAdapter implements SaleOfferWatch {
     private async check(offer: WatchedSaleOffer): Promise<void> {
         if (this.clock.now() < this.pausedUntil) return;
         try {
-            await this.commandBus.dispatch(new CheckSaleOfferCommand(offer));
+            await this.resolveBus().dispatch(new CheckSaleOfferCommand(offer));
             this.rateLimits = NO_RATE_LIMITS;
         } catch (error) {
             this.onFailedCheck(offer, error instanceof Error ? error.message : String(error));
