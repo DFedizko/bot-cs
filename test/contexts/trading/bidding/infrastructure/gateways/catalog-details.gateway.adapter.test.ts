@@ -2,6 +2,8 @@ import type { Container } from "inversify";
 import { testContainer } from "@/__builders__/test-container.builder";
 import { Rarity } from "@/contexts/shared-kernel/domain/rarity";
 import { WearName } from "@/contexts/shared-kernel/domain/wear-name";
+import { ItemType } from "@/contexts/shared-kernel/domain/item-type";
+import { CS2StickerRarity } from "@/contexts/shared-kernel/domain/sticker-rarity";
 import { CATALOG_LOOKUP } from "@/contexts/catalog/external/di/catalog.identifiers";
 import { CATALOG_DETAILS_GATEWAY } from "@/contexts/trading/bidding/external/di/bidding.identifiers";
 import { CatalogDetailsGatewayAdapter } from "@/contexts/trading/bidding/infrastructure/gateways/catalog-details.gateway.adapter";
@@ -10,6 +12,9 @@ import {
     ASIIMOV,
     ASIIMOV_IMAGE,
     asiimovItem,
+    CROWN,
+    CROWN_IMAGE,
+    crownStickerItem,
     KARAMBIT,
     KARAMBIT_IMAGE,
     vanillaKarambitItem,
@@ -38,6 +43,7 @@ describe("CatalogDetailsGatewayAdapter", () => {
                 [
                     ASIIMOV,
                     {
+                        type: ItemType.SKIN,
                         imageUrl: ASIIMOV_IMAGE,
                         rarity: Rarity.COVERT,
                         weapon: "AWP",
@@ -77,6 +83,23 @@ describe("CatalogDetailsGatewayAdapter", () => {
             skin: CatalogDetailsGatewayAdapter.VANILLA_SKIN,
             wear: null,
             imageUrl: KARAMBIT_IMAGE,
+        });
+    });
+
+    it("Should give an item that is not a skin its type, without weapon, skin, wear, StatTrak or Souvenir", async () => {
+        catalogKnows(container, crownStickerItem());
+
+        const details = await container.get(CATALOG_DETAILS_GATEWAY).findByNames([CROWN]);
+
+        expect(details.get(CROWN)).toEqual({
+            type: ItemType.STICKER,
+            imageUrl: CROWN_IMAGE,
+            rarity: CS2StickerRarity.EXOTIC,
+            weapon: null,
+            skin: null,
+            wear: null,
+            stattrak: null,
+            souvenir: null,
         });
     });
 

@@ -37,7 +37,7 @@ function EditWantedItemForm({ maxInput, ...viewModel }: EditWantedItemFormProps)
                 <ItemHero
                     tone={item.tone}
                     imageUrl={item.imageUrl}
-                    rarity={item.weapon && `${item.rarityName} · ${item.weapon}`}
+                    rarity={item.caption}
                     title={item.title}
                     detail={item.wear}
                 >

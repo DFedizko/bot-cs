@@ -144,7 +144,7 @@ export class CatalogItemsDaoMemoryCache implements CatalogItemsDao, CatalogLooku
     }
 
     private mapToDto(row: CatalogRow): CatalogItemDto {
-        const { marketHashName, weapon, skin, wear, stattrak, souvenir, category, rarity, imageUrl } = row;
-        return { marketHashName, weapon, skin, wear, stattrak, souvenir, category, rarity, imageUrl };
+        const { type, marketHashName, name, rarity, imageUrl, weapon, skin, wear, stattrak, souvenir } = row;
+        return { type, marketHashName, name, rarity, imageUrl, weapon, skin, wear, stattrak, souvenir };
     }
 }

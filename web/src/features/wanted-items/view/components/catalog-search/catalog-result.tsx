@@ -37,9 +37,7 @@ export function CatalogResult({ item, slot, total, query, onChoose, onActivate }
             <span className="flex min-w-0 flex-1 flex-col gap-1">
                 <HighlightedName name={item.name} query={query} />
                 <span className="flex items-center gap-2 text-xs">
-                    <span className={RARITY_COLORS[item.tone].text}>
-                        {item.rarity} · {item.weapon}
-                    </span>
+                    <span className={item.tone ? RARITY_COLORS[item.tone].text : "text-muted"}>{item.caption}</span>
                     <WantedItemTags stattrak={item.stattrak} souvenir={item.souvenir} />
                 </span>
             </span>

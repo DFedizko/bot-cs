@@ -1,10 +1,8 @@
-import type { MockWantedItem } from "./mock-wanted-item";
-
-type MockCatalog = NonNullable<MockWantedItem["catalog"]>;
+import type { MockSkin } from "./mock-skin";
 
 const STEAM_IMAGES = "https://community.akamai.steamstatic.com/economy/image/";
 
-export const MOCK_CATALOG_EXAMPLES: ReadonlyArray<MockCatalog> = [
+export const MOCK_CATALOG_EXAMPLES: ReadonlyArray<MockSkin> = [
     {
         imageUrl: `${STEAM_IMAGES}i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyLwiYbf_jdk7uW-V6V-Kf2cGFidxOp_pewnF3nhxEt0sGnSzN76dH3GOg9xC8FyEORftRe-x9PuYurq71bW3d8UnjK-0H0YSTpMGQ`,
         rarity: "Covert",

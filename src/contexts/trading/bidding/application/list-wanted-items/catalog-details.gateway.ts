@@ -1,13 +1,15 @@
-import type { Rarity } from "@/contexts/shared-kernel/domain/rarity";
+import type { ItemRarity } from "@/contexts/shared-kernel/domain/item-rarity";
+import type { ItemType } from "@/contexts/shared-kernel/domain/item-type";
 
 export type CatalogDetailsDto = {
+    type: ItemType;
     imageUrl: string;
-    rarity: Rarity;
-    weapon: string;
-    skin: string;
+    rarity: ItemRarity | null;
+    weapon: string | null;
+    skin: string | null;
     wear: string | null;
-    stattrak: boolean;
-    souvenir: boolean;
+    stattrak: boolean | null;
+    souvenir: boolean | null;
 };
 
 export type CatalogDetailsByName = ReadonlyMap<string, CatalogDetailsDto>;

@@ -6,4 +6,12 @@ export type Rarity =
     | "Classified"
     | "Covert"
     | "Extraordinary"
-    | "Contraband";
+    | "Contraband"
+    | "Base Grade"
+    | "High Grade"
+    | "Remarkable"
+    | "Exotic"
+    | "Distinguished"
+    | "Exceptional"
+    | "Superior"
+    | "Master";

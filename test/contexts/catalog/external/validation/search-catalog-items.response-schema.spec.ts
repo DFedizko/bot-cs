@@ -1,6 +1,8 @@
-import { Rarity } from "@/contexts/shared-kernel/domain/rarity";
+import { RARITY_ORDER } from "@/contexts/shared-kernel/domain/rarity-order";
+import { ItemType } from "@/contexts/shared-kernel/domain/item-type";
 import { searchCatalogItemsResponseSchema } from "@/contexts/catalog/external/validation/search-catalog-items.response-schema";
 import { CATALOG_ITEMS_FOUND } from "@/contexts/catalog/infrastructure/docs/search-catalog-items.route-doc";
+import { STICKER_ITEM_EXAMPLE } from "@/contexts/catalog/infrastructure/docs/catalog-item.example";
 
 const [ITEM] = CATALOG_ITEMS_FOUND.items;
 
@@ -23,7 +25,43 @@ describe("searchCatalogItemsResponseSchema", () => {
         expect(result.success).toBe(false);
     });
 
-    it.each(Object.values(Rarity))("Should accept the official rarity %s", (rarity) => {
+    it("Should accept an item that is not a skin, without weapon, skin, wear, StatTrak or Souvenir", () => {
+        const result = searchCatalogItemsResponseSchema.safeParse({
+            ...CATALOG_ITEMS_FOUND,
+            items: [STICKER_ITEM_EXAMPLE],
+        });
+
+        expect(result.success).toBe(true);
+    });
+
+    it.each(Object.values(ItemType))("Should accept the item type %s", (type) => {
+        const result = searchCatalogItemsResponseSchema.safeParse({
+            ...CATALOG_ITEMS_FOUND,
+            items: [{ ...ITEM, type }],
+        });
+
+        expect(result.success).toBe(true);
+    });
+
+    it("Should reject an item type CS2 doesn't have", () => {
+        const result = searchCatalogItemsResponseSchema.safeParse({
+            ...CATALOG_ITEMS_FOUND,
+            items: [{ ...ITEM, type: "Weapon" }],
+        });
+
+        expect(result.success).toBe(false);
+    });
+
+    it("Should accept an item without rarity", () => {
+        const result = searchCatalogItemsResponseSchema.safeParse({
+            ...CATALOG_ITEMS_FOUND,
+            items: [{ ...ITEM, rarity: null }],
+        });
+
+        expect(result.success).toBe(true);
+    });
+
+    it.each([...RARITY_ORDER])("Should accept the official rarity %s", (rarity) => {
         const result = searchCatalogItemsResponseSchema.safeParse({
             ...CATALOG_ITEMS_FOUND,
             items: [{ ...ITEM, rarity }],

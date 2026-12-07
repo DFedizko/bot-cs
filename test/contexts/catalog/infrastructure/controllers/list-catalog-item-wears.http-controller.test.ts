@@ -41,7 +41,7 @@ describe("ListCatalogItemWearsHttpController", () => {
     });
 
     it("Should answer only the wears a StatTrak™ knife exists in", async () => {
-        const fade = { weapon: "Karambit", skin: "Fade", category: "Knives", stattrak: true };
+        const fade = { weapon: "Karambit", skin: "Fade", stattrak: true };
         const fadeFn = catalogRow({
             ...fade,
             marketHashName: "★ StatTrak™ Karambit | Fade (Factory New)",

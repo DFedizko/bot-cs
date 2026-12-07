@@ -3,10 +3,10 @@ import type { ByMykelRarityId } from "./bymykel-skin";
 
 type Named<TName extends string = string> = { name: TName };
 
-export type ByMykelCatalogEntry = {
+export type ByMykelSkinEntry = {
     market_hash_name: string;
+    name: string;
     weapon: Named;
-    category: Named;
     pattern?: Named;
     wear?: Named<WearName>;
     stattrak: boolean;

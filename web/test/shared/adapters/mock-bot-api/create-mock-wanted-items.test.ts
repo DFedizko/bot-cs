@@ -21,6 +21,12 @@ describe("createMockWantedItems", () => {
         expect(paused).toHaveLength(PAUSED_COUNT);
     });
 
+    it("Should want items that are not skins, with their catalog details", () => {
+        const types = createMockWantedItems().map(({ catalog }) => catalog?.type);
+
+        expect(types).toEqual(expect.arrayContaining(["Sticker", "Case", "Agent", "Music Kit"]));
+    });
+
     it("Should keep an item the catalog doesn't know", () => {
         const unknown = createMockWantedItems().filter(({ catalog }) => catalog === null);
 

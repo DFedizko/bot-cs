@@ -56,7 +56,14 @@ export function WantedItemsGrid({ items, onToggle, onEdit, onRemove }: WantedIte
                                         {item.rarityName}
                                     </WantedItemCardRarityName>
                                 )}
-                                {item.weapon ? <span className="truncate">· {item.weapon}</span> : NO_CATALOG}
+                                {item.kind ? (
+                                    <span className="truncate">
+                                        {item.rarityName && "· "}
+                                        {item.kind}
+                                    </span>
+                                ) : (
+                                    NO_CATALOG
+                                )}
                             </WantedItemCardRarity>
                             <WantedItemCardTitle title={item.title}>{item.title}</WantedItemCardTitle>
                             <WantedItemCardMeta>{item.wear && <WearPill>{item.wear}</WearPill>}</WantedItemCardMeta>

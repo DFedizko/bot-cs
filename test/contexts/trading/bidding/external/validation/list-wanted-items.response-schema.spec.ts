@@ -1,4 +1,7 @@
 import { Rarity } from "@/contexts/shared-kernel/domain/rarity";
+import { CS2StickerRarity } from "@/contexts/shared-kernel/domain/sticker-rarity";
+import { AgentRarity } from "@/contexts/shared-kernel/domain/agent-rarity";
+import { ItemType } from "@/contexts/shared-kernel/domain/item-type";
 import { listWantedItemsResponseSchema } from "@/contexts/trading/bidding/external/validation/list-wanted-items.response-schema";
 import {
     WANTED_ITEMS_PAGE,
@@ -14,10 +17,43 @@ describe("listWantedItemsResponseSchema", () => {
         expect(parsed.success).toBe(true);
     });
 
-    it("Should document items with catalog details and an item the catalog doesn't know", () => {
+    it("Should document skins, a sticker and an item the catalog doesn't know", () => {
         const catalogs = WANTED_ITEMS_PAGE.items.map(({ catalog }) => catalog?.rarity ?? null);
 
-        expect(catalogs).toEqual([Rarity.COVERT, Rarity.CLASSIFIED, Rarity.EXTRAORDINARY, null]);
+        expect(catalogs).toEqual([
+            Rarity.COVERT,
+            Rarity.CLASSIFIED,
+            Rarity.EXTRAORDINARY,
+            CS2StickerRarity.REMARKABLE,
+            null,
+        ]);
+    });
+
+    it("Should accept the catalog details of an item that is not a skin", () => {
+        const parsed = listWantedItemsResponseSchema.safeParse(
+            withItem({
+                catalog: {
+                    ...ASIIMOV_WANTED.catalog,
+                    type: ItemType.AGENT,
+                    rarity: AgentRarity.MASTER,
+                    weapon: null,
+                    skin: null,
+                    wear: null,
+                    stattrak: null,
+                    souvenir: null,
+                },
+            }),
+        );
+
+        expect(parsed.success).toBe(true);
+    });
+
+    it("Should accept catalog details without a rarity", () => {
+        const parsed = listWantedItemsResponseSchema.safeParse(
+            withItem({ catalog: { ...ASIIMOV_WANTED.catalog, type: ItemType.KEY, rarity: null } }),
+        );
+
+        expect(parsed.success).toBe(true);
     });
 
     it("Should accept an item without catalog details", () => {

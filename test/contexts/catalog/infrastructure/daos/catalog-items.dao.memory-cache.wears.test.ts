@@ -9,7 +9,7 @@ import {
     CATALOG_ITEM_WEARS_DAO,
     CATALOG_SOURCE,
 } from "@/contexts/catalog/external/di/catalog.identifiers";
-import { catalogRow } from "../../__builders__/catalog-row.builder";
+import { catalogRow, itemRow } from "../../__builders__/catalog-row.builder";
 
 const asiimov = (wear: WearName, prefix = "") =>
     catalogRow({ marketHashName: `${prefix}AWP | Asiimov (${wear})`, wear, stattrak: prefix.length > 0 });
@@ -32,7 +32,6 @@ const karambitFade = (wear: WearName, stattrak = false) =>
         marketHashName: `★ ${stattrak ? "StatTrak™ " : ""}Karambit | Fade (${wear})`,
         weapon: "Karambit",
         skin: "Fade",
-        category: "Knives",
         wear,
         stattrak,
     });
@@ -113,6 +112,18 @@ describe("CatalogItemsDaoMemoryCache as the catalog item wears", () => {
 
     it("Should list no wear for an item without wear", async () => {
         const found = await wearsOf(container, [VANILLA, FIELD_TESTED], VANILLA.marketHashName);
+
+        expect(found).toEqual([]);
+    });
+
+    it("Should list no wear for an item that is not a skin, such as a sticker", async () => {
+        const sticker = itemRow();
+
+        const found = await wearsOf(
+            container,
+            [sticker, itemRow({ marketHashName: "Sticker | Crown" })],
+            sticker.marketHashName,
+        );
 
         expect(found).toEqual([]);
     });

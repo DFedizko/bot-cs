@@ -5,9 +5,10 @@ import type { Wear } from "@/shared/model/wear/wear";
 export type CatalogItemView = {
     name: string;
     title: string;
-    weapon: string;
-    rarity: Rarity;
-    tone: RarityTone;
+    kind: string;
+    caption: string;
+    rarity: Rarity | null;
+    tone: RarityTone | null;
     imageUrl: string;
     wear: Wear | null;
     stattrak: boolean;

@@ -1,11 +1,13 @@
 import { toRarityTone } from "@/shared/model/rarity/to-rarity-tone";
+import { describeItemCaption } from "./describe-item-caption";
 import { describeMax } from "./describe-max";
-import { toWeaponLabel } from "./to-weapon-label";
-import type { WantedItem } from "./wanted-item";
+import { toItemKind } from "./to-item-kind";
+import type { WantedItem, WantedItemCatalog } from "./wanted-item";
 import type { WantedItemView } from "./wanted-item-view";
 
 const UNKNOWN_ITEM = {
-    weapon: null,
+    kind: null,
+    caption: null,
     rarityName: null,
     tone: null,
     imageUrl: null,
@@ -14,20 +16,23 @@ const UNKNOWN_ITEM = {
     souvenir: false,
 };
 
+const toNames = (name: string, kind: string, { skin }: WantedItemCatalog) =>
+    skin ? { title: skin, shortName: `${kind} | ${skin}` } : { title: name, shortName: name };
+
 export function toWantedItemView({ name, maxFor, enabled, catalog }: WantedItem): WantedItemView {
     const shared = { name, enabled, max: describeMax(maxFor) };
     if (!catalog) return { ...shared, ...UNKNOWN_ITEM, title: name, shortName: name };
-    const weapon = toWeaponLabel(name, catalog.weapon);
+    const kind = toItemKind({ name, type: catalog.type, weapon: catalog.weapon });
     return {
         ...shared,
-        title: catalog.skin,
-        shortName: `${weapon} | ${catalog.skin}`,
-        weapon,
+        ...toNames(name, kind, catalog),
+        kind,
+        caption: describeItemCaption(catalog.rarity, kind),
         rarityName: catalog.rarity,
-        tone: toRarityTone(catalog.rarity),
+        tone: catalog.rarity && toRarityTone(catalog.rarity),
         imageUrl: catalog.imageUrl,
         wear: catalog.wear,
-        stattrak: catalog.stattrak,
-        souvenir: catalog.souvenir,
+        stattrak: catalog.stattrak ?? false,
+        souvenir: catalog.souvenir ?? false,
     };
 }

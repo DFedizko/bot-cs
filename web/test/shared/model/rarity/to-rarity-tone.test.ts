@@ -18,6 +18,19 @@ describe("toRarityTone", () => {
         expect(toRarityTone(rarity)).toBe(tone);
     });
 
+    it.each<[Rarity, RarityTone]>([
+        ["Base Grade", "consumer"],
+        ["High Grade", "milspec"],
+        ["Distinguished", "milspec"],
+        ["Remarkable", "restricted"],
+        ["Exceptional", "restricted"],
+        ["Exotic", "classified"],
+        ["Superior", "classified"],
+        ["Master", "covert"],
+    ])("Should tint %s, a rarity of other items, with the %s colour of its tier", (rarity, tone) => {
+        expect(toRarityTone(rarity)).toBe(tone);
+    });
+
     it("Should tint Extraordinary with the covert colour, as the game does", () => {
         expect(toRarityTone("Extraordinary")).toBe("covert");
     });

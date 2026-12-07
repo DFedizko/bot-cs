@@ -1,18 +1,18 @@
+import { MOCK_STARRED_WEAPONS } from "./mock-starred-weapons";
+
 type NamedParts = {
     weapon: string;
     skin: string | null;
     wear: string | null;
     stattrak: boolean;
-    category: string;
 };
 
 const STATTRAK = "StatTrak™ ";
 const STAR = "★ ";
-const STARRED_CATEGORIES = new Set(["Knives", "Gloves"]);
 
-export const toMockMarketName = ({ weapon, skin, wear, stattrak, category }: NamedParts) =>
+export const toMockMarketName = ({ weapon, skin, wear, stattrak }: NamedParts) =>
     [
-        STARRED_CATEGORIES.has(category) ? STAR : "",
+        MOCK_STARRED_WEAPONS.has(weapon) ? STAR : "",
         stattrak ? STATTRAK : "",
         weapon,
         skin ? ` | ${skin}` : "",

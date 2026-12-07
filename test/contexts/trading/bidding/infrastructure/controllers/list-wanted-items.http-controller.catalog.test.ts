@@ -4,6 +4,9 @@ import { CLOCK, HTTP_SERVER } from "@/packages/external/di/packages.identifiers"
 import { HttpStatus } from "@/packages/infrastructure/http/http-status";
 import { Rarity } from "@/contexts/shared-kernel/domain/rarity";
 import { WearName } from "@/contexts/shared-kernel/domain/wear-name";
+import { ItemType } from "@/contexts/shared-kernel/domain/item-type";
+import { CS2StickerRarity } from "@/contexts/shared-kernel/domain/sticker-rarity";
+import { stickerCrownFoil } from "@/contexts/catalog/external/http/bymykel/__mocks__/stickers.mock";
 import { CATALOG_CACHE } from "@/contexts/catalog/external/di/catalog.identifiers";
 import { ADDED_AT } from "@/contexts/trading/bidding/domain/wanted-item/__builders__/wanted-item.builder";
 import { CatalogDetailsGatewayAdapter } from "@/contexts/trading/bidding/infrastructure/gateways/catalog-details.gateway.adapter";
@@ -27,7 +30,8 @@ const UNCHARTED = akUncharted.market_hash_name;
 const HOWL = m4a4Howl.market_hash_name;
 const KARAMBIT = vanillaKarambit.market_hash_name;
 const UNKNOWN = "AWP | Not In The Catalog (Field-Tested)";
-const ADDED_IN_ORDER = [UNCHARTED, STATTRAK_ASIIMOV, UNKNOWN, KARAMBIT, HOWL];
+const CROWN = stickerCrownFoil.market_hash_name;
+const ADDED_IN_ORDER = [UNCHARTED, STATTRAK_ASIIMOV, UNKNOWN, KARAMBIT, HOWL, CROWN];
 
 type ListedPage = { items: WantedItemDto[] };
 
@@ -64,6 +68,7 @@ describe("ListWantedItemsHttpController with the catalog", () => {
         const page = await listedPage();
 
         expect(catalogOf(page, STATTRAK_ASIIMOV)).toEqual({
+            type: ItemType.SKIN,
             imageUrl: stattrakAwpAsiimov.image,
             rarity: Rarity.COVERT,
             weapon: "AWP",
@@ -71,6 +76,21 @@ describe("ListWantedItemsHttpController with the catalog", () => {
             wear: WearName.FIELD_TESTED,
             stattrak: true,
             souvenir: false,
+        });
+    });
+
+    it("Should fill the catalog details of a sticker, without the fields only skins have", async () => {
+        const page = await listedPage();
+
+        expect(catalogOf(page, CROWN)).toEqual({
+            type: ItemType.STICKER,
+            imageUrl: stickerCrownFoil.image,
+            rarity: CS2StickerRarity.EXOTIC,
+            weapon: null,
+            skin: null,
+            wear: null,
+            stattrak: null,
+            souvenir: null,
         });
     });
 
@@ -94,13 +114,27 @@ describe("ListWantedItemsHttpController with the catalog", () => {
     it("Should sort by rarity, highest first, with unknown items last", async () => {
         const page = await listedPage("?sort=rarity&order=desc");
 
-        expect(page.items.map(({ name }) => name)).toEqual([HOWL, KARAMBIT, STATTRAK_ASIIMOV, UNCHARTED, UNKNOWN]);
+        expect(page.items.map(({ name }) => name)).toEqual([
+            HOWL,
+            KARAMBIT,
+            STATTRAK_ASIIMOV,
+            CROWN,
+            UNCHARTED,
+            UNKNOWN,
+        ]);
     });
 
     it("Should sort by rarity, lowest first, with unknown items first", async () => {
         const page = await listedPage("?sort=rarity&order=asc");
 
-        expect(page.items.map(({ name }) => name)).toEqual([UNKNOWN, UNCHARTED, KARAMBIT, STATTRAK_ASIIMOV, HOWL]);
+        expect(page.items.map(({ name }) => name)).toEqual([
+            UNKNOWN,
+            UNCHARTED,
+            CROWN,
+            KARAMBIT,
+            STATTRAK_ASIIMOV,
+            HOWL,
+        ]);
     });
 
     it("Should answer a page that matches its documented schema", async () => {
