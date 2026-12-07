@@ -6,6 +6,7 @@ import {
     SALE_OFFER_WATCH,
     SALE_TRADE_STATUS_CONTROLLER,
 } from "@/contexts/delivery/external/di/delivery.identifiers";
+import { SaleTradePhase } from "@/contexts/delivery/domain/sale-offer-follow-up/sale-trade-phase";
 import { CheckSaleOfferCommand } from "@/contexts/delivery/application/check-sale-offer/check-sale-offer.command";
 import type { TradeStatus } from "@/contexts/delivery/infrastructure/http/csgoempire/types/trade-status";
 import { STEAM_OFFER_STATE } from "@/contexts/delivery/infrastructure/steam/steam-trade-offer";
@@ -22,6 +23,8 @@ import { capturedDepositStatus, tradeStatus } from "./__mocks__/trade-status.moc
 
 const TRADE_STATUS = "trade_status";
 const CANCELED: TradeStatus = 8;
+const TIMED_OUT: TradeStatus = 9;
+const SENT: TradeStatus = 5;
 
 const listenTo = async (): Promise<CsgDeliveryWsClientFakeAdapter> => {
     const wsClient = new CsgDeliveryWsClientFakeAdapter();
@@ -48,7 +51,33 @@ describe("SaleTradeStatusWsController", () => {
 
         await wsClient.receive(TRADE_STATUS, capturedDepositStatus(DEPOSIT_ID, CANCELED));
 
-        expect(dispatchSpy).toHaveBeenCalledWith(new CheckSaleOfferCommand(watchedSaleOffer()));
+        expect(dispatchSpy).toHaveBeenCalledWith(
+            new CheckSaleOfferCommand(watchedSaleOffer(), SaleTradePhase.CANCELLED),
+        );
+    });
+
+    it("Should cancel our Steam offer on a pushed cancel even while the trade list still shows it waiting", async () => {
+        givenFollowedSale(container);
+        await container.getAsync(COMMAND_BUS);
+        const wsClient = await listenTo();
+
+        await wsClient.receive(TRADE_STATUS, capturedDepositStatus(DEPOSIT_ID, TIMED_OUT));
+
+        expect((await sentOffers(container)).find((offer) => offer.id === SALE_OFFER_ID)?.state).toBe(
+            STEAM_OFFER_STATE.CANCELED,
+        );
+    });
+
+    it("Should not cancel our Steam offer on a pushed status that ends nothing", async () => {
+        givenFollowedSale(container);
+        await container.getAsync(COMMAND_BUS);
+        const wsClient = await listenTo();
+
+        await wsClient.receive(TRADE_STATUS, capturedDepositStatus(DEPOSIT_ID, SENT));
+
+        expect((await sentOffers(container)).find((offer) => offer.id === SALE_OFFER_ID)?.state).toBe(
+            STEAM_OFFER_STATE.ACTIVE,
+        );
     });
 
     it("Should ignore deposits it does not follow", async () => {

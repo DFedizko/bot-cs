@@ -59,13 +59,17 @@ export class CheckSaleOfferCommandHandler implements CommandHandler<CheckSaleOff
         const watched = command.toIdentity();
         if (this.ports.watch.find(watched.depositId)?.tradeOfferId !== watched.tradeOfferId) return;
         const offer = SentOffer.create(await this.ports.offers.getSent(watched.accountId, watched.tradeOfferId));
-        const trade = await this.ports.trades.findSaleTrade(watched.depositId);
+        const trade = this.withReportedEnd(await this.ports.trades.findSaleTrade(watched.depositId), command);
         const step = SaleOfferFollowUp.decide({
             offerStatus: offer.getStatus(),
             tradePhase: trade?.phase,
             tooLateToSend: this.isTooLateToSend(trade),
         });
         await this.actions[step]({ watched, offer, trade });
+    }
+
+    private withReportedEnd(trade: SaleTradeDTO | undefined, { reportedEnd }: CheckSaleOfferCommand) {
+        return trade && reportedEnd ? { ...trade, phase: reportedEnd } : trade;
     }
 
     private isTooLateToSend(trade?: SaleTradeDTO): boolean {

@@ -1,4 +1,5 @@
 import type { SaleOfferIdentity } from "@/contexts/shared-kernel/events/sale-offer-identity";
+import type { SaleTradePhase } from "../../domain/sale-offer-follow-up/sale-trade-phase";
 import { DeliveryStepCommand } from "../delivery-step.command";
 
 export class CheckSaleOfferCommand extends DeliveryStepCommand {
@@ -8,7 +9,10 @@ export class CheckSaleOfferCommand extends DeliveryStepCommand {
     readonly depositId: number;
     readonly tradeOfferId: string;
 
-    constructor(offer: SaleOfferIdentity) {
+    constructor(
+        offer: SaleOfferIdentity,
+        readonly reportedEnd?: SaleTradePhase,
+    ) {
         super();
         this.tradeId = offer.depositId;
         this.accountId = offer.accountId;
