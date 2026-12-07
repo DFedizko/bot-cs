@@ -61,6 +61,15 @@ describe("CheckSaleOfferCommandHandler", () => {
             expect(alertSpy).toHaveBeenCalledTimes(1);
         });
 
+        it("Should announce the acceptance only once when two checks overlap", async () => {
+            givenFollowedSale(container, { offerState: STEAM_OFFER_STATE.ACCEPTED });
+            const publishSpy = jest.spyOn(container.get(ASYNC_EVENT_BUS), "publish");
+
+            await Promise.all([checkSaleOffer(container), checkSaleOffer(container)]);
+
+            expect(publishSpy).toHaveBeenCalledTimes(1);
+        });
+
         it("Should announce the acceptance only once when checked twice", async () => {
             givenFollowedSale(container, { offerState: STEAM_OFFER_STATE.ACCEPTED });
             const publishSpy = jest.spyOn(container.get(ASYNC_EVENT_BUS), "publish");

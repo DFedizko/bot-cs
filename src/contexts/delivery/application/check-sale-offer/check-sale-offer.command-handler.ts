@@ -45,6 +45,7 @@ export class CheckSaleOfferCommandHandler implements CommandHandler<CheckSaleOff
     };
 
     private readonly failedCancels = new Set<string>();
+    private readonly inProgress = new Set<number>();
 
     constructor(
         private readonly ports: SaleCheckPorts,
@@ -58,6 +59,17 @@ export class CheckSaleOfferCommandHandler implements CommandHandler<CheckSaleOff
     }
 
     async handle(command: CheckSaleOfferCommand): Promise<void> {
+        const { depositId } = command;
+        if (this.inProgress.has(depositId)) return;
+        this.inProgress.add(depositId);
+        try {
+            await this.check(command);
+        } finally {
+            this.inProgress.delete(depositId);
+        }
+    }
+
+    private async check(command: CheckSaleOfferCommand): Promise<void> {
         const watched = command.toIdentity();
         if (this.ports.watch.find(watched.depositId)?.tradeOfferId !== watched.tradeOfferId) return;
         const offer = SentOffer.create(await this.ports.offers.getSent(watched.accountId, watched.tradeOfferId));
