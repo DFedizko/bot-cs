@@ -56,6 +56,14 @@ describe("SaleTradesGatewayAdapter", () => {
         });
     });
 
+    it("Should list the sale trade of every active deposit", async () => {
+        withDeposits(tradeDeposit({ id: OTHER_DEPOSIT_ID }), tradeDeposit());
+
+        const trades = await container.get(SALE_TRADES).listSaleTrades();
+
+        expect(trades.map((trade) => trade.depositId)).toEqual([OTHER_DEPOSIT_ID, DEPOSIT_ID]);
+    });
+
     it("Should find nothing when the deposit is not active", async () => {
         withDeposits(tradeDeposit({ id: OTHER_DEPOSIT_ID }));
 

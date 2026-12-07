@@ -24,6 +24,7 @@ import type { SaleInventoryGateway } from "../../application/send-sale-offer/sal
 import type { SaleClock } from "../../application/sale-clock";
 import type { SendSaleOfferCommand } from "../../application/send-sale-offer/send-sale-offer.command";
 import type { ItemSoldEvent } from "@/contexts/shared-kernel/events/item-sold.event";
+import type { SaleOfferWatch } from "../../application/sale-offer-watch";
 import type { CsgDeliveryHttp } from "../../infrastructure/http/csgoempire/csg-delivery.http";
 import type { CsgTradeTrackingHttp } from "../../infrastructure/http/csgoempire/csg-trade-tracking.http";
 import type { SteamSessions } from "../../infrastructure/steam/steam-sessions";
@@ -66,6 +67,7 @@ export const SALE_INVENTORY = identifier<SaleInventoryGateway>("SaleInventoryGat
 export const SALE_CLOCK = identifier<SaleClock>("SaleClock");
 export const SEND_SALE_OFFER_HANDLER = identifier<CommandHandler<SendSaleOfferCommand>>("SendSaleOfferHandler");
 export const ON_ITEM_SOLD = identifier<EventListener<ItemSoldEvent>>("OnItemSoldSendOffer");
+export const SALE_OFFER_WATCH = identifier<SaleOfferWatch>("SaleOfferWatch");
 export const DELIVERY_REPOSITORY = identifier<DeliveryRepository>("DeliveryRepository");
 
 export const START_DELIVERY_HANDLER = identifier<CommandHandler<StartDeliveryCommand>>("StartDeliveryHandler");

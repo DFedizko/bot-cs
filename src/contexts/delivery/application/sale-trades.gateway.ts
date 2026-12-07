@@ -12,4 +12,5 @@ export type SaleTradeDTO = {
 
 export interface SaleTradesGateway {
     findSaleTrade(depositId: number): Promise<SaleTradeDTO | undefined>;
+    listSaleTrades(): Promise<SaleTradeDTO[]>;
 }

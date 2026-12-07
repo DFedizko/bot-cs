@@ -27,9 +27,13 @@ export class SaleTradesGatewayAdapter implements SaleTradesGateway {
     constructor(private readonly http: CsgDeliveryHttp) {}
 
     async findSaleTrade(depositId: number): Promise<SaleTradeDTO | undefined> {
+        const trades = await this.listSaleTrades();
+        return trades.find((trade) => trade.depositId === depositId);
+    }
+
+    async listSaleTrades(): Promise<SaleTradeDTO[]> {
         const { data } = await this.http.getActiveTrades();
-        const deposit = data.deposits.find((active) => active.id === depositId);
-        return deposit && this.mapToDto(deposit);
+        return data.deposits.map((deposit) => this.mapToDto(deposit));
     }
 
     private mapToDto(deposit: GetActiveTradesDeposit): SaleTradeDTO {
