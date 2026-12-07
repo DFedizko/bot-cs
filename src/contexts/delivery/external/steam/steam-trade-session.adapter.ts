@@ -17,7 +17,7 @@ import type { SteamWebAccessToken } from "../../infrastructure/steam/steam-acces
 import type { SteamOfferSent, SteamOfferToSend } from "../../infrastructure/steam/steam-offer-sender";
 import { SteamTradeError } from "../../infrastructure/steam/errors/steam-trade.error";
 import { SteamLoginError } from "./errors/steam-login.error";
-import { ASYNC_CONFIG_REQUEST, readWebAccessToken } from "./steam-access-token-page";
+import { readSessionAccessToken } from "./steam-session-token";
 import type { SteamLoginPause } from "./steam-login-pause";
 import type { SteamRetry } from "./steam-retry";
 
@@ -33,8 +33,6 @@ const ITEM_NOT_ADDED = "The sold item could not be added to the offer";
 const NO_OFFER_ID = "Steam sent the offer without an id";
 const TRADABLE_ONLY = true;
 const NOT_READ_FOR_SENT_OFFERS = 0;
-type PageHandler = (error: Error | null, response: unknown, body: unknown) => void;
-type CommunityHttp = { httpRequestGet(options: typeof ASYNC_CONFIG_REQUEST, callback: PageHandler): void };
 
 type WebSessionHandler = (sessionId: string, cookies: string[]) => void;
 
@@ -54,6 +52,7 @@ export class SteamTradeSessionAdapter implements SteamTradeSession {
     private session?: Promise<void>;
     private refuseLogin?: (error: Error) => void;
     private loggingIn = false;
+    private webCookies: string[] = [];
 
     constructor(
         private readonly login: SteamLogin,
@@ -146,22 +145,13 @@ export class SteamTradeSessionAdapter implements SteamTradeSession {
 
     async getWebAccessToken(): Promise<SteamWebAccessToken> {
         await this.refreshWebSession();
-        const page = await this.withSession(() => this.readAsyncConfig());
-        return readWebAccessToken(page, this.client.steamID?.getSteamID64());
+        await this.openSession();
+        return readSessionAccessToken(this.webCookies, this.client.steamID?.getSteamID64());
     }
 
     private async refreshWebSession(): Promise<void> {
         await this.openSession();
         if (!this.loggingIn) this.forgetSession();
-    }
-
-    private readAsyncConfig(): Promise<unknown> {
-        const http = this.community as unknown as CommunityHttp;
-        return this.promise((resolve, reject) =>
-            http.httpRequestGet(ASYNC_CONFIG_REQUEST, (error, _response, body) =>
-                error ? reject(error) : resolve(body),
-            ),
-        );
     }
 
     private withSession<T>(action: () => Promise<T>): Promise<T> {
@@ -224,6 +214,7 @@ export class SteamTradeSessionAdapter implements SteamTradeSession {
     }
 
     private useCookies(cookies: string[]): Promise<void> {
+        this.webCookies = [...cookies];
         this.community.setCookies(cookies);
         return this.promise<void>((resolve, reject) =>
             this.manager.setCookies(cookies, (error) => (error ? reject(error) : resolve())),
