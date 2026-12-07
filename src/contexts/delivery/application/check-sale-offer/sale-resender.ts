@@ -13,7 +13,7 @@ type Decline = { seenAt: number; attempts: number };
 const FIRST_ATTEMPT = 0;
 
 export class SaleResender {
-    static readonly RESEND_DELAYS_MS: readonly number[] = [15_000, 60_000, 180_000];
+    static readonly ATTEMPT_DELAYS_MS: readonly number[] = [15_000, 60_000, 180_000];
     private readonly declines = new Map<string, Decline>();
 
     constructor(
@@ -27,7 +27,7 @@ export class SaleResender {
         if (!trade || trade.buyerSteamId !== offer.getPartnerSteamId())
             return this.giveUp(watched, "CSGOEmpire names another buyer than the one who declined");
         const decline = this.declineOf(watched.tradeOfferId);
-        const delay = SaleResender.RESEND_DELAYS_MS[decline.attempts];
+        const delay = SaleResender.ATTEMPT_DELAYS_MS[decline.attempts];
         if (delay === undefined) return this.giveUp(watched, `${decline.attempts} re-sends did not go out`);
         if (this.clock.now() < decline.seenAt + delay) return;
         decline.attempts += 1;

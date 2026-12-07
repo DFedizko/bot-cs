@@ -10,7 +10,7 @@ import { checkSaleOffer, depositIn, givenFollowedSale } from "./__builders__/fol
 
 const DRY_RUN_ENV = "development";
 const CANCELED: TradeStatus = 8;
-const [FIRST_DELAY_MS] = SaleResender.RESEND_DELAYS_MS;
+const [FIRST_DELAY_MS] = SaleResender.ATTEMPT_DELAYS_MS;
 
 let container: Container;
 

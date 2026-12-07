@@ -32,7 +32,7 @@ import {
 const SENT: TradeStatus = 5;
 const CANCELED: TradeStatus = 8;
 const MS_IN_SECOND = 1000;
-const [FIRST_DELAY_MS] = SaleResender.RESEND_DELAYS_MS;
+const [FIRST_DELAY_MS] = SaleResender.ATTEMPT_DELAYS_MS;
 const EARLIER_DECLINED_IDS = ["7555000901", "7555000902"];
 
 const activeOfferIds = async (): Promise<string[]> =>
@@ -99,7 +99,7 @@ describe("CheckSaleOfferCommandHandler re-sending", () => {
             jest.spyOn(steamSession(container), "sendOffer").mockRejectedValue(new Error("OfferLimitExceeded"));
             const alertSpy = jest.spyOn(container.get(LOGGER), "error");
             await checkSaleOffer(container);
-            await SaleResender.RESEND_DELAYS_MS.reduce(
+            await SaleResender.ATTEMPT_DELAYS_MS.reduce(
                 (previous, delay) =>
                     previous.then(async () => {
                         fakeClock(container).advance(delay);

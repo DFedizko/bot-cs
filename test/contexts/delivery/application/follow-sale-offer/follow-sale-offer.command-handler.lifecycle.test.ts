@@ -17,7 +17,7 @@ import { givenSale } from "../send-sale-offer/__builders__/selling-scenario.buil
 
 const FIRST_OFFER_ID = "8000000001";
 const SECOND_OFFER_ID = "8000000002";
-const [FIRST_DELAY_MS] = SaleResender.RESEND_DELAYS_MS;
+const [FIRST_DELAY_MS] = SaleResender.ATTEMPT_DELAYS_MS;
 
 const settle = (): Promise<void> => new Promise((resolve) => setImmediate(resolve));
 
