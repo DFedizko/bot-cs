@@ -3,7 +3,7 @@ export type SaleTradeDTO = {
     assetId: string;
     buyerSteamId: string;
     tradeUrl: string;
-    expiresAt: string;
+    expiresAt?: string;
     awaitsOffer: boolean;
 };
 

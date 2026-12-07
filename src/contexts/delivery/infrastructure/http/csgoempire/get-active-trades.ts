@@ -15,9 +15,9 @@ export interface GetActiveTradesDeposit {
     total_value: number;
     item_id: number;
     item: GetActiveTradesDepositItem;
-    status: TradeStatus;
-    status_message: TradeStatusMessage;
-    tradeoffer_id: number;
+    status?: TradeStatus;
+    status_message?: TradeStatusMessage;
+    tradeoffer_id?: number;
     metadata: GetActiveTradesDepositMetadata;
     created_at: string;
     updated_at: string;
@@ -52,10 +52,14 @@ interface GetActiveTradesDepositItem {
 }
 
 interface GetActiveTradesDepositMetadata {
-    item_validation: { numWrongItemDetections: number; validItemDetected: boolean; validatedAt?: number };
-    expires_at: number;
-    trade_url: string;
-    item_inspected: boolean;
+    item_validation?: { numWrongItemDetections?: number; validItemDetected: boolean; validatedAt?: number };
+    expires_at?: number;
+    trade_url?: string;
+    item_inspected?: boolean;
     partner?: TradePartner;
-    auction_number_of_bids: number;
+    auction_number_of_bids?: number;
+    seller_clicked_send_at?: number;
+    verified_as_accepted_by_automation?: boolean;
+    completed_but_reversible_at?: number;
+    trade_protection_end_at?: number;
 }
