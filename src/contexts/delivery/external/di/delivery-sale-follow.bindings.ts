@@ -1,5 +1,6 @@
 import type { ContainerModuleLoadOptions, ResolutionContext } from "inversify";
 import {
+    ASYNC_EVENT_BUS,
     ASYNC_EVENT_LISTENER,
     COMMAND_BUS,
     COMMAND_HANDLER,
@@ -7,13 +8,24 @@ import {
 } from "@/packages/external/di/packages.identifiers";
 import type { CommandBus } from "@/packages/application/command-bus";
 import type { Logger } from "@/packages/application/logger";
+import type { EventBus } from "@/packages/application/event-bus";
+import type { SaleTradesGateway } from "../../application/sale-trades.gateway";
+import type { SaleOffersGateway } from "../../application/sale-offers.gateway";
+import type { SaleClock } from "../../application/sale-clock";
+import { CheckSaleOfferCommandHandler } from "../../application/check-sale-offer/check-sale-offer.command-handler";
+import { SaleResender } from "../../application/check-sale-offer/sale-resender";
 import type { SaleOfferWatch } from "../../application/sale-offer-watch";
 import { FollowSaleOfferCommandHandler } from "../../application/follow-sale-offer/follow-sale-offer.command-handler";
 import { OnSaleOfferSentFollow } from "../../application/follow-sale-offer/on-sale-offer-sent-follow";
 import { SaleOfferWatchSchedulerAdapter } from "../../infrastructure/tracking/sale-offer-watch.scheduler-adapter";
 import {
+    CHECK_SALE_OFFER_HANDLER,
     CLOCK,
     DELIVERY_COMMAND_BUS,
+    SALE_CLOCK,
+    SALE_OFFERS,
+    SALE_RESENDER,
+    SALE_TRADES,
     FOLLOW_SALE_OFFER_HANDLER,
     ON_SALE_OFFER_SENT,
     SALE_OFFER_WATCH,
@@ -24,7 +36,9 @@ export class DeliverySaleFollowBindings {
     static bindAll(options: ContainerModuleLoadOptions): void {
         DeliverySaleFollowBindings.bindWatch(options);
         DeliverySaleFollowBindings.bindFollow(options);
+        DeliverySaleFollowBindings.bindCheck(options);
         options.bind(COMMAND_HANDLER).toService(FOLLOW_SALE_OFFER_HANDLER);
+        options.bind(COMMAND_HANDLER).toService(CHECK_SALE_OFFER_HANDLER);
         options.bind(ASYNC_EVENT_LISTENER).toService(ON_SALE_OFFER_SENT);
     }
 
@@ -40,6 +54,43 @@ export class DeliverySaleFollowBindings {
                     ),
             )
             .inSingletonScope();
+    }
+
+    private static bindCheck({ bind }: ContainerModuleLoadOptions): void {
+        bind(SALE_RESENDER)
+            .toDynamicValue(
+                (context: ResolutionContext) =>
+                    new SaleResender(
+                        () => context.get(DELIVERY_COMMAND_BUS),
+                        context.get(SALE_OFFER_WATCH),
+                        context.get(SALE_CLOCK),
+                        context.get(LOGGER),
+                    ),
+            )
+            .inSingletonScope();
+        bind(CHECK_SALE_OFFER_HANDLER)
+            .toResolvedValue(DeliverySaleFollowBindings.createCheck, [
+                SALE_TRADES,
+                SALE_OFFERS,
+                SALE_CLOCK,
+                SALE_OFFER_WATCH,
+                SALE_RESENDER,
+                ASYNC_EVENT_BUS,
+                LOGGER,
+            ])
+            .inSingletonScope();
+    }
+
+    private static createCheck(
+        trades: SaleTradesGateway,
+        offers: SaleOffersGateway,
+        clock: SaleClock,
+        watch: SaleOfferWatch,
+        resender: SaleResender,
+        eventBus: EventBus,
+        logger: Logger,
+    ): CheckSaleOfferCommandHandler {
+        return new CheckSaleOfferCommandHandler({ trades, offers, clock, watch }, resender, eventBus, logger);
     }
 
     private static bindFollow({ bind }: ContainerModuleLoadOptions): void {

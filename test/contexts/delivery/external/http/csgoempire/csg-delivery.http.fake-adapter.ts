@@ -24,7 +24,7 @@ export class CsgDeliveryHttpFakeAdapter implements CsgDeliveryHttp {
     constructor(
         withdrawals: readonly GetTradeWithdrawal[] = [sentWithdrawal()],
         private readonly activeWithdrawals: readonly TradeWithdrawal[] = [],
-        private readonly activeDeposits: readonly GetActiveTradesDeposit[] = [],
+        private activeDeposits: readonly GetActiveTradesDeposit[] = [],
     ) {
         this.store = new Map(withdrawals.map((withdrawal) => [withdrawal.id, { ...withdrawal }]));
     }
@@ -41,6 +41,10 @@ export class CsgDeliveryHttpFakeAdapter implements CsgDeliveryHttp {
 
     async getActiveTrades(): Promise<GetActiveTrades.Response> {
         return activeTrades(structuredClone([...this.activeWithdrawals]), structuredClone([...this.activeDeposits]));
+    }
+
+    replaceDeposits(...deposits: GetActiveTradesDeposit[]): void {
+        this.activeDeposits = structuredClone(deposits);
     }
 
     async getTrade(request: GetTrade.Request): Promise<GetTrade.Response | GetTrade.NotFoundResponse> {

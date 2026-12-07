@@ -25,6 +25,7 @@ import type { SaleClock } from "../../application/sale-clock";
 import type { SendSaleOfferCommand } from "../../application/send-sale-offer/send-sale-offer.command";
 import type { ItemSoldEvent } from "@/contexts/shared-kernel/events/item-sold.event";
 import type { SaleOfferWatch } from "../../application/sale-offer-watch";
+import type { SaleResender } from "../../application/check-sale-offer/sale-resender";
 import type { FollowSaleOfferCommand } from "../../application/follow-sale-offer/follow-sale-offer.command";
 import type { CheckSaleOfferCommand } from "../../application/check-sale-offer/check-sale-offer.command";
 import type { SaleOfferSentEvent } from "@/contexts/shared-kernel/events/sale-offer-sent.event";
@@ -72,6 +73,7 @@ export const SEND_SALE_OFFER_HANDLER = identifier<CommandHandler<SendSaleOfferCo
 export const ON_ITEM_SOLD = identifier<EventListener<ItemSoldEvent>>("OnItemSoldSendOffer");
 export const SALE_OFFER_WATCH = identifier<SaleOfferWatch>("SaleOfferWatch");
 export const FOLLOW_SALE_OFFER_HANDLER = identifier<CommandHandler<FollowSaleOfferCommand>>("FollowSaleOfferHandler");
+export const SALE_RESENDER = identifier<SaleResender>("SaleResender");
 export const CHECK_SALE_OFFER_HANDLER = identifier<CommandHandler<CheckSaleOfferCommand>>("CheckSaleOfferHandler");
 export const ON_SALE_OFFER_SENT = identifier<EventListener<SaleOfferSentEvent>>("OnSaleOfferSentFollow");
 export const DELIVERY_REPOSITORY = identifier<DeliveryRepository>("DeliveryRepository");
