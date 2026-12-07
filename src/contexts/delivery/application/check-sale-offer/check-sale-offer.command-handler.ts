@@ -44,6 +44,8 @@ export class CheckSaleOfferCommandHandler implements CommandHandler<CheckSaleOff
         [FollowUpStep.WAIT]: () => Promise.resolve(),
     };
 
+    private readonly failedCancels = new Set<string>();
+
     constructor(
         private readonly ports: SaleCheckPorts,
         private readonly resender: SaleResender,
@@ -90,10 +92,22 @@ export class CheckSaleOfferCommandHandler implements CommandHandler<CheckSaleOff
     private async cancelOffer({ watched, trade }: SaleCheck): Promise<void> {
         const reason = trade ? CSG_CANCELLATIONS[trade.phase] : SaleCancellationReason.TRADE_NO_LONGER_LISTED;
         if (!reason) return;
-        await this.ports.offers.cancel(watched.accountId, watched.tradeOfferId);
+        await this.ports.offers.cancel(watched.accountId, watched.tradeOfferId).catch((error: unknown) => {
+            this.alertCancelFailed(watched, error);
+            throw error;
+        });
         this.ports.watch.unwatch(watched);
         this.reportCancel(watched, trade);
         await this.eventBus.publish([new SaleOfferCancelledEvent({ ...watched, reason })]);
+    }
+
+    private alertCancelFailed(watched: WatchedSaleOffer, error: unknown): void {
+        if (this.failedCancels.has(watched.tradeOfferId)) return;
+        this.failedCancels.add(watched.tradeOfferId);
+        const reason = error instanceof Error ? error.message : String(error);
+        this.logger.error(
+            `${SALE_ALERT} Could not cancel open sale offer "${watched.tradeOfferId}" of deposit "${watched.depositId}" after CSGOEmpire ended the trade; retrying: ${reason}`,
+        );
     }
 
     private reportCancel(watched: WatchedSaleOffer, trade?: SaleTradeDTO): void {

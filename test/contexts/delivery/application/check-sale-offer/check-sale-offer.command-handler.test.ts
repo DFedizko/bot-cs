@@ -133,6 +133,17 @@ describe("CheckSaleOfferCommandHandler", () => {
         expect(isWatched(container)).toBe(true);
     });
 
+    it("Should raise one alert when cancelling the offer of a cancelled trade keeps failing", async () => {
+        givenFollowedSale(container, { deposits: [depositIn(CANCELED)] });
+        jest.spyOn(steamSession(container), "cancelOffer").mockRejectedValue(new Error("ECONNRESET"));
+        const alertSpy = jest.spyOn(container.get(LOGGER), "error");
+        await checkSaleOffer(container).catch(() => undefined);
+
+        await checkSaleOffer(container).catch(() => undefined);
+
+        expect(alertSpy.mock.calls).toEqual([[expect.stringContaining("Could not cancel")]]);
+    });
+
     it("Should stop following an open offer once the marketplace completed the trade", async () => {
         givenFollowedSale(container, { deposits: [depositIn(COMPLETED_BUT_REVERSIBLE)] });
 
