@@ -1,4 +1,9 @@
-import type { TradeStatusEvent } from "@/contexts/delivery/infrastructure/ws/csgoempire/trade-status";
+import type {
+    DepositStatusUpdate,
+    SaleTradeStatusEvent,
+    TradeStatusEvent,
+} from "@/contexts/delivery/infrastructure/ws/csgoempire/trade-status";
+import type { TradeStatus } from "@/contexts/delivery/infrastructure/http/csgoempire/types/trade-status";
 import type { TradeWithdrawal } from "@/contexts/delivery/infrastructure/http/csgoempire/types/trade-withdrawal";
 import { tradeWithdrawal } from "../../../external/http/csgoempire/__mocks__/trade-withdrawal.mock";
 
@@ -23,3 +28,21 @@ export const tradeStatus = (overrides: Partial<TradeWithdrawal> = {}): TradeStat
 ];
 
 export const depositStatus = (): TradeStatusEvent => [{ type: "deposit", data: tradeWithdrawal() }];
+
+export const capturedDepositStatus = (depositId: number, status: TradeStatus): SaleTradeStatusEvent => [
+    {
+        type: "deposit",
+        data: {
+            id: depositId,
+            status,
+            item_id: 4373098250,
+            item: {
+                market_name: "StatTrak™ MP7 | Armor Core (Field-Tested)",
+                market_value: 3.26,
+                asset_id: 43610773102,
+            },
+            total_value: 326,
+            suggested_price: 69,
+        } as DepositStatusUpdate["data"],
+    },
+];

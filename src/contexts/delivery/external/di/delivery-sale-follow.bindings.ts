@@ -18,8 +18,12 @@ import type { SaleOfferWatch } from "../../application/sale-offer-watch";
 import { FollowSaleOfferCommandHandler } from "../../application/follow-sale-offer/follow-sale-offer.command-handler";
 import { OnSaleOfferSentFollow } from "../../application/follow-sale-offer/on-sale-offer-sent-follow";
 import { SaleOfferWatchSchedulerAdapter } from "../../infrastructure/tracking/sale-offer-watch.scheduler-adapter";
+import { SaleTradeStatusWsController } from "../../infrastructure/controllers/sale-trade-status.ws-controller";
+import type { CsgDeliveryWsClient } from "../../infrastructure/ws/csgoempire/csg-delivery.ws-client";
 import {
     CHECK_SALE_OFFER_HANDLER,
+    CSG_DELIVERY_WS_CLIENT,
+    SALE_TRADE_STATUS_CONTROLLER,
     CLOCK,
     DELIVERY_COMMAND_BUS,
     SALE_CLOCK,
@@ -37,6 +41,7 @@ export class DeliverySaleFollowBindings {
         DeliverySaleFollowBindings.bindWatch(options);
         DeliverySaleFollowBindings.bindFollow(options);
         DeliverySaleFollowBindings.bindCheck(options);
+        DeliverySaleFollowBindings.bindControllers(options);
         options.bind(COMMAND_HANDLER).toService(FOLLOW_SALE_OFFER_HANDLER);
         options.bind(COMMAND_HANDLER).toService(CHECK_SALE_OFFER_HANDLER);
         options.bind(ASYNC_EVENT_LISTENER).toService(ON_SALE_OFFER_SENT);
@@ -52,6 +57,16 @@ export class DeliverySaleFollowBindings {
                         context.get(CLOCK),
                         context.get(LOGGER),
                     ),
+            )
+            .inSingletonScope();
+    }
+
+    private static bindControllers({ bind }: ContainerModuleLoadOptions): void {
+        bind(SALE_TRADE_STATUS_CONTROLLER)
+            .toResolvedValue(
+                (wsClient: CsgDeliveryWsClient, watch: SaleOfferWatch, commandBus: CommandBus) =>
+                    new SaleTradeStatusWsController(wsClient, watch, commandBus),
+                [CSG_DELIVERY_WS_CLIENT, SALE_OFFER_WATCH, DELIVERY_COMMAND_BUS],
             )
             .inSingletonScope();
     }
