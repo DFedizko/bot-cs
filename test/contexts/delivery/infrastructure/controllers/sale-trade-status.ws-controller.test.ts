@@ -51,9 +51,10 @@ describe("SaleTradeStatusWsController", () => {
 
         await wsClient.receive(TRADE_STATUS, capturedDepositStatus(DEPOSIT_ID, CANCELED));
 
-        expect(dispatchSpy).toHaveBeenCalledWith(
-            new CheckSaleOfferCommand(watchedSaleOffer(), SaleTradePhase.CANCELLED),
-        );
+        expect([dispatchSpy.mock.calls, container.get(SALE_OFFER_WATCH).reportedEndOf(DEPOSIT_ID)]).toEqual([
+            [[new CheckSaleOfferCommand(watchedSaleOffer())]],
+            SaleTradePhase.CANCELLED,
+        ]);
     });
 
     it("Should cancel our Steam offer on a pushed cancel even while the trade list still shows it waiting", async () => {
@@ -78,6 +79,20 @@ describe("SaleTradeStatusWsController", () => {
         expect((await sentOffers(container)).find((offer) => offer.id === SALE_OFFER_ID)?.state).toBe(
             STEAM_OFFER_STATE.ACTIVE,
         );
+    });
+
+    it("Should check the rest of a batch when one check fails", async () => {
+        container.get(SALE_OFFER_WATCH).watch(watchedSaleOffer());
+        container.get(SALE_OFFER_WATCH).watch(watchedSaleOffer({ depositId: OTHER_DEPOSIT_ID }));
+        const dispatchSpy = (await stubDispatch()).mockRejectedValueOnce(new Error("ECONNRESET"));
+        const wsClient = await listenTo();
+
+        await wsClient.receive(TRADE_STATUS, [
+            ...capturedDepositStatus(DEPOSIT_ID, CANCELED),
+            ...capturedDepositStatus(OTHER_DEPOSIT_ID, CANCELED),
+        ]);
+
+        expect(dispatchSpy).toHaveBeenCalledTimes(2);
     });
 
     it("Should ignore deposits it does not follow", async () => {

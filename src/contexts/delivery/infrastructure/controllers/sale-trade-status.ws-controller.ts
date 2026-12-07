@@ -37,7 +37,9 @@ export class SaleTradeStatusWsController {
     private checkOf({ data }: DepositStatusUpdate): CheckSaleOfferCommand[] {
         const offer = this.watch.find(data?.id);
         if (!offer) return [];
-        return [new CheckSaleOfferCommand(offer, this.reportedEndOf(data.status))];
+        const end = this.reportedEndOf(data.status);
+        if (end) this.watch.reportEnd(offer.depositId, end);
+        return [new CheckSaleOfferCommand(offer)];
     }
 
     private reportedEndOf(status?: TradeStatus): SaleTradePhase | undefined {

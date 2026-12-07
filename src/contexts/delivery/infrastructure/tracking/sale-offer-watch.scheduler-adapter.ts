@@ -1,6 +1,7 @@
 import type { CommandBus } from "@/packages/application/command-bus";
 import type { Logger } from "@/packages/application/logger";
 import type { SaleOfferWatch, WatchedSaleOffer } from "../../application/sale-offer-watch";
+import type { SaleTradePhase } from "../../domain/sale-offer-follow-up/sale-trade-phase";
 import { CheckSaleOfferCommand } from "../../application/check-sale-offer/check-sale-offer.command";
 import type { Clock } from "./clock";
 import type { ScheduledTask, Scheduler } from "./scheduler";
@@ -16,6 +17,7 @@ export class SaleOfferWatchSchedulerAdapter implements SaleOfferWatch {
     static readonly INTERVAL_MS = MS_IN_MINUTE;
     static readonly MAX_BACKOFF_MS = MAX_BACKOFF_MINUTES * MS_IN_MINUTE;
     private readonly watched = new Map<number, WatchedSaleOffer>();
+    private readonly reportedEnds = new Map<number, SaleTradePhase>();
     private task?: ScheduledTask;
     private passing = false;
     private rateLimits = NO_RATE_LIMITS;
@@ -38,6 +40,7 @@ export class SaleOfferWatchSchedulerAdapter implements SaleOfferWatch {
     unwatch(offer: WatchedSaleOffer): boolean {
         if (this.find(offer.depositId)?.tradeOfferId !== offer.tradeOfferId) return false;
         this.watched.delete(offer.depositId);
+        this.reportedEnds.delete(offer.depositId);
         if (this.watched.size === 0) this.stopPasses();
         return true;
     }
@@ -45,6 +48,14 @@ export class SaleOfferWatchSchedulerAdapter implements SaleOfferWatch {
     find(depositId: number): WatchedSaleOffer | undefined {
         const offer = this.watched.get(depositId);
         return offer && { ...offer };
+    }
+
+    reportEnd(depositId: number, phase: SaleTradePhase): void {
+        if (this.watched.has(depositId)) this.reportedEnds.set(depositId, phase);
+    }
+
+    reportedEndOf(depositId: number): SaleTradePhase | undefined {
+        return this.reportedEnds.get(depositId);
     }
 
     private stopPasses(): void {

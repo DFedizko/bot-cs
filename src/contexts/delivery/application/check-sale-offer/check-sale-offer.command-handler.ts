@@ -46,6 +46,8 @@ export class CheckSaleOfferCommandHandler implements CommandHandler<CheckSaleOff
 
     private readonly failedCancels = new Set<string>();
     private readonly inProgress = new Set<number>();
+    private readonly queued = new Map<number, CheckSaleOfferCommand>();
+    private readonly missed = new Set<number>();
 
     constructor(
         private readonly ports: SaleCheckPorts,
@@ -60,30 +62,45 @@ export class CheckSaleOfferCommandHandler implements CommandHandler<CheckSaleOff
 
     async handle(command: CheckSaleOfferCommand): Promise<void> {
         const { depositId } = command;
-        if (this.inProgress.has(depositId)) return;
+        if (this.inProgress.has(depositId)) {
+            this.queued.set(depositId, command);
+            return;
+        }
         this.inProgress.add(depositId);
         try {
-            await this.check(command);
+            await this.check(command.toIdentity());
         } finally {
             this.inProgress.delete(depositId);
         }
+        await this.runQueued(depositId);
     }
 
-    private async check(command: CheckSaleOfferCommand): Promise<void> {
-        const watched = command.toIdentity();
+    private async check(watched: WatchedSaleOffer): Promise<void> {
         if (this.ports.watch.find(watched.depositId)?.tradeOfferId !== watched.tradeOfferId) return;
         const offer = SentOffer.create(await this.ports.offers.getSent(watched.accountId, watched.tradeOfferId));
-        const trade = this.withReportedEnd(await this.ports.trades.findSaleTrade(watched.depositId), command);
+        const trade = await this.ports.trades.findSaleTrade(watched.depositId);
+        const phase = this.ports.watch.reportedEndOf(watched.depositId) ?? trade?.phase;
         const step = SaleOfferFollowUp.decide({
             offerStatus: offer.getStatus(),
-            tradePhase: trade?.phase,
+            tradePhase: phase,
             tooLateToSend: this.isTooLateToSend(trade),
+            tradeMissedBefore: this.noteMiss(watched.depositId, trade),
         });
-        await this.actions[step]({ watched, offer, trade });
+        await this.actions[step]({ watched, offer, trade, phase });
     }
 
-    private withReportedEnd(trade: SaleTradeDTO | undefined, { reportedEnd }: CheckSaleOfferCommand) {
-        return trade && reportedEnd ? { ...trade, phase: reportedEnd } : trade;
+    private noteMiss(depositId: number, trade?: SaleTradeDTO): boolean {
+        const missedBefore = this.missed.has(depositId);
+        if (trade) this.missed.delete(depositId);
+        else this.missed.add(depositId);
+        return missedBefore && !trade;
+    }
+
+    private async runQueued(depositId: number): Promise<void> {
+        const queued = this.queued.get(depositId);
+        if (!queued) return;
+        this.queued.delete(depositId);
+        await this.handle(queued);
     }
 
     private isTooLateToSend(trade?: SaleTradeDTO): boolean {
@@ -91,25 +108,25 @@ export class CheckSaleOfferCommandHandler implements CommandHandler<CheckSaleOff
         return this.ports.clock.now() >= Date.parse(trade.expiresAt) - Sale.SEND_MARGIN_MS;
     }
 
-    private async announceAccepted({ watched, trade }: SaleCheck): Promise<void> {
+    private async announceAccepted({ watched, phase }: SaleCheck): Promise<void> {
         this.ports.watch.unwatch(watched);
         await this.eventBus.publish([new SaleOfferAcceptedEvent(watched)]);
         this.logger.log(`The buyer accepted sale offer "${watched.tradeOfferId}" of deposit "${watched.depositId}"`);
-        if (trade && CSG_CANCELLATIONS[trade.phase])
+        if (phase && CSG_CANCELLATIONS[phase])
             this.logger.error(
-                `${SALE_ALERT} Sale offer "${watched.tradeOfferId}" of deposit "${watched.depositId}" was accepted after CSGOEmpire ended the trade (${trade.phase})`,
+                `${SALE_ALERT} Sale offer "${watched.tradeOfferId}" of deposit "${watched.depositId}" was accepted after CSGOEmpire ended the trade (${phase})`,
             );
     }
 
-    private async cancelOffer({ watched, trade }: SaleCheck): Promise<void> {
-        const reason = trade ? CSG_CANCELLATIONS[trade.phase] : SaleCancellationReason.TRADE_NO_LONGER_LISTED;
+    private async cancelOffer({ watched, phase }: SaleCheck): Promise<void> {
+        const reason = phase ? CSG_CANCELLATIONS[phase] : SaleCancellationReason.TRADE_NO_LONGER_LISTED;
         if (!reason) return;
         await this.ports.offers.cancel(watched.accountId, watched.tradeOfferId).catch((error: unknown) => {
             this.alertCancelFailed(watched, error);
             throw error;
         });
         this.ports.watch.unwatch(watched);
-        this.reportCancel(watched, trade);
+        this.reportCancel(watched, phase);
         await this.eventBus.publish([new SaleOfferCancelledEvent({ ...watched, reason })]);
     }
 
@@ -122,9 +139,9 @@ export class CheckSaleOfferCommandHandler implements CommandHandler<CheckSaleOff
         );
     }
 
-    private reportCancel(watched: WatchedSaleOffer, trade?: SaleTradeDTO): void {
+    private reportCancel(watched: WatchedSaleOffer, phase?: SaleTradePhase): void {
         const offer = `sale offer "${watched.tradeOfferId}" of deposit "${watched.depositId}"`;
-        if (trade) return this.logger.log(`Cancelled ${offer}: CSGOEmpire ${trade.phase} the trade`);
+        if (phase) return this.logger.log(`Cancelled ${offer}: CSGOEmpire ${phase} the trade`);
         this.logger.error(`${SALE_ALERT} Cancelled open ${offer}: CSGOEmpire no longer lists the trade`);
     }
 
@@ -145,10 +162,10 @@ export class CheckSaleOfferCommandHandler implements CommandHandler<CheckSaleOff
         );
     }
 
-    private async stop({ watched, offer, trade }: SaleCheck): Promise<void> {
+    private async stop({ watched, offer, phase }: SaleCheck): Promise<void> {
         this.ports.watch.unwatch(watched);
         this.logger.log(
-            `Stopped following sale offer "${watched.tradeOfferId}" of deposit "${watched.depositId}": offer ${offer.getStatus()}, trade ${trade?.phase ?? "no longer listed"}`,
+            `Stopped following sale offer "${watched.tradeOfferId}" of deposit "${watched.depositId}": offer ${offer.getStatus()}, trade ${phase ?? "no longer listed"}`,
         );
     }
 }

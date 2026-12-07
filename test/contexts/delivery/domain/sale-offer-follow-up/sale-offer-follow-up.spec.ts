@@ -7,6 +7,8 @@ type Case = [string, SentOfferStatus, SaleTradePhase | undefined, FollowUpStep];
 
 const IN_TIME = false;
 const TOO_LATE = true;
+const MISSED_BEFORE = true;
+const FIRST_MISS = false;
 const ALL_PHASES = [...Object.values(SaleTradePhase), undefined];
 const OPEN = [SentOfferStatus.NEEDS_CONFIRMATION, SentOfferStatus.ACTIVE];
 const UNEXPECTED_ENDS = [SentOfferStatus.CANCELLED, SentOfferStatus.CLOSED];
@@ -43,9 +45,25 @@ const CASES: Case[] = [
 
 describe("SaleOfferFollowUp", () => {
     it.each(CASES)("Should decide, when the offer is %s (%s, %s), to %s", (_case, status, phase, step) => {
-        const next = SaleOfferFollowUp.decide({ offerStatus: status, tradePhase: phase, tooLateToSend: IN_TIME });
+        const next = SaleOfferFollowUp.decide({
+            offerStatus: status,
+            tradePhase: phase,
+            tooLateToSend: IN_TIME,
+            tradeMissedBefore: MISSED_BEFORE,
+        });
 
         expect(next).toBe(step);
+    });
+
+    it("Should wait for a second miss before cancelling an open offer whose trade is not listed", () => {
+        const next = SaleOfferFollowUp.decide({
+            offerStatus: SentOfferStatus.ACTIVE,
+            tradePhase: undefined,
+            tooLateToSend: IN_TIME,
+            tradeMissedBefore: FIRST_MISS,
+        });
+
+        expect(next).toBe(FollowUpStep.WAIT);
     });
 
     it("Should not re-send a declined offer once it is too late to send", () => {
@@ -53,6 +71,7 @@ describe("SaleOfferFollowUp", () => {
             offerStatus: SentOfferStatus.DECLINED,
             tradePhase: SaleTradePhase.AWAITING_OFFER,
             tooLateToSend: TOO_LATE,
+            tradeMissedBefore: FIRST_MISS,
         });
 
         expect(next).toBe(FollowUpStep.TOO_LATE_TO_RESEND);
@@ -63,6 +82,7 @@ describe("SaleOfferFollowUp", () => {
             offerStatus: SentOfferStatus.ACTIVE,
             tradePhase: SaleTradePhase.CANCELLED,
             tooLateToSend: TOO_LATE,
+            tradeMissedBefore: FIRST_MISS,
         });
 
         expect(next).toBe(FollowUpStep.CANCEL_OFFER);
@@ -73,6 +93,7 @@ describe("SaleOfferFollowUp", () => {
             offerStatus: SentOfferStatus.NEEDS_CONFIRMATION,
             tradePhase: SaleTradePhase.AWAITING_OFFER,
             tooLateToSend: TOO_LATE,
+            tradeMissedBefore: FIRST_MISS,
         });
 
         expect(next).toBe(FollowUpStep.WAIT);
