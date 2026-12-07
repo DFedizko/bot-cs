@@ -6,7 +6,7 @@ import type { SaleClock } from "../sale-clock";
 import type { SaleOfferWatch, WatchedSaleOffer } from "../sale-offer-watch";
 import { SendSaleOfferCommand } from "../send-sale-offer/send-sale-offer.command";
 import { SALE_ALERT } from "../send-sale-offer/send-sale-offer.command-handler";
-import type { SaleCheck } from "./check-sale-offer.command-handler";
+import type { SaleCheck } from "./sale-check";
 
 type Decline = { seenAt: number; attempts: number };
 
