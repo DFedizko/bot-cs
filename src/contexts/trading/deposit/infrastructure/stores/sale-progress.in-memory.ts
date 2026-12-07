@@ -3,7 +3,7 @@ import type { SaleHold, SaleProgress } from "../../application/sale-progress";
 export class SaleProgressInMemory implements SaleProgress {
     private readonly saleHolds = new Map<number, number>();
     private readonly sentOffers = new Map<number, string>();
-    private readonly claimedMarkings = new Set<number>();
+    private readonly claimedMarkings = new Set<string>();
     private readonly claimedCredits = new Set<number>();
     private readonly claimedAlerts = new Set<string>();
 
@@ -26,12 +26,16 @@ export class SaleProgressInMemory implements SaleProgress {
         return this.sentOffers.get(depositId);
     }
 
-    claimMarking(depositId: number): boolean {
-        return this.claim(this.claimedMarkings, depositId);
+    claimMarking(depositId: number, tradeOfferId: string): boolean {
+        return this.claim(this.claimedMarkings, this.markingKey(depositId, tradeOfferId));
     }
 
-    releaseMarking(depositId: number): void {
-        this.claimedMarkings.delete(depositId);
+    private markingKey(depositId: number, tradeOfferId: string): string {
+        return `${depositId}:${tradeOfferId}`;
+    }
+
+    releaseMarking(depositId: number, tradeOfferId: string): void {
+        this.claimedMarkings.delete(this.markingKey(depositId, tradeOfferId));
     }
 
     claimCredit(depositId: number): boolean {
