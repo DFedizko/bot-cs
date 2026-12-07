@@ -41,6 +41,12 @@ export class SteamSaleOffersDryRunAdapter implements SaleOffersGateway, SaleInve
         this.logger.log(`[dry-run] Would confirm sale offer "${offerId}" for account "${accountId}"`);
     }
 
+    async cancel(accountId: number, offerId: string): Promise<void> {
+        const wouldBe = this.wouldBeOffers.get(offerId);
+        if (wouldBe) this.wouldBeOffers.set(offerId, { ...wouldBe, status: SentOfferStatus.CANCELLED });
+        this.logger.log(`[dry-run] Would cancel sale offer "${offerId}" for account "${accountId}"`);
+    }
+
     holdsTradable(accountId: number, item: SaleItem): Promise<boolean> {
         return this.gateway.holdsTradable(accountId, item);
     }

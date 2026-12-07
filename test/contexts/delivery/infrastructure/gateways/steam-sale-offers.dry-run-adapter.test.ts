@@ -12,6 +12,7 @@ import { steamSession } from "../../application/__builders__/delivery-scenario.b
 
 const DRY_RUN_ENV = "development";
 const EPOCH_MS = 0;
+const REAL_OFFER_ID = "7555000777";
 const offerToSend = () => ({ tradeUrl: BUYER_TRADE_URL, partnerSteamId: BUYER_STEAM_ID, item: soldItem() });
 
 let container: Container;
@@ -87,6 +88,32 @@ describe("SteamSaleOffersDryRunAdapter", () => {
         const offer = await gateway.getSent(ACCOUNT_ID, offerId);
 
         expect(offer.status).toBe(SentOfferStatus.ACTIVE);
+    });
+
+    it("Should never cancel an offer on Steam", async () => {
+        const cancelSpy = jest.spyOn(steamSession(container), "cancelOffer");
+
+        await container.get(SALE_OFFERS).cancel(ACCOUNT_ID, REAL_OFFER_ID);
+
+        expect(cancelSpy).not.toHaveBeenCalled();
+    });
+
+    it("Should log the cancellation it would make", async () => {
+        const loggerSpy = jest.spyOn(container.get(LOGGER), "log");
+
+        await container.get(SALE_OFFERS).cancel(ACCOUNT_ID, REAL_OFFER_ID);
+
+        expect(loggerSpy).toHaveBeenLastCalledWith(expect.stringContaining(REAL_OFFER_ID));
+    });
+
+    it("Should show the would-be offer as cancelled once it would be cancelled", async () => {
+        const gateway = container.get(SALE_OFFERS);
+        const offerId = await gateway.send(ACCOUNT_ID, offerToSend());
+        await gateway.cancel(ACCOUNT_ID, offerId);
+
+        const offer = await gateway.getSent(ACCOUNT_ID, offerId);
+
+        expect(offer.status).toBe(SentOfferStatus.CANCELLED);
     });
 
     it("Should still read the real inventory", async () => {

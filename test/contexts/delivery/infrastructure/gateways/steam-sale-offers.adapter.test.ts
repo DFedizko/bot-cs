@@ -100,6 +100,15 @@ describe("SteamSaleOffersAdapter", () => {
         expect((await gateway.getSent(ACCOUNT_ID, SENT_ID)).status).toBe(SentOfferStatus.ACTIVE);
     });
 
+    it("Should cancel the sent offer on Steam", async () => {
+        givenSteam(sentSteamOffer(STEAM_OFFER_STATE.ACTIVE));
+        const gateway = container.get(SALE_OFFERS);
+
+        await gateway.cancel(ACCOUNT_ID, SENT_ID);
+
+        expect((await gateway.getSent(ACCOUNT_ID, SENT_ID)).status).toBe(SentOfferStatus.CANCELLED);
+    });
+
     it("Should hold an asset that is tradable in the inventory", async () => {
         givenSteam();
 

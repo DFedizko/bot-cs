@@ -56,6 +56,11 @@ export class SteamSaleOffersAdapter implements SaleOffersGateway, SaleInventoryG
         await session.confirmOffer(offerId);
     }
 
+    async cancel(accountId: number, offerId: string): Promise<void> {
+        const session = await this.sessionOf(accountId);
+        await session.cancelOffer(offerId);
+    }
+
     async holdsTradable(accountId: number, item: SaleItem): Promise<boolean> {
         const session = await this.sessionOf(accountId);
         const items = await session.getTradableItems(item.appId, item.contextId);

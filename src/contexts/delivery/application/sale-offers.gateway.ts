@@ -16,4 +16,5 @@ export interface SaleOffersGateway {
     getSent(accountId: number, offerId: string): Promise<SentOfferDTO>;
     send(accountId: number, offer: OfferToSendDTO): Promise<string>;
     confirm(accountId: number, offerId: string): Promise<void>;
+    cancel(accountId: number, offerId: string): Promise<void>;
 }
