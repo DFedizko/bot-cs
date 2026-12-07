@@ -9,7 +9,7 @@ import {
 } from "@/contexts/delivery/external/di/delivery.identifiers";
 
 const TRADE_STATUS = "trade_status";
-const WITHDRAWAL_DEPOSIT_AND_SALE_LISTENERS = 3;
+const TRADE_STATUS_LISTENERS = 3;
 
 let container: Container;
 
@@ -39,8 +39,6 @@ describe("Bootstrap sale offers", () => {
 
         await new Bootstrap(container).run();
 
-        expect(wsOnSpy.mock.calls.filter(([event]) => event === TRADE_STATUS)).toHaveLength(
-            WITHDRAWAL_DEPOSIT_AND_SALE_LISTENERS,
-        );
+        expect(wsOnSpy.mock.calls.filter(([event]) => event === TRADE_STATUS)).toHaveLength(TRADE_STATUS_LISTENERS);
     });
 });

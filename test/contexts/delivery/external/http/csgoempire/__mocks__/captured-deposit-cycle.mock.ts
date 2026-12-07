@@ -66,7 +66,7 @@ export const capturedSendingDeposit = () =>
         },
     });
 
-export const capturedSellerClickedSendDeposit = () =>
+export const capturedSellerClickedSend = () =>
     fromCapture({
         id: CAPTURED_DEPOSIT_ID,
         tradeoffer_id: CAPTURED_TRADE_OFFER_ID,

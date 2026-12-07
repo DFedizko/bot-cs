@@ -12,7 +12,7 @@ import {
     capturedCompletedDeposit,
     capturedConfirmingDeposit,
     capturedListedDeposit,
-    capturedSellerClickedSendDeposit,
+    capturedSellerClickedSend,
     capturedSendingDeposit,
     capturedSentDeposit,
 } from "../../external/http/csgoempire/__mocks__/captured-deposit-cycle.mock";
@@ -108,7 +108,7 @@ describe("SaleTradesGatewayAdapter", () => {
         it.each([
             ["listed", capturedListedDeposit],
             ["confirming", capturedConfirmingDeposit],
-            ["seller clicked send", capturedSellerClickedSendDeposit],
+            ["seller clicked send", capturedSellerClickedSend],
             ["sent", capturedSentDeposit],
             ["completed but reversible", capturedCompletedDeposit],
         ])("Should not wait for our offer when the captured deposit is %s", async (_stage, deposit) => {
