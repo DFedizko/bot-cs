@@ -83,6 +83,18 @@ describe("CheckSaleOfferCommandHandler when the trade ends", () => {
             expect(await offerState()).toBe(STEAM_OFFER_STATE.CANCELED);
         });
 
+        it("Should cancel one gap after the last live update when the trade stays missing", async () => {
+            givenFollowedSale(container, { deposits: [] });
+            await missOnceAndWait();
+            container.get(SALE_OFFER_WATCH).reportPhase(DEPOSIT_ID, SaleTradePhase.IN_PROGRESS);
+            await checkSaleOffer(container);
+            fakeClock(container).advance(MISS_GAP_MS);
+
+            await checkSaleOffer(container);
+
+            expect(await offerState()).toBe(STEAM_OFFER_STATE.CANCELED);
+        });
+
         it("Should restart the gap when the trade shows up again between two misses", async () => {
             givenFollowedSale(container, { deposits: [] });
             await missOnceAndWait();

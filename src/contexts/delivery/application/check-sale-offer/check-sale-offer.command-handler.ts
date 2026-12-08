@@ -105,9 +105,9 @@ export class CheckSaleOfferCommandHandler implements CommandHandler<CheckSaleOff
         const now = this.ports.clock.now();
         const firstMiss = this.firstMisses.get(depositId) ?? now;
         this.firstMisses.set(depositId, firstMiss);
-        const pushedActive =
-            pushed !== undefined && pushed.reportedAt >= firstMiss && !ENDED_TRADE_PHASES.includes(pushed.phase);
-        return !pushedActive && now - firstMiss >= CheckSaleOfferCommandHandler.MIN_MISS_GAP_MS;
+        const pushedActive = pushed !== undefined && !ENDED_TRADE_PHASES.includes(pushed.phase);
+        const gapStart = pushedActive ? Math.max(firstMiss, pushed.reportedAt) : firstMiss;
+        return now - gapStart >= CheckSaleOfferCommandHandler.MIN_MISS_GAP_MS;
     }
 
     private async runQueued(depositId: number): Promise<void> {
