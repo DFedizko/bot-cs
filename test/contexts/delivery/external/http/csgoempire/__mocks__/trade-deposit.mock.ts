@@ -47,8 +47,8 @@ export const tradeDeposit = (overrides: Partial<GetActiveTradesDeposit> = {}): G
         updated_at: "2025-02-24 21:00:00",
         wear: 0.271,
     },
-    status: 2,
-    status_message: "Processing",
+    status: 3,
+    status_message: "Sending",
     tradeoffer_id: 0,
     metadata: {
         item_validation: { numWrongItemDetections: 0, validItemDetected: false },

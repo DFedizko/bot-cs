@@ -25,6 +25,7 @@ import {
 
 const OTHER_ACCOUNT_ID = 1;
 const TRADE_OFFER_ID = "7712345678";
+const RESENT_OFFER_ID = "7712345999";
 const MS_IN_SECOND = 1000;
 const DEADLINE_MS = DEPOSIT_EXPIRES_AT * MS_IN_SECOND;
 const SENT = { status: 5, status_message: "Sent" } as const;
@@ -74,6 +75,17 @@ describe("MarkSaleSentCommandHandler", () => {
         await container.get(MARK_SALE_SENT_HANDLER).handle(command());
 
         expect(markSpy).toHaveBeenCalledTimes(1);
+    });
+
+    it("Should mark the deposit again for an offer re-sent after the buyer declined", async () => {
+        const markSpy = markSpyOf().mockResolvedValue();
+        await container.get(MARK_SALE_SENT_HANDLER).handle(command());
+
+        await container
+            .get(MARK_SALE_SENT_HANDLER)
+            .handle(new MarkSaleSentCommand(DEPOSITOR_ACCOUNT_ID, DEPOSIT_ID, RESENT_OFFER_ID));
+
+        expect(markSpy).toHaveBeenCalledTimes(2);
     });
 
     it("Should not mark a deposit CSGOEmpire no longer waits for", async () => {

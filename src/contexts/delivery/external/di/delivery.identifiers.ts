@@ -18,12 +18,19 @@ import type { MarkDeliveryReceivedCommand } from "../../application/mark-deliver
 import type { DisputeDeliveryCommand } from "../../application/dispute-delivery/dispute-delivery.command";
 import type { TradeOfferAcceptedEvent } from "../../domain/delivery/events/trade-offer-accepted.event";
 import type { DeliveryConfirmedEvent } from "../../domain/delivery/events/delivery-confirmed.event";
-import type { SaleTradesGateway } from "../../application/send-sale-offer/sale-trades.gateway";
-import type { SaleOffersGateway } from "../../application/send-sale-offer/sale-offers.gateway";
+import type { SaleTradesGateway } from "../../application/sale-trades.gateway";
+import type { SaleOffersGateway } from "../../application/sale-offers.gateway";
 import type { SaleInventoryGateway } from "../../application/send-sale-offer/sale-inventory.gateway";
-import type { SaleClock } from "../../application/send-sale-offer/sale-clock";
+import type { SaleClock } from "../../application/sale-clock";
 import type { SendSaleOfferCommand } from "../../application/send-sale-offer/send-sale-offer.command";
 import type { ItemSoldEvent } from "@/contexts/shared-kernel/events/item-sold.event";
+import type { SaleOfferWatch } from "../../application/sale-offer-watch";
+import type { SaleOffersStartupController } from "../../infrastructure/controllers/sale-offers.startup-controller";
+import type { SaleTradeStatusWsController } from "../../infrastructure/controllers/sale-trade-status.ws-controller";
+import type { SaleResender } from "../../application/check-sale-offer/sale-resender";
+import type { FollowSaleOfferCommand } from "../../application/follow-sale-offer/follow-sale-offer.command";
+import type { CheckSaleOfferCommand } from "../../application/check-sale-offer/check-sale-offer.command";
+import type { SaleOfferSentEvent } from "@/contexts/shared-kernel/events/sale-offer-sent.event";
 import type { CsgDeliveryHttp } from "../../infrastructure/http/csgoempire/csg-delivery.http";
 import type { CsgTradeTrackingHttp } from "../../infrastructure/http/csgoempire/csg-trade-tracking.http";
 import type { SteamSessions } from "../../infrastructure/steam/steam-sessions";
@@ -66,6 +73,13 @@ export const SALE_INVENTORY = identifier<SaleInventoryGateway>("SaleInventoryGat
 export const SALE_CLOCK = identifier<SaleClock>("SaleClock");
 export const SEND_SALE_OFFER_HANDLER = identifier<CommandHandler<SendSaleOfferCommand>>("SendSaleOfferHandler");
 export const ON_ITEM_SOLD = identifier<EventListener<ItemSoldEvent>>("OnItemSoldSendOffer");
+export const SALE_OFFER_WATCH = identifier<SaleOfferWatch>("SaleOfferWatch");
+export const FOLLOW_SALE_OFFER_HANDLER = identifier<CommandHandler<FollowSaleOfferCommand>>("FollowSaleOfferHandler");
+export const SALE_TRADE_STATUS_CONTROLLER = identifier<SaleTradeStatusWsController>("SaleTradeStatusWsController");
+export const SALE_OFFERS_STARTUP_CONTROLLER = identifier<SaleOffersStartupController>("SaleOffersStartupController");
+export const SALE_RESENDER = identifier<SaleResender>("SaleResender");
+export const CHECK_SALE_OFFER_HANDLER = identifier<CommandHandler<CheckSaleOfferCommand>>("CheckSaleOfferHandler");
+export const ON_SALE_OFFER_SENT = identifier<EventListener<SaleOfferSentEvent>>("OnSaleOfferSentFollow");
 export const DELIVERY_REPOSITORY = identifier<DeliveryRepository>("DeliveryRepository");
 
 export const START_DELIVERY_HANDLER = identifier<CommandHandler<StartDeliveryCommand>>("StartDeliveryHandler");

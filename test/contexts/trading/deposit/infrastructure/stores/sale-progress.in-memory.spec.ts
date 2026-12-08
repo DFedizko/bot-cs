@@ -3,6 +3,8 @@ import { SaleProgressInMemory } from "@/contexts/trading/deposit/infrastructure/
 const DEPOSIT_ID = 291452362;
 const OTHER_DEPOSIT_ID = 292732111;
 const TRADE_OFFER_ID = "22342312";
+const OFFER_ID = TRADE_OFFER_ID;
+const OTHER_OFFER_ID = "22342999";
 const TIMED_OUT_ALERT = "291452362:timed-out";
 const DISPUTED_ALERT = "291452362:disputed";
 const NOW = 1_740_000_000_000;
@@ -96,19 +98,28 @@ describe("SaleProgressInMemory", () => {
     describe("claimMarking", () => {
         it("Should refuse to mark a deposit twice", () => {
             const progress = new SaleProgressInMemory();
-            progress.claimMarking(DEPOSIT_ID);
+            progress.claimMarking(DEPOSIT_ID, OFFER_ID);
 
-            const claimed = progress.claimMarking(DEPOSIT_ID);
+            const claimed = progress.claimMarking(DEPOSIT_ID, OFFER_ID);
 
             expect(claimed).toBe(false);
         });
 
+        it("Should let a deposit be marked again for another offer", () => {
+            const progress = new SaleProgressInMemory();
+            progress.claimMarking(DEPOSIT_ID, OFFER_ID);
+
+            const claimed = progress.claimMarking(DEPOSIT_ID, OTHER_OFFER_ID);
+
+            expect(claimed).toBe(true);
+        });
+
         it("Should let a released marking be claimed again", () => {
             const progress = new SaleProgressInMemory();
-            progress.claimMarking(DEPOSIT_ID);
-            progress.releaseMarking(DEPOSIT_ID);
+            progress.claimMarking(DEPOSIT_ID, OFFER_ID);
+            progress.releaseMarking(DEPOSIT_ID, OFFER_ID);
 
-            const claimed = progress.claimMarking(DEPOSIT_ID);
+            const claimed = progress.claimMarking(DEPOSIT_ID, OFFER_ID);
 
             expect(claimed).toBe(true);
         });

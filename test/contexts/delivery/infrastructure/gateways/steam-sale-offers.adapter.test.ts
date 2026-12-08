@@ -16,11 +16,11 @@ const STATUSES: [SteamOfferState, SentOfferStatus][] = [
     [STEAM_OFFER_STATE.ACTIVE, SentOfferStatus.ACTIVE],
     [STEAM_OFFER_STATE.ACCEPTED, SentOfferStatus.ACCEPTED],
     [STEAM_OFFER_STATE.IN_ESCROW, SentOfferStatus.ACCEPTED],
-    [STEAM_OFFER_STATE.DECLINED, SentOfferStatus.CLOSED],
-    [STEAM_OFFER_STATE.CANCELED, SentOfferStatus.CLOSED],
-    [STEAM_OFFER_STATE.EXPIRED, SentOfferStatus.CLOSED],
+    [STEAM_OFFER_STATE.DECLINED, SentOfferStatus.DECLINED],
+    [STEAM_OFFER_STATE.CANCELED, SentOfferStatus.CANCELLED],
+    [STEAM_OFFER_STATE.EXPIRED, SentOfferStatus.DECLINED],
     [STEAM_OFFER_STATE.INVALID_ITEMS, SentOfferStatus.CLOSED],
-    [STEAM_OFFER_STATE.CANCELED_BY_SECOND_FACTOR, SentOfferStatus.CLOSED],
+    [STEAM_OFFER_STATE.CANCELED_BY_SECOND_FACTOR, SentOfferStatus.CANCELLED],
     [STEAM_OFFER_STATE.COUNTERED, SentOfferStatus.CLOSED],
     [STEAM_OFFER_STATE.INVALID, SentOfferStatus.CLOSED],
 ];
@@ -98,6 +98,15 @@ describe("SteamSaleOffersAdapter", () => {
         await gateway.confirm(ACCOUNT_ID, SENT_ID);
 
         expect((await gateway.getSent(ACCOUNT_ID, SENT_ID)).status).toBe(SentOfferStatus.ACTIVE);
+    });
+
+    it("Should cancel the sent offer on Steam", async () => {
+        givenSteam(sentSteamOffer(STEAM_OFFER_STATE.ACTIVE));
+        const gateway = container.get(SALE_OFFERS);
+
+        await gateway.cancel(ACCOUNT_ID, SENT_ID);
+
+        expect((await gateway.getSent(ACCOUNT_ID, SENT_ID)).status).toBe(SentOfferStatus.CANCELLED);
     });
 
     it("Should hold an asset that is tradable in the inventory", async () => {

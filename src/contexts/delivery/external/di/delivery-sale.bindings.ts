@@ -8,14 +8,15 @@ import {
 import type { CommandBus } from "@/packages/application/command-bus";
 import type { EventBus } from "@/packages/application/event-bus";
 import type { Logger } from "@/packages/application/logger";
-import type { SaleTradesGateway } from "../../application/send-sale-offer/sale-trades.gateway";
-import type { SaleOffersGateway } from "../../application/send-sale-offer/sale-offers.gateway";
+import type { SaleTradesGateway } from "../../application/sale-trades.gateway";
+import type { SaleOffersGateway } from "../../application/sale-offers.gateway";
 import type { SaleInventoryGateway } from "../../application/send-sale-offer/sale-inventory.gateway";
-import type { SaleClock } from "../../application/send-sale-offer/sale-clock";
+import type { SaleClock } from "../../application/sale-clock";
 import { SendSaleOfferCommandHandler } from "../../application/send-sale-offer/send-sale-offer.command-handler";
 import { OnItemSoldSendOffer } from "../../application/send-sale-offer/on-item-sold-send-offer";
 import { SaleTradesGatewayAdapter } from "../../infrastructure/gateways/sale-trades.gateway.adapter";
 import type { CsgDeliveryHttp } from "../../infrastructure/http/csgoempire/csg-delivery.http";
+import { DeliverySaleFollowBindings } from "./delivery-sale-follow.bindings";
 import {
     CLOCK,
     CSG_DELIVERY_HTTP,
@@ -32,6 +33,7 @@ export class DeliverySaleBindings {
     static bindAll(options: ContainerModuleLoadOptions): void {
         DeliverySaleBindings.bindPorts(options);
         DeliverySaleBindings.bindSendOffer(options);
+        DeliverySaleFollowBindings.bindAll(options);
         options.bind(COMMAND_HANDLER).toService(SEND_SALE_OFFER_HANDLER);
         options.bind(ASYNC_EVENT_LISTENER).toService(ON_ITEM_SOLD);
     }

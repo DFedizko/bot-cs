@@ -33,6 +33,8 @@ const MS_IN_SECOND = 1000;
 const OTHER_DEPOSIT_ID = 1;
 const SENT_STATUS = 5;
 const PRIOR_OFFER_ID = "7555000222";
+const OTHER_PRIOR_OFFER_ID = "7555000444";
+const DECLINED_OFFER_IDS = [PRIOR_OFFER_ID, "7555000555", "7555000666"];
 const EARLIER_EXPIRY_SECONDS = DEPOSIT_EXPIRES_AT_SECONDS - 600;
 const OTHER_ASSET_ID = 11122233344;
 
@@ -133,8 +135,28 @@ const REFUSALS: Refusal[] = [
         alert: false,
     },
     {
-        scenario: "an earlier offer for the item was closed",
+        scenario: "an earlier offer for the item was cancelled",
         reason: SaleOfferNotSentReason.PREVIOUS_OFFER_CLOSED,
+        offers: [priorOffer({ state: STEAM_OFFER_STATE.CANCELED })],
+        alert: true,
+    },
+    {
+        scenario: "the buyer declined the earlier offer and no re-send was asked",
+        reason: SaleOfferNotSentReason.PREVIOUS_OFFER_DECLINED,
+        offers: [priorOffer({ state: STEAM_OFFER_STATE.DECLINED })],
+        alert: false,
+    },
+    {
+        scenario: "the buyer declined more offers than we may re-send",
+        reason: SaleOfferNotSentReason.RESEND_LIMIT_REACHED,
+        command: { replacesOfferId: PRIOR_OFFER_ID },
+        offers: DECLINED_OFFER_IDS.map((id) => priorOffer({ id, state: STEAM_OFFER_STATE.DECLINED })),
+        alert: true,
+    },
+    {
+        scenario: "the offer to replace was not declined",
+        reason: SaleOfferNotSentReason.REPLACED_OFFER_NOT_DECLINED,
+        command: { replacesOfferId: OTHER_PRIOR_OFFER_ID },
         offers: [priorOffer({ state: STEAM_OFFER_STATE.DECLINED })],
         alert: true,
     },

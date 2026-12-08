@@ -8,10 +8,11 @@ import { SentOffer } from "../../domain/sale-offer-verification/sent-offer";
 import { PriorSaleOffers } from "../../domain/sale-offer-verification/prior-sale-offers";
 import { PriorOfferBlock } from "../../domain/sale-offer-verification/prior-offer-block";
 import { SaleOfferVerificationPolicy } from "../../domain/sale-offer-verification/sale-offer-verification-policy";
-import type { SaleTradesGateway } from "./sale-trades.gateway";
-import type { SaleOffersGateway } from "./sale-offers.gateway";
+import type { SaleTradesGateway } from "../sale-trades.gateway";
+import { SaleTradePhase } from "../../domain/sale-offer-follow-up/sale-trade-phase";
+import { SENT_OFFERS_LOOKBACK_MS, type SaleOffersGateway } from "../sale-offers.gateway";
 import type { SaleInventoryGateway } from "./sale-inventory.gateway";
-import type { SaleClock } from "./sale-clock";
+import type { SaleClock } from "../sale-clock";
 import { SendSaleOfferCommand } from "./send-sale-offer.command";
 import { SaleOfferNotSentEvent } from "./sale-offer-not-sent.event";
 import { SaleOfferNotSentReason } from "./sale-offer-not-sent-reason";
@@ -26,16 +27,19 @@ export type SaleOfferPorts = {
 };
 
 export const SALE_ALERT = "[sale-alert]";
-const PRIOR_OFFERS_LOOKBACK_MS = 24 * 60 * 60 * 1000;
 const QUIET_REASONS: readonly SaleOfferNotSentReason[] = [
     SaleOfferNotSentReason.TRADE_NOT_WAITING,
     SaleOfferNotSentReason.ALREADY_DELIVERED,
+    SaleOfferNotSentReason.PREVIOUS_OFFER_DECLINED,
 ];
 const BLOCK_REASONS: Record<PriorOfferBlock, SaleOfferNotSentReason> = {
     [PriorOfferBlock.SUSPICIOUS_OFFER]: SaleOfferNotSentReason.SUSPICIOUS_OFFER,
     [PriorOfferBlock.ALREADY_DELIVERED]: SaleOfferNotSentReason.ALREADY_DELIVERED,
     [PriorOfferBlock.PREVIOUS_OFFER_CLOSED]: SaleOfferNotSentReason.PREVIOUS_OFFER_CLOSED,
     [PriorOfferBlock.SEVERAL_OPEN_OFFERS]: SaleOfferNotSentReason.SEVERAL_OPEN_OFFERS,
+    [PriorOfferBlock.PREVIOUS_OFFER_DECLINED]: SaleOfferNotSentReason.PREVIOUS_OFFER_DECLINED,
+    [PriorOfferBlock.RESEND_LIMIT_REACHED]: SaleOfferNotSentReason.RESEND_LIMIT_REACHED,
+    [PriorOfferBlock.REPLACED_OFFER_NOT_DECLINED]: SaleOfferNotSentReason.REPLACED_OFFER_NOT_DECLINED,
 };
 
 export class SendSaleOfferCommandHandler implements CommandHandler<SendSaleOfferCommand> {
@@ -68,7 +72,7 @@ export class SendSaleOfferCommandHandler implements CommandHandler<SendSaleOffer
     private async sendFor(command: SendSaleOfferCommand): Promise<void> {
         const sale = await this.verifySale(Sale.create(command.toProps()));
         if (!(sale instanceof Sale)) return this.report(command, sale);
-        const offerId = await this.resumeOrSend(sale);
+        const offerId = await this.resumeOrSend(sale, command.replacesOfferId);
         if (typeof offerId !== "string") return this.report(command, offerId);
         const refusal = await this.confirmOffer(sale, offerId);
         if (refusal) return this.report(command, refusal);
@@ -79,7 +83,8 @@ export class SendSaleOfferCommandHandler implements CommandHandler<SendSaleOffer
         if (!sale.isTradeUrlOfBuyer()) return this.refusal(SaleOfferNotSentReason.TRADE_URL_NOT_BUYERS);
         if (sale.isTooLateToSend(this.ports.clock.now())) return this.refusal(SaleOfferNotSentReason.DEADLINE_PASSED);
         const trade = await this.ports.trades.findSaleTrade(sale.getDepositId());
-        if (!trade?.awaitsOffer) return this.refusal(SaleOfferNotSentReason.TRADE_NOT_WAITING);
+        if (trade?.phase !== SaleTradePhase.AWAITING_OFFER || trade.expiresAt === undefined)
+            return this.refusal(SaleOfferNotSentReason.TRADE_NOT_WAITING);
         if (!sale.isConfirmedBy(trade)) return this.refusal(SaleOfferNotSentReason.TRADE_MISMATCH);
         const bounded = sale.withDeadline(trade.expiresAt);
         if (bounded.isTooLateToSend(this.ports.clock.now()))
@@ -91,17 +96,17 @@ export class SendSaleOfferCommandHandler implements CommandHandler<SendSaleOffer
         return { reason, details };
     }
 
-    private async resumeOrSend(sale: Sale): Promise<string | Refusal> {
+    private async resumeOrSend(sale: Sale, replacesOfferId?: string): Promise<string | Refusal> {
         const sentBefore = this.sentOfferIds.get(sale.getDepositId());
-        if (sentBefore !== undefined) return sentBefore;
-        const prior = PriorSaleOffers.of(sale, await this.listPriorOffers(sale));
+        if (sentBefore !== undefined && sentBefore !== replacesOfferId) return sentBefore;
+        const prior = PriorSaleOffers.of(sale, await this.listPriorOffers(sale), replacesOfferId);
         const block = prior.getBlock();
         if (block !== undefined) return this.refusal(BLOCK_REASONS[block]);
         return prior.getResumable()?.getId() ?? this.sendNewOffer(sale);
     }
 
     private async listPriorOffers(sale: Sale): Promise<SentOffer[]> {
-        const sinceMs = this.ports.clock.now() - PRIOR_OFFERS_LOOKBACK_MS;
+        const sinceMs = this.ports.clock.now() - SENT_OFFERS_LOOKBACK_MS;
         const offers = await this.ports.offers.listSentSince(sale.getAccountId(), sinceMs);
         return offers.map((offer) => SentOffer.create(offer));
     }

@@ -1,4 +1,5 @@
 import { ValueObject } from "@/packages/building-blocks/value-object";
+import { CS_APP_ID } from "@/contexts/shared-kernel/domain/cs-app-id";
 import type { SaleItem } from "../sale-offer/sale-item";
 import type { Sale } from "../sale-offer/sale";
 import { SentOfferStatus } from "./sent-offer-status";
@@ -51,7 +52,10 @@ export class SentOffer extends ValueObject<SentOfferProps> {
     }
 
     givesItemOf(sale: Sale): boolean {
-        const { assetId, appId } = sale.getItem();
-        return this.value.itemsToGive.some((item) => item.assetId === assetId && item.appId === appId);
+        return this.givesAsset(sale.getItem().assetId);
+    }
+
+    givesAsset(assetId: string): boolean {
+        return this.value.itemsToGive.some((item) => item.assetId === assetId && item.appId === CS_APP_ID);
     }
 }

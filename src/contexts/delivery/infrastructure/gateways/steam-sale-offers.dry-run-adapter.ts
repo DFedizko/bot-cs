@@ -1,9 +1,5 @@
 import type { Logger } from "@/packages/application/logger";
-import type {
-    OfferToSendDTO,
-    SaleOffersGateway,
-    SentOfferDTO,
-} from "../../application/send-sale-offer/sale-offers.gateway";
+import type { OfferToSendDTO, SaleOffersGateway, SentOfferDTO } from "../../application/sale-offers.gateway";
 import type { SaleInventoryGateway } from "../../application/send-sale-offer/sale-inventory.gateway";
 import type { SaleItem } from "../../domain/sale-offer/sale-item";
 import { SentOfferStatus } from "../../domain/sale-offer-verification/sent-offer-status";
@@ -43,6 +39,12 @@ export class SteamSaleOffersDryRunAdapter implements SaleOffersGateway, SaleInve
         const wouldBe = this.wouldBeOffers.get(offerId);
         if (wouldBe) this.wouldBeOffers.set(offerId, { ...wouldBe, status: SentOfferStatus.ACTIVE });
         this.logger.log(`[dry-run] Would confirm sale offer "${offerId}" for account "${accountId}"`);
+    }
+
+    async cancel(accountId: number, offerId: string): Promise<void> {
+        const wouldBe = this.wouldBeOffers.get(offerId);
+        if (wouldBe) this.wouldBeOffers.set(offerId, { ...wouldBe, status: SentOfferStatus.CANCELLED });
+        this.logger.log(`[dry-run] Would cancel sale offer "${offerId}" for account "${accountId}"`);
     }
 
     holdsTradable(accountId: number, item: SaleItem): Promise<boolean> {

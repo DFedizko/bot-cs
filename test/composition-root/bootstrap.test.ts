@@ -18,6 +18,7 @@ import {
 import type { EventEmitter } from "node:events";
 import {
     ACTIVE_WITHDRAWALS_CONTROLLER,
+    SALE_OFFERS_STARTUP_CONTROLLER,
     CSG_DELIVERY_WS_CLIENT,
     DELIVERY_REPOSITORY,
 } from "@/contexts/delivery/external/di/delivery.identifiers";
@@ -103,6 +104,7 @@ const flushEventBus = (): Promise<void> => new Promise((resolve) => setImmediate
 const receiveSentWithdrawal = async (container: Container): Promise<void> => {
     const wsClient = new CsgDeliveryWsClientFakeAdapter();
     container.rebind(CSG_DELIVERY_WS_CLIENT).toConstantValue(wsClient);
+    jest.spyOn(await container.getAsync(SALE_OFFERS_STARTUP_CONTROLLER), "resume").mockResolvedValue();
     await new Bootstrap(container).run();
     await wsClient.receive("trade_status", tradeStatus());
     await fakeScheduler(container).tick();

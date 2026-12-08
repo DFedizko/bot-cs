@@ -7,6 +7,7 @@ describe("SaleCancellationReason", () => {
         expect(reasons).toEqual<string[]>([
             "trade_cancelled_on_csg",
             "trade_timed_out_on_csg",
+            "trade_no_longer_listed",
             "cancelled_by_unknown_party",
         ]);
     });

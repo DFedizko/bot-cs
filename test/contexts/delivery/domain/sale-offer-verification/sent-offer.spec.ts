@@ -1,6 +1,9 @@
+import { ASSET_ID } from "@/contexts/delivery/domain/__builders__/delivery.builder";
 import { SentOfferStatus } from "@/contexts/delivery/domain/sale-offer-verification/sent-offer-status";
 import { sentOffer, soldItem, UNRELATED_ASSET_ID } from "../__builders__/sent-offer.builder";
 import { sale } from "../__builders__/sale.builder";
+
+const OTHER_APP_ID = 440;
 
 describe("SentOffer", () => {
     it("Should give the sold item when it gives the sale's asset", () => {
@@ -9,6 +12,14 @@ describe("SentOffer", () => {
 
     it("Should not give the sold item when it gives only other assets", () => {
         expect(sentOffer({ itemsToGive: [soldItem({ assetId: UNRELATED_ASSET_ID })] }).givesItemOf(sale())).toBe(false);
+    });
+
+    it("Should give a CS2 asset it carries from our side", () => {
+        expect(sentOffer().givesAsset(ASSET_ID)).toBe(true);
+    });
+
+    it("Should not give an asset of another game with the same id", () => {
+        expect(sentOffer({ itemsToGive: [soldItem({ appId: OTHER_APP_ID })] }).givesAsset(ASSET_ID)).toBe(false);
     });
 
     it("Should need a confirmation only while it waits for one", () => {

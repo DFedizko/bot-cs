@@ -1,8 +1,4 @@
-import type {
-    OfferToSendDTO,
-    SaleOffersGateway,
-    SentOfferDTO,
-} from "../../application/send-sale-offer/sale-offers.gateway";
+import type { OfferToSendDTO, SaleOffersGateway, SentOfferDTO } from "../../application/sale-offers.gateway";
 import type { SaleInventoryGateway } from "../../application/send-sale-offer/sale-inventory.gateway";
 import type { SteamCredentials } from "../../application/steam-credentials";
 import type { SaleItem } from "../../domain/sale-offer/sale-item";
@@ -21,6 +17,10 @@ const STATUSES_BY_STATE: Partial<Record<SteamOfferState, SentOfferStatus>> = {
     [STEAM_OFFER_STATE.CREATED_NEEDS_CONFIRMATION]: SentOfferStatus.NEEDS_CONFIRMATION,
     [STEAM_OFFER_STATE.ACCEPTED]: SentOfferStatus.ACCEPTED,
     [STEAM_OFFER_STATE.IN_ESCROW]: SentOfferStatus.ACCEPTED,
+    [STEAM_OFFER_STATE.DECLINED]: SentOfferStatus.DECLINED,
+    [STEAM_OFFER_STATE.EXPIRED]: SentOfferStatus.DECLINED,
+    [STEAM_OFFER_STATE.CANCELED]: SentOfferStatus.CANCELLED,
+    [STEAM_OFFER_STATE.CANCELED_BY_SECOND_FACTOR]: SentOfferStatus.CANCELLED,
 };
 
 export class SteamSaleOffersAdapter implements SaleOffersGateway, SaleInventoryGateway {
@@ -54,6 +54,11 @@ export class SteamSaleOffersAdapter implements SaleOffersGateway, SaleInventoryG
     async confirm(accountId: number, offerId: string): Promise<void> {
         const session = await this.sessionOf(accountId);
         await session.confirmOffer(offerId);
+    }
+
+    async cancel(accountId: number, offerId: string): Promise<void> {
+        const session = await this.sessionOf(accountId);
+        await session.cancelOffer(offerId);
     }
 
     async holdsTradable(accountId: number, item: SaleItem): Promise<boolean> {

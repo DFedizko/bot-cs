@@ -26,6 +26,10 @@ const NO_HOLD_DAYS = 0;
 const TIMED_OUT = "ETIMEDOUT";
 const FIRST_SENT_OFFER_ID = 8_000_000_001;
 const NO_ACCESS_TOKEN = "Steam gave no web access token";
+const OPEN_STATES: readonly SteamOfferState[] = [
+    STEAM_OFFER_STATE.ACTIVE,
+    STEAM_OFFER_STATE.CREATED_NEEDS_CONFIRMATION,
+];
 
 export class SteamTradeSessionFakeAdapter implements SteamTradeSession {
     private readonly store: Map<string, SteamTradeOffer>;
@@ -81,7 +85,15 @@ export class SteamTradeSessionFakeAdapter implements SteamTradeSession {
     }
 
     async cancelOffer(offerId: string): Promise<void> {
-        this.moveTo(this.findActive(offerId), STEAM_OFFER_STATE.DECLINED, "accepted");
+        const offer = this.findOffer(offerId);
+        if (!offer.isOurOffer)
+            return void this.moveTo(this.findActive(offerId), STEAM_OFFER_STATE.DECLINED, "accepted");
+        if (!OPEN_STATES.includes(offer.state)) throw new SteamTradeError(`Offer #${offerId} is not open`);
+        this.moveTo(offer, STEAM_OFFER_STATE.CANCELED, "accepted");
+    }
+
+    settle(offerId: string, state: SteamOfferState): void {
+        this.moveTo(this.findOffer(offerId), state, "accepted");
     }
 
     async getWebAccessToken(): Promise<SteamWebAccessToken> {
