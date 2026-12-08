@@ -3,10 +3,12 @@ import type { SaleTradePhase } from "../domain/sale-offer-follow-up/sale-trade-p
 
 export type WatchedSaleOffer = SaleOfferIdentity;
 
+export type ReportedPhase = { phase: SaleTradePhase; reportedAt: number };
+
 export interface SaleOfferWatch {
     watch(offer: WatchedSaleOffer): boolean;
     unwatch(offer: WatchedSaleOffer): boolean;
     find(depositId: number): WatchedSaleOffer | undefined;
     reportPhase(depositId: number, phase: SaleTradePhase): void;
-    reportedPhaseOf(depositId: number): SaleTradePhase | undefined;
+    reportedPhaseOf(depositId: number): ReportedPhase | undefined;
 }

@@ -12,7 +12,7 @@ import { Sale } from "../../domain/sale-offer/sale";
 import type { SaleTradeDTO, SaleTradesGateway } from "../sale-trades.gateway";
 import type { SaleOffersGateway } from "../sale-offers.gateway";
 import type { SaleClock } from "../sale-clock";
-import type { SaleOfferWatch, WatchedSaleOffer } from "../sale-offer-watch";
+import type { ReportedPhase, SaleOfferWatch, WatchedSaleOffer } from "../sale-offer-watch";
 import { SALE_ALERT } from "../send-sale-offer/send-sale-offer.command-handler";
 import type { SaleResender } from "./sale-resender";
 import type { SaleCheck } from "./sale-check";
@@ -86,7 +86,7 @@ export class CheckSaleOfferCommandHandler implements CommandHandler<CheckSaleOff
         const offer = SentOffer.create(await this.ports.offers.getSent(watched.accountId, watched.tradeOfferId));
         const trade = await this.ports.trades.findSaleTrade(watched.depositId);
         const pushed = this.ports.watch.reportedPhaseOf(watched.depositId);
-        const pushedEnd = pushed && ENDED_TRADE_PHASES.includes(pushed) ? pushed : undefined;
+        const pushedEnd = pushed && ENDED_TRADE_PHASES.includes(pushed.phase) ? pushed.phase : undefined;
         const phase = pushedEnd ?? trade?.phase;
         const step = SaleOfferFollowUpPolicy.decide({
             offerStatus: offer.getStatus(),
@@ -97,7 +97,7 @@ export class CheckSaleOfferCommandHandler implements CommandHandler<CheckSaleOff
         await this.actions[step]({ watched, offer, trade, phase });
     }
 
-    private isSurelyGone(depositId: number, trade?: SaleTradeDTO, pushed?: SaleTradePhase): boolean {
+    private isSurelyGone(depositId: number, trade?: SaleTradeDTO, pushed?: ReportedPhase): boolean {
         if (trade) {
             this.firstMisses.delete(depositId);
             return false;
@@ -105,7 +105,8 @@ export class CheckSaleOfferCommandHandler implements CommandHandler<CheckSaleOff
         const now = this.ports.clock.now();
         const firstMiss = this.firstMisses.get(depositId) ?? now;
         this.firstMisses.set(depositId, firstMiss);
-        const pushedActive = pushed !== undefined && !ENDED_TRADE_PHASES.includes(pushed);
+        const pushedActive =
+            pushed !== undefined && pushed.reportedAt >= firstMiss && !ENDED_TRADE_PHASES.includes(pushed.phase);
         return !pushedActive && now - firstMiss >= CheckSaleOfferCommandHandler.MIN_MISS_GAP_MS;
     }
 
@@ -172,7 +173,7 @@ export class CheckSaleOfferCommandHandler implements CommandHandler<CheckSaleOff
         if (this.declineAlerts.has(watched.tradeOfferId)) return;
         this.declineAlerts.add(watched.tradeOfferId);
         this.logger.error(
-            `${SALE_ALERT} The buyer declined sale offer "${watched.tradeOfferId}" of deposit "${watched.depositId}" but CSGOEmpire does not ask for a new one; re-send it by hand before the deadline ${trade?.expiresAt ?? UNKNOWN_DEADLINE}`,
+            `${SALE_ALERT} The buyer declined sale offer "${watched.tradeOfferId}" of deposit "${watched.depositId}" but CSGOEmpire does not ask for a new one; check the trade on CSGOEmpire before the deadline ${trade?.expiresAt ?? UNKNOWN_DEADLINE}`,
         );
     }
 

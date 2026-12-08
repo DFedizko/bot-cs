@@ -15,6 +15,7 @@ import { checkSaleOffer, csgNow, depositIn, givenFollowedSale, isWatched } from 
 
 const SENT: TradeStatus = 5;
 const MISS_GAP_MS = CheckSaleOfferCommandHandler.MIN_MISS_GAP_MS;
+const PUSH_TO_MISS_MS = 1000;
 
 const missOnceAndWait = async (): Promise<void> => {
     await checkSaleOffer(container);
@@ -61,14 +62,38 @@ describe("CheckSaleOfferCommandHandler when the trade ends", () => {
             expect([isWatched(container), await offerState()]).toEqual([true, STEAM_OFFER_STATE.ACTIVE]);
         });
 
-        it("Should not cancel while a live update still shows the trade as active", async () => {
+        it("Should not cancel while a live update after the first miss shows the trade as active", async () => {
             givenFollowedSale(container, { deposits: [] });
-            container.get(SALE_OFFER_WATCH).reportPhase(DEPOSIT_ID, SaleTradePhase.IN_PROGRESS);
             await missOnceAndWait();
+            container.get(SALE_OFFER_WATCH).reportPhase(DEPOSIT_ID, SaleTradePhase.IN_PROGRESS);
 
             await checkSaleOffer(container);
 
             expect([isWatched(container), await offerState()]).toEqual([true, STEAM_OFFER_STATE.ACTIVE]);
+        });
+
+        it("Should cancel when the live update showing the trade active came before the first miss", async () => {
+            givenFollowedSale(container, { deposits: [] });
+            container.get(SALE_OFFER_WATCH).reportPhase(DEPOSIT_ID, SaleTradePhase.IN_PROGRESS);
+            fakeClock(container).advance(PUSH_TO_MISS_MS);
+            await missOnceAndWait();
+
+            await checkSaleOffer(container);
+
+            expect(await offerState()).toBe(STEAM_OFFER_STATE.CANCELED);
+        });
+
+        it("Should restart the gap when the trade shows up again between two misses", async () => {
+            givenFollowedSale(container, { deposits: [] });
+            await missOnceAndWait();
+            csgNow(container).replaceDeposits(depositIn(SENT));
+            await checkSaleOffer(container);
+            csgNow(container).replaceDeposits();
+            await checkSaleOffer(container);
+
+            await checkSaleOffer(container);
+
+            expect(await offerState()).toBe(STEAM_OFFER_STATE.ACTIVE);
         });
 
         it("Should start counting again once the trade is listed", async () => {
@@ -100,6 +125,15 @@ describe("CheckSaleOfferCommandHandler when the trade ends", () => {
     });
 
     describe("When the marketplace pushed that it ended the trade", () => {
+        it("Should stop following, without cancelling, on a pushed completion", async () => {
+            givenFollowedSale(container);
+            container.get(SALE_OFFER_WATCH).reportPhase(DEPOSIT_ID, SaleTradePhase.COMPLETED);
+
+            await checkSaleOffer(container);
+
+            expect([isWatched(container), await offerState()]).toEqual([false, STEAM_OFFER_STATE.ACTIVE]);
+        });
+
         it("Should cancel at once even while the trade list still shows it waiting", async () => {
             givenFollowedSale(container);
             container.get(SALE_OFFER_WATCH).reportPhase(DEPOSIT_ID, SaleTradePhase.TIMED_OUT);

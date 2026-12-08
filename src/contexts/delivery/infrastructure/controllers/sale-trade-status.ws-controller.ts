@@ -9,6 +9,13 @@ import type { DepositStatusUpdate, SaleTradeStatusEvent } from "../ws/csgoempire
 
 const TRADE_STATUS = "trade_status";
 const DEPOSIT = "deposit";
+const PENDING: TradeStatus = 0;
+const RECEIVED: TradeStatus = 1;
+const PROCESSING: TradeStatus = 2;
+const SENDING: TradeStatus = 3;
+const CONFIRMING: TradeStatus = 4;
+const SENT: TradeStatus = 5;
+const LIVE_STATUSES: readonly TradeStatus[] = [PENDING, RECEIVED, PROCESSING, SENDING, CONFIRMING, SENT];
 
 export class SaleTradeStatusWsController {
     constructor(
@@ -43,6 +50,8 @@ export class SaleTradeStatusWsController {
 
     private phaseOf(status?: TradeStatus): SaleTradePhase | undefined {
         if (status === undefined) return undefined;
-        return CSG_ENDED_PHASES.get(status) ?? SaleTradePhase.IN_PROGRESS;
+        const ended = CSG_ENDED_PHASES.get(status);
+        if (ended) return ended;
+        return LIVE_STATUSES.includes(status) ? SaleTradePhase.IN_PROGRESS : undefined;
     }
 }
