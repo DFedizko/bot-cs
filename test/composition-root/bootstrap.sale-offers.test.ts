@@ -6,6 +6,7 @@ import { SOCKET_METADATA } from "@/contexts/trading/shared/external/di/trading-s
 import {
     CSG_DELIVERY_WS_CLIENT,
     SALE_OFFERS_STARTUP_CONTROLLER,
+    TRACKING_STARTUP,
 } from "@/contexts/delivery/external/di/delivery.identifiers";
 
 const TRADE_STATUS = "trade_status";
@@ -32,6 +33,17 @@ describe("Bootstrap sale offers", () => {
         await new Bootstrap(container).run();
 
         expect(resumeSpy).toHaveBeenCalledWith(user.id);
+    });
+
+    it("Should start the trade tracking without waiting for the sale offers to be rebuilt", async () => {
+        jest.spyOn(await container.getAsync(SALE_OFFERS_STARTUP_CONTROLLER), "resume").mockReturnValue(
+            new Promise<void>(() => {}),
+        );
+        const startSpy = jest.spyOn(await container.getAsync(TRACKING_STARTUP), "start").mockResolvedValue();
+
+        await new Bootstrap(container).run();
+
+        expect(startSpy).toHaveBeenCalled();
     });
 
     it("Should listen to the trade statuses of our deposits", async () => {

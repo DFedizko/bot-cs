@@ -70,7 +70,7 @@ export class Bootstrap {
         await this.container.getAsync(TRADE_STATUS_CONTROLLER);
         await (await this.container.getAsync(ACTIVE_WITHDRAWALS_CONTROLLER)).resume(accountId);
         await this.container.getAsync(SALE_TRADE_STATUS_CONTROLLER);
-        await (await this.container.getAsync(SALE_OFFERS_STARTUP_CONTROLLER)).resume(accountId);
+        void (await this.container.getAsync(SALE_OFFERS_STARTUP_CONTROLLER)).resume(accountId);
     }
 
     private async startTradeTracking(accountId: number): Promise<void> {
