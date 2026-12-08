@@ -37,6 +37,10 @@ export class HttpServerRouteRecordingDecorator implements HttpServer, HttpRouteC
         this.server.listen(port, callback);
     }
 
+    port(): number {
+        return this.server.port();
+    }
+
     close(): Promise<void> {
         return this.server.close();
     }

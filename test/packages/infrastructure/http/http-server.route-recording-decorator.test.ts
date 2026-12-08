@@ -3,8 +3,8 @@ import { HttpServerBunAdapter } from "@/packages/external/http/server/http-serve
 import { HttpMethod } from "@/packages/infrastructure/http/http-method";
 import type { HttpRouteDoc } from "@/packages/infrastructure/http/docs/http-route.doc";
 import type { Validator } from "@/packages/infrastructure/validation/validator";
-import { freePort } from "@/packages/external/http/__builders__/free-port.builder";
 
+const ANY_FREE_PORT = 0;
 const FOO_PATH = "/foos/:fooId";
 const FOO_DOC: HttpRouteDoc = { summary: "Add a foo", description: "Adds a foo", tags: ["Foos"], responses: [] };
 const fooValidator: Validator<unknown> = { validate: (input) => input };
@@ -47,10 +47,9 @@ describe("HttpServerRouteRecordingDecorator", () => {
 
     it("Should serve the route on the decorated server", async () => {
         server.get("/foo", () => ({ body: { served: true } }));
-        const port = freePort();
-        server.listen(port);
+        server.listen(ANY_FREE_PORT);
 
-        const response = await fetch(`http://localhost:${port}/foo`);
+        const response = await fetch(`http://localhost:${server.port()}/foo`);
 
         expect(await response.json()).toEqual({ served: true });
     });

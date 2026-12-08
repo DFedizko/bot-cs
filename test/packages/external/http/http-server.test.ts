@@ -3,11 +3,13 @@ import type { HttpClient } from "@/packages/infrastructure/http/http-client";
 import { HttpServerBunAdapter } from "@/packages/external/http/server/http-server.bun-adapter";
 import { HttpServerExpressAdapter } from "@/packages/external/http/server/http-server.express-adapter";
 import type { HttpServer } from "@/packages/infrastructure/http/http-server";
+import { ServerNotListeningError } from "@/packages/infrastructure/http/server-not-listening.error";
 
 let httpServer: HttpServer;
 let httpClient: HttpClient;
 
 const PORT = 8888;
+const ANY_FREE_PORT = 0;
 const HTML_PAGE = "<!doctype html><title>Docs</title>";
 const HTML_CONTENT_TYPE = "text/html";
 const HTML_HEADERS = { "content-type": HTML_CONTENT_TYPE };
@@ -129,6 +131,17 @@ describe.each([
         const response = await fetch(`http://localhost:${PORT}/page`);
 
         expect(response.headers.get("content-type")).toStartWith(HTML_CONTENT_TYPE);
+    });
+    it("Should serve on the port the system picked", async () => {
+        httpServer.get("/test", () => ({ body: { received: true } }));
+        httpServer.listen(ANY_FREE_PORT);
+
+        const response = await fetch(`http://localhost:${httpServer.port()}/test`);
+
+        expect(await response.json()).toEqual({ received: true });
+    });
+    it("Should refuse to give its port before it listens", () => {
+        expect(() => httpServer.port()).toThrow(ServerNotListeningError);
     });
     it("Should execute a callback passed listing the port", (done) => httpServer.listen(PORT, () => done()));
     it("Should throw an error when send request to a non-existent route", async () => {
