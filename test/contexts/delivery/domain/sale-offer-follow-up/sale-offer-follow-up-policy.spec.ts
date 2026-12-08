@@ -1,4 +1,4 @@
-import { SaleOfferFollowUp } from "@/contexts/delivery/domain/sale-offer-follow-up/sale-offer-follow-up";
+import { SaleOfferFollowUpPolicy } from "@/contexts/delivery/domain/sale-offer-follow-up/sale-offer-follow-up-policy";
 import { FollowUpStep } from "@/contexts/delivery/domain/sale-offer-follow-up/follow-up-step";
 import { SaleTradePhase } from "@/contexts/delivery/domain/sale-offer-follow-up/sale-trade-phase";
 import { SentOfferStatus } from "@/contexts/delivery/domain/sale-offer-verification/sent-offer-status";
@@ -48,9 +48,9 @@ const CASES: Case[] = [
     ["declined, trade no longer listed", SentOfferStatus.DECLINED, undefined, FollowUpStep.STOP],
 ];
 
-describe("SaleOfferFollowUp", () => {
+describe("SaleOfferFollowUpPolicy", () => {
     it.each(CASES)("Should decide, when the offer is %s (%s, %s), to %s", (_case, status, phase, step) => {
-        const next = SaleOfferFollowUp.decide({
+        const next = SaleOfferFollowUpPolicy.decide({
             offerStatus: status,
             tradePhase: phase,
             tooLateToSend: IN_TIME,
@@ -61,7 +61,7 @@ describe("SaleOfferFollowUp", () => {
     });
 
     it("Should wait for a second miss before cancelling an open offer whose trade is not listed", () => {
-        const next = SaleOfferFollowUp.decide({
+        const next = SaleOfferFollowUpPolicy.decide({
             offerStatus: SentOfferStatus.ACTIVE,
             tradePhase: undefined,
             tooLateToSend: IN_TIME,
@@ -72,7 +72,7 @@ describe("SaleOfferFollowUp", () => {
     });
 
     it("Should not re-send a declined offer once it is too late to send", () => {
-        const next = SaleOfferFollowUp.decide({
+        const next = SaleOfferFollowUpPolicy.decide({
             offerStatus: SentOfferStatus.DECLINED,
             tradePhase: SaleTradePhase.AWAITING_OFFER,
             tooLateToSend: TOO_LATE,
@@ -83,7 +83,7 @@ describe("SaleOfferFollowUp", () => {
     });
 
     it("Should still cancel an open offer after the deadline when the trade was cancelled", () => {
-        const next = SaleOfferFollowUp.decide({
+        const next = SaleOfferFollowUpPolicy.decide({
             offerStatus: SentOfferStatus.ACTIVE,
             tradePhase: SaleTradePhase.CANCELLED,
             tooLateToSend: TOO_LATE,
@@ -94,7 +94,7 @@ describe("SaleOfferFollowUp", () => {
     });
 
     it("Should not resume an unconfirmed offer once it is too late to send", () => {
-        const next = SaleOfferFollowUp.decide({
+        const next = SaleOfferFollowUpPolicy.decide({
             offerStatus: SentOfferStatus.NEEDS_CONFIRMATION,
             tradePhase: SaleTradePhase.AWAITING_OFFER,
             tooLateToSend: TOO_LATE,

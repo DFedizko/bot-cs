@@ -14,7 +14,7 @@ const ENDED_BY_CSG: readonly (SaleTradePhase | undefined)[] = [SaleTradePhase.CA
 const NOT_LISTED = undefined;
 const ENDED_UNEXPECTEDLY: readonly SentOfferStatus[] = [SentOfferStatus.CANCELLED, SentOfferStatus.CLOSED];
 
-export class SaleOfferFollowUp {
+export class SaleOfferFollowUpPolicy {
     static decide(facts: FollowUpFacts): FollowUpStep {
         const { offerStatus, tradePhase } = facts;
         if (offerStatus === SentOfferStatus.ACCEPTED) return FollowUpStep.ANNOUNCE_ACCEPTED;
@@ -22,8 +22,8 @@ export class SaleOfferFollowUp {
         if (ENDED_BY_CSG.includes(tradePhase)) return open ? FollowUpStep.CANCEL_OFFER : FollowUpStep.STOP;
         if (tradePhase === SaleTradePhase.COMPLETED) return FollowUpStep.STOP;
         if (ENDED_UNEXPECTEDLY.includes(offerStatus)) return FollowUpStep.ALERT_UNKNOWN_CANCEL;
-        if (open) return SaleOfferFollowUp.decideOpen(facts);
-        return SaleOfferFollowUp.decideDeclined(facts);
+        if (open) return SaleOfferFollowUpPolicy.decideOpen(facts);
+        return SaleOfferFollowUpPolicy.decideDeclined(facts);
     }
 
     private static decideOpen(facts: FollowUpFacts): FollowUpStep {

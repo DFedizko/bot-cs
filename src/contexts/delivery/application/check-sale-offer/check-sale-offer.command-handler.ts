@@ -5,7 +5,7 @@ import { SaleOfferAcceptedEvent } from "@/contexts/shared-kernel/events/sale-off
 import { SaleOfferCancelledEvent } from "@/contexts/shared-kernel/events/sale-offer-cancelled.event";
 import { SaleCancellationReason } from "@/contexts/shared-kernel/events/sale-cancellation-reason";
 import { SentOffer } from "../../domain/sale-offer-verification/sent-offer";
-import { SaleOfferFollowUp } from "../../domain/sale-offer-follow-up/sale-offer-follow-up";
+import { SaleOfferFollowUpPolicy } from "../../domain/sale-offer-follow-up/sale-offer-follow-up-policy";
 import { FollowUpStep } from "../../domain/sale-offer-follow-up/follow-up-step";
 import { ENDED_TRADE_PHASES, SaleTradePhase } from "../../domain/sale-offer-follow-up/sale-trade-phase";
 import { Sale } from "../../domain/sale-offer/sale";
@@ -88,7 +88,7 @@ export class CheckSaleOfferCommandHandler implements CommandHandler<CheckSaleOff
         const pushed = this.ports.watch.reportedPhaseOf(watched.depositId);
         const pushedEnd = pushed && ENDED_TRADE_PHASES.includes(pushed) ? pushed : undefined;
         const phase = pushedEnd ?? trade?.phase;
-        const step = SaleOfferFollowUp.decide({
+        const step = SaleOfferFollowUpPolicy.decide({
             offerStatus: offer.getStatus(),
             tradePhase: phase,
             tooLateToSend: this.isTooLateToSend(trade),
