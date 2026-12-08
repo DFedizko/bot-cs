@@ -7,8 +7,8 @@ type Case = [string, SentOfferStatus, SaleTradePhase | undefined, FollowUpStep];
 
 const IN_TIME = false;
 const TOO_LATE = true;
-const MISSED_BEFORE = true;
-const FIRST_MISS = false;
+const SURELY_GONE = true;
+const MAYBE_LISTED = false;
 const ALL_PHASES = [...Object.values(SaleTradePhase), undefined];
 const OPEN = [SentOfferStatus.NEEDS_CONFIRMATION, SentOfferStatus.ACTIVE];
 const UNEXPECTED_ENDS = [SentOfferStatus.CANCELLED, SentOfferStatus.CLOSED];
@@ -39,7 +39,12 @@ const CASES: Case[] = [
         ACTIVE_PHASES.map((phase): Case => ["ended unexpectedly", status, phase, FollowUpStep.ALERT_UNKNOWN_CANCEL]),
     ),
     ["declined, trade awaits us", SentOfferStatus.DECLINED, SaleTradePhase.AWAITING_OFFER, FollowUpStep.RESEND],
-    ["declined, trade in progress", SentOfferStatus.DECLINED, SaleTradePhase.IN_PROGRESS, FollowUpStep.WAIT],
+    [
+        "declined, trade in progress",
+        SentOfferStatus.DECLINED,
+        SaleTradePhase.IN_PROGRESS,
+        FollowUpStep.ALERT_DECLINED_OFFER,
+    ],
     ["declined, trade no longer listed", SentOfferStatus.DECLINED, undefined, FollowUpStep.STOP],
 ];
 
@@ -49,7 +54,7 @@ describe("SaleOfferFollowUp", () => {
             offerStatus: status,
             tradePhase: phase,
             tooLateToSend: IN_TIME,
-            tradeMissedBefore: MISSED_BEFORE,
+            tradeSurelyGone: SURELY_GONE,
         });
 
         expect(next).toBe(step);
@@ -60,7 +65,7 @@ describe("SaleOfferFollowUp", () => {
             offerStatus: SentOfferStatus.ACTIVE,
             tradePhase: undefined,
             tooLateToSend: IN_TIME,
-            tradeMissedBefore: FIRST_MISS,
+            tradeSurelyGone: MAYBE_LISTED,
         });
 
         expect(next).toBe(FollowUpStep.WAIT);
@@ -71,7 +76,7 @@ describe("SaleOfferFollowUp", () => {
             offerStatus: SentOfferStatus.DECLINED,
             tradePhase: SaleTradePhase.AWAITING_OFFER,
             tooLateToSend: TOO_LATE,
-            tradeMissedBefore: FIRST_MISS,
+            tradeSurelyGone: MAYBE_LISTED,
         });
 
         expect(next).toBe(FollowUpStep.TOO_LATE_TO_RESEND);
@@ -82,7 +87,7 @@ describe("SaleOfferFollowUp", () => {
             offerStatus: SentOfferStatus.ACTIVE,
             tradePhase: SaleTradePhase.CANCELLED,
             tooLateToSend: TOO_LATE,
-            tradeMissedBefore: FIRST_MISS,
+            tradeSurelyGone: MAYBE_LISTED,
         });
 
         expect(next).toBe(FollowUpStep.CANCEL_OFFER);
@@ -93,7 +98,7 @@ describe("SaleOfferFollowUp", () => {
             offerStatus: SentOfferStatus.NEEDS_CONFIRMATION,
             tradePhase: SaleTradePhase.AWAITING_OFFER,
             tooLateToSend: TOO_LATE,
-            tradeMissedBefore: FIRST_MISS,
+            tradeSurelyGone: MAYBE_LISTED,
         });
 
         expect(next).toBe(FollowUpStep.WAIT);

@@ -9,7 +9,6 @@ import type { DepositStatusUpdate, SaleTradeStatusEvent } from "../ws/csgoempire
 
 const TRADE_STATUS = "trade_status";
 const DEPOSIT = "deposit";
-const CANCELLING_PHASES: readonly SaleTradePhase[] = [SaleTradePhase.CANCELLED, SaleTradePhase.TIMED_OUT];
 
 export class SaleTradeStatusWsController {
     constructor(
@@ -37,13 +36,13 @@ export class SaleTradeStatusWsController {
     private checkOf({ data }: DepositStatusUpdate): CheckSaleOfferCommand[] {
         const offer = this.watch.find(data?.id);
         if (!offer) return [];
-        const end = this.reportedEndOf(data.status);
-        if (end) this.watch.reportEnd(offer.depositId, end);
+        const phase = this.phaseOf(data.status);
+        if (phase) this.watch.reportPhase(offer.depositId, phase);
         return [new CheckSaleOfferCommand(offer)];
     }
 
-    private reportedEndOf(status?: TradeStatus): SaleTradePhase | undefined {
-        const phase = status === undefined ? undefined : CSG_ENDED_PHASES.get(status);
-        return phase && CANCELLING_PHASES.includes(phase) ? phase : undefined;
+    private phaseOf(status?: TradeStatus): SaleTradePhase | undefined {
+        if (status === undefined) return undefined;
+        return CSG_ENDED_PHASES.get(status) ?? SaleTradePhase.IN_PROGRESS;
     }
 }

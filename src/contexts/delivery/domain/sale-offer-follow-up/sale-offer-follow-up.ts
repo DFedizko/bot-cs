@@ -6,7 +6,7 @@ export type FollowUpFacts = {
     offerStatus: SentOfferStatus;
     tradePhase: SaleTradePhase | undefined;
     tooLateToSend: boolean;
-    tradeMissedBefore: boolean;
+    tradeSurelyGone: boolean;
 };
 
 const OPEN_STATUSES: readonly SentOfferStatus[] = [SentOfferStatus.NEEDS_CONFIRMATION, SentOfferStatus.ACTIVE];
@@ -27,8 +27,8 @@ export class SaleOfferFollowUp {
     }
 
     private static decideOpen(facts: FollowUpFacts): FollowUpStep {
-        const { offerStatus, tradePhase, tooLateToSend, tradeMissedBefore } = facts;
-        if (tradePhase === NOT_LISTED) return tradeMissedBefore ? FollowUpStep.CANCEL_OFFER : FollowUpStep.WAIT;
+        const { offerStatus, tradePhase, tooLateToSend, tradeSurelyGone } = facts;
+        if (tradePhase === NOT_LISTED) return tradeSurelyGone ? FollowUpStep.CANCEL_OFFER : FollowUpStep.WAIT;
         const unconfirmed = offerStatus === SentOfferStatus.NEEDS_CONFIRMATION;
         const awaited = tradePhase === SaleTradePhase.AWAITING_OFFER;
         return unconfirmed && awaited && !tooLateToSend ? FollowUpStep.RESUME_SEND : FollowUpStep.WAIT;
@@ -36,7 +36,7 @@ export class SaleOfferFollowUp {
 
     private static decideDeclined({ tradePhase, tooLateToSend }: FollowUpFacts): FollowUpStep {
         if (tradePhase === undefined) return FollowUpStep.STOP;
-        if (tradePhase !== SaleTradePhase.AWAITING_OFFER) return FollowUpStep.WAIT;
+        if (tradePhase !== SaleTradePhase.AWAITING_OFFER) return FollowUpStep.ALERT_DECLINED_OFFER;
         return tooLateToSend ? FollowUpStep.TOO_LATE_TO_RESEND : FollowUpStep.RESEND;
     }
 }

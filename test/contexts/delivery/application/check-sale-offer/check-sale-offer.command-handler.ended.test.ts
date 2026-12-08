@@ -6,12 +6,20 @@ import { STEAM_OFFER_STATE } from "@/contexts/delivery/infrastructure/steam/stea
 import type { TradeStatus } from "@/contexts/delivery/infrastructure/http/csgoempire/types/trade-status";
 import { SaleTradePhase } from "@/contexts/delivery/domain/sale-offer-follow-up/sale-trade-phase";
 import { SaleCancellationReason } from "@/contexts/shared-kernel/events/sale-cancellation-reason";
+import { CheckSaleOfferCommandHandler } from "@/contexts/delivery/application/check-sale-offer/check-sale-offer.command-handler";
+import { fakeClock } from "../../__builders__/tracking.builder";
 import { DEPOSIT_ID } from "@/contexts/delivery/domain/__builders__/sale.builder";
 import { sentOffers, steamSession } from "../__builders__/delivery-scenario.builder";
 import { SALE_OFFER_ID, watchedSaleOffer } from "../__mocks__/sale-offer.mock";
 import { checkSaleOffer, csgNow, depositIn, givenFollowedSale, isWatched } from "./__builders__/followed-sale.builder";
 
 const SENT: TradeStatus = 5;
+const MISS_GAP_MS = CheckSaleOfferCommandHandler.MIN_MISS_GAP_MS;
+
+const missOnceAndWait = async (): Promise<void> => {
+    await checkSaleOffer(container);
+    fakeClock(container).advance(MISS_GAP_MS);
+};
 
 const offerState = async (): Promise<number | undefined> =>
     (await sentOffers(container)).find((offer) => offer.id === SALE_OFFER_ID)?.state;
@@ -34,13 +42,33 @@ describe("CheckSaleOfferCommandHandler when the trade ends", () => {
             expect([isWatched(container), await offerState()]).toEqual([true, STEAM_OFFER_STATE.ACTIVE]);
         });
 
-        it("Should cancel the offer once two checks in a row miss the trade", async () => {
+        it("Should cancel the offer once two checks far enough apart miss the trade", async () => {
             givenFollowedSale(container, { deposits: [] });
-            await checkSaleOffer(container);
+            await missOnceAndWait();
 
             await checkSaleOffer(container);
 
             expect([isWatched(container), await offerState()]).toEqual([false, STEAM_OFFER_STATE.CANCELED]);
+        });
+
+        it("Should not cancel when the second miss comes too soon after the first", async () => {
+            givenFollowedSale(container, { deposits: [] });
+            await checkSaleOffer(container);
+            fakeClock(container).advance(MISS_GAP_MS - 1);
+
+            await checkSaleOffer(container);
+
+            expect([isWatched(container), await offerState()]).toEqual([true, STEAM_OFFER_STATE.ACTIVE]);
+        });
+
+        it("Should not cancel while a live update still shows the trade as active", async () => {
+            givenFollowedSale(container, { deposits: [] });
+            container.get(SALE_OFFER_WATCH).reportPhase(DEPOSIT_ID, SaleTradePhase.IN_PROGRESS);
+            await missOnceAndWait();
+
+            await checkSaleOffer(container);
+
+            expect([isWatched(container), await offerState()]).toEqual([true, STEAM_OFFER_STATE.ACTIVE]);
         });
 
         it("Should start counting again once the trade is listed", async () => {
@@ -49,6 +77,7 @@ describe("CheckSaleOfferCommandHandler when the trade ends", () => {
             csgNow(container).replaceDeposits(depositIn(SENT));
             await checkSaleOffer(container);
             csgNow(container).replaceDeposits();
+            fakeClock(container).advance(MISS_GAP_MS);
 
             await checkSaleOffer(container);
 
@@ -59,7 +88,7 @@ describe("CheckSaleOfferCommandHandler when the trade ends", () => {
             givenFollowedSale(container, { deposits: [] });
             const alertSpy = jest.spyOn(container.get(LOGGER), "error");
             const publishSpy = jest.spyOn(container.get(ASYNC_EVENT_BUS), "publish");
-            await checkSaleOffer(container);
+            await missOnceAndWait();
 
             await checkSaleOffer(container);
 
@@ -73,7 +102,7 @@ describe("CheckSaleOfferCommandHandler when the trade ends", () => {
     describe("When the marketplace pushed that it ended the trade", () => {
         it("Should cancel at once even while the trade list still shows it waiting", async () => {
             givenFollowedSale(container);
-            container.get(SALE_OFFER_WATCH).reportEnd(DEPOSIT_ID, SaleTradePhase.TIMED_OUT);
+            container.get(SALE_OFFER_WATCH).reportPhase(DEPOSIT_ID, SaleTradePhase.TIMED_OUT);
 
             await checkSaleOffer(container);
 
@@ -82,7 +111,7 @@ describe("CheckSaleOfferCommandHandler when the trade ends", () => {
 
         it("Should cancel at once even when the list no longer shows the trade", async () => {
             givenFollowedSale(container, { deposits: [] });
-            container.get(SALE_OFFER_WATCH).reportEnd(DEPOSIT_ID, SaleTradePhase.CANCELLED);
+            container.get(SALE_OFFER_WATCH).reportPhase(DEPOSIT_ID, SaleTradePhase.CANCELLED);
 
             await checkSaleOffer(container);
 
@@ -91,7 +120,7 @@ describe("CheckSaleOfferCommandHandler when the trade ends", () => {
 
         it("Should still cancel on the next plain check when the first cancel failed", async () => {
             givenFollowedSale(container);
-            container.get(SALE_OFFER_WATCH).reportEnd(DEPOSIT_ID, SaleTradePhase.CANCELLED);
+            container.get(SALE_OFFER_WATCH).reportPhase(DEPOSIT_ID, SaleTradePhase.CANCELLED);
             jest.spyOn(steamSession(container), "cancelOffer").mockRejectedValueOnce(new Error("ECONNRESET"));
             await checkSaleOffer(container).catch(() => undefined);
 

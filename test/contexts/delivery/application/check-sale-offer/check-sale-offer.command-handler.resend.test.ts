@@ -9,6 +9,7 @@ import { SaleOfferSentEvent } from "@/contexts/shared-kernel/events/sale-offer-s
 import { Sale } from "@/contexts/delivery/domain/sale-offer/sale";
 import {
     BUYER_STEAM_ID,
+    DEPOSIT_ID,
     STRANGER_STEAM_ID,
     STRANGER_TRADE_URL,
 } from "@/contexts/delivery/domain/__builders__/sale.builder";
@@ -163,6 +164,24 @@ describe("CheckSaleOfferCommandHandler re-sending", () => {
         await checkAfterBackoff();
 
         expect([await activeOfferIds(), isWatched(container)]).toEqual([[], true]);
+    });
+
+    it("Should raise one alert naming the deposit and deadline when the marketplace does not ask for a new offer", async () => {
+        await givenDeclined({ deposits: [depositIn(SENT)] });
+        const alertSpy = jest.spyOn(container.get(LOGGER), "error");
+        await checkSaleOffer(container);
+
+        await checkSaleOffer(container);
+
+        expect(alertSpy.mock.calls).toEqual([
+            [
+                expect.stringMatching(
+                    new RegExp(
+                        `declined.*"${DEPOSIT_ID}".*${new Date(DEPOSIT_EXPIRES_AT_SECONDS * MS_IN_SECOND).toISOString()}`,
+                    ),
+                ),
+            ],
+        ]);
     });
 
     it("Should stop following a declined offer the marketplace no longer lists", async () => {

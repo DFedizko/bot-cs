@@ -1,7 +1,7 @@
 import type { CommandBus } from "@/packages/application/command-bus";
 import type { Logger } from "@/packages/application/logger";
 import type { SaleOfferWatch, WatchedSaleOffer } from "../../application/sale-offer-watch";
-import type { SaleTradePhase } from "../../domain/sale-offer-follow-up/sale-trade-phase";
+import { ENDED_TRADE_PHASES, type SaleTradePhase } from "../../domain/sale-offer-follow-up/sale-trade-phase";
 import { CheckSaleOfferCommand } from "../../application/check-sale-offer/check-sale-offer.command";
 import type { Clock } from "./clock";
 import type { ScheduledTask, Scheduler } from "./scheduler";
@@ -17,7 +17,7 @@ export class SaleOfferWatchSchedulerAdapter implements SaleOfferWatch {
     static readonly INTERVAL_MS = MS_IN_MINUTE;
     static readonly MAX_BACKOFF_MS = MAX_BACKOFF_MINUTES * MS_IN_MINUTE;
     private readonly watched = new Map<number, WatchedSaleOffer>();
-    private readonly reportedEnds = new Map<number, SaleTradePhase>();
+    private readonly reportedPhases = new Map<number, SaleTradePhase>();
     private task?: ScheduledTask;
     private passing = false;
     private rateLimits = NO_RATE_LIMITS;
@@ -40,7 +40,7 @@ export class SaleOfferWatchSchedulerAdapter implements SaleOfferWatch {
     unwatch(offer: WatchedSaleOffer): boolean {
         if (this.find(offer.depositId)?.tradeOfferId !== offer.tradeOfferId) return false;
         this.watched.delete(offer.depositId);
-        this.reportedEnds.delete(offer.depositId);
+        this.reportedPhases.delete(offer.depositId);
         if (this.watched.size === 0) this.stopPasses();
         return true;
     }
@@ -50,12 +50,18 @@ export class SaleOfferWatchSchedulerAdapter implements SaleOfferWatch {
         return offer && { ...offer };
     }
 
-    reportEnd(depositId: number, phase: SaleTradePhase): void {
-        if (this.watched.has(depositId)) this.reportedEnds.set(depositId, phase);
+    reportPhase(depositId: number, phase: SaleTradePhase): void {
+        if (!this.watched.has(depositId) || this.hasReportedEnd(depositId)) return;
+        this.reportedPhases.set(depositId, phase);
     }
 
-    reportedEndOf(depositId: number): SaleTradePhase | undefined {
-        return this.reportedEnds.get(depositId);
+    private hasReportedEnd(depositId: number): boolean {
+        const phase = this.reportedPhases.get(depositId);
+        return phase !== undefined && ENDED_TRADE_PHASES.includes(phase);
+    }
+
+    reportedPhaseOf(depositId: number): SaleTradePhase | undefined {
+        return this.reportedPhases.get(depositId);
     }
 
     private stopPasses(): void {

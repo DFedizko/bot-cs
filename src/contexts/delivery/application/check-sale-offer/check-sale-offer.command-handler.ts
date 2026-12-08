@@ -7,7 +7,7 @@ import { SaleCancellationReason } from "@/contexts/shared-kernel/events/sale-can
 import { SentOffer } from "../../domain/sale-offer-verification/sent-offer";
 import { SaleOfferFollowUp } from "../../domain/sale-offer-follow-up/sale-offer-follow-up";
 import { FollowUpStep } from "../../domain/sale-offer-follow-up/follow-up-step";
-import { SaleTradePhase } from "../../domain/sale-offer-follow-up/sale-trade-phase";
+import { ENDED_TRADE_PHASES, SaleTradePhase } from "../../domain/sale-offer-follow-up/sale-trade-phase";
 import { Sale } from "../../domain/sale-offer/sale";
 import type { SaleTradeDTO, SaleTradesGateway } from "../sale-trades.gateway";
 import type { SaleOffersGateway } from "../sale-offers.gateway";
@@ -25,6 +25,9 @@ export type SaleCheckPorts = {
     watch: SaleOfferWatch;
 };
 
+const MS_IN_MINUTE = 60_000;
+const UNKNOWN_DEADLINE = "unknown";
+
 type StepAction = (check: SaleCheck) => Promise<void>;
 
 const CSG_CANCELLATIONS: Partial<Record<SaleTradePhase, SaleCancellationReason>> = {
@@ -33,12 +36,14 @@ const CSG_CANCELLATIONS: Partial<Record<SaleTradePhase, SaleCancellationReason>>
 };
 
 export class CheckSaleOfferCommandHandler implements CommandHandler<CheckSaleOfferCommand> {
+    static readonly MIN_MISS_GAP_MS = 3 * MS_IN_MINUTE;
     private readonly actions: Record<FollowUpStep, StepAction> = {
         [FollowUpStep.ANNOUNCE_ACCEPTED]: (check) => this.announceAccepted(check),
         [FollowUpStep.CANCEL_OFFER]: (check) => this.cancelOffer(check),
         [FollowUpStep.RESEND]: (check) => this.resender.resend(check),
         [FollowUpStep.RESUME_SEND]: (check) => this.resender.resume(check),
         [FollowUpStep.ALERT_UNKNOWN_CANCEL]: (check) => this.alertUnknownCancel(check),
+        [FollowUpStep.ALERT_DECLINED_OFFER]: (check) => this.alertDeclined(check),
         [FollowUpStep.TOO_LATE_TO_RESEND]: (check) => this.giveUpTooLate(check),
         [FollowUpStep.STOP]: (check) => this.stop(check),
         [FollowUpStep.WAIT]: () => Promise.resolve(),
@@ -47,7 +52,8 @@ export class CheckSaleOfferCommandHandler implements CommandHandler<CheckSaleOff
     private readonly failedCancels = new Set<string>();
     private readonly inProgress = new Set<number>();
     private readonly queued = new Map<number, CheckSaleOfferCommand>();
-    private readonly missed = new Set<number>();
+    private readonly firstMisses = new Map<number, number>();
+    private readonly declineAlerts = new Set<string>();
 
     constructor(
         private readonly ports: SaleCheckPorts,
@@ -79,21 +85,28 @@ export class CheckSaleOfferCommandHandler implements CommandHandler<CheckSaleOff
         if (this.ports.watch.find(watched.depositId)?.tradeOfferId !== watched.tradeOfferId) return;
         const offer = SentOffer.create(await this.ports.offers.getSent(watched.accountId, watched.tradeOfferId));
         const trade = await this.ports.trades.findSaleTrade(watched.depositId);
-        const phase = this.ports.watch.reportedEndOf(watched.depositId) ?? trade?.phase;
+        const pushed = this.ports.watch.reportedPhaseOf(watched.depositId);
+        const pushedEnd = pushed && ENDED_TRADE_PHASES.includes(pushed) ? pushed : undefined;
+        const phase = pushedEnd ?? trade?.phase;
         const step = SaleOfferFollowUp.decide({
             offerStatus: offer.getStatus(),
             tradePhase: phase,
             tooLateToSend: this.isTooLateToSend(trade),
-            tradeMissedBefore: this.noteMiss(watched.depositId, trade),
+            tradeSurelyGone: this.isSurelyGone(watched.depositId, trade, pushed),
         });
         await this.actions[step]({ watched, offer, trade, phase });
     }
 
-    private noteMiss(depositId: number, trade?: SaleTradeDTO): boolean {
-        const missedBefore = this.missed.has(depositId);
-        if (trade) this.missed.delete(depositId);
-        else this.missed.add(depositId);
-        return missedBefore && !trade;
+    private isSurelyGone(depositId: number, trade?: SaleTradeDTO, pushed?: SaleTradePhase): boolean {
+        if (trade) {
+            this.firstMisses.delete(depositId);
+            return false;
+        }
+        const now = this.ports.clock.now();
+        const firstMiss = this.firstMisses.get(depositId) ?? now;
+        this.firstMisses.set(depositId, firstMiss);
+        const pushedActive = pushed !== undefined && !ENDED_TRADE_PHASES.includes(pushed);
+        return !pushedActive && now - firstMiss >= CheckSaleOfferCommandHandler.MIN_MISS_GAP_MS;
     }
 
     private async runQueued(depositId: number): Promise<void> {
@@ -153,6 +166,14 @@ export class CheckSaleOfferCommandHandler implements CommandHandler<CheckSaleOff
         await this.eventBus.publish([
             new SaleOfferCancelledEvent({ ...watched, reason: SaleCancellationReason.CANCELLED_BY_UNKNOWN_PARTY }),
         ]);
+    }
+
+    private async alertDeclined({ watched, trade }: SaleCheck): Promise<void> {
+        if (this.declineAlerts.has(watched.tradeOfferId)) return;
+        this.declineAlerts.add(watched.tradeOfferId);
+        this.logger.error(
+            `${SALE_ALERT} The buyer declined sale offer "${watched.tradeOfferId}" of deposit "${watched.depositId}" but CSGOEmpire does not ask for a new one; re-send it by hand before the deadline ${trade?.expiresAt ?? UNKNOWN_DEADLINE}`,
+        );
     }
 
     private async giveUpTooLate({ watched }: SaleCheck): Promise<void> {

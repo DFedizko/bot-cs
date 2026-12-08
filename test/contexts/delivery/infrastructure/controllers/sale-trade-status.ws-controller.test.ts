@@ -51,7 +51,7 @@ describe("SaleTradeStatusWsController", () => {
 
         await wsClient.receive(TRADE_STATUS, capturedDepositStatus(DEPOSIT_ID, CANCELED));
 
-        expect([dispatchSpy.mock.calls, container.get(SALE_OFFER_WATCH).reportedEndOf(DEPOSIT_ID)]).toEqual([
+        expect([dispatchSpy.mock.calls, container.get(SALE_OFFER_WATCH).reportedPhaseOf(DEPOSIT_ID)]).toEqual([
             [[new CheckSaleOfferCommand(watchedSaleOffer())]],
             SaleTradePhase.CANCELLED,
         ]);
@@ -93,6 +93,27 @@ describe("SaleTradeStatusWsController", () => {
         ]);
 
         expect(dispatchSpy).toHaveBeenCalledTimes(2);
+    });
+
+    it("Should remember that a live update shows the trade still active", async () => {
+        container.get(SALE_OFFER_WATCH).watch(watchedSaleOffer());
+        await stubDispatch();
+        const wsClient = await listenTo();
+
+        await wsClient.receive(TRADE_STATUS, capturedDepositStatus(DEPOSIT_ID, SENT));
+
+        expect(container.get(SALE_OFFER_WATCH).reportedPhaseOf(DEPOSIT_ID)).toBe(SaleTradePhase.IN_PROGRESS);
+    });
+
+    it("Should keep a pushed end even when a late update shows the trade active", async () => {
+        container.get(SALE_OFFER_WATCH).watch(watchedSaleOffer());
+        await stubDispatch();
+        const wsClient = await listenTo();
+        await wsClient.receive(TRADE_STATUS, capturedDepositStatus(DEPOSIT_ID, CANCELED));
+
+        await wsClient.receive(TRADE_STATUS, capturedDepositStatus(DEPOSIT_ID, SENT));
+
+        expect(container.get(SALE_OFFER_WATCH).reportedPhaseOf(DEPOSIT_ID)).toBe(SaleTradePhase.CANCELLED);
     });
 
     it("Should ignore deposits it does not follow", async () => {

@@ -7,6 +7,6 @@ export interface SaleOfferWatch {
     watch(offer: WatchedSaleOffer): boolean;
     unwatch(offer: WatchedSaleOffer): boolean;
     find(depositId: number): WatchedSaleOffer | undefined;
-    reportEnd(depositId: number, phase: SaleTradePhase): void;
-    reportedEndOf(depositId: number): SaleTradePhase | undefined;
+    reportPhase(depositId: number, phase: SaleTradePhase): void;
+    reportedPhaseOf(depositId: number): SaleTradePhase | undefined;
 }

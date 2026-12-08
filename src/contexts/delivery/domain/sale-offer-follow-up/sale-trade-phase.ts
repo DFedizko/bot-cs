@@ -5,3 +5,9 @@ export enum SaleTradePhase {
     CANCELLED = "cancelled",
     TIMED_OUT = "timed_out",
 }
+
+export const ENDED_TRADE_PHASES: readonly SaleTradePhase[] = [
+    SaleTradePhase.COMPLETED,
+    SaleTradePhase.CANCELLED,
+    SaleTradePhase.TIMED_OUT,
+];
