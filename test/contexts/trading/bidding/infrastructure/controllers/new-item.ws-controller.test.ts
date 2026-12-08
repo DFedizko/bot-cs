@@ -1,4 +1,5 @@
 import type { Container } from "inversify";
+import { listenOnAnyPort } from "@/packages/external/http/__builders__/any-port.builder";
 import { newItem } from "./__mocks__/new-item.mock";
 import type { WsServer } from "@/packages/infrastructure/web-socket/ws-server";
 import type { HttpServer } from "@/packages/infrastructure/http/http-server";
@@ -11,7 +12,6 @@ import { COMMAND_BUS, LOGGER } from "@/packages/external/di/packages.identifiers
 import { CSG_WS_CLIENT } from "@/contexts/trading/shared/external/di/trading-shared.identifiers";
 import { NEW_ITEM_CONTROLLER } from "@/contexts/trading/bidding/external/di/bidding.identifiers";
 
-const PORT = 8888;
 const FAILURE = "auction already ended";
 const [FAILING_ITEM] = newItem;
 
@@ -22,8 +22,8 @@ beforeEach(() => {
     container = testContainer();
     httpServer = new HttpServerExpressAdapter();
     wsServer = new WsServerSocketIoAdapter((httpServer as HttpServerExpressAdapter).http);
-    container.rebind(CSG_WS_CLIENT).toConstantValue(new CsgWsClientFakeAdapter(`ws://localhost:${PORT}`));
-    httpServer.listen(PORT);
+    const port = listenOnAnyPort(httpServer);
+    container.rebind(CSG_WS_CLIENT).toConstantValue(new CsgWsClientFakeAdapter(`ws://localhost:${port}`));
     wsServer.on("connection", (socket) => {
         socket.emit("new_item", newItem);
     });

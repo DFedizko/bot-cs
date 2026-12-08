@@ -4,7 +4,7 @@ import { NotFoundError } from "@/packages/infrastructure/http/errors/not-found.e
 import { HttpErrorMapperByErrorClass } from "@/packages/infrastructure/http/http-error.mapper.by-error-class";
 import { EmptyStringError } from "@/packages/error/empty-string.error";
 import { FooNotFoundError } from "@/packages/infrastructure/http/__stubs__/foo.errors";
-import { freePort } from "./__builders__/free-port.builder";
+import { listenOnAnyPort } from "./__builders__/any-port.builder";
 import { HTTP_SERVERS } from "./__builders__/http-servers.builder";
 
 const PATH = "/foo";
@@ -23,12 +23,6 @@ const postMalformedJson = async (port: number) => {
     return { status: response.status, body: await response.json() };
 };
 
-const listenOnFreePort = (server: HttpServer): number => {
-    const port = freePort();
-    server.listen(port);
-    return port;
-};
-
 describe.each(HTTP_SERVERS)("HttpServer%sAdapter", (_name, createServer) => {
     describe("Errors", () => {
         afterEach(async () => {
@@ -40,7 +34,7 @@ describe.each(HTTP_SERVERS)("HttpServer%sAdapter", (_name, createServer) => {
             httpServer.post(PATH, async () => {
                 throw new EmptyStringError();
             });
-            const port = listenOnFreePort(httpServer);
+            const port = listenOnAnyPort(httpServer);
 
             const response = await requestFoo(port);
 
@@ -55,7 +49,7 @@ describe.each(HTTP_SERVERS)("HttpServer%sAdapter", (_name, createServer) => {
             httpServer.post(PATH, () => {
                 throw new NotFoundError("Foo not found");
             });
-            const port = listenOnFreePort(httpServer);
+            const port = listenOnAnyPort(httpServer);
 
             const response = await requestFoo(port);
 
@@ -70,7 +64,7 @@ describe.each(HTTP_SERVERS)("HttpServer%sAdapter", (_name, createServer) => {
             httpServer.post(PATH, async () => {
                 throw new TypeError("Cannot read properties of undefined");
             });
-            const port = listenOnFreePort(httpServer);
+            const port = listenOnAnyPort(httpServer);
 
             const response = await requestFoo(port);
 
@@ -83,7 +77,7 @@ describe.each(HTTP_SERVERS)("HttpServer%sAdapter", (_name, createServer) => {
         it("Should answer a malformed json body with bad request and its code", async () => {
             httpServer = createServer();
             httpServer.post(PATH, () => ({}));
-            const port = listenOnFreePort(httpServer);
+            const port = listenOnAnyPort(httpServer);
 
             const response = await postMalformedJson(port);
 
@@ -100,7 +94,7 @@ describe.each(HTTP_SERVERS)("HttpServer%sAdapter", (_name, createServer) => {
             httpServer.post(PATH, async () => {
                 throw new FooNotFoundError();
             });
-            const port = listenOnFreePort(httpServer);
+            const port = listenOnAnyPort(httpServer);
 
             const response = await requestFoo(port);
 

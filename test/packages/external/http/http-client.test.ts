@@ -1,5 +1,6 @@
 import type { HttpClient } from "@/packages/infrastructure/http/http-client";
 import type { HttpServer } from "@/packages/infrastructure/http/http-server";
+import { listenOnAnyPort } from "@/packages/external/http/__builders__/any-port.builder";
 import { HttpServerBunAdapter } from "@/packages/external/http/server/http-server.bun-adapter";
 import { type Post, post } from "./__mocks__/data";
 import {
@@ -7,27 +8,30 @@ import {
     type HttpClientProvider,
 } from "@/packages/external/http/client/http-client.factory.adapter";
 
-const PORT = 8888;
 let httpClient: HttpClient;
 let httpServer: HttpServer;
 
 describe.each([["Fetch"], ["Axios"]])("Http Client %s Adapter", (name) => {
-    beforeEach(() => {
-        httpServer = new HttpServerBunAdapter();
+    const listen = (): void => {
+        const port = listenOnAnyPort(httpServer);
         httpClient = new HttpClientFactoryAdapter(name.toLowerCase() as HttpClientProvider).create(
-            `http://localhost:${PORT}`,
+            `http://localhost:${port}`,
             {
                 keepAlive: false,
                 defaultHeaders: { "x-api-key": "1" },
             },
         );
+    };
+
+    beforeEach(() => {
+        httpServer = new HttpServerBunAdapter();
     });
 
     afterEach(async () => await httpServer.close());
 
     it("GET", async () => {
         httpServer.get("/posts/1", () => ({ body: post }));
-        httpServer.listen(PORT);
+        listen();
         const data = await httpClient.get<Post>("/posts/1");
         expect(data).toMatchObject(post);
     });
@@ -36,7 +40,7 @@ describe.each([["Fetch"], ["Axios"]])("Http Client %s Adapter", (name) => {
             const { body, title, userId } = req.body as Omit<Post, "id">;
             return { body: { id: 1, userId, body, title } };
         });
-        httpServer.listen(PORT);
+        listen();
         const data = await httpClient.post<Post, Omit<Post, "id">>("/posts", {
             body: { userId: 1, body: "foo", title: "foo-title" },
         });
@@ -47,7 +51,7 @@ describe.each([["Fetch"], ["Axios"]])("Http Client %s Adapter", (name) => {
             const { title } = req.body as { title: string };
             return { body: { id: Number(req.params.id), title } };
         });
-        httpServer.listen(PORT);
+        listen();
         const data = await httpClient.patch<{ id: number; title: string }, { title: string }>("/posts/1", {
             body: { title: "foo-title" },
         });
@@ -58,7 +62,7 @@ describe.each([["Fetch"], ["Axios"]])("Http Client %s Adapter", (name) => {
             const { body, title, userId } = req.body as Omit<Post, "id">;
             return { body: { id: 1, userId, body, title } };
         });
-        httpServer.listen(PORT);
+        listen();
         const data = await httpClient.put<Post, Omit<Post, "id">>("/posts", {
             body: { userId: 1, body: "foo", title: "foo-title" },
         });
@@ -66,13 +70,13 @@ describe.each([["Fetch"], ["Axios"]])("Http Client %s Adapter", (name) => {
     });
     it("DELETE", async () => {
         httpServer.get("/posts/:id", (req) => ({ body: { id: Number(req.params.id) } }));
-        httpServer.listen(PORT);
+        listen();
         const data = await httpClient.get<Post>("/posts/1");
         expect(data).toMatchObject({ id: 1 });
     });
     it("Should send default headers", async () => {
         httpServer.get("/posts", (req) => ({ body: req.headers }));
-        httpServer.listen(PORT);
+        listen();
         const data = await httpClient.get("/posts");
         expect(data).toMatchObject({ "x-api-key": "1" });
     });

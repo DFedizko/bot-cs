@@ -1,4 +1,5 @@
 import type { Container } from "inversify";
+import { listenOnAnyPort } from "@/packages/external/http/__builders__/any-port.builder";
 import type { WsServer } from "@/packages/infrastructure/web-socket/ws-server";
 import { auctionUpdate } from "./__mocks__/auction-update.mock";
 import { WsServerSocketIoAdapter } from "@/packages/external/web-socket/server/ws-server.socket-io-adapter";
@@ -10,7 +11,6 @@ import { COMMAND_BUS, LOGGER } from "@/packages/external/di/packages.identifiers
 import { CSG_WS_CLIENT } from "@/contexts/trading/shared/external/di/trading-shared.identifiers";
 import { AUCTION_UPDATE_CONTROLLER } from "@/contexts/trading/bidding/external/di/bidding.identifiers";
 
-const PORT = 8888;
 const FAILURE = "bid rejected";
 const [FAILING_AUCTION] = auctionUpdate;
 
@@ -23,8 +23,8 @@ describe("AuctionUpdateWsController", () => {
         container = testContainer();
         httpServer = new HttpServerExpressAdapter();
         wsServer = new WsServerSocketIoAdapter(httpServer.http);
-        container.rebind(CSG_WS_CLIENT).toConstantValue(new CsgWsClientFakeAdapter(`ws://localhost:${PORT}`));
-        httpServer.listen(PORT);
+        const port = listenOnAnyPort(httpServer);
+        container.rebind(CSG_WS_CLIENT).toConstantValue(new CsgWsClientFakeAdapter(`ws://localhost:${port}`));
         wsServer.on("connection", (socket) => {
             socket.emit("auction_update", auctionUpdate);
         });

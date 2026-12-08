@@ -7,15 +7,15 @@ import { WsServerSocketIoAdapter } from "@/packages/external/web-socket/server/w
 import { HttpServerBunAdapter } from "@/packages/external/http/server/http-server.bun-adapter";
 import { HttpServerExpressAdapter } from "@/packages/external/http/server/http-server.express-adapter";
 import type { HttpServer } from "@/packages/infrastructure/http/http-server";
+import { listenOnAnyPort } from "@/packages/external/http/__builders__/any-port.builder";
 
 type FooData = {
     name: string;
 };
 const FOO_MESSAGE = "foo_message";
-const PORT = 8000;
-const SERVER_URL = `ws://localhost:${PORT}`;
 
 let httpServer: HttpServer;
+let serverUrl: string;
 let server: WsServer;
 let clients: WsClient[] = [];
 
@@ -35,12 +35,12 @@ describe.each([
         if (name === "Bun") {
             server = new WsServerBunAdapter();
             httpServer = createHttpServer(server as WsServerBunAdapter);
-            httpServer.listen(PORT);
+            serverUrl = `ws://localhost:${listenOnAnyPort(httpServer)}`;
             return;
         }
         httpServer = createHttpServer();
         server = new WsServerSocketIoAdapter((httpServer as HttpServerExpressAdapter).http);
-        httpServer.listen(PORT);
+        serverUrl = `ws://localhost:${listenOnAnyPort(httpServer)}`;
     });
 
     afterEach(async () => {
@@ -50,7 +50,7 @@ describe.each([
     });
 
     const connect = (): WsClient => {
-        const connection: WsClient = createClient(SERVER_URL);
+        const connection: WsClient = createClient(serverUrl);
         clients.push(connection);
         return connection;
     };

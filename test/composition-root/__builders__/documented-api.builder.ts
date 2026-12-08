@@ -6,7 +6,7 @@ import {
     HTTP_SERVER,
     LOGGER,
 } from "@/packages/external/di/packages.identifiers";
-import { freePort } from "@/packages/external/http/__builders__/free-port.builder";
+import { listenOnAnyPort } from "@/packages/external/http/__builders__/any-port.builder";
 import { ApiDocumentHttpController } from "@/packages/infrastructure/http/docs/api-document.http-controller";
 import { ApiReferenceHttpController } from "@/packages/infrastructure/http/docs/api-reference.http-controller";
 
@@ -114,8 +114,7 @@ export const startDocumentedApi = async (container: Container): Promise<Document
     jest.spyOn(await container.getAsync(COMMAND_BUS), "dispatch").mockResolvedValue();
     await container.getAllAsync(HTTP_CONTROLLER);
     const routes = container.get(HTTP_ROUTE_CATALOG).routes();
-    const port = freePort();
-    container.get(HTTP_SERVER).listen(port);
+    const port = listenOnAnyPort(container.get(HTTP_SERVER));
     const url = `http://localhost:${port}`;
     const document = (await (await fetch(`${url}${ApiDocumentHttpController.PATH}`)).json()) as OpenApiDocument;
     return {
