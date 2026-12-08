@@ -25,6 +25,7 @@ import type { SaleClock } from "../../application/send-sale-offer/sale-clock";
 import type { SendSaleOfferCommand } from "../../application/send-sale-offer/send-sale-offer.command";
 import type { ItemSoldEvent } from "@/contexts/shared-kernel/events/item-sold.event";
 import type { CsgDeliveryHttp } from "../../infrastructure/http/csgoempire/csg-delivery.http";
+import type { CsgTradeTrackingHttp } from "../../infrastructure/http/csgoempire/csg-trade-tracking.http";
 import type { SteamSessions } from "../../infrastructure/steam/steam-sessions";
 import type { DeliveryTrackers } from "../../application/delivery-trackers";
 import type { TrackDeliveryCommand } from "../../application/track-delivery/track-delivery.command";
@@ -35,9 +36,17 @@ import type { TrackingOptions } from "../../infrastructure/tracking/tracking-opt
 import type { CsgDeliveryWsClient } from "../../infrastructure/ws/csgoempire/csg-delivery.ws-client";
 import type { WithdrawalTrackingDispatcher } from "../../infrastructure/controllers/withdrawal-tracking.dispatcher";
 import type { TradeStatusWsController } from "../../infrastructure/controllers/trade-status.ws-controller";
+import type { TradeTrackingGateway } from "../../application/renew-trade-tracking/trade-tracking.gateway";
+import type { TrackingTokenGateway } from "../../application/renew-trade-tracking/tracking-token.gateway";
+import type { TradeTrackingRenewals } from "../../application/renew-trade-tracking/trade-tracking-renewals";
+import type { RenewalClock } from "../../application/renew-trade-tracking/renewal-clock";
+import type { RenewTradeTrackingCommand } from "../../application/renew-trade-tracking/renew-trade-tracking.command";
+import type { RenewalTimer } from "../../infrastructure/trade-tracking/renewal-timer";
+import type { TradeTrackingStartupController } from "../../infrastructure/controllers/trade-tracking.startup-controller";
 import type { ActiveWithdrawalsStartupController } from "../../infrastructure/controllers/active-withdrawals.startup-controller";
 
 export const CSG_DELIVERY_HTTP = identifier<CsgDeliveryHttp>("CsgDeliveryHttp");
+export const CSG_TRADE_TRACKING_HTTP = identifier<CsgTradeTrackingHttp>("CsgTradeTrackingHttp");
 export const STEAM_SESSIONS = identifier<SteamSessions>("SteamSessions");
 export const STEAM_CREDENTIALS = identifier<SteamCredentials>("SteamCredentials");
 type SteamTradeOffers = ReceivedOffersGateway &
@@ -88,3 +97,12 @@ export const TRADE_STATUS_CONTROLLER = identifier<TradeStatusWsController>("Trad
 export const ACTIVE_WITHDRAWALS_CONTROLLER = identifier<ActiveWithdrawalsStartupController>(
     "ActiveWithdrawalsStartupController",
 );
+
+export const TRADE_TRACKING = identifier<TradeTrackingGateway>("TradeTrackingGateway");
+export const TRACKING_TOKENS = identifier<TrackingTokenGateway>("TrackingTokenGateway");
+export const TRACKING_RENEWALS = identifier<TradeTrackingRenewals>("TradeTrackingRenewals");
+export const RENEWAL_CLOCK = identifier<RenewalClock>("RenewalClock");
+export const RENEWAL_TIMER = identifier<RenewalTimer>("RenewalTimer");
+export const RENEW_TRACKING_HANDLER =
+    identifier<CommandHandler<RenewTradeTrackingCommand>>("RenewTradeTrackingHandler");
+export const TRACKING_STARTUP = identifier<TradeTrackingStartupController>("TradeTrackingStartupController");

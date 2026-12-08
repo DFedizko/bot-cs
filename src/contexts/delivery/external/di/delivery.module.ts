@@ -29,6 +29,7 @@ import { CommandBusStepFailureDecorator } from "../../infrastructure/command-bus
 import { OnTradeOfferAcceptedConfirm } from "../../application/confirm-trade-offer/on-trade-offer-accepted-confirm";
 import { OnDeliveryConfirmedMarkReceived } from "../../application/mark-delivery-received/on-delivery-confirmed-mark-received";
 import { DeliverySaleBindings } from "./delivery-sale.bindings";
+import { DeliveryTradeTrackingBindings } from "./delivery-trade-tracking.bindings";
 import { DeliveryRepositoryInMemory } from "../../infrastructure/repositories/delivery.repository.in-memory";
 import { CsgDeliveryHttpAdapter } from "../http/csgoempire/csg-delivery.http.adapter";
 import { SteamCredentialsEnvAdapter } from "../credentials/steam-credentials.env-adapter";
@@ -90,6 +91,7 @@ export class DeliveryModule extends ContainerModule {
         DeliveryModule.bindStepHandlers(options);
         DeliveryModule.bindListeners(options);
         DeliverySaleBindings.bindAll(options);
+        DeliveryTradeTrackingBindings.bindAll(options);
         STEAM_OFFER_PORTS.forEach((port) => options.bind(port).toService(STEAM_TRADE_OFFERS));
         COMMAND_HANDLERS.forEach((handler) => options.bind(COMMAND_HANDLER).toService(handler));
         EVENT_LISTENERS.forEach((listener) => options.bind(ASYNC_EVENT_LISTENER).toService(listener));

@@ -13,6 +13,8 @@ import { CsgoempireTradeHttpFakeAdapter } from "@/contexts/trading/bidding/exter
 import {
     CLOCK,
     CSG_DELIVERY_HTTP,
+    CSG_TRADE_TRACKING_HTTP,
+    RENEWAL_TIMER,
     SCHEDULER,
     STEAM_SESSIONS,
 } from "@/contexts/delivery/external/di/delivery.identifiers";
@@ -20,6 +22,8 @@ import { SchedulerFakeAdapter } from "@/contexts/delivery/external/scheduling/sc
 import { ClockFakeAdapter } from "@/contexts/delivery/external/scheduling/clock.fake-adapter";
 import { SteamSessionsFakeAdapter } from "@/contexts/delivery/external/steam/steam-sessions.fake-adapter";
 import { CsgDeliveryHttpFakeAdapter } from "@/contexts/delivery/external/http/csgoempire/csg-delivery.http.fake-adapter";
+import { CsgTradeTrackingHttpFakeAdapter } from "@/contexts/delivery/external/http/csgoempire/csg-trade-tracking.http.fake-adapter";
+import { RenewalTimerFakeAdapter } from "@/contexts/delivery/external/scheduling/renewal-timer.fake-adapter";
 
 import {
     CSG_DEPOSIT_HTTP,
@@ -37,6 +41,7 @@ import { TimerFakeAdapter } from "@/contexts/trading/deposit/external/scheduling
 const FAKE_WS_URL = "ws://localhost";
 
 export const fakeExternals = (container: Container): Container => {
+    const clock = new ClockFakeAdapter();
     container.rebind(SOCKET_METADATA_HTTP).toConstantValue(new SocketMetadataHttpFakeAdapter());
     container.rebind(CSG_WS_CLIENT).toConstantValue(new CsgWsClientFakeAdapter(FAKE_WS_URL, { autoConnect: false }));
     container.rebind(CSGOEMPIRE_AUCTION_HTTP).toConstantValue(new CsgoempireAuctionHttpFakeAdapter());
@@ -44,7 +49,9 @@ export const fakeExternals = (container: Container): Container => {
     container.rebind(STEAM_SESSIONS).toConstantValue(new SteamSessionsFakeAdapter());
     container.rebind(CSG_DELIVERY_HTTP).toConstantValue(new CsgDeliveryHttpFakeAdapter());
     container.rebind(SCHEDULER).toConstantValue(new SchedulerFakeAdapter());
-    container.rebind(CLOCK).toConstantValue(new ClockFakeAdapter());
+    container.rebind(CLOCK).toConstantValue(clock);
+    container.rebind(CSG_TRADE_TRACKING_HTTP).toConstantValue(new CsgTradeTrackingHttpFakeAdapter(clock));
+    container.rebind(RENEWAL_TIMER).toConstantValue(new RenewalTimerFakeAdapter());
     container.rebind(BYMYKEL_CATALOG_HTTP).toConstantValue(new ByMykelCatalogHttpFakeAdapter());
     container.rebind(CSG_DEPOSIT_HTTP).toConstantValue(new CsgDepositHttpFakeAdapter());
     container.rebind(RETRY_DELAY).toConstantValue(new RetryDelayFakeAdapter());

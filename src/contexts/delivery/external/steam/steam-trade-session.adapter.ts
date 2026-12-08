@@ -13,9 +13,11 @@ import type {
     SteamOfferState,
     SteamTradeOffer,
 } from "../../infrastructure/steam/steam-trade-offer";
+import type { SteamWebAccessToken } from "../../infrastructure/steam/steam-access-token-reader";
 import type { SteamOfferSent, SteamOfferToSend } from "../../infrastructure/steam/steam-offer-sender";
 import { SteamTradeError } from "../../infrastructure/steam/errors/steam-trade.error";
 import { SteamLoginError } from "./errors/steam-login.error";
+import { readSessionAccessToken } from "./steam-session-token";
 import type { SteamLoginPause } from "./steam-login-pause";
 import type { SteamRetry } from "./steam-retry";
 
@@ -49,6 +51,8 @@ export class SteamTradeSessionAdapter implements SteamTradeSession {
     });
     private session?: Promise<void>;
     private refuseLogin?: (error: Error) => void;
+    private loggingIn = false;
+    private webCookies: string[] = [];
 
     constructor(
         private readonly login: SteamLogin,
@@ -139,6 +143,17 @@ export class SteamTradeSessionAdapter implements SteamTradeSession {
         );
     }
 
+    async getWebAccessToken(): Promise<SteamWebAccessToken> {
+        await this.refreshWebSession();
+        await this.openSession();
+        return readSessionAccessToken(this.webCookies, this.client.steamID?.getSteamID64());
+    }
+
+    private async refreshWebSession(): Promise<void> {
+        await this.openSession();
+        if (!this.loggingIn) this.forgetSession();
+    }
+
     private withSession<T>(action: () => Promise<T>): Promise<T> {
         return this.retry.run(
             async () => {
@@ -165,6 +180,7 @@ export class SteamTradeSessionAdapter implements SteamTradeSession {
     private logIn(): Promise<void> {
         let onWebSession: WebSessionHandler = () => {};
         let timeout: ReturnType<typeof setTimeout> | undefined;
+        this.loggingIn = true;
         return this.promise<void>((resolve, reject) => {
             timeout = setTimeout(() => reject(new Error(LOGIN_TIMED_OUT)), LOGIN_TIMEOUT_MS);
             this.refuseLogin = reject;
@@ -172,6 +188,7 @@ export class SteamTradeSessionAdapter implements SteamTradeSession {
             this.client.once("webSession", onWebSession);
             this.startLogOn();
         }).finally(() => {
+            this.loggingIn = false;
             clearTimeout(timeout);
             this.client.removeListener("webSession", onWebSession);
             this.refuseLogin = undefined;
@@ -197,6 +214,7 @@ export class SteamTradeSessionAdapter implements SteamTradeSession {
     }
 
     private useCookies(cookies: string[]): Promise<void> {
+        this.webCookies = [...cookies];
         this.community.setCookies(cookies);
         return this.promise<void>((resolve, reject) =>
             this.manager.setCookies(cookies, (error) => (error ? reject(error) : resolve())),
