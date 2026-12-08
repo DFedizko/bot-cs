@@ -1,13 +1,18 @@
-import { ValueObject } from "@/packages/building-blocks/value-object";
 import { InvalidTradeTrackingTokenError } from "./errors/invalid-trade-tracking-token.error";
 
 const REDACTED = "[redacted trade tracking token]";
 const INSPECT = Symbol.for("nodejs.util.inspect.custom");
 
-export class TradeTrackingToken extends ValueObject<string> {
+export class TradeTrackingToken {
+    readonly #value: string;
+
     constructor(value: string) {
         if (!value.trim()) throw new InvalidTradeTrackingTokenError();
-        super(value);
+        this.#value = value;
+    }
+
+    reveal(): string {
+        return this.#value;
     }
 
     toString(): string {

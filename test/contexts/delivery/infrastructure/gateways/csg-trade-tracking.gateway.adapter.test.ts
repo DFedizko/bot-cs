@@ -42,7 +42,7 @@ describe("CsgTradeTrackingGatewayAdapter", () => {
         expect(status).toEqual({ steamId: TRACKED_STEAM_ID, hasToken: false, expiresAtMs: undefined });
     });
 
-    it("Should send CSGOEmpire the token's value", async () => {
+    it("Should send CSGOEmpire the revealed token", async () => {
         const http = givenTracking(container);
         const updateSpy = jest.spyOn(http, "updateAccessToken");
 

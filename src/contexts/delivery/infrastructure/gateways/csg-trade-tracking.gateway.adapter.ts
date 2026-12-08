@@ -15,7 +15,7 @@ export class CsgTradeTrackingGatewayAdapter implements TradeTrackingGateway {
     }
 
     async updateToken(token: TradeTrackingToken): Promise<void> {
-        await this.http.updateAccessToken({ access_token: token.getValue() });
+        await this.http.updateAccessToken({ access_token: token.reveal() });
     }
 
     private expiryOf(data: GetAutomationStatusData): number | undefined {
