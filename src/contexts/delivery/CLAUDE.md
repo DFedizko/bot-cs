@@ -18,17 +18,17 @@ Out of scope: evaluating items, bidding, balances and reservations (`trading/bid
 
 ## Ubiquitous language
 
-| Term                      | Meaning                                                                                                                              |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| Delivery                  | The aggregate: one bought item on its way to one account. Identified by the marketplace's trade id.                                  |
-| Trade id / trade offer id | The marketplace's ids for the purchase (`id`) and for its trade offer (`tradeoffer_id`). Each endpoint documents which one it takes. |
-| Expected item             | The asset (asset id, app id, market name) the seller must send.                                                                      |
-| Received offer            | A Steam trade offer sent to our account, as the domain sees it.                                                                      |
-| Offer verification        | The policy (specifications with a rejection reason each) that decides whether a received offer is the right one.                     |
-| Delivery step             | One command of the delivery flow (accept, confirm, mark received, cancel an offer), triggered by the event of the previous step.     |
-| Sale offer                | The trade offer we send a buyer for one sold item, identified by the marketplace's deposit id and Steam's trade offer id.            |
-| Verified partner          | The buyer's Steam id as the marketplace gives it (`metadata.partner.steam_id`), matched by the trade URL and by the Steam offer.     |
-| Trade tracking token      | The Steam access token the marketplace uses to track our trades; valid 24 hours, renewed by us.                                      |
+| Term                      | Meaning                                                                                                                                                                                                                                   |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Delivery                  | The aggregate: one bought item on its way to one account. Identified by the marketplace's trade id.                                                                                                                                       |
+| Trade id / trade offer id | The marketplace's ids for the purchase (`id`) and for its trade offer (`tradeoffer_id`). Each endpoint documents which one it takes.                                                                                                      |
+| Expected item             | The asset (asset id, app id, market name) the seller must send.                                                                                                                                                                           |
+| Received offer            | A Steam trade offer sent to our account, as the domain sees it.                                                                                                                                                                           |
+| Offer verification        | The policy (specifications with a rejection reason each) that decides whether a received offer is the right one.                                                                                                                          |
+| Delivery step             | One command of the delivery flow (accept, confirm, mark received, cancel an offer), triggered by the event of the previous step.                                                                                                          |
+| Sale offer                | The trade offer we send a buyer for one sold item, identified by the marketplace's deposit id and Steam's trade offer id.                                                                                                                 |
+| Verified partner          | The buyer's Steam id as the marketplace gives it (`metadata.partner.steam_id`), matched by the trade URL and by the Steam offer.                                                                                                          |
+| Trade tracking token      | The Steam access token the marketplace uses to track our trades; valid 24 hours, renewed by us. Read from the access token of the bot's own Steam web session: the page CSGOEmpire's docs name was retired by Steam (checked 2026-12-07). |
 
 ## Safety rules (non-negotiable)
 
@@ -49,6 +49,8 @@ These apply to every change that touches trades:
 - Never act after the marketplace's deadline (the trade's `metadata.expires_at`, never a hard-coded time) or when its trade no longer waits for us: re-read the trade from the marketplace before each send or re-send.
 - Re-send only to the same verified partner, at most a named small number of times, with backoff, before the deadline. Never re-send after an unexpected cancellation (possible API-key scam): log a security alert and stop.
 - When the marketplace cancels or times out the trade while our Steam offer is still open, cancel the Steam offer at once, or the buyer gets the item for free.
+- When the trade is missing from the marketplace's list, cancel the open offer only after **two misses at least 3 minutes apart** (`MIN_MISS_GAP_MS`). A live status update showing the trade active delays the cancel by 3 minutes from its arrival, never longer.
+- When the buyer declines and the marketplace isn't back at `Sending`, raise one `[sale-alert]` per offer, naming the deposit and its deadline.
 - Never reverse a trade. Never log the trade-tracking token.
 - Every sending step is an idempotent command that re-reads the marketplace and Steam before acting; events and the deposit reconciler dispatch the same commands (ADR-0006).
 - Alerts are `Logger` messages at error level with a stable prefix.
@@ -57,6 +59,10 @@ These apply to every change that touches trades:
 
 - `domain/delivery/`: the `Delivery` aggregate, its value objects, its status lifecycle (transitions only through intention-revealing methods), its domain events (`events/`) and errors (`errors/`).
 - `domain/offer-verification/`: `ReceivedOffer`, the `OfferVerificationPolicy`, its rules (`rules/`, one specification per rejection reason) and the `OfferVerdict`.
+- `domain/sale-offer/`: the `Sale`, the sold item and the buyer's `TradeUrl`.
+- `domain/sale-offer-verification/`: `SentOffer`, the `SaleOfferVerificationPolicy` and its rules, checked before confirming and while following an offer.
+- `domain/sale-offer-follow-up/`: the `SaleOfferFollowUpPolicy` (a domain service) that decides the next `FollowUpStep` from the offer's status and the trade's `SaleTradePhase`, our own words for the marketplace's statuses.
+- `domain/trade-tracking/`: the `TradeTrackingToken`, kept in a true private field and redacted from every string, JSON and inspect output.
 - `application/<use-case>/`: one folder per intention (start, accept, confirm, mark received, cancel, dispute), holding its command, handler, the application events it produces, the listener that triggers it and the ports only it uses.
 - `application/`: ports and errors shared by several use cases live at its root (`delivery.repository.ts`, `csg-trades.gateway.ts`, `steam-credentials.ts`).
 - `infrastructure/`: gateway adapters, the in-memory repository, the command bus decorator for delivery steps, and the contracts `external/` implements (`steam/`, `http/csgoempire/`).

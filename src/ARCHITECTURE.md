@@ -30,15 +30,16 @@ src/contexts/
 
 Who depends on whom, and how. Add a row when a new dependency between contexts is created, in the same change.
 
-| Upstream          | Downstream                         | How                                                                                                                                           | Limit                                                                                     |
-| ----------------- | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| `shared-kernel`   | every context                      | Direct imports of its domain concepts                                                                                                         | Pure domain only                                                                          |
-| `trading/shared`  | `trading/bidding`                  | Direct imports (shared kernel of the trading subdomains): coin cents, CSGOEmpire session and its contracts                                    | Trading subdomains only                                                                   |
-| `trading/shared`  | `trading/deposit`                  | Direct imports (shared kernel of the trading subdomains): CSGOEmpire session and its contracts                                                | Trading subdomains only                                                                   |
-| `trading/shared`  | `delivery`                         | Reuses the CSGOEmpire HTTP and WebSocket clients `trading/shared` binds, wired in delivery's DI modules only                                  | No import outside `external/di/`                                                          |
-| `catalog`         | `trading/bidding` (read side only) | The catalog's published lookup by market names, through its barrel, adapted in bidding's `infrastructure/`                                    | Only the wanted items list query; never the bidding flow (ADR-0002)                       |
-| `trading/deposit` | `delivery`                         | Integration events in `shared-kernel/events/`: deposit publishes `ItemSold`, delivery listens                                                 | Events only; neither imports the other ([ADR-0006](../adr/0006-selling-on-csgoempire.md)) |
-| `delivery`        | `trading/deposit`                  | Integration events in `shared-kernel/events/`: delivery publishes `SaleOfferSent`, `SaleOfferAccepted`, `SaleOfferCancelled`, deposit listens | Events only; neither imports the other ([ADR-0006](../adr/0006-selling-on-csgoempire.md)) |
+| Upstream          | Downstream                         | How                                                                                                                                                              | Limit                                                                                                             |
+| ----------------- | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `shared-kernel`   | every context                      | Direct imports of its domain concepts                                                                                                                            | Pure domain only                                                                                                  |
+| `trading/shared`  | `trading/bidding`                  | Direct imports (shared kernel of the trading subdomains): coin cents, CSGOEmpire session and its contracts                                                       | Trading subdomains only                                                                                           |
+| `trading/shared`  | `trading/deposit`                  | Direct imports (shared kernel of the trading subdomains): CSGOEmpire session and its contracts                                                                   | Trading subdomains only                                                                                           |
+| `trading/shared`  | `delivery`                         | Reuses the CSGOEmpire HTTP and WebSocket clients `trading/shared` binds, wired in delivery's DI modules only                                                     | No import outside `external/di/`                                                                                  |
+| `catalog`         | `trading/bidding` (read side only) | The catalog's published lookup by market names, through its barrel, adapted in bidding's `infrastructure/`                                                       | Only the wanted items list query; never the bidding flow (ADR-0002)                                               |
+| `trading/deposit` | `delivery`                         | Integration events in `shared-kernel/events/`: deposit publishes `ItemSold`, delivery listens                                                                    | Events only; neither imports the other ([ADR-0006](../adr/0006-selling-on-csgoempire.md))                         |
+| `trading/deposit` | `trading/bidding`                  | Integration event in `shared-kernel/events/`: deposit publishes `DepositCredited`, bidding listens and re-reads the account balance from CSGOEmpire              | Events only; neither imports the other ([ADR-0007](../adr/0007-contexts-talk-only-through-integration-events.md)) |
+| `delivery`        | `trading/deposit`                  | Integration events in `shared-kernel/events/`: delivery publishes `SaleOfferSent`, `SaleOfferAccepted`, `SaleOfferCancelled`; deposit listens to `SaleOfferSent` | Events only; neither imports the other ([ADR-0006](../adr/0006-selling-on-csgoempire.md))                         |
 
 `delivery` and `trading/bidding` don't depend on each other: delivery follows withdrawals from CSGOEmpire itself. `trading/deposit` and `delivery` never import each other: they meet only in the integration events of `shared-kernel/events/`, the one place the shared kernel holds events.
 
@@ -139,23 +140,24 @@ The domain layer exists to model rules we own. When a bounded context has no com
 
 ### Design patterns in use
 
-| Pattern                         | Source       | Where                                                                                   |
-| ------------------------------- | ------------ | --------------------------------------------------------------------------------------- |
-| Value Object, Money             | PoEAA        | `ValueObject`, `Money`, `PositiveMoney`, `CoinCent`, `Percentage`                       |
-| Repository                      | PoEAA        | `*.repository.ts` ports, `*.repository.in-memory.ts` adapters                           |
-| Data Access Object              | Core J2EE    | `*.dao.ts` ports of the read side, `*.dao.in-memory.ts` adapters                        |
-| Gateway                         | PoEAA        | `auction.gateway.ts`, `active-trades.gateway.ts` and their `*-adapter.ts`               |
-| Data Transfer Object            | PoEAA        | `AuctionDTO`, command and event payloads                                                |
-| Service Layer                   | PoEAA        | Command handlers orchestrate domain and ports; they hold no business rules of their own |
-| Separated Interface, Plugin     | PoEAA        | Ports in inner layers, implementations in outer layers, chosen at the composition root  |
-| Specification                   | Evans/Fowler | `Specification<T>`, max-for rules, `Below50Cent`                                        |
-| Adapter                         | GoF          | Every `*.adapter.ts` / `*-adapter.ts`: wraps a library or API behind a port             |
-| Factory Method / Simple Factory | GoF          | `WantedItem.create`, `Money.fromCents`, `MaxForFactory`, `HttpClientFactoryAdapter`     |
-| Builder (fluent)                | GoF          | `FluentAccountBalance`; test builders in `__builders__/`                                |
-| Composite                       | GoF          | `AndSpecification`, `OrSpecification`, `NotSpecification`                               |
-| Command                         | GoF          | `Command` objects dispatched on the `CommandBus`                                        |
-| Observer                        | GoF          | `EventBus` + `EventListener`                                                            |
-| Mediator                        | GoF          | `CommandBus` and `QueryBus` route each command or query to its handler                  |
+| Pattern                         | Source       | Where                                                                                                                                                                              |
+| ------------------------------- | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Value Object, Money             | PoEAA        | `ValueObject`, `Money`, `PositiveMoney`, `CoinCent`, `Percentage`                                                                                                                  |
+| Repository                      | PoEAA        | `*.repository.ts` ports, `*.repository.in-memory.ts` adapters                                                                                                                      |
+| Data Access Object              | Core J2EE    | `*.dao.ts` ports of the read side, `*.dao.in-memory.ts` adapters                                                                                                                   |
+| Gateway                         | PoEAA        | `auction.gateway.ts`, `active-trades.gateway.ts` and their `*-adapter.ts`                                                                                                          |
+| Data Transfer Object            | PoEAA        | `AuctionDTO`, command and event payloads                                                                                                                                           |
+| Service Layer                   | PoEAA        | Command handlers orchestrate domain and ports; they hold no business rules of their own                                                                                            |
+| Separated Interface, Plugin     | PoEAA        | Ports in inner layers, implementations in outer layers, chosen at the composition root                                                                                             |
+| Specification                   | Evans/Fowler | `Specification<T>`, max-for rules, `Below50Cent`                                                                                                                                   |
+| Adapter                         | GoF          | Every `*.adapter.ts` / `*-adapter.ts`: wraps a library or API behind a port                                                                                                        |
+| Factory Method / Simple Factory | GoF          | `WantedItem.create`, `Money.fromCents`, `MaxForFactory`, `HttpClientFactoryAdapter`                                                                                                |
+| Builder (fluent)                | GoF          | `FluentAccountBalance`; test builders in `__builders__/`                                                                                                                           |
+| Composite                       | GoF          | `AndSpecification`, `OrSpecification`, `NotSpecification`                                                                                                                          |
+| Command                         | GoF          | `Command` objects dispatched on the `CommandBus`                                                                                                                                   |
+| Observer                        | GoF          | `EventBus` + `EventListener`                                                                                                                                                       |
+| Mediator                        | GoF          | `CommandBus` and `QueryBus` route each command or query to its handler                                                                                                             |
+| Strategy                        | GoF          | `StrategyContext<T>` / `StrategyHandler<T>` (`src/packages/application/strategy/`): a typed map from a key to its handler, looked up with no loop (`DepositStatusStrategyContext`) |
 
 Prefer one of these before inventing a new structure. Introducing a new pattern is always welcome and is an architecture decision: record it in this file.
 

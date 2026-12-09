@@ -29,7 +29,7 @@ When a concept is shared only by the subdomains of one context, it belongs in th
 
 ## Rules
 
-- Folder structure: `domain/` for concepts and `events/` for integration events, one concept or event per file, named after it (`wear-name.ts`, `item-sold.event.ts`).
+- Folder structure: `domain/` for concepts, `events/` for integration events and `external/validation/` for the zod schemas of shared concepts that more than one context validates (`item-rarity.schema.ts`), the only folder here that imports a library; one concept or event per file, named after it (`wear-name.ts`, `item-sold.event.ts`).
 - Fixed sets of values are `enum`s whose members are `UPPER_SNAKE_CASE` and whose values are the official CS2 / marketplace display names (`WearName.FIELD_TESTED = "Field-Tested"`).
 - Fixed values are exported `UPPER_SNAKE_CASE` constants (`CS_APP_ID`, `COIN`), built from `src/packages/domain-primitives` when they need behaviour (`Currency.create(...)`).
 - Imports only from `src/packages/domain-primitives`, `src/packages/building-blocks` and `src/packages/error`. Never from a bounded context.
