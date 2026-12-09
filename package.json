@@ -8,6 +8,7 @@
     "type": "module",
     "private": true,
     "scripts": {
+        "dev": "bun run src/main.ts",
         "format": "prettier --write src test",
         "lint": "eslint .",
         "lint:fix": "eslint . --fix",
