@@ -11,7 +11,8 @@ type StoredEvent = typeof events.$inferSelect;
 
 export class TradeRecordEventsDaoDrizzle implements TradeRecordEventsDao {
     private static readonly EMPTY_STREAM = 0;
-    private static readonly EVENT_UNIQUE_VIOLATION = "UNIQUE constraint failed: trade_record_events.";
+    private static readonly VERSION_TAKEN =
+        "UNIQUE constraint failed: trade_record_events.stream_id, trade_record_events.stream_version";
 
     constructor(private readonly database: DrizzleDatabase) {}
 
@@ -19,7 +20,7 @@ export class TradeRecordEventsDaoDrizzle implements TradeRecordEventsDao {
         try {
             this.database.transaction((transaction) => this.commit(transaction, commit));
         } catch (error: unknown) {
-            if (this.isEventUniqueViolation(error))
+            if (this.isVersionTaken(error))
                 throw new StreamVersionConflictError(commit.streamId, commit.expectedVersion);
             throw error;
         }
@@ -66,10 +67,10 @@ export class TradeRecordEventsDaoDrizzle implements TradeRecordEventsDao {
         return stream?.version ?? TradeRecordEventsDaoDrizzle.EMPTY_STREAM;
     }
 
-    private isEventUniqueViolation(error: unknown): boolean {
+    private isVersionTaken(error: unknown): boolean {
         if (!(error instanceof Error)) return false;
-        if (error.message.includes(TradeRecordEventsDaoDrizzle.EVENT_UNIQUE_VIOLATION)) return true;
-        return this.isEventUniqueViolation(error.cause);
+        if (error.message.includes(TradeRecordEventsDaoDrizzle.VERSION_TAKEN)) return true;
+        return this.isVersionTaken(error.cause);
     }
 
     private toRow(stored: StoredEvent): TradeRecordEventRow {
