@@ -13,6 +13,8 @@ import {
     TRADE_ID,
     TRADE_OFFER_ID,
 } from "@/contexts/delivery/domain/__builders__/delivery.builder";
+import { ItemReceivedEvent } from "@/contexts/shared-kernel/events/item-received.event";
+import { ACCOUNT_ID } from "@/contexts/delivery/domain/__builders__/delivery.builder";
 import { OFFER_ID } from "@/contexts/delivery/domain/__builders__/received-offer.builder";
 import { givenDelivery, publishedNames } from "../__builders__/delivery-scenario.builder";
 
@@ -52,7 +54,21 @@ describe("MarkDeliveryReceivedCommandHandler", () => {
 
         await markDeliveryReceived(container);
 
-        expect(publishedNames(publishSpy)).toEqual([DeliveryReceivedEvent.EVENT_NAME]);
+        expect(publishedNames(publishSpy)).toContain(DeliveryReceivedEvent.EVENT_NAME);
+    });
+
+    it("Should publish that the bought item arrived, with no trade lock end it could know", async () => {
+        await givenDelivery(container, { tracked: confirmedDelivery(OFFER_ID) });
+        const publishSpy = jest.spyOn(container.get(ASYNC_EVENT_BUS), "publish");
+
+        await markDeliveryReceived(container);
+
+        expect(publishSpy.mock.calls.flatMap(([events]) => events)).toContainEqual(
+            expect.objectContaining({
+                name: ItemReceivedEvent.EVENT_NAME,
+                payload: { accountId: ACCOUNT_ID, purchaseId: TRADE_ID, tradeLockEndsAt: null },
+            }),
+        );
     });
 
     it("Should log the received delivery", async () => {

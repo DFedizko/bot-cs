@@ -72,6 +72,11 @@ export class WithdrawalTrackingDispatcher {
             marketName: withdrawal.item.market_name,
             appId: CS_APP_ID,
             sellerSteamId: withdrawal.metadata.partner?.steam_id,
+            purchase: {
+                priceCents: withdrawal.total_value,
+                recommendedPriceCents: withdrawal.item.suggested_price,
+                wearFloat: withdrawal.item.wear ?? null,
+            },
         });
     }
 }

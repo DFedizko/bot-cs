@@ -6,6 +6,7 @@ import { StartDeliveryCommand } from "@/contexts/delivery/application/start-deli
 import { DeliveryStartedEvent } from "@/contexts/delivery/domain/delivery/events/delivery-started.event";
 import { DeliveryStatus } from "@/contexts/delivery/domain/delivery/delivery-status";
 import { TradeId } from "@/contexts/delivery/domain/delivery/trade-id";
+import { PurchaseConfirmedEvent } from "@/contexts/shared-kernel/events/purchase-confirmed.event";
 import {
     ACCOUNT_ID,
     ASSET_ID,
@@ -24,7 +25,14 @@ const startDeliveryCommand = () =>
         marketName: MARKET_NAME,
         appId: 730,
         sellerSteamId: SELLER_STEAM_ID,
+        purchase: { priceCents: PRICE_CENTS, recommendedPriceCents: RECOMMENDED_CENTS, wearFloat: WEAR_FLOAT },
     });
+
+const PRICE_CENTS = 1000;
+const RECOMMENDED_CENTS = 1100;
+const WEAR_FLOAT = 0.2154;
+const publishedEvents = (publishSpy: { mock: { calls: unknown[][] } }) =>
+    publishSpy.mock.calls.flatMap(([events]) => events as { name: string }[]);
 
 let container: Container;
 
@@ -51,6 +59,35 @@ describe("StartDeliveryCommandHandler", () => {
             name: DeliveryStartedEvent.EVENT_NAME,
             payload: { tradeId: TRADE_ID, accountId: ACCOUNT_ID },
         });
+    });
+
+    it("Should publish that the bot's purchase is confirmed, at the price it paid", async () => {
+        const publishSpy = jest.spyOn(container.get(ASYNC_EVENT_BUS), "publish");
+
+        await container.get(START_DELIVERY_HANDLER).handle(startDeliveryCommand());
+
+        expect(publishedEvents(publishSpy)).toContainEqual(
+            expect.objectContaining({
+                name: PurchaseConfirmedEvent.EVENT_NAME,
+                payload: {
+                    accountId: ACCOUNT_ID,
+                    purchaseId: TRADE_ID,
+                    marketHashName: MARKET_NAME,
+                    priceCents: PRICE_CENTS,
+                    recommendedPriceCents: RECOMMENDED_CENTS,
+                    wearFloat: WEAR_FLOAT,
+                },
+            }),
+        );
+    });
+
+    it("Should not publish a purchase it was not told the price of", async () => {
+        const publishSpy = jest.spyOn(container.get(ASYNC_EVENT_BUS), "publish");
+        const { purchase: _purchase, ...withoutPurchase } = startDeliveryCommand();
+
+        await container.get(START_DELIVERY_HANDLER).handle(new StartDeliveryCommand(withoutPurchase));
+
+        expect(publishedEvents(publishSpy).map(({ name }) => name)).not.toContain(PurchaseConfirmedEvent.EVENT_NAME);
     });
 
     it("Should keep the delivery it already tracks", async () => {

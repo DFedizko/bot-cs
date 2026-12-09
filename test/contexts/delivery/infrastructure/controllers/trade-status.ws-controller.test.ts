@@ -1,6 +1,7 @@
 import type { Container } from "inversify";
 import { testContainer } from "@/__builders__/test-container.builder";
-import { LOGGER } from "@/packages/external/di/packages.identifiers";
+import { ASYNC_EVENT_BUS, LOGGER } from "@/packages/external/di/packages.identifiers";
+import { PurchaseConfirmedEvent } from "@/contexts/shared-kernel/events/purchase-confirmed.event";
 import {
     CSG_DELIVERY_WS_CLIENT,
     DELIVERY_REPOSITORY,
@@ -58,6 +59,25 @@ describe("TradeStatusWsController", () => {
                 sellerSteamId: SELLER_STEAM_ID,
                 status: DeliveryStatus.AWAITING_OFFER,
             });
+        });
+
+        it("Should confirm the purchase at the price paid, the recommended price and the wear reported", async () => {
+            const wsClient = await listenTo(container);
+            const publishSpy = jest.spyOn(container.get(ASYNC_EVENT_BUS), "publish");
+
+            await wsClient.receive(TRADE_STATUS, tradeStatus());
+
+            const withdrawal = tradeWithdrawal();
+            expect(publishSpy.mock.calls.flatMap(([events]) => events)).toContainEqual(
+                expect.objectContaining({
+                    name: PurchaseConfirmedEvent.EVENT_NAME,
+                    payload: expect.objectContaining({
+                        priceCents: withdrawal.total_value,
+                        recommendedPriceCents: withdrawal.item.suggested_price,
+                        wearFloat: withdrawal.item.wear,
+                    }),
+                }),
+            );
         });
 
         it("Should start tracking its offer", async () => {
