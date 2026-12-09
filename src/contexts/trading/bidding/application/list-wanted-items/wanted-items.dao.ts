@@ -8,6 +8,8 @@ export type WantedItemsCriteria = {
     sort: WantedItemsSort;
 };
 
-export interface WantedItemsDao {
-    list(criteria: WantedItemsCriteria, pagination: Pagination): Promise<ListWantedItemsResponse>;
+export namespace WantedItemsDao {
+    export interface List {
+        list(criteria: WantedItemsCriteria, pagination: Pagination): Promise<ListWantedItemsResponse>;
+    }
 }

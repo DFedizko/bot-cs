@@ -8,7 +8,7 @@ import type { WantedItemsDao } from "./wanted-items.dao";
 
 export class ListWantedItemsQueryHandler implements QueryHandler<ListWantedItemsQuery, ListWantedItemsResponse> {
     constructor(
-        private readonly dao: WantedItemsDao,
+        private readonly dao: WantedItemsDao.List,
         private readonly converter: UserCurrencyConverter,
     ) {}
 

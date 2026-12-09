@@ -85,7 +85,7 @@ export const WANTED_ITEM_CACHE = identifier<WantedItemRepositoryCached>("WantedI
 export const WANTED_ITEM_REPOSITORY = identifier<
     WantedItemRepository.FindByName & WantedItemRepository.Save & WantedItemRepository.Remove
 >("WantedItemRepository");
-export const WANTED_ITEMS_DAO = identifier<WantedItemsDao>("WantedItemsDao");
+export const WANTED_ITEMS_DAO = identifier<WantedItemsDao.List>("WantedItemsDao");
 export const CATALOG_DETAILS_GATEWAY = identifier<CatalogDetailsGateway>("CatalogDetailsGateway");
 export const AUCTION_PARTICIPATION_REPO = identifier<AuctionParticipationRepository>("AuctionParticipationRepository");
 export const NEW_ITEM_CONTROLLER = identifier<NewItemWsController>("NewItemWsController");

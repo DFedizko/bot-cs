@@ -44,7 +44,8 @@ const bindDaos = ({ bind }: ContainerModuleLoadOptions): void => {
 const bindHandlers = ({ bind }: ContainerModuleLoadOptions): void => {
     bind(LIST_WANTED_ITEMS_HANDLER)
         .toResolvedValue(
-            (dao: WantedItemsDao, converter: UserCurrencyConverter) => new ListWantedItemsQueryHandler(dao, converter),
+            (dao: WantedItemsDao.List, converter: UserCurrencyConverter) =>
+                new ListWantedItemsQueryHandler(dao, converter),
             [WANTED_ITEMS_DAO, USER_CURRENCY_CONVERTER],
         )
         .inSingletonScope();
