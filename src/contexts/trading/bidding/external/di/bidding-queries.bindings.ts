@@ -9,7 +9,7 @@ import type { UserCurrencyConverter } from "../../application/user-currency.conv
 import type { CatalogLookup } from "@/contexts/catalog";
 import { CATALOG_LOOKUP } from "@/contexts/catalog/external/di/catalog.identifiers";
 import { CatalogDetailsGatewayAdapter } from "../../infrastructure/gateways/catalog-details.gateway.adapter";
-import { WantedItemsDaoDrizzle } from "../persistence/wanted-items.dao.drizzle";
+import { WantedItemsDaoDrizzle } from "../daos/wanted-items.dao.drizzle";
 import { DATABASE } from "@/packages/external/database/database.identifiers";
 import type { DrizzleDatabase } from "@/packages/external/database/drizzle-database";
 import { AccountsDaoInMemory } from "../../infrastructure/daos/accounts.dao.in-memory";

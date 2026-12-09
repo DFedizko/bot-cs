@@ -9,7 +9,7 @@ import {
     WANTED_ITEMS_DAO,
 } from "@/contexts/trading/bidding/external/di/bidding.identifiers";
 import { CatalogDetailsGatewayAdapter } from "@/contexts/trading/bidding/infrastructure/gateways/catalog-details.gateway.adapter";
-import { WantedItemsDaoDrizzle } from "@/contexts/trading/bidding/external/persistence/wanted-items.dao.drizzle";
+import { WantedItemsDaoDrizzle } from "@/contexts/trading/bidding/external/daos/wanted-items.dao.drizzle";
 import { AccountsDaoInMemory } from "@/contexts/trading/bidding/infrastructure/daos/accounts.dao.in-memory";
 import { ListWantedItemsQueryHandler } from "@/contexts/trading/bidding/application/list-wanted-items/list-wanted-items.query-handler";
 import { ListAccountsQueryHandler } from "@/contexts/trading/bidding/application/list-accounts/list-accounts.query-handler";

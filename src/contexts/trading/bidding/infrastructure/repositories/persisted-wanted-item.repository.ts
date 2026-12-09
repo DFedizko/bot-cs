@@ -3,7 +3,7 @@ import type { AccountId } from "@/contexts/shared-kernel/domain/account-id";
 import type { MarketHashName } from "@/contexts/shared-kernel/domain/market-hash-name";
 import type { WantedItemRepository } from "../../application/wanted-item.repository";
 import type { WantedItem } from "../../domain/wanted-item/wanted-item";
-import type { WantedItemDao } from "../persistence/wanted-item.dao";
+import type { WantedItemDao } from "../daos/wanted-item.dao";
 import { WantedItemMapper } from "../persistence/wanted-item.mapper";
 
 export class PersistedWantedItemRepository implements WantedItemRepository {

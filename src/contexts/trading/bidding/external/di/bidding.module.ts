@@ -44,9 +44,9 @@ import { AccountRepositoryInMemory } from "../../infrastructure/repositories/acc
 import { AuctionParticipationRepositoryInMemory } from "../../infrastructure/repositories/auction-participation.repository.in-memory";
 import { WantedItemRepositoryCached } from "../../infrastructure/repositories/wanted-item.repository.cached";
 import { AccountStoreInMemory } from "../../infrastructure/stores/account.store.in-memory";
-import { WantedItemDaoDrizzle } from "../persistence/wanted-item.dao.drizzle";
+import { WantedItemDaoDrizzle } from "../daos/wanted-item.dao.drizzle";
 import { PersistedWantedItemRepository } from "../../infrastructure/repositories/persisted-wanted-item.repository";
-import type { WantedItemDao } from "../../infrastructure/persistence/wanted-item.dao";
+import type { WantedItemDao } from "../../infrastructure/daos/wanted-item.dao";
 import { DATABASE } from "@/packages/external/database/database.identifiers";
 import type { DrizzleDatabase } from "@/packages/external/database/drizzle-database";
 import { bindBiddingQueries } from "./bidding-queries.bindings";

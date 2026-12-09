@@ -1,5 +1,5 @@
 import type { CatalogDetailsDto } from "../../application/list-wanted-items/catalog-details.gateway";
-import type { WantedItemRow } from "./wanted-item.row";
+import type { WantedItemRow } from "../daos/wanted-item.row";
 
 export type WantedItemListRow = Omit<WantedItemRow, "accountId" | "updatedAt">;
 

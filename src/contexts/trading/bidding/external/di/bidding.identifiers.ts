@@ -5,7 +5,7 @@ import type { EventListener } from "@/packages/application/event-listener";
 import type { AccountRepository } from "../../application/account.repository";
 import type { AuctionParticipationRepository } from "../../application/auction-participation.repository";
 import type { WantedItemRepository } from "../../application/wanted-item.repository";
-import type { WantedItemDao } from "../../infrastructure/persistence/wanted-item.dao";
+import type { WantedItemDao } from "../../infrastructure/daos/wanted-item.dao";
 import type { WantedItemRepositoryCached } from "../../infrastructure/repositories/wanted-item.repository.cached";
 import type { AccountStoreInMemory } from "../../infrastructure/stores/account.store.in-memory";
 import type { AccountsDao } from "../../application/list-accounts/accounts.dao";

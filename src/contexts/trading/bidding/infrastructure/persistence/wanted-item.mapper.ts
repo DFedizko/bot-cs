@@ -1,6 +1,6 @@
 import { WantedItem } from "../../domain/wanted-item/wanted-item";
 import { MaxForType, type MaxForPrimitives } from "../../domain/wanted-item/max-for/max-for";
-import type { WantedItemRow } from "./wanted-item.row";
+import type { WantedItemRow } from "../daos/wanted-item.row";
 import { InvalidWantedItemRowError } from "./invalid-wanted-item-row.error";
 
 type MaxForColumns = Pick<WantedItemRow, "maxForPercentage" | "maxForValueCents">;

@@ -1,8 +1,8 @@
 import { and, eq, type SQL } from "drizzle-orm";
 import type { DrizzleDatabase } from "@/packages/external/database/drizzle-database";
-import type { WantedItemDao } from "../../infrastructure/persistence/wanted-item.dao";
-import type { WantedItemRow } from "../../infrastructure/persistence/wanted-item.row";
-import { biddingWantedItems as items } from "./wanted-items.schema";
+import type { WantedItemDao } from "../../infrastructure/daos/wanted-item.dao";
+import type { WantedItemRow } from "../../infrastructure/daos/wanted-item.row";
+import { biddingWantedItems as items } from "../persistence/wanted-items.schema";
 
 export class WantedItemDaoDrizzle implements WantedItemDao {
     constructor(private readonly database: DrizzleDatabase) {}

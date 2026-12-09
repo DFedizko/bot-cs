@@ -20,7 +20,7 @@ import { MaxForType } from "../../domain/wanted-item/max-for/max-for";
 import type { WantedItemEntry, WantedItemListRow } from "../../infrastructure/persistence/wanted-item-list.row";
 import { WantedItemDtoMapper } from "../../infrastructure/persistence/wanted-item-dto.mapper";
 import { WantedItemEntriesRaritySorter } from "../../infrastructure/persistence/wanted-item-entries.rarity-sorter";
-import { biddingWantedItems as items } from "./wanted-items.schema";
+import { biddingWantedItems as items } from "../persistence/wanted-items.schema";
 
 type ColumnSortField = Exclude<WantedItemsSortField, typeof WantedItemsDaoDrizzle.RARITY>;
 

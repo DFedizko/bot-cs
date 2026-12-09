@@ -35,7 +35,7 @@ import { ActiveTradesGatewayCsgAdapter } from "@/contexts/trading/bidding/infras
 import { AccountRepositoryInMemory } from "@/contexts/trading/bidding/infrastructure/repositories/account.repository.in-memory";
 import { WantedItemRepositoryCached } from "@/contexts/trading/bidding/infrastructure/repositories/wanted-item.repository.cached";
 import { PersistedWantedItemRepository } from "@/contexts/trading/bidding/infrastructure/repositories/persisted-wanted-item.repository";
-import { WantedItemDaoDrizzle } from "@/contexts/trading/bidding/external/persistence/wanted-item.dao.drizzle";
+import { WantedItemDaoDrizzle } from "@/contexts/trading/bidding/external/daos/wanted-item.dao.drizzle";
 import { EvaluateItemCommandHandler } from "@/contexts/trading/bidding/application/evaluate-item/evaluate-item.command-handler";
 import { SynchronizeAccountCommandHandler } from "@/contexts/trading/bidding/application/synchronize-account/synchronize-account.command-handler";
 import { NewItemWsController } from "@/contexts/trading/bidding/infrastructure/controllers/new-item.ws-controller";

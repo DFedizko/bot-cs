@@ -18,18 +18,23 @@ const packageFolder = (folder) => ({
 });
 
 const PERSISTENCE = "persistence";
+const PERSISTENCE_FOLDERS = ["persistence", "daos"];
+
+const persistenceFolder = (folder) => [
+    { type: PERSISTENCE, pattern: `src/contexts/*/external/${folder}`, capture: ["context"], partialMatch: false },
+    {
+        type: PERSISTENCE,
+        pattern: `src/contexts/*/*/external/${folder}`,
+        capture: ["group", "context"],
+        partialMatch: false,
+    },
+];
 
 const ELEMENTS = [
     { type: "composition", pattern: "src/composition-root", partialMatch: false },
     { type: "composition", pattern: "src/contexts/*/external/di", partialMatch: false },
     { type: "composition", pattern: "src/contexts/*/*/external/di", partialMatch: false },
-    { type: PERSISTENCE, pattern: "src/contexts/*/external/persistence", capture: ["context"], partialMatch: false },
-    {
-        type: PERSISTENCE,
-        pattern: "src/contexts/*/*/external/persistence",
-        capture: ["group", "context"],
-        partialMatch: false,
-    },
+    ...PERSISTENCE_FOLDERS.flatMap(persistenceFolder),
     ...CONTEXT_LAYERS.flatMap(contextLayer),
     { type: "integration-events", pattern: "src/contexts/shared-kernel/events", partialMatch: false },
     { type: "barrel", pattern: "src/contexts/*/*", capture: ["group", "context"], partialMatch: false },

@@ -1,5 +1,5 @@
 import { WantedItemMapper } from "@/contexts/trading/bidding/infrastructure/persistence/wanted-item.mapper";
-import type { WantedItemRow } from "@/contexts/trading/bidding/infrastructure/persistence/wanted-item.row";
+import type { WantedItemRow } from "@/contexts/trading/bidding/infrastructure/daos/wanted-item.row";
 import { InvalidWantedItemRowError } from "@/contexts/trading/bidding/infrastructure/persistence/invalid-wanted-item-row.error";
 import { MaxForType } from "@/contexts/trading/bidding/domain/wanted-item/max-for/max-for";
 import {

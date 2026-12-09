@@ -3,7 +3,7 @@ import { testContainer } from "@/__builders__/test-container.builder";
 import { WANTED_ITEM_DAO } from "@/contexts/trading/bidding/external/di/bidding.identifiers";
 import { DATABASE } from "@/packages/external/database/database.identifiers";
 import { MaxForType } from "@/contexts/trading/bidding/domain/wanted-item/max-for/max-for";
-import type { WantedItemRow } from "@/contexts/trading/bidding/infrastructure/persistence/wanted-item.row";
+import type { WantedItemRow } from "@/contexts/trading/bidding/infrastructure/daos/wanted-item.row";
 
 const ACCOUNT_ID = 1;
 const OTHER_ACCOUNT_ID = 2;
