@@ -41,3 +41,4 @@ This folder records the significant architecture decisions of the bot (`src/`), 
 | [0005](0005-catalog-without-a-domain-model.md)                | Catalog without a domain model                         | 2026-11-24 | Accepted |
 | [0006](0006-selling-on-csgoempire.md)                         | Selling on CSGOEmpire                                  | 2026-11-26 | Accepted |
 | [0007](0007-contexts-talk-only-through-integration-events.md) | Bounded contexts talk only through integration events  | 2026-12-02 | Accepted |
+| [0008](0008-fetch-client-for-bymykel-downloads.md)            | Fetch HTTP client for the ByMykel downloads            | 2026-12-09 | Accepted |
