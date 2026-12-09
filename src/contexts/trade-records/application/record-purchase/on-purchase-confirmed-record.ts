@@ -18,4 +18,8 @@ export class OnPurchaseConfirmedRecord extends RecordFactListener<PurchaseConfir
             at,
         });
     }
+
+    protected reportedAtOf({ payload }: PurchaseConfirmedEvent): number | null {
+        return payload.reportedAt;
+    }
 }

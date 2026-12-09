@@ -14,4 +14,8 @@ export class OnDepositReversibleRecord extends RecordFactListener<DepositReversi
             at,
         });
     }
+
+    protected reportedAtOf({ payload }: DepositReversibleEvent): number | null {
+        return payload.reportedAt;
+    }
 }

@@ -11,4 +11,8 @@ export class OnSaleOfferCancelledRecord extends RecordFactListener<SaleOfferCanc
     protected toCommand({ payload }: SaleOfferCancelledEvent, at: number): RecordDepositEndingCommand {
         return new RecordDepositEndingCommand({ depositId: payload.depositId, ending: DepositEnding.CANCELLED, at });
     }
+
+    protected reportedAtOf(): number | null {
+        return RecordFactListener.SEEN_BY_THE_BOT;
+    }
 }

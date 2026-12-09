@@ -12,7 +12,7 @@ const OTHER_ACCOUNT_ID = 1;
 const DEPOSIT_ID = 370209840;
 const COIN_VALUE = 326;
 const credited = (accountId = ACCOUNT_ID) =>
-    new DepositCreditedEvent({ accountId, depositId: DEPOSIT_ID, coinValue: COIN_VALUE });
+    new DepositCreditedEvent({ accountId, depositId: DEPOSIT_ID, coinValue: COIN_VALUE, reportedAt: null });
 
 let container: Container;
 

@@ -10,4 +10,8 @@ export class OnDepositEndedRecord extends RecordFactListener<DepositEndedEvent> 
     protected toCommand({ payload }: DepositEndedEvent, at: number): RecordDepositEndingCommand {
         return new RecordDepositEndingCommand({ depositId: payload.depositId, ending: payload.ending, at });
     }
+
+    protected reportedAtOf({ payload }: DepositEndedEvent): number | null {
+        return payload.reportedAt;
+    }
 }

@@ -125,7 +125,7 @@ const CASES: [string, Event<unknown>, Command][] = [
     ],
     [
         "a credited deposit",
-        new DepositCreditedEvent({ accountId: ACCOUNT_ID, depositId: DEPOSIT_ID, coinValue: CENTS }),
+        new DepositCreditedEvent({ accountId: ACCOUNT_ID, depositId: DEPOSIT_ID, coinValue: CENTS, reportedAt: null }),
         new RecordCreditCommand({ depositId: DEPOSIT_ID, creditedCents: CENTS, at: AT }),
     ],
     [

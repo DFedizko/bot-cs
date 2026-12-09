@@ -17,4 +17,8 @@ export class OnItemDepositedRecord extends RecordFactListener<ItemDepositedEvent
             at,
         });
     }
+
+    protected reportedAtOf({ payload }: ItemDepositedEvent): number | null {
+        return payload.reportedAt;
+    }
 }

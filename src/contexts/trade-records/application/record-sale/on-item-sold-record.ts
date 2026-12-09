@@ -10,4 +10,8 @@ export class OnItemSoldRecord extends RecordFactListener<ItemSoldEvent> {
     protected toCommand({ payload }: ItemSoldEvent, at: number): RecordSaleCommand {
         return new RecordSaleCommand({ depositId: payload.depositId, saleCents: payload.coinValue ?? null, at });
     }
+
+    protected reportedAtOf(): number | null {
+        return RecordFactListener.SEEN_BY_THE_BOT;
+    }
 }

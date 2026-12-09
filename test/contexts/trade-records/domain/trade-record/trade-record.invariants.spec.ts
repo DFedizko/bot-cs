@@ -99,6 +99,19 @@ describe("TradeRecord invariants", () => {
             expect(record.pullDomainEvents()).toEqual([]);
         });
 
+        it.each([
+            ["reversed", HISTORY.sold, (r: TradeRecord) => r.reverse(fact("reversed"))],
+            ["disputed", HISTORY.sold, (r: TradeRecord) => r.dispute(fact("disputed"))],
+        ])("Should still record a delivery seen after the sale was %s", (_ending, history, end) => {
+            const record = given(history());
+            end(record);
+            record.pullDomainEvents();
+
+            record.deliver(fact("delivered"));
+
+            expect(record.pullDomainEvents()).toHaveLength(1);
+        });
+
         it("Should record nothing for a new price fact that keeps the same price", () => {
             const record = given(HISTORY.listed());
 

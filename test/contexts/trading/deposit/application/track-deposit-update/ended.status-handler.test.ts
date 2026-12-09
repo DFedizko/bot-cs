@@ -20,6 +20,7 @@ const ENDINGS_FROM_DOCS = [
 const ALERTING_ENDINGS = ENDINGS_FROM_DOCS.filter(({ ending }) => ending !== DepositEnding.CANCELLED);
 const ALERT_PREFIX = "[DEPOSIT ALERT]";
 const DISPUTED = 11;
+const LOG_DOWN = "log down";
 
 let container: Container;
 
@@ -54,6 +55,15 @@ describe("EndedStatusHandler", () => {
         await container.get(DEPOSIT_STATUS_STRATEGY).execute(statusChange({ status }));
 
         expect(alertSpy).toHaveBeenCalledWith(expect.stringContaining(ALERT_PREFIX));
+    });
+
+    it("Should surface the alert's failure even when the announcement fails too", async () => {
+        jest.spyOn(container.get(ASYNC_EVENT_BUS), "publish").mockRejectedValue(new Error("bus down"));
+        jest.spyOn(container.get(ALERT_OUTCOME_STATUS_HANDLER), "handle").mockRejectedValue(new Error(LOG_DOWN));
+
+        const handled = container.get(DEPOSIT_STATUS_STRATEGY).execute(statusChange({ status: DISPUTED }));
+
+        await expect(handled).rejects.toThrow(LOG_DOWN);
     });
 
     it("Should announce the ended deposit even when its alert fails", async () => {

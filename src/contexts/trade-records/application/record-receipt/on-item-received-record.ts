@@ -14,4 +14,8 @@ export class OnItemReceivedRecord extends RecordFactListener<ItemReceivedEvent> 
             at,
         });
     }
+
+    protected reportedAtOf(): number | null {
+        return RecordFactListener.SEEN_BY_THE_BOT;
+    }
 }

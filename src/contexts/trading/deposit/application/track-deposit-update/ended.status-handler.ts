@@ -12,13 +12,15 @@ export class EndedStatusHandler implements StrategyHandler<DepositStatusChange> 
     ) {}
 
     async handle(change: DepositStatusChange): Promise<void> {
-        const { accountId, depositId, reportedAt } = change;
-        try {
-            await this.then.handle(change);
-        } finally {
-            await this.eventBus.publish([
-                new DepositEndedEvent({ accountId, depositId, ending: this.ending, reportedAt: reportedAt ?? null }),
-            ]);
-        }
+        const outcomes = await Promise.allSettled([this.then.handle(change), this.announce(change)]);
+        const failure = outcomes.find((outcome): outcome is PromiseRejectedResult => outcome.status === "rejected");
+        if (failure) throw failure.reason;
+    }
+
+    private announce({ accountId, depositId, reportedAt }: DepositStatusChange): Promise<void> {
+        const ending = this.ending;
+        return this.eventBus.publish([
+            new DepositEndedEvent({ accountId, depositId, ending, reportedAt: reportedAt ?? null }),
+        ]);
     }
 }

@@ -10,4 +10,8 @@ export class OnDepositCreditedRecord extends RecordFactListener<DepositCreditedE
     protected toCommand({ payload }: DepositCreditedEvent, at: number): RecordCreditCommand {
         return new RecordCreditCommand({ depositId: payload.depositId, creditedCents: payload.coinValue, at });
     }
+
+    protected reportedAtOf({ payload }: DepositCreditedEvent): number | null {
+        return payload.reportedAt;
+    }
 }

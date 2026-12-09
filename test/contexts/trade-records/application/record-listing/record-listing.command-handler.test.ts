@@ -1,6 +1,9 @@
 import type { Container } from "inversify";
 import { testContainer } from "@/__builders__/test-container.builder";
-import { RECORD_LISTING_HANDLER } from "@/contexts/trade-records/external/di/trade-records.identifiers";
+import {
+    RECORD_LISTING_HANDLER,
+    TRADE_RECORD_EVENTS_DAO,
+} from "@/contexts/trade-records/external/di/trade-records.identifiers";
 import { RecordListingCommand } from "@/contexts/trade-records/application/record-listing/record-listing.command";
 import { TradeRecordStatus } from "@/contexts/trade-records/domain/trade-record/trade-record-status";
 import { TradeRecordOrigin } from "@/contexts/trade-records/domain/trade-record/trade-record-origin";
@@ -18,6 +21,9 @@ import { listedRecord, receivedRecord } from "../../domain/trade-record/__builde
 import { projectionOf, saved } from "../__builders__/saved-trade-record.builder";
 
 const NEW_PRICE_CENTS = 1100;
+const REPRICED_AT = LISTED_AT + 60_000;
+const REPRICED_BACK_AT = REPRICED_AT + 60_000;
+const RECORDED_UNTIL_REPRICED = 3;
 const NEW_DEPOSIT_ID = 370209999;
 const LATER_PURCHASE_ID = PURCHASE_ID + 1;
 const LATER_BOUGHT_AT = LISTED_AT - 1;
@@ -55,14 +61,35 @@ describe("RecordListingCommandHandler", () => {
         });
     });
 
-    it("Should record a deposit's listing once, even when it is reported again at another price", async () => {
+    it("Should record the new price of a deposit already listed", async () => {
         const handler = container.get(RECORD_LISTING_HANDLER);
         await handler.handle(recordListing());
 
-        await handler.handle(recordListing({ listedCents: NEW_PRICE_CENTS }));
+        await handler.handle(recordListing({ listedCents: NEW_PRICE_CENTS, at: REPRICED_AT }));
+
+        const [row] = await projectionOf(container);
+        expect(row.listedCents).toBe(NEW_PRICE_CENTS);
+    });
+
+    it("Should record a price changed back to an earlier one", async () => {
+        const handler = container.get(RECORD_LISTING_HANDLER);
+        await handler.handle(recordListing());
+        await handler.handle(recordListing({ listedCents: NEW_PRICE_CENTS, at: REPRICED_AT }));
+
+        await handler.handle(recordListing({ at: REPRICED_BACK_AT }));
 
         const [row] = await projectionOf(container);
         expect(row.listedCents).toBe(LISTED_CENTS);
+    });
+
+    it("Should record the same listing update delivered twice once", async () => {
+        const handler = container.get(RECORD_LISTING_HANDLER);
+        await handler.handle(recordListing());
+        await handler.handle(recordListing({ listedCents: NEW_PRICE_CENTS, at: REPRICED_AT }));
+
+        await handler.handle(recordListing({ listedCents: NEW_PRICE_CENTS, at: REPRICED_AT }));
+
+        expect(await container.get(TRADE_RECORD_EVENTS_DAO).readAll()).toHaveLength(RECORDED_UNTIL_REPRICED);
     });
 
     it("Should find an item listed again on a new deposit by its asset id", async () => {

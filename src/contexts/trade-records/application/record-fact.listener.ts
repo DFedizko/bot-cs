@@ -4,6 +4,8 @@ import type { Event } from "@/packages/building-blocks/event";
 import type { FactQueue } from "./fact-queue";
 
 export abstract class RecordFactListener<TEvent extends Event<unknown>> implements EventListener<TEvent> {
+    protected static readonly SEEN_BY_THE_BOT = null;
+
     constructor(private readonly queue: FactQueue) {}
 
     abstract subscribedTo(): string;
@@ -16,8 +18,5 @@ export abstract class RecordFactListener<TEvent extends Event<unknown>> implemen
 
     protected abstract toCommand(event: TEvent, at: number): Command;
 
-    private reportedAtOf(event: TEvent): number | null {
-        const { reportedAt } = (event.payload ?? {}) as { reportedAt?: number | null };
-        return reportedAt ?? null;
-    }
+    protected abstract reportedAtOf(event: TEvent): number | null;
 }

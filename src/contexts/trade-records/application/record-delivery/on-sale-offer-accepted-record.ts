@@ -10,4 +10,8 @@ export class OnSaleOfferAcceptedRecord extends RecordFactListener<SaleOfferAccep
     protected toCommand({ payload }: SaleOfferAcceptedEvent, at: number): RecordDeliveryCommand {
         return new RecordDeliveryCommand({ depositId: payload.depositId, at });
     }
+
+    protected reportedAtOf(): number | null {
+        return RecordFactListener.SEEN_BY_THE_BOT;
+    }
 }

@@ -45,6 +45,8 @@ export class TradeRecord extends EventSourcedAggregateRoot<TradeRecordId, TradeR
         TradeRecordStatus.SOLD,
         TradeRecordStatus.REVERSIBLE,
         TradeRecordStatus.CREDITED,
+        TradeRecordStatus.REVERSED,
+        TradeRecordStatus.DISPUTED,
     ];
     private state!: TradeRecordState;
     private readonly factKeys = new Set<string>();

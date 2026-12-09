@@ -25,7 +25,7 @@ export class RecordListingCommandHandler implements CommandHandler<RecordListing
 
     handle(command: RecordListingCommand): Promise<void> {
         const { depositId, assetId, listedCents, at } = command;
-        const fact = FactKeys.ofDeposit(depositId, RecordListingCommandHandler.LISTED, at);
+        const fact = FactKeys.ofDeposit(depositId, `${RecordListingCommandHandler.LISTED}:${at}`, at);
         return this.updater.update(
             () => this.findOrDiscover(command),
             (record) => record.list(fact, { depositId, assetId, listedCents }),

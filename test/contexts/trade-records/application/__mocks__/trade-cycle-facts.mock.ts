@@ -87,7 +87,12 @@ export const tradeCycleFacts = (): Event<unknown>[] => [
         REVERSIBLE_AT,
     ),
     at(
-        new DepositCreditedEvent({ accountId: ACCOUNT_ID, depositId: DEPOSIT_ID, coinValue: CREDITED_CENTS }),
+        new DepositCreditedEvent({
+            accountId: ACCOUNT_ID,
+            depositId: DEPOSIT_ID,
+            coinValue: CREDITED_CENTS,
+            reportedAt: null,
+        }),
         CREDITED_AT,
     ),
 ];
