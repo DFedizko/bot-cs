@@ -5,6 +5,8 @@ import { InvalidWantedItemRowError } from "./invalid-wanted-item-row.error";
 
 type MaxForColumns = Pick<WantedItemRow, "maxForPercentage" | "maxForValueCents">;
 
+export type MaxForRow = MaxForColumns & Pick<WantedItemRow, "marketHashName" | "maxForType">;
+
 export class WantedItemMapper {
     private static readonly NO_MAX_FOR: MaxForColumns = { maxForPercentage: null, maxForValueCents: null };
     private static readonly COLUMNS_OF: { [K in MaxForType]: (value: MaxForPrimitives<K>["value"]) => MaxForColumns } =
@@ -36,19 +38,19 @@ export class WantedItemMapper {
         });
     }
 
-    private static toColumns<K extends MaxForType>({ type, value }: MaxForPrimitives<K>): MaxForColumns {
-        const toColumns: (typeof WantedItemMapper.COLUMNS_OF)[K] = WantedItemMapper.COLUMNS_OF[type];
-        return toColumns(value);
-    }
-
-    private static toMaxFor(row: WantedItemRow): MaxForPrimitives {
+    static toMaxFor(row: MaxForRow): MaxForPrimitives {
         if (row.maxForType === MaxForType.PERCENTAGE)
             return { type: MaxForType.PERCENTAGE, value: WantedItemMapper.require(row, row.maxForPercentage) };
         return { type: MaxForType.VALUE, value: WantedItemMapper.require(row, row.maxForValueCents) };
     }
 
-    private static require<T>(row: WantedItemRow, value: T | null): T {
-        if (value === null) throw new InvalidWantedItemRowError(row.accountId, row.marketHashName);
+    private static toColumns<K extends MaxForType>({ type, value }: MaxForPrimitives<K>): MaxForColumns {
+        const toColumns: (typeof WantedItemMapper.COLUMNS_OF)[K] = WantedItemMapper.COLUMNS_OF[type];
+        return toColumns(value);
+    }
+
+    private static require<T>(row: MaxForRow, value: T | null): T {
+        if (value === null) throw new InvalidWantedItemRowError(row.marketHashName);
         return value;
     }
 }

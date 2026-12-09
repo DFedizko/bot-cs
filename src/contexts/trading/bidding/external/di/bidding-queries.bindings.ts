@@ -9,9 +9,10 @@ import type { UserCurrencyConverter } from "../../application/user-currency.conv
 import type { CatalogLookup } from "@/contexts/catalog";
 import { CATALOG_LOOKUP } from "@/contexts/catalog/external/di/catalog.identifiers";
 import { CatalogDetailsGatewayAdapter } from "../../infrastructure/gateways/catalog-details.gateway.adapter";
-import { WantedItemsDaoInMemory } from "../../infrastructure/daos/wanted-items.dao.in-memory";
+import { WantedItemsDaoDrizzle } from "../persistence/wanted-items.dao.drizzle";
+import { DATABASE } from "@/packages/external/database/database.identifiers";
+import type { DrizzleDatabase } from "@/packages/external/database/drizzle-database";
 import { AccountsDaoInMemory } from "../../infrastructure/daos/accounts.dao.in-memory";
-import type { WantedItemStoreInMemory } from "../../infrastructure/stores/wanted-item.store.in-memory";
 import type { AccountStoreInMemory } from "../../infrastructure/stores/account.store.in-memory";
 import {
     ACCOUNT_STORE,
@@ -20,7 +21,6 @@ import {
     LIST_ACCOUNTS_HANDLER,
     LIST_WANTED_ITEMS_HANDLER,
     USER_CURRENCY_CONVERTER,
-    WANTED_ITEM_STORE,
     WANTED_ITEMS_DAO,
 } from "./bidding.identifiers";
 
@@ -32,9 +32,8 @@ const bindDaos = ({ bind }: ContainerModuleLoadOptions): void => {
         .inSingletonScope();
     bind(WANTED_ITEMS_DAO)
         .toResolvedValue(
-            (store: WantedItemStoreInMemory, catalog: CatalogDetailsGateway) =>
-                new WantedItemsDaoInMemory(store, catalog),
-            [WANTED_ITEM_STORE, CATALOG_DETAILS_GATEWAY],
+            (database: DrizzleDatabase, catalog: CatalogDetailsGateway) => new WantedItemsDaoDrizzle(database, catalog),
+            [DATABASE, CATALOG_DETAILS_GATEWAY],
         )
         .inSingletonScope();
     bind(ACCOUNTS_DAO)

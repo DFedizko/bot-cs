@@ -40,8 +40,9 @@ const firstPage = (items: unknown[], counts = COUNTS) => ({
 });
 
 const addAsiimovAndDisabledRedline = async (api: Awaited<ReturnType<typeof startWantedItemsApi>>) => {
-    jest.spyOn(container.get(CLOCK), "now").mockReturnValueOnce(ADDED_AT).mockReturnValueOnce(REDLINE_ADDED_AT);
+    const nowSpy = jest.spyOn(container.get(CLOCK), "now").mockReturnValue(ADDED_AT);
     await api.send(POST, itemsPath(ACCOUNT_ID), { name: ASIIMOV, maxFor: MINUS_THREE_PERCENT });
+    nowSpy.mockReturnValue(REDLINE_ADDED_AT);
     await api.send(POST, itemsPath(ACCOUNT_ID), { name: REDLINE, maxFor: MINUS_THREE_PERCENT });
     await api.send(PATCH, enabledPath(ACCOUNT_ID, REDLINE), { enabled: false });
 };

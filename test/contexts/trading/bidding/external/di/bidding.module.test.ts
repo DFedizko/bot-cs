@@ -22,14 +22,18 @@ import {
     TOGGLE_WANTED_ITEM_HANDLER,
     TRACK_AUCTION_HANDLER,
     WANTED_ITEM_REPOSITORY,
+    WANTED_ITEM_CACHE,
+    WANTED_ITEM_DRIZZLE_REPO,
     WITHDRAW_ITEM_HANDLER,
 } from "@/contexts/trading/bidding/external/di/bidding.identifiers";
+import type { WantedItemRepository } from "@/contexts/trading/bidding/application/wanted-item.repository";
 import { COMMAND_BUS, COMMAND_HANDLER } from "@/packages/external/di/packages.identifiers";
 import { CsgoempireAuctionHttpAdapter } from "@/contexts/trading/bidding/external/http/csgoempire/csgoempire-auction.http.adapter";
 import { CsgoempireTradeHttpAdapter } from "@/contexts/trading/bidding/external/http/csgoempire/csgoempire-trade.http.adapter";
 import { ActiveTradesGatewayCsgAdapter } from "@/contexts/trading/bidding/infrastructure/gateways/active-trades.gateway.csg-adapter";
 import { AccountRepositoryInMemory } from "@/contexts/trading/bidding/infrastructure/repositories/account.repository.in-memory";
-import { WantedItemRepositoryInMemory } from "@/contexts/trading/bidding/infrastructure/repositories/wanted-item.repository.in-memory";
+import { WantedItemRepositoryCached } from "@/contexts/trading/bidding/infrastructure/repositories/wanted-item.repository.cached";
+import { WantedItemRepositoryDrizzle } from "@/contexts/trading/bidding/external/persistence/wanted-item.repository.drizzle";
 import { EvaluateItemCommandHandler } from "@/contexts/trading/bidding/application/evaluate-item/evaluate-item.command-handler";
 import { SynchronizeAccountCommandHandler } from "@/contexts/trading/bidding/application/synchronize-account/synchronize-account.command-handler";
 import { NewItemWsController } from "@/contexts/trading/bidding/infrastructure/controllers/new-item.ws-controller";
@@ -97,10 +101,22 @@ describe.each(ENVIRONMENTS)("BiddingModule in %s", (nodeEnv) => {
         expect(accountRepository).toBeInstanceOf(AccountRepositoryInMemory);
     });
 
-    it("Should bind the in-memory wanted item repository", () => {
+    it("Should bind the wanted item repository that caches the database", () => {
         const wantedItemRepository = container.get(WANTED_ITEM_REPOSITORY);
 
-        expect(wantedItemRepository).toBeInstanceOf(WantedItemRepositoryInMemory);
+        expect(wantedItemRepository).toBeInstanceOf(WantedItemRepositoryCached);
+    });
+
+    it("Should share the cached wanted item repository", () => {
+        const cache: WantedItemRepository = container.get(WANTED_ITEM_CACHE);
+
+        expect(container.get(WANTED_ITEM_REPOSITORY)).toBe(cache);
+    });
+
+    it("Should bind the drizzle wanted item repository", () => {
+        const wantedItemRepository = container.get(WANTED_ITEM_DRIZZLE_REPO);
+
+        expect(wantedItemRepository).toBeInstanceOf(WantedItemRepositoryDrizzle);
     });
 
     it("Should bind the in-memory auction participation repository", () => {
