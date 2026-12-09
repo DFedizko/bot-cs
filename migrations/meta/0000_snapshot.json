@@ -1,0 +1,99 @@
+{
+    "version": "6",
+    "dialect": "sqlite",
+    "id": "7c370b10-3199-40da-8d41-3ad894e166f4",
+    "prevId": "00000000-0000-0000-0000-000000000000",
+    "tables": {
+        "bidding_wanted_items": {
+            "name": "bidding_wanted_items",
+            "columns": {
+                "account_id": {
+                    "name": "account_id",
+                    "type": "integer",
+                    "primaryKey": false,
+                    "notNull": true,
+                    "autoincrement": false
+                },
+                "market_hash_name": {
+                    "name": "market_hash_name",
+                    "type": "text",
+                    "primaryKey": false,
+                    "notNull": true,
+                    "autoincrement": false
+                },
+                "max_for_type": {
+                    "name": "max_for_type",
+                    "type": "text",
+                    "primaryKey": false,
+                    "notNull": true,
+                    "autoincrement": false
+                },
+                "max_for_percentage": {
+                    "name": "max_for_percentage",
+                    "type": "text",
+                    "primaryKey": false,
+                    "notNull": false,
+                    "autoincrement": false
+                },
+                "max_for_value_cents": {
+                    "name": "max_for_value_cents",
+                    "type": "integer",
+                    "primaryKey": false,
+                    "notNull": false,
+                    "autoincrement": false
+                },
+                "enabled": {
+                    "name": "enabled",
+                    "type": "integer",
+                    "primaryKey": false,
+                    "notNull": true,
+                    "autoincrement": false,
+                    "default": true
+                },
+                "added_at": {
+                    "name": "added_at",
+                    "type": "integer",
+                    "primaryKey": false,
+                    "notNull": true,
+                    "autoincrement": false
+                },
+                "updated_at": {
+                    "name": "updated_at",
+                    "type": "integer",
+                    "primaryKey": false,
+                    "notNull": true,
+                    "autoincrement": false
+                }
+            },
+            "indexes": {},
+            "foreignKeys": {},
+            "compositePrimaryKeys": {
+                "bidding_wanted_items_account_id_market_hash_name_pk": {
+                    "columns": ["account_id", "market_hash_name"],
+                    "name": "bidding_wanted_items_account_id_market_hash_name_pk"
+                }
+            },
+            "uniqueConstraints": {},
+            "checkConstraints": {
+                "bidding_wanted_items_max_for_type": {
+                    "name": "bidding_wanted_items_max_for_type",
+                    "value": "\"bidding_wanted_items\".\"max_for_type\" IN ('percentage', 'value')"
+                },
+                "bidding_wanted_items_one_max_for": {
+                    "name": "bidding_wanted_items_one_max_for",
+                    "value": "(\"bidding_wanted_items\".\"max_for_type\" = 'percentage' AND \"bidding_wanted_items\".\"max_for_percentage\" IS NOT NULL AND \"bidding_wanted_items\".\"max_for_value_cents\" IS NULL) OR (\"bidding_wanted_items\".\"max_for_type\" = 'value' AND \"bidding_wanted_items\".\"max_for_value_cents\" IS NOT NULL AND \"bidding_wanted_items\".\"max_for_percentage\" IS NULL)"
+                }
+            }
+        }
+    },
+    "views": {},
+    "enums": {},
+    "_meta": {
+        "schemas": {},
+        "tables": {},
+        "columns": {}
+    },
+    "internal": {
+        "indexes": {}
+    }
+}
