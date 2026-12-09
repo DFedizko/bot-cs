@@ -6,6 +6,7 @@ export type ItemDepositedPayload = {
     assetId: string;
     marketHashName: string;
     priceCents: number;
+    reportedAt: number | null;
 };
 
 export class ItemDepositedEvent extends IntegrationEvent<ItemDepositedPayload> {

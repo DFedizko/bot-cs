@@ -7,5 +7,6 @@ export type DepositStatusChange = {
     assetId?: string;
     marketName?: string;
     reversalWindowEndsAt?: number;
+    reportedAt?: number;
     raw: Record<string, unknown>;
 };

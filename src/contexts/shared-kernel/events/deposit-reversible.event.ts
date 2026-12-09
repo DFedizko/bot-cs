@@ -4,6 +4,7 @@ export type DepositReversiblePayload = {
     accountId: number;
     depositId: number;
     reversalWindowEndsAt: number | null;
+    reportedAt: number | null;
 };
 
 export class DepositReversibleEvent extends IntegrationEvent<DepositReversiblePayload> {

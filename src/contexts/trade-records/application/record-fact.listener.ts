@@ -9,9 +9,15 @@ export abstract class RecordFactListener<TEvent extends Event<unknown>> implemen
     abstract subscribedTo(): string;
 
     on(event: TEvent): Promise<void> {
-        this.queue.enqueue({ eventName: event.name, command: this.toCommand(event, event.ocurredAt.getTime()) });
+        const at = this.reportedAtOf(event) ?? event.ocurredAt.getTime();
+        this.queue.enqueue({ eventName: event.name, command: this.toCommand(event, at) });
         return Promise.resolve();
     }
 
     protected abstract toCommand(event: TEvent, at: number): Command;
+
+    private reportedAtOf(event: TEvent): number | null {
+        const { reportedAt } = (event.payload ?? {}) as { reportedAt?: number | null };
+        return reportedAt ?? null;
+    }
 }

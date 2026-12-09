@@ -5,6 +5,7 @@ export type DepositEndedPayload = {
     accountId: number;
     depositId: number;
     ending: DepositEnding;
+    reportedAt: number | null;
 };
 
 export class DepositEndedEvent extends IntegrationEvent<DepositEndedPayload> {

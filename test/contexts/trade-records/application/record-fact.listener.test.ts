@@ -21,6 +21,7 @@ const purchaseConfirmed = (index: number) =>
         priceCents: 1000,
         recommendedPriceCents: 1100,
         wearFloat: null,
+        reportedAt: null,
     });
 
 const burst = () => Array.from({ length: PURCHASES }, (_, index) => purchaseConfirmed(index));

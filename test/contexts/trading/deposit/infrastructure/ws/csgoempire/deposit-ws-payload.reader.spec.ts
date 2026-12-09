@@ -24,6 +24,7 @@ import {
 } from "../../../external/ws/csgoempire/__mocks__/deposit-failed.from-docs.mock";
 
 const MS_PER_SECOND = 1000;
+const LISTED_UPDATED_AT = "2025-02-24T13:43:44Z";
 const CAPTURED_FLOW = [
     { update: listedUpdate(), status: 2 },
     { update: confirmingUpdate(), status: 4 },
@@ -55,6 +56,12 @@ describe("DepositWsPayloadReader", () => {
         const [change] = DepositWsPayloadReader.changesOf(DEPOSITOR_ACCOUNT_ID, tradeStatusEvent(acceptedUpdate()));
 
         expect(change.reversalWindowEndsAt).toBe(PROTECTION_END_AT * MS_PER_SECOND);
+    });
+
+    it("Should read when CSGOEmpire last changed the deposit, as UTC milliseconds", () => {
+        const [change] = DepositWsPayloadReader.changesOf(DEPOSITOR_ACCOUNT_ID, tradeStatusEvent(listedUpdate()));
+
+        expect(change.reportedAt).toBe(Date.parse(LISTED_UPDATED_AT));
     });
 
     it("Should leave the reversal window end unknown when CSGOEmpire sent none", () => {

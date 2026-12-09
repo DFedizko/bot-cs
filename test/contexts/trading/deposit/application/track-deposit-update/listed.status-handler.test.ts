@@ -10,7 +10,7 @@ import {
     DEPOSIT_MARKET_NAME,
     DEPOSIT_VALUE,
 } from "../../external/http/csgoempire/__mocks__/active-trades.mock";
-import { statusChange } from "./__mocks__/deposit-status-change.mock";
+import { REPORTED_AT, statusChange } from "./__mocks__/deposit-status-change.mock";
 
 const listedChange = (overrides = {}) =>
     statusChange({
@@ -42,6 +42,7 @@ describe("ListedStatusHandler", () => {
                     assetId: String(DEPOSIT_ASSET_ID),
                     marketHashName: DEPOSIT_MARKET_NAME,
                     priceCents: DEPOSIT_VALUE,
+                    reportedAt: REPORTED_AT,
                 },
             }),
         ]);

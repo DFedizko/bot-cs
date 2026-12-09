@@ -10,10 +10,15 @@ export class CreditedStatusHandler implements StrategyHandler<DepositStatusChang
         private readonly eventBus: EventBus,
     ) {}
 
-    async handle({ accountId, depositId, coinValue }: DepositStatusChange): Promise<void> {
+    async handle({ accountId, depositId, coinValue, reportedAt }: DepositStatusChange): Promise<void> {
         if (!this.progress.claimCredit(depositId)) return;
         try {
-            const event = new DepositCreditedEvent({ accountId, depositId, coinValue: coinValue ?? null });
+            const event = new DepositCreditedEvent({
+                accountId,
+                depositId,
+                coinValue: coinValue ?? null,
+                reportedAt: reportedAt ?? null,
+            });
             await this.eventBus.publish([event]);
         } catch (error: unknown) {
             this.progress.releaseCredit(depositId);

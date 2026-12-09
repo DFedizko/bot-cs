@@ -27,6 +27,7 @@ import { depositStatus, SENDING, TERMINAL_STATUSES, tradeStatus } from "./__mock
 const TRADE_STATUS = "trade_status";
 const SENT_AT = "2026-11-21 10:15:30";
 const SENT_AT_UTC = "2026-11-21T10:15:30Z";
+const PURCHASED_AT_UTC = "2025-02-25T01:01:01Z";
 
 const listenTo = async (container: Container): Promise<CsgDeliveryWsClientFakeAdapter> => {
     const wsClient = new CsgDeliveryWsClientFakeAdapter();
@@ -75,6 +76,7 @@ describe("TradeStatusWsController", () => {
                         priceCents: withdrawal.total_value,
                         recommendedPriceCents: withdrawal.item.suggested_price,
                         wearFloat: withdrawal.item.wear,
+                        reportedAt: Date.parse(PURCHASED_AT_UTC),
                     }),
                 }),
             );

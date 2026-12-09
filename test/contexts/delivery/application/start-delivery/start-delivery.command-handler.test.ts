@@ -28,13 +28,19 @@ const startDeliveryCommand = (overrides: Partial<StartDeliveryProps> = {}) =>
         marketName: MARKET_NAME,
         appId: 730,
         sellerSteamId: SELLER_STEAM_ID,
-        purchase: { priceCents: PRICE_CENTS, recommendedPriceCents: RECOMMENDED_CENTS, wearFloat: WEAR_FLOAT },
+        purchase: {
+            priceCents: PRICE_CENTS,
+            recommendedPriceCents: RECOMMENDED_CENTS,
+            wearFloat: WEAR_FLOAT,
+            reportedAt: PURCHASED_AT,
+        },
         ...overrides,
     });
 
 const PRICE_CENTS = 1000;
 const RECOMMENDED_CENTS = 1100;
 const WEAR_FLOAT = 0.2154;
+const PURCHASED_AT = Date.parse("2026-12-09T10:00:00.000Z");
 const publishedEvents = (publishSpy: { mock: { calls: unknown[][] } }) =>
     publishSpy.mock.calls.flatMap(([events]) => events as { name: string }[]);
 
@@ -80,6 +86,7 @@ describe("StartDeliveryCommandHandler", () => {
                     priceCents: PRICE_CENTS,
                     recommendedPriceCents: RECOMMENDED_CENTS,
                     wearFloat: WEAR_FLOAT,
+                    reportedAt: PURCHASED_AT,
                 },
             }),
         );

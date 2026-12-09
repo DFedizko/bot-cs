@@ -4,6 +4,7 @@ export type ConfirmedPurchase = {
     priceCents: number;
     recommendedPriceCents: number | null;
     wearFloat: number | null;
+    reportedAt: number | null;
 };
 
 export type StartDeliveryProps = {

@@ -6,9 +6,14 @@ import type { DepositStatusChange } from "./deposit-status-change";
 export class ReversibleStatusHandler implements StrategyHandler<DepositStatusChange> {
     constructor(private readonly eventBus: EventBus) {}
 
-    async handle({ accountId, depositId, reversalWindowEndsAt }: DepositStatusChange): Promise<void> {
+    async handle({ accountId, depositId, reversalWindowEndsAt, reportedAt }: DepositStatusChange): Promise<void> {
         await this.eventBus.publish([
-            new DepositReversibleEvent({ accountId, depositId, reversalWindowEndsAt: reversalWindowEndsAt ?? null }),
+            new DepositReversibleEvent({
+                accountId,
+                depositId,
+                reversalWindowEndsAt: reversalWindowEndsAt ?? null,
+                reportedAt: reportedAt ?? null,
+            }),
         ]);
     }
 }

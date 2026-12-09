@@ -5,7 +5,7 @@ import { DepositReversibleEvent } from "@/contexts/shared-kernel/events/deposit-
 import { depositTestContainer } from "../../__builders__/deposit-test-container.builder";
 import { DEPOSITOR_ACCOUNT_ID } from "../../external/ws/csgoempire/csg-deposit.ws-client.fake-adapter";
 import { DEPOSIT_ID } from "../../external/http/csgoempire/__mocks__/active-trades.mock";
-import { statusChange } from "./__mocks__/deposit-status-change.mock";
+import { REPORTED_AT, statusChange } from "./__mocks__/deposit-status-change.mock";
 
 const WINDOW_ENDS_AT = Date.parse("2026-12-16T12:00:00.000Z");
 
@@ -29,7 +29,12 @@ describe("ReversibleStatusHandler", () => {
         expect(publishSpy).toHaveBeenCalledWith([
             expect.objectContaining({
                 name: DepositReversibleEvent.EVENT_NAME,
-                payload: { accountId: DEPOSITOR_ACCOUNT_ID, depositId: DEPOSIT_ID, reversalWindowEndsAt: announced },
+                payload: {
+                    accountId: DEPOSITOR_ACCOUNT_ID,
+                    depositId: DEPOSIT_ID,
+                    reversalWindowEndsAt: announced,
+                    reportedAt: REPORTED_AT,
+                },
             }),
         ]);
     });

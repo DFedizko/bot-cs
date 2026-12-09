@@ -54,7 +54,7 @@ describe("MarkDeliveryReceivedCommandHandler", () => {
 
         await markDeliveryReceived(container);
 
-        expect(publishedNames(publishSpy)).toContain(DeliveryReceivedEvent.EVENT_NAME);
+        expect(publishedNames(publishSpy)).toEqual([DeliveryReceivedEvent.EVENT_NAME, ItemReceivedEvent.EVENT_NAME]);
     });
 
     it("Should publish that the bought item arrived, with no trade lock end it could know", async () => {

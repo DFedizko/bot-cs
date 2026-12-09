@@ -5,7 +5,7 @@ import { DepositCreditedEvent } from "@/contexts/shared-kernel/events/deposit-cr
 import { depositTestContainer } from "../../__builders__/deposit-test-container.builder";
 import { DEPOSITOR_ACCOUNT_ID } from "../../external/ws/csgoempire/csg-deposit.ws-client.fake-adapter";
 import { DEPOSIT_ID, DEPOSIT_VALUE } from "../../external/http/csgoempire/__mocks__/active-trades.mock";
-import { creditedChangeFromDocs } from "./__mocks__/deposit-status-change.mock";
+import { creditedChangeFromDocs, REPORTED_AT } from "./__mocks__/deposit-status-change.mock";
 
 let container: Container;
 
@@ -24,8 +24,23 @@ describe("CreditedStatusHandler", () => {
         expect(publishSpy).toHaveBeenCalledWith([
             expect.objectContaining({
                 name: DepositCreditedEvent.EVENT_NAME,
-                payload: { accountId: DEPOSITOR_ACCOUNT_ID, depositId: DEPOSIT_ID, coinValue: DEPOSIT_VALUE },
+                payload: {
+                    accountId: DEPOSITOR_ACCOUNT_ID,
+                    depositId: DEPOSIT_ID,
+                    coinValue: DEPOSIT_VALUE,
+                    reportedAt: REPORTED_AT,
+                },
             }),
+        ]);
+    });
+
+    it("Should announce when CSGOEmpire reported the credit", async () => {
+        const publishSpy = publishSpyOf();
+
+        await container.get(CREDITED_STATUS_HANDLER).handle(creditedChangeFromDocs());
+
+        expect(publishSpy).toHaveBeenCalledWith([
+            expect.objectContaining({ payload: expect.objectContaining({ reportedAt: REPORTED_AT }) }),
         ]);
     });
 

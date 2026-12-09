@@ -4,6 +4,7 @@ export type DepositCreditedPayload = {
     accountId: number;
     depositId: number;
     coinValue: number | null;
+    reportedAt?: number | null;
 };
 
 export class DepositCreditedEvent extends IntegrationEvent<DepositCreditedPayload> {

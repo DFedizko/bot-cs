@@ -7,6 +7,7 @@ export type PurchaseConfirmedPayload = {
     priceCents: number;
     recommendedPriceCents: number | null;
     wearFloat: number | null;
+    reportedAt: number | null;
 };
 
 export class PurchaseConfirmedEvent extends IntegrationEvent<PurchaseConfirmedPayload> {

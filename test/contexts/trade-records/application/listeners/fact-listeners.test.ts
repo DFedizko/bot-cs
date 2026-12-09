@@ -32,6 +32,7 @@ const NAME = "AK-47 | Redline (Field-Tested)";
 const AT = Date.parse("2026-12-09T12:00:00.000Z");
 const OFFER_ID = "7712345678";
 const CENTS = 1200;
+const REPORTED_AT = Date.parse("2026-12-09T11:59:00.000Z");
 const ENDS_AT = Date.parse("2026-12-16T12:00:00.000Z");
 
 const at = <T extends Event<unknown>>(event: T): T => Object.assign(event, { ocurredAt: new Date(AT) });
@@ -46,6 +47,7 @@ const CASES: [string, Event<unknown>, Command][] = [
             priceCents: CENTS,
             recommendedPriceCents: null,
             wearFloat: null,
+            reportedAt: null,
         }),
         new RecordPurchaseCommand({
             accountId: ACCOUNT_ID,
@@ -70,6 +72,7 @@ const CASES: [string, Event<unknown>, Command][] = [
             assetId: ASSET_ID,
             marketHashName: NAME,
             priceCents: CENTS,
+            reportedAt: null,
         }),
         new RecordListingCommand({
             accountId: ACCOUNT_ID,
@@ -112,7 +115,12 @@ const CASES: [string, Event<unknown>, Command][] = [
     ],
     [
         "a reversible deposit",
-        new DepositReversibleEvent({ accountId: ACCOUNT_ID, depositId: DEPOSIT_ID, reversalWindowEndsAt: ENDS_AT }),
+        new DepositReversibleEvent({
+            accountId: ACCOUNT_ID,
+            depositId: DEPOSIT_ID,
+            reversalWindowEndsAt: ENDS_AT,
+            reportedAt: null,
+        }),
         new RecordReversalWindowCommand({ depositId: DEPOSIT_ID, endsAt: ENDS_AT, at: AT }),
     ],
     [
@@ -122,7 +130,12 @@ const CASES: [string, Event<unknown>, Command][] = [
     ],
     [
         "an ended deposit",
-        new DepositEndedEvent({ accountId: ACCOUNT_ID, depositId: DEPOSIT_ID, ending: DepositEnding.REVERSED }),
+        new DepositEndedEvent({
+            accountId: ACCOUNT_ID,
+            depositId: DEPOSIT_ID,
+            ending: DepositEnding.REVERSED,
+            reportedAt: null,
+        }),
         new RecordDepositEndingCommand({ depositId: DEPOSIT_ID, ending: DepositEnding.REVERSED, at: AT }),
     ],
 ];
@@ -155,5 +168,24 @@ describe("Trade record fact listeners", () => {
         void listenerOf(at(event)).on(event);
 
         expect(dispatchSpy).not.toHaveBeenCalled();
+    });
+
+    it("Should date a fact when the marketplace reported it, not when the bot saw it", async () => {
+        const dispatchSpy = jest.spyOn(container.get(COMMAND_BUS), "dispatch").mockResolvedValue();
+        const event = at(
+            new DepositEndedEvent({
+                accountId: ACCOUNT_ID,
+                depositId: DEPOSIT_ID,
+                ending: DepositEnding.REVERSED,
+                reportedAt: REPORTED_AT,
+            }),
+        );
+
+        await listenerOf(event).on(event);
+        await container.get(TRADE_RECORD_FACT_QUEUE).whenIdle();
+
+        expect(dispatchSpy).toHaveBeenCalledWith(
+            new RecordDepositEndingCommand({ depositId: DEPOSIT_ID, ending: DepositEnding.REVERSED, at: REPORTED_AT }),
+        );
     });
 });
