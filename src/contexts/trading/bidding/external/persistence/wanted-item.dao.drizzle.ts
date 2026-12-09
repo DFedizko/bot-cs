@@ -4,9 +4,7 @@ import type { WantedItemDao } from "../../infrastructure/persistence/wanted-item
 import type { WantedItemRow } from "../../infrastructure/persistence/wanted-item.row";
 import { biddingWantedItems as items } from "./wanted-items.schema";
 
-export class WantedItemDaoDrizzle
-    implements WantedItemDao.FindByName, WantedItemDao.FindAll, WantedItemDao.Upsert, WantedItemDao.Delete
-{
+export class WantedItemDaoDrizzle implements WantedItemDao {
     constructor(private readonly database: DrizzleDatabase) {}
 
     async findByName(accountId: number, name: string): Promise<WantedItemRow | undefined> {

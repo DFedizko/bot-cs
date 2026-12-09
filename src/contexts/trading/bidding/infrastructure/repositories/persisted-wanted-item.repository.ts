@@ -6,18 +6,9 @@ import type { WantedItem } from "../../domain/wanted-item/wanted-item";
 import type { WantedItemDao } from "../persistence/wanted-item.dao";
 import { WantedItemMapper } from "../persistence/wanted-item.mapper";
 
-export class PersistedWantedItemRepository
-    implements
-        WantedItemRepository.FindByName,
-        WantedItemRepository.FindAll,
-        WantedItemRepository.Save,
-        WantedItemRepository.Remove
-{
+export class PersistedWantedItemRepository implements WantedItemRepository {
     constructor(
-        private readonly dao: WantedItemDao.FindByName &
-            WantedItemDao.FindAll &
-            WantedItemDao.Upsert &
-            WantedItemDao.Delete,
+        private readonly dao: WantedItemDao,
         private readonly clock: Clock,
     ) {}
 

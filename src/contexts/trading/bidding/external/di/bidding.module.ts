@@ -144,17 +144,13 @@ export class BiddingModule extends ContainerModule {
             .inSingletonScope();
         bind(WANTED_ITEM_PERSISTED_REPO)
             .toResolvedValue(
-                (
-                    dao: WantedItemDao.FindByName & WantedItemDao.FindAll & WantedItemDao.Upsert & WantedItemDao.Delete,
-                    clock: Clock,
-                ) => new PersistedWantedItemRepository(dao, clock),
+                (dao: WantedItemDao, clock: Clock) => new PersistedWantedItemRepository(dao, clock),
                 [WANTED_ITEM_DAO, CLOCK],
             )
             .inSingletonScope();
         bind(WANTED_ITEM_CACHE)
             .toResolvedValue(
-                (persisted: WantedItemRepository.FindAll & WantedItemRepository.Save & WantedItemRepository.Remove) =>
-                    new WantedItemRepositoryCached(persisted),
+                (persisted: WantedItemRepository) => new WantedItemRepositoryCached(persisted),
                 [WANTED_ITEM_PERSISTED_REPO],
             )
             .inSingletonScope();

@@ -72,19 +72,10 @@ export const ACTIVE_TRADES_GATEWAY = identifier<ActiveTradesGateway>("ActiveTrad
 export const ACCOUNT_STORE = identifier<AccountStoreInMemory>("AccountStore");
 export const ACCOUNT_REPOSITORY = identifier<AccountRepository>("AccountRepository");
 export const ACCOUNTS_DAO = identifier<AccountsDao>("AccountsDao");
-export const WANTED_ITEM_DAO = identifier<
-    WantedItemDao.FindByName & WantedItemDao.FindAll & WantedItemDao.Upsert & WantedItemDao.Delete
->("WantedItemDao");
-export const WANTED_ITEM_PERSISTED_REPO = identifier<
-    WantedItemRepository.FindByName &
-        WantedItemRepository.FindAll &
-        WantedItemRepository.Save &
-        WantedItemRepository.Remove
->("PersistedWantedItemRepository");
+export const WANTED_ITEM_DAO = identifier<WantedItemDao>("WantedItemDao");
+export const WANTED_ITEM_PERSISTED_REPO = identifier<WantedItemRepository>("PersistedWantedItemRepository");
 export const WANTED_ITEM_CACHE = identifier<WantedItemRepositoryCached>("WantedItemRepositoryCached");
-export const WANTED_ITEM_REPOSITORY = identifier<
-    WantedItemRepository.FindByName & WantedItemRepository.Save & WantedItemRepository.Remove
->("WantedItemRepository");
+export const WANTED_ITEM_REPOSITORY = identifier<WantedItemRepository>("WantedItemRepository");
 export const WANTED_ITEMS_DAO = identifier<WantedItemsDao.List>("WantedItemsDao");
 export const CATALOG_DETAILS_GATEWAY = identifier<CatalogDetailsGateway>("CatalogDetailsGateway");
 export const AUCTION_PARTICIPATION_REPO = identifier<AuctionParticipationRepository>("AuctionParticipationRepository");

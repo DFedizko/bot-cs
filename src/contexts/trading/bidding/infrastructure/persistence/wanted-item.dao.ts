@@ -1,5 +1,8 @@
 import type { WantedItemRow } from "./wanted-item.row";
 
+export interface WantedItemDao
+    extends WantedItemDao.FindByName, WantedItemDao.FindAll, WantedItemDao.Upsert, WantedItemDao.Delete {}
+
 export namespace WantedItemDao {
     export interface FindByName {
         findByName(accountId: number, name: string): Promise<WantedItemRow | undefined>;

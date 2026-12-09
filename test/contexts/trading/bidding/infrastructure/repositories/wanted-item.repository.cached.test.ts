@@ -59,6 +59,19 @@ describe("WantedItemRepositoryCached", () => {
         expect([findSpy, findAllSpy].map((spy) => spy.mock.calls.length)).toEqual([0, 0]);
     });
 
+    it("Should list the wanted items of every account from memory", async () => {
+        await container.get(WANTED_ITEM_CACHE).save(asiimov());
+        await container.get(WANTED_ITEM_CACHE).save(asiimov(OTHER_ACCOUNT_ID));
+        const findAllSpy = jest.spyOn(container.get(WANTED_ITEM_PERSISTED_REPO), "findAll");
+
+        const wantedItems = await container.get(WANTED_ITEM_CACHE).findAll();
+
+        expect({ read: findAllSpy.mock.calls.length, items: wantedItems.map((item) => item.toPrimitives()) }).toEqual({
+            read: 0,
+            items: [asiimov().toPrimitives(), asiimov(OTHER_ACCOUNT_ID).toPrimitives()],
+        });
+    });
+
     it("Should not find the wanted item of another account", async () => {
         await container.get(WANTED_ITEM_CACHE).save(asiimov());
 
