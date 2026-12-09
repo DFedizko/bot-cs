@@ -17,8 +17,8 @@ import {
     OTHER_ACCOUNT_ID,
     REDLINE,
     VULCAN,
-    wantedItemRecord,
-} from "./__mocks__/wanted-item-record.mock";
+    wantedItemPrimitives,
+} from "./__mocks__/wanted-item-primitives.mock";
 import { CatalogDetailsGatewayFakeAdapter } from "../../infrastructure/gateways/catalog-details.gateway.fake-adapter";
 
 const MAX_VALUE = 19400;
@@ -27,7 +27,8 @@ const FIRST_PAGE = { page: 1, pageSize: 2 };
 const SECOND_PAGE = { page: 2, pageSize: 2 };
 const NO_COUNTS = { all: 0, enabled: 0, disabled: 0 };
 
-const record = (name: string, enabled = true, accountId = ACCOUNT_ID) => wantedItemRecord({ name, enabled, accountId });
+const record = (name: string, enabled = true, accountId = ACCOUNT_ID) =>
+    wantedItemPrimitives({ name, enabled, accountId });
 
 const dto = (name: string, enabled = true) => ({
     name,

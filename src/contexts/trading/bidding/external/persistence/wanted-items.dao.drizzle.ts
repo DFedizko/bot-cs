@@ -30,7 +30,6 @@ export class WantedItemsDaoDrizzle implements WantedItemsDao {
     static readonly RARITY = "rarity";
     private static readonly PERCENTAGE_RANK = 0;
     private static readonly VALUE_RANK = 1;
-    private static readonly NO_ITEMS = 0;
     private static readonly MAX_TYPE_RANK = sql`CASE WHEN ${items.maxForType} = ${sql.raw(`'${MaxForType.PERCENTAGE}'`)} THEN ${sql.raw(String(WantedItemsDaoDrizzle.PERCENTAGE_RANK))} ELSE ${sql.raw(String(WantedItemsDaoDrizzle.VALUE_RANK))} END`;
     private static readonly MAX_AMOUNT = sql`COALESCE(CAST(${items.maxForPercentage} AS REAL), ${items.maxForValueCents})`;
     private static readonly ORDER_BY: Record<ColumnSortField, SQL[]> = {
@@ -62,12 +61,11 @@ export class WantedItemsDaoDrizzle implements WantedItemsDao {
     }
 
     private countAll(accountId: number): WantedItemCounts {
-        const counted = this.database
+        const { all, enabled } = this.database
             .select({ all: sql<number>`COUNT(*)`, enabled: sql<number>`COALESCE(SUM(${items.enabled}), 0)` })
             .from(items)
             .where(eq(items.accountId, accountId))
-            .get();
-        const { all, enabled }: Counted = counted ?? { all: WantedItemsDaoDrizzle.NO_ITEMS, enabled: 0 };
+            .get() as Counted;
         return { all, enabled, disabled: all - enabled };
     }
 

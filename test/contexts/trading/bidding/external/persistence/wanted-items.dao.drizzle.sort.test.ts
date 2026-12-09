@@ -22,8 +22,8 @@ import {
     catalogDetails,
     REDLINE,
     VULCAN,
-    wantedItemRecord,
-} from "./__mocks__/wanted-item-record.mock";
+    wantedItemPrimitives,
+} from "./__mocks__/wanted-item-primitives.mock";
 import { CatalogDetailsGatewayFakeAdapter } from "../../infrastructure/gateways/catalog-details.gateway.fake-adapter";
 
 const ONE_MINUTE_MS = 60_000;
@@ -36,7 +36,7 @@ const EVERY_ITEM = { page: 1, pageSize: 10 };
 const SECOND_PAGE = { page: 2, pageSize: 2 };
 
 const addedMinutesLater = (name: string, minutes: number) =>
-    wantedItemRecord({ name, addedAt: ADDED_AT + minutes * ONE_MINUTE_MS });
+    wantedItemPrimitives({ name, addedAt: ADDED_AT + minutes * ONE_MINUTE_MS });
 
 const putAll = (container: Container, records: WantedItemPrimitives[]) =>
     records.reduce(
@@ -59,11 +59,11 @@ const namesSortedBy = async (
 
 const putMaxes = (container: Container) =>
     putAll(container, [
-        wantedItemRecord({ name: ASIIMOV, maxFor: maxForValue(19400) }),
-        wantedItemRecord({ name: REDLINE, maxFor: maxForPercentage("10") }),
-        wantedItemRecord({ name: VULCAN, maxFor: maxForPercentage("-4.05") }),
-        wantedItemRecord({ name: KARAMBIT, maxFor: maxForValue(900) }),
-        wantedItemRecord({ name: KNIFE, maxFor: maxForPercentage("-3") }),
+        wantedItemPrimitives({ name: ASIIMOV, maxFor: maxForValue(19400) }),
+        wantedItemPrimitives({ name: REDLINE, maxFor: maxForPercentage("10") }),
+        wantedItemPrimitives({ name: VULCAN, maxFor: maxForPercentage("-4.05") }),
+        wantedItemPrimitives({ name: KARAMBIT, maxFor: maxForValue(900) }),
+        wantedItemPrimitives({ name: KNIFE, maxFor: maxForPercentage("-3") }),
     ]);
 
 const stubCatalog = (container: Container) =>
@@ -193,7 +193,7 @@ describe("WantedItemsDaoDrizzle sort", () => {
         );
         await putAll(
             container,
-            [REDLINE, STICKER, AGENT, KEY].map((name) => wantedItemRecord({ name })),
+            [REDLINE, STICKER, AGENT, KEY].map((name) => wantedItemPrimitives({ name })),
         );
 
         const names = await namesSortedBy(container, "rarity", "asc");
