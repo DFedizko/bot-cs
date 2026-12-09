@@ -3,7 +3,7 @@ import { HttpServerBunAdapter } from "@/packages/external/http/server/http-serve
 import { HttpMethod } from "@/packages/infrastructure/http/http-method";
 import type { HttpRouteDoc } from "@/packages/infrastructure/http/docs/http-route.doc";
 import type { Validator } from "@/packages/infrastructure/validation/validator";
-import { freePort } from "@/packages/external/http/__builders__/free-port.builder";
+import { listenOnAnyPort } from "@/packages/external/http/__builders__/any-port.builder";
 
 const FOO_PATH = "/foos/:fooId";
 const FOO_DOC: HttpRouteDoc = { summary: "Add a foo", description: "Adds a foo", tags: ["Foos"], responses: [] };
@@ -47,8 +47,7 @@ describe("HttpServerRouteRecordingDecorator", () => {
 
     it("Should serve the route on the decorated server", async () => {
         server.get("/foo", () => ({ body: { served: true } }));
-        const port = freePort();
-        server.listen(port);
+        const port = listenOnAnyPort(server);
 
         const response = await fetch(`http://localhost:${port}/foo`);
 

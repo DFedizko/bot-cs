@@ -1,4 +1,5 @@
 import type { Container } from "inversify";
+import { listenOnAnyPort } from "@/packages/external/http/__builders__/any-port.builder";
 import { HttpServerExpressAdapter } from "@/packages/external/http/server/http-server.express-adapter";
 import { WsServerSocketIoAdapter } from "@/packages/external/web-socket/server/ws-server.socket-io-adapter";
 import type { HttpServer } from "@/packages/infrastructure/http/http-server";
@@ -15,8 +16,6 @@ import {
     SOCKET_METADATA_HTTP,
 } from "@/contexts/trading/shared/external/di/trading-shared.identifiers";
 
-const PORT = 8888;
-
 let container: Container;
 let httpServer: HttpServer;
 let wsServer: WsServer;
@@ -25,8 +24,8 @@ beforeEach(() => {
     container = testContainer();
     httpServer = new HttpServerExpressAdapter();
     wsServer = new WsServerSocketIoAdapter((httpServer as HttpServerExpressAdapter).http);
-    container.rebind(CSG_WS_CLIENT).toConstantValue(new CsgWsClientFakeAdapter(`ws://localhost:${PORT}`));
-    httpServer.listen(PORT);
+    const port = listenOnAnyPort(httpServer);
+    container.rebind(CSG_WS_CLIENT).toConstantValue(new CsgWsClientFakeAdapter(`ws://localhost:${port}`));
 });
 
 afterEach(async () => {

@@ -13,6 +13,7 @@ import type { HttpHeaders } from "@/packages/infrastructure/http/http-headers";
 import type { HttpErrorMapper } from "../../../infrastructure/http/http-error.mapper";
 import { HttpErrorMapperByErrorClass } from "../../../infrastructure/http/http-error.mapper.by-error-class";
 import { MalformedBodyError } from "../../../infrastructure/http/errors/malformed-body.error";
+import { ServerNotListeningError } from "../../../infrastructure/http/server-not-listening.error";
 
 const ONE_SECOND_IN_MS = 1000;
 const BODY_PARSE_FAILED = "entity.parse.failed";
@@ -52,6 +53,12 @@ export class HttpServerExpressAdapter implements HttpServer {
 
     listen(port: number, callback?: () => void): void {
         this.http.listen(port, callback);
+    }
+
+    port(): number {
+        const address = this.http.address();
+        if (!address || typeof address === "string") throw new ServerNotListeningError();
+        return address.port;
     }
 
     async close(): Promise<void> {

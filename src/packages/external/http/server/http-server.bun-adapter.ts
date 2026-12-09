@@ -4,6 +4,7 @@ import { HttpStatus } from "../../../infrastructure/http/http-status";
 import type { HttpErrorMapper } from "../../../infrastructure/http/http-error.mapper";
 import { HttpErrorMapperByErrorClass } from "../../../infrastructure/http/http-error.mapper.by-error-class";
 import { MalformedBodyError } from "../../../infrastructure/http/errors/malformed-body.error";
+import { ServerNotListeningError } from "../../../infrastructure/http/server-not-listening.error";
 
 type BunCallback = (req: Bun.BunRequest) => Promise<Response>;
 
@@ -50,6 +51,11 @@ export class HttpServerBunAdapter implements HttpServer {
         });
         this.ws?.attatch(this.server);
         callback?.();
+    }
+
+    port(): number {
+        if (!this.server?.port) throw new ServerNotListeningError();
+        return this.server.port;
     }
 
     async close(): Promise<void> {

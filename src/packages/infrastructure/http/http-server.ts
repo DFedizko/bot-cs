@@ -42,5 +42,6 @@ export interface HttpServer {
     put(path: string, callback: Callback, options?: HttpRouteOptions): void;
     delete(path: string, callback: Callback, options?: HttpRouteOptions): void;
     listen(port: number, callback?: () => void): void;
+    port(): number;
     close(): Promise<void>;
 }

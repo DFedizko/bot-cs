@@ -3,15 +3,14 @@ import { HttpStatus } from "@/packages/infrastructure/http/http-status";
 import { CommandBusInMemory } from "@/packages/infrastructure/command-bus/command-bus.in-memory";
 import { FooCommand } from "@/packages/building-blocks/__mocks__/foo.command";
 import { EmptyStringError } from "@/packages/error/empty-string.error";
-import { freePort } from "@/packages/external/http/__builders__/free-port.builder";
+import { listenOnAnyPort } from "@/packages/external/http/__builders__/any-port.builder";
 import { HTTP_SERVERS } from "@/packages/external/http/__builders__/http-servers.builder";
 import { FooHttpController } from "./__stubs__/foo.http-controller";
 
 let httpServer: HttpServer;
 
 const postFoo = async (server: HttpServer) => {
-    const port = freePort();
-    server.listen(port);
+    const port = listenOnAnyPort(server);
     const response = await fetch(`http://localhost:${port}${FooHttpController.PATH}`, { method: "POST" });
     return { status: response.status, body: await response.text() };
 };

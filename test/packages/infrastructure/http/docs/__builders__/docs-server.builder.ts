@@ -1,5 +1,5 @@
 import { HttpServerBunAdapter } from "@/packages/external/http/server/http-server.bun-adapter";
-import { freePort } from "@/packages/external/http/__builders__/free-port.builder";
+import { listenOnAnyPort } from "@/packages/external/http/__builders__/any-port.builder";
 import { ApiDocumentHttpController } from "@/packages/infrastructure/http/docs/api-document.http-controller";
 import { ApiReferenceHttpController } from "@/packages/infrastructure/http/docs/api-reference.http-controller";
 import type { ApiDocument } from "@/packages/infrastructure/http/docs/api-document";
@@ -17,7 +17,6 @@ export const startDocsServer = (): DocsServer => {
     const server = new HttpServerBunAdapter();
     new ApiDocumentHttpController(server, apiDocument);
     new ApiReferenceHttpController(server, apiReferencePage);
-    const port = freePort();
-    server.listen(port);
+    const port = listenOnAnyPort(server);
     return { url: `http://localhost:${port}`, server };
 };

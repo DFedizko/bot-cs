@@ -1,6 +1,6 @@
 import type { Container } from "inversify";
 import { HTTP_SERVER, LOGGER } from "@/packages/external/di/packages.identifiers";
-import { freePort } from "@/packages/external/http/__builders__/free-port.builder";
+import { listenOnAnyPort } from "@/packages/external/http/__builders__/any-port.builder";
 import {
     CANCEL_DEPOSIT_CONTROLLER,
     DEPOSIT_ITEMS_CONTROLLER,
@@ -37,8 +37,7 @@ export const inventoryPath = (accountId: number | string): string => `/accounts/
 export const startDepositsApi = async (container: Container): Promise<DepositsApi> => {
     jest.spyOn(container.get(LOGGER), "log").mockImplementation(() => {});
     await Promise.all(DEPOSIT_CONTROLLERS.map((id) => container.getAsync(id)));
-    const port = freePort();
-    container.get(HTTP_SERVER).listen(port);
+    const port = listenOnAnyPort(container.get(HTTP_SERVER));
     return {
         send: async (method, path, body) => {
             const init =
