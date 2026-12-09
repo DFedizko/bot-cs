@@ -4,11 +4,17 @@ import type { DrizzleDatabase } from "@/packages/external/database/drizzle-datab
 import type { AccountId } from "@/contexts/shared-kernel/domain/account-id";
 import type { MarketHashName } from "@/contexts/shared-kernel/domain/market-hash-name";
 import type { WantedItem } from "../../domain/wanted-item/wanted-item";
-import type { PersistedWantedItemRepository } from "../../infrastructure/repositories/persisted-wanted-item.repository";
+import type { WantedItemRepository } from "../../application/wanted-item.repository";
 import { WantedItemMapper } from "../../infrastructure/persistence/wanted-item.mapper";
 import { biddingWantedItems } from "./wanted-items.schema";
 
-export class WantedItemRepositoryDrizzle implements PersistedWantedItemRepository {
+export class WantedItemRepositoryDrizzle
+    implements
+        WantedItemRepository.FindByName,
+        WantedItemRepository.FindAll,
+        WantedItemRepository.Save,
+        WantedItemRepository.Remove
+{
     constructor(
         private readonly database: DrizzleDatabase,
         private readonly clock: Clock,

@@ -10,7 +10,7 @@ import { MarketHashName } from "@/contexts/shared-kernel/domain/market-hash-name
 
 export class AddWantedItemCommandHandler implements CommandHandler<AddWantedItemCommand> {
     constructor(
-        private readonly wantedItemRepo: WantedItemRepository,
+        private readonly wantedItemRepo: WantedItemRepository.FindByName & WantedItemRepository.Save,
         private readonly clock: Clock,
         private readonly converter: UserCurrencyConverter,
     ) {}

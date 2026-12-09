@@ -9,7 +9,7 @@ import { WantedItemNotFoundError } from "../../domain/wanted-item/errors/wanted-
 
 export class EditWantedItemCommandHandler implements CommandHandler<EditWantedItemCommand> {
     constructor(
-        private readonly wantedItemRepo: WantedItemRepository,
+        private readonly wantedItemRepo: WantedItemRepository.FindByName & WantedItemRepository.Save,
         private readonly converter: UserCurrencyConverter,
     ) {}
 

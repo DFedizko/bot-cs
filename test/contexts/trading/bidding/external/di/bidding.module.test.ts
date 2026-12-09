@@ -108,7 +108,8 @@ describe.each(ENVIRONMENTS)("BiddingModule in %s", (nodeEnv) => {
     });
 
     it("Should share the cached wanted item repository", () => {
-        const cache: WantedItemRepository = container.get(WANTED_ITEM_CACHE);
+        const cache: WantedItemRepository.FindByName & WantedItemRepository.Save & WantedItemRepository.Remove =
+            container.get(WANTED_ITEM_CACHE);
 
         expect(container.get(WANTED_ITEM_REPOSITORY)).toBe(cache);
     });

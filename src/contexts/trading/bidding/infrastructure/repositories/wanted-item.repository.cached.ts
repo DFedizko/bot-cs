@@ -2,12 +2,17 @@ import type { AccountId } from "@/contexts/shared-kernel/domain/account-id";
 import type { MarketHashName } from "@/contexts/shared-kernel/domain/market-hash-name";
 import type { WantedItemRepository } from "../../application/wanted-item.repository";
 import { WantedItem, type WantedItemPrimitives } from "../../domain/wanted-item/wanted-item";
-import type { PersistedWantedItemRepository } from "./persisted-wanted-item.repository";
 
-export class WantedItemRepositoryCached implements WantedItemRepository {
+export class WantedItemRepositoryCached
+    implements WantedItemRepository.FindByName, WantedItemRepository.Save, WantedItemRepository.Remove
+{
     private readonly byAccount = new Map<number, Map<string, WantedItemPrimitives>>();
 
-    constructor(private readonly persisted: PersistedWantedItemRepository) {}
+    constructor(
+        private readonly persisted: WantedItemRepository.FindAll &
+            WantedItemRepository.Save &
+            WantedItemRepository.Remove,
+    ) {}
 
     async load(): Promise<void> {
         const wantedItems = await this.persisted.findAll();

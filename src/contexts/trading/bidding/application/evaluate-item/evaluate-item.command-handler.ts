@@ -12,7 +12,7 @@ const FAILURE_SEPARATOR = "; ";
 
 export class EvaluateItemCommandHandler implements CommandHandler<EvaluateItemCommand> {
     constructor(
-        private readonly wantedItemRepository: WantedItemRepository,
+        private readonly wantedItemRepository: WantedItemRepository.FindByName,
         private readonly logger: Logger,
         private readonly eventBus: EventBus,
     ) {}
