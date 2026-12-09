@@ -4,6 +4,7 @@ import { fakeExternals } from "./externals.builder";
 
 const API_KEY = "api-key";
 const ANY_FREE_PORT = 0;
+const IN_MEMORY_DATABASE = ":memory:";
 const REAL_GATEWAYS_ENV = "production";
 const STEAM_ACCOUNTS = JSON.stringify([
     {
@@ -24,5 +25,11 @@ const STEAM_ACCOUNTS = JSON.stringify([
 
 export const testContainer = (nodeEnv: AppEnv["NODE_ENV"] = REAL_GATEWAYS_ENV): Container =>
     fakeExternals(
-        new RootContainer({ NODE_ENV: nodeEnv, CSGOEMPIRE_API_KEY: API_KEY, HTTP_PORT: ANY_FREE_PORT, STEAM_ACCOUNTS }),
+        new RootContainer({
+            NODE_ENV: nodeEnv,
+            CSGOEMPIRE_API_KEY: API_KEY,
+            HTTP_PORT: ANY_FREE_PORT,
+            DATABASE_PATH: IN_MEMORY_DATABASE,
+            STEAM_ACCOUNTS,
+        }),
     );

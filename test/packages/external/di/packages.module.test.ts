@@ -42,6 +42,7 @@ import { QueryNotRegisteredError } from "@/packages/error/query-not-registered.e
 
 const API_KEY = "api-key";
 const ANY_FREE_PORT = 0;
+const IN_MEMORY_DATABASE = ":memory:";
 const FOO_ID = "foo-1";
 const ENVIRONMENTS: AppEnv["NODE_ENV"][] = ["development", "production"];
 
@@ -53,14 +54,24 @@ describe.each(ENVIRONMENTS)("PackagesModule in %s", (nodeEnv) => {
         fooHandler = { subscribedTo: () => FooCommand.COMMAND_NAME, handle: jest.fn(async () => {}) };
         container = new Container();
         container.load(
-            new PackagesModule({ NODE_ENV: nodeEnv, CSGOEMPIRE_API_KEY: API_KEY, HTTP_PORT: ANY_FREE_PORT }),
+            new PackagesModule({
+                NODE_ENV: nodeEnv,
+                CSGOEMPIRE_API_KEY: API_KEY,
+                HTTP_PORT: ANY_FREE_PORT,
+                DATABASE_PATH: IN_MEMORY_DATABASE,
+            }),
         );
     });
 
     it("Should bind the validated enviroment", () => {
         const env = container.get(ENV);
 
-        expect(env).toEqual({ NODE_ENV: nodeEnv, CSGOEMPIRE_API_KEY: API_KEY, HTTP_PORT: ANY_FREE_PORT });
+        expect(env).toEqual({
+            NODE_ENV: nodeEnv,
+            CSGOEMPIRE_API_KEY: API_KEY,
+            HTTP_PORT: ANY_FREE_PORT,
+            DATABASE_PATH: IN_MEMORY_DATABASE,
+        });
     });
 
     it("Should bind the console logger", () => {

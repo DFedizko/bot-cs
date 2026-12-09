@@ -19,6 +19,7 @@ import { CsgWsClientFakeAdapter } from "../csgoempire/csg-ws-client.fake-adapter
 
 const API_KEY = "api-key";
 const ANY_FREE_PORT = 0;
+const IN_MEMORY_DATABASE = ":memory:";
 const FAKE_WS_URL = "ws://localhost";
 const ENVIRONMENTS: AppEnv["NODE_ENV"][] = ["development", "production"];
 
@@ -28,7 +29,12 @@ describe.each(ENVIRONMENTS)("TradingSharedModule in %s", (nodeEnv) => {
     beforeEach(() => {
         container = new Container();
         container.load(
-            new PackagesModule({ NODE_ENV: nodeEnv, CSGOEMPIRE_API_KEY: API_KEY, HTTP_PORT: ANY_FREE_PORT }),
+            new PackagesModule({
+                NODE_ENV: nodeEnv,
+                CSGOEMPIRE_API_KEY: API_KEY,
+                HTTP_PORT: ANY_FREE_PORT,
+                DATABASE_PATH: IN_MEMORY_DATABASE,
+            }),
             new TradingSharedModule(),
         );
     });

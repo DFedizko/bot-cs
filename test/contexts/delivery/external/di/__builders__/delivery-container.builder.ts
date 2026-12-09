@@ -8,6 +8,7 @@ import { DeliveryProdModule } from "@/contexts/delivery/external/di/delivery.pro
 
 const API_KEY = "api-key";
 const ANY_FREE_PORT = 0;
+const IN_MEMORY_DATABASE = ":memory:";
 
 export type DeliveryEnv = Exclude<AppEnv["NODE_ENV"], "test">;
 
@@ -19,7 +20,13 @@ const DELIVERY_ENV_MODULES: Record<DeliveryEnv, () => ContainerModule> = {
 export const deliveryContainer = (nodeEnv: DeliveryEnv, env: Partial<AppEnv> = {}): Container => {
     const container = new Container();
     container.load(
-        new PackagesModule({ NODE_ENV: nodeEnv, CSGOEMPIRE_API_KEY: API_KEY, HTTP_PORT: ANY_FREE_PORT, ...env }),
+        new PackagesModule({
+            NODE_ENV: nodeEnv,
+            CSGOEMPIRE_API_KEY: API_KEY,
+            HTTP_PORT: ANY_FREE_PORT,
+            DATABASE_PATH: IN_MEMORY_DATABASE,
+            ...env,
+        }),
         new TradingSharedModule(),
         new DeliveryModule(),
         new DeliveryTrackingModule(),

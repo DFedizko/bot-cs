@@ -35,6 +35,7 @@ import { CsgTradesGatewayAdapter } from "@/contexts/delivery/infrastructure/gate
 
 const API_KEY = "api-key";
 const ANY_FREE_PORT = 0;
+const IN_MEMORY_DATABASE = ":memory:";
 const AUCTION_GATEWAYS = [
     {
         nodeEnv: "development",
@@ -76,14 +77,24 @@ let container: Container;
 describe.each([...AUCTION_GATEWAYS])("RootContainer in $nodeEnv", ({ nodeEnv, gateway, steamOffers, csgTrades }) => {
     beforeEach(() => {
         container = fakeExternals(
-            new RootContainer({ NODE_ENV: nodeEnv, CSGOEMPIRE_API_KEY: API_KEY, HTTP_PORT: ANY_FREE_PORT }),
+            new RootContainer({
+                NODE_ENV: nodeEnv,
+                CSGOEMPIRE_API_KEY: API_KEY,
+                HTTP_PORT: ANY_FREE_PORT,
+                DATABASE_PATH: IN_MEMORY_DATABASE,
+            }),
         );
     });
 
     it("Should bind the validated enviroment", () => {
         const env = container.get(ENV);
 
-        expect(env).toEqual({ NODE_ENV: nodeEnv, CSGOEMPIRE_API_KEY: API_KEY, HTTP_PORT: ANY_FREE_PORT });
+        expect(env).toEqual({
+            NODE_ENV: nodeEnv,
+            CSGOEMPIRE_API_KEY: API_KEY,
+            HTTP_PORT: ANY_FREE_PORT,
+            DATABASE_PATH: IN_MEMORY_DATABASE,
+        });
     });
 
     it("Should resolve the command bus", async () => {
@@ -150,7 +161,12 @@ describe.each([...AUCTION_GATEWAYS])("RootContainer in $nodeEnv", ({ nodeEnv, ga
 describe.each([...API_DOCS_SERVED])("RootContainer api docs in $nodeEnv", ({ nodeEnv, served }) => {
     it(`Should ${served ? "" : "not "}serve the api reference`, async () => {
         const root = fakeExternals(
-            new RootContainer({ NODE_ENV: nodeEnv, CSGOEMPIRE_API_KEY: API_KEY, HTTP_PORT: ANY_FREE_PORT }),
+            new RootContainer({
+                NODE_ENV: nodeEnv,
+                CSGOEMPIRE_API_KEY: API_KEY,
+                HTTP_PORT: ANY_FREE_PORT,
+                DATABASE_PATH: IN_MEMORY_DATABASE,
+            }),
         );
 
         const controllers = await root.getAllAsync(HTTP_CONTROLLER);
