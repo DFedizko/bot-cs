@@ -1,0 +1,33 @@
+import type { ContainerModuleLoadOptions } from "inversify";
+import { ASYNC_EVENT_LISTENER } from "@/packages/external/di/packages.identifiers";
+import type { FactQueue } from "../../application/fact-queue";
+import { OnPurchaseConfirmedRecord } from "../../application/record-purchase/on-purchase-confirmed-record";
+import { OnItemReceivedRecord } from "../../application/record-receipt/on-item-received-record";
+import { OnItemDepositedRecord } from "../../application/record-listing/on-item-deposited-record";
+import { OnItemSoldRecord } from "../../application/record-sale/on-item-sold-record";
+import { OnSaleOfferAcceptedRecord } from "../../application/record-delivery/on-sale-offer-accepted-record";
+import { OnDepositReversibleRecord } from "../../application/record-reversal-window/on-deposit-reversible-record";
+import { OnDepositCreditedRecord } from "../../application/record-credit/on-deposit-credited-record";
+import { OnDepositEndedRecord } from "../../application/record-deposit-ending/on-deposit-ended-record";
+import { OnSaleOfferCancelledRecord } from "../../application/record-deposit-ending/on-sale-offer-cancelled-record";
+import { TRADE_RECORD_FACT_QUEUE } from "./trade-records.identifiers";
+
+const FACT_LISTENERS = [
+    OnPurchaseConfirmedRecord,
+    OnItemReceivedRecord,
+    OnItemDepositedRecord,
+    OnItemSoldRecord,
+    OnSaleOfferAcceptedRecord,
+    OnDepositReversibleRecord,
+    OnDepositCreditedRecord,
+    OnDepositEndedRecord,
+    OnSaleOfferCancelledRecord,
+];
+
+export const bindTradeRecordListeners = ({ bind }: ContainerModuleLoadOptions): void => {
+    FACT_LISTENERS.forEach((Listener) =>
+        bind(ASYNC_EVENT_LISTENER)
+            .toResolvedValue((queue: FactQueue) => new Listener(queue), [TRADE_RECORD_FACT_QUEUE])
+            .inSingletonScope(),
+    );
+};

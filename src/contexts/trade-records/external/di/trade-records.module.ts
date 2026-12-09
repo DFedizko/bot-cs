@@ -20,6 +20,7 @@ import { RetryPolicy } from "../../infrastructure/queue/retry-policy";
 import type { Timer } from "../../infrastructure/queue/timer";
 import { TradeRecordFailedEventsDaoDrizzle } from "../daos/trade-record-failed-events.dao.drizzle";
 import { TimerTimeoutAdapter } from "../scheduling/timer.timeout-adapter";
+import { bindTradeRecordListeners } from "./trade-records-listeners.bindings";
 import { bindTradeRecordCommands } from "./trade-records-commands.bindings";
 import { TradeRecordEventsDaoDrizzle } from "../daos/trade-record-events.dao.drizzle";
 import { TradeRecordsProjectionDaoDrizzle } from "../daos/trade-records-projection.dao.drizzle";
@@ -51,6 +52,7 @@ export class TradeRecordsModule extends ContainerModule {
         TradeRecordsModule.bindRecording(options);
         TradeRecordsModule.bindQueue(options);
         bindTradeRecordCommands(options);
+        bindTradeRecordListeners(options);
     }
 
     private static bindPersistence({ bind }: ContainerModuleLoadOptions): void {
