@@ -22,24 +22,27 @@ Shared folders and bounded contexts have their own `CLAUDE.md`, which loads when
 
 kebab-case, `<name>.<role>[.<implementation>].ts`:
 
-| Kind                           | Pattern                                          | Example                                                                        |
-| ------------------------------ | ------------------------------------------------ | ------------------------------------------------------------------------------ |
-| Command / handler              | `<use-case>.command.ts` / `.command-handler.ts`  | `add-wanted-item.command-handler.ts`                                           |
-| Query / handler                | `<use-case>.query.ts` / `.query-handler.ts`      | `list-wanted-items.query-handler.ts`                                           |
-| Query response (DTOs)          | `<use-case>.response.ts`                         | `list-wanted-items.response.ts`                                                |
-| Query response schema (docs)   | `<use-case>.response-schema.ts`                  | `list-wanted-items.response-schema.ts`                                         |
-| DAO / in-memory DAO            | `<name>.dao.ts` / `<name>.dao.in-memory.ts`      | `wanted-items.dao.ts`, `wanted-items.dao.in-memory.ts`                         |
-| Event                          | `<event>.event.ts`                               | `bid-placed.event.ts`                                                          |
-| Event listener                 | `on-<event>-<action>.ts`                         | `on-outbid-counter-bid.ts`                                                     |
-| Port                           | `<name>.repository.ts`, `<name>.gateway.ts`      | `auction-participation.repository.ts`                                          |
-| Port implementation            | `<port>.<implementation>.ts`                     | `wanted-item.repository.in-memory.ts`, `auction.gateway.csgoempire-adapter.ts` |
-| External API contract / client | `<provider>-<area>.http.ts` / `.http.adapter.ts` | `csgoempire-auction.http.adapter.ts`                                           |
-| Controller                     | `<event>.ws-controller.ts`                       | `new-item.ws-controller.ts`                                                    |
-| HTTP controller / input        | `<use-case>.http-controller.ts` / `.input.ts`    | `list-wanted-items.http-controller.ts`, `list-wanted-items.input.ts`           |
-| Domain error                   | `<name>.error.ts`                                | `insufficient-balance.error.ts`                                                |
-| Factory                        | `<name>.factory.ts`                              | `max-for.factory.ts`                                                           |
+| Kind                           | Pattern                                                               | Example                                                                    |
+| ------------------------------ | --------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| Command / handler              | `<use-case>.command.ts` / `.command-handler.ts`                       | `add-wanted-item.command-handler.ts`                                       |
+| Query / handler                | `<use-case>.query.ts` / `.query-handler.ts`                           | `list-wanted-items.query-handler.ts`                                       |
+| Query response (DTOs)          | `<use-case>.response.ts`                                              | `list-wanted-items.response.ts`                                            |
+| Query response schema (docs)   | `<use-case>.response-schema.ts`                                       | `list-wanted-items.response-schema.ts`                                     |
+| DAO / in-memory DAO            | `<name>.dao.ts` / `<name>.dao.in-memory.ts`                           | `accounts.dao.ts`, `accounts.dao.in-memory.ts`                             |
+| Drizzle repository / DAO       | `<port>.drizzle.ts` in `external/persistence/`                        | `wanted-item.repository.drizzle.ts`, `wanted-items.dao.drizzle.ts`         |
+| Drizzle table schema           | `<table>.schema.ts` in `external/persistence/`                        | `wanted-items.schema.ts` (table `bidding_wanted_items`)                    |
+| Row type / mapper              | `<name>.row.ts` / `<name>.mapper.ts` in `infrastructure/persistence/` | `wanted-item.row.ts`, `wanted-item.mapper.ts`                              |
+| Event                          | `<event>.event.ts`                                                    | `bid-placed.event.ts`                                                      |
+| Event listener                 | `on-<event>-<action>.ts`                                              | `on-outbid-counter-bid.ts`                                                 |
+| Port                           | `<name>.repository.ts`, `<name>.gateway.ts`                           | `auction-participation.repository.ts`                                      |
+| Port implementation            | `<port>.<implementation>.ts`                                          | `account.repository.in-memory.ts`, `auction.gateway.csgoempire-adapter.ts` |
+| External API contract / client | `<provider>-<area>.http.ts` / `.http.adapter.ts`                      | `csgoempire-auction.http.adapter.ts`                                       |
+| Controller                     | `<event>.ws-controller.ts`                                            | `new-item.ws-controller.ts`                                                |
+| HTTP controller / input        | `<use-case>.http-controller.ts` / `.input.ts`                         | `list-wanted-items.http-controller.ts`, `list-wanted-items.input.ts`       |
+| Domain error                   | `<name>.error.ts`                                                     | `insufficient-balance.error.ts`                                            |
+| Factory                        | `<name>.factory.ts`                                                   | `max-for.factory.ts`                                                       |
 
-Class names follow the file name in PascalCase (`WantedItemRepositoryInMemory`, `AuctionGatewayCsgoempireAdapter`).
+Class names follow the file name in PascalCase (`WantedItemRepositoryDrizzle`, `AuctionGatewayCsgoempireAdapter`).
 
 ## Imports
 
