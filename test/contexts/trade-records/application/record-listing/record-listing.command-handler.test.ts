@@ -55,13 +55,14 @@ describe("RecordListingCommandHandler", () => {
         });
     });
 
-    it("Should record the new price of a deposit already listed", async () => {
-        await saved(container, listedRecord());
+    it("Should record a deposit's listing once, even when it is reported again at another price", async () => {
+        const handler = container.get(RECORD_LISTING_HANDLER);
+        await handler.handle(recordListing());
 
-        await container.get(RECORD_LISTING_HANDLER).handle(recordListing({ listedCents: NEW_PRICE_CENTS }));
+        await handler.handle(recordListing({ listedCents: NEW_PRICE_CENTS }));
 
         const [row] = await projectionOf(container);
-        expect(row.listedCents).toBe(NEW_PRICE_CENTS);
+        expect(row.listedCents).toBe(LISTED_CENTS);
     });
 
     it("Should find an item listed again on a new deposit by its asset id", async () => {

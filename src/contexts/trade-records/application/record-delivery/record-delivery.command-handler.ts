@@ -5,6 +5,8 @@ import type { TradeRecordUpdater } from "../trade-record.updater";
 import { RecordDeliveryCommand } from "./record-delivery.command";
 
 export class RecordDeliveryCommandHandler implements CommandHandler<RecordDeliveryCommand> {
+    private static readonly STEP = "delivered";
+
     constructor(
         private readonly lookup: TradeRecordLookup,
         private readonly updater: TradeRecordUpdater,
@@ -15,7 +17,7 @@ export class RecordDeliveryCommandHandler implements CommandHandler<RecordDelive
     }
 
     handle(command: RecordDeliveryCommand): Promise<void> {
-        const fact = FactKeys.ofDeposit(command.depositId, "delivered", command.at);
+        const fact = FactKeys.ofDeposit(command.depositId, RecordDeliveryCommandHandler.STEP, command.at);
         return this.updater.update(
             () => this.lookup.byDepositId(command.depositId),
             (record) => record.deliver(fact),

@@ -5,6 +5,8 @@ import type { TradeRecordUpdater } from "../trade-record.updater";
 import { RecordReversalWindowCommand } from "./record-reversal-window.command";
 
 export class RecordReversalWindowCommandHandler implements CommandHandler<RecordReversalWindowCommand> {
+    private static readonly STEP = "reversible";
+
     constructor(
         private readonly lookup: TradeRecordLookup,
         private readonly updater: TradeRecordUpdater,
@@ -15,7 +17,7 @@ export class RecordReversalWindowCommandHandler implements CommandHandler<Record
     }
 
     handle(command: RecordReversalWindowCommand): Promise<void> {
-        const fact = FactKeys.ofDeposit(command.depositId, "reversible", command.at);
+        const fact = FactKeys.ofDeposit(command.depositId, RecordReversalWindowCommandHandler.STEP, command.at);
         return this.updater.update(
             () => this.lookup.byDepositId(command.depositId),
             (record) => record.startReversalWindow(fact, command.endsAt),

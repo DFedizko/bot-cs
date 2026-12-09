@@ -10,6 +10,7 @@ type Lookups = TradeRecordRepository.FindByDepositId &
     TradeRecordRepository.FindAwaitingListing;
 
 export class RecordListingCommandHandler implements CommandHandler<RecordListingCommand> {
+    private static readonly LISTED = "listed";
     private static readonly DISCOVERED = "discovered";
     private static readonly UNKNOWN_FLOAT = null;
 
@@ -24,7 +25,7 @@ export class RecordListingCommandHandler implements CommandHandler<RecordListing
 
     handle(command: RecordListingCommand): Promise<void> {
         const { depositId, assetId, listedCents, at } = command;
-        const fact = FactKeys.ofDeposit(depositId, `listed:${listedCents}`, at);
+        const fact = FactKeys.ofDeposit(depositId, RecordListingCommandHandler.LISTED, at);
         return this.updater.update(
             () => this.findOrDiscover(command),
             (record) => record.list(fact, { depositId, assetId, listedCents }),

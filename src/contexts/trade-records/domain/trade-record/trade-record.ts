@@ -41,6 +41,11 @@ export type TradeRecordPrimitives = TradeRecordState & { id: string; version: nu
 export class TradeRecord extends EventSourcedAggregateRoot<TradeRecordId, TradeRecordEvent> {
     static readonly UNLOCKED_BY_LISTING = "unlocked";
     private static readonly NO_CENTS = 0;
+    private static readonly DELIVERABLE = [
+        TradeRecordStatus.SOLD,
+        TradeRecordStatus.REVERSIBLE,
+        TradeRecordStatus.CREDITED,
+    ];
     private state!: TradeRecordState;
     private readonly factKeys = new Set<string>();
 
@@ -131,7 +136,7 @@ export class TradeRecord extends EventSourcedAggregateRoot<TradeRecordId, TradeR
     }
 
     deliver(fact: Fact): void {
-        this.stayIn(fact, TradeRecordStatus.SOLD, () => {
+        this.stayInAny(fact, TradeRecord.DELIVERABLE, () => {
             return new TradeRecordDeliveredEvent(this.id, { factKey: fact.key }, fact.at);
         });
     }
@@ -216,9 +221,13 @@ export class TradeRecord extends EventSourcedAggregateRoot<TradeRecordId, TradeR
     }
 
     private stayIn(fact: Fact, status: TradeRecordStatus, decide: () => TradeRecordEvent): void {
+        this.stayInAny(fact, [status], decide);
+    }
+
+    private stayInAny(fact: Fact, statuses: TradeRecordStatus[], decide: () => TradeRecordEvent): void {
         if (this.hasRecorded(fact)) return;
-        if (this.state.status !== status)
-            throw new InvalidTradeRecordTransitionError(this.state.status, status, fact.key);
+        if (!statuses.includes(this.state.status))
+            throw new InvalidTradeRecordTransitionError(this.state.status, statuses[0], fact.key);
         this.recordThat(decide());
     }
 

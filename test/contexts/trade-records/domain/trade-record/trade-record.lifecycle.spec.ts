@@ -112,6 +112,22 @@ const TRANSITIONS: Transition[] = [
         payload: { factKey: "delivered" },
     },
     {
+        when: "the buyer's acceptance is seen after the sale became reversible",
+        history: HISTORY.reversible,
+        act: (record) => record.deliver(fact("delivered")),
+        status: TradeRecordStatus.REVERSIBLE,
+        event: "trade_record.delivered",
+        payload: { factKey: "delivered" },
+    },
+    {
+        when: "the buyer's acceptance is seen after the sale was credited",
+        history: HISTORY.credited,
+        act: (record) => record.deliver(fact("delivered")),
+        status: TradeRecordStatus.CREDITED,
+        event: "trade_record.delivered",
+        payload: { factKey: "delivered" },
+    },
+    {
         when: "the reversal window of a sold item starts",
         history: HISTORY.sold,
         act: (record) => record.startReversalWindow(fact("reversible"), REVERSAL_WINDOW_ENDS_AT),
