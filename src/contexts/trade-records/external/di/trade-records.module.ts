@@ -8,6 +8,7 @@ import type { TradeRecordsProjectionDao } from "../../infrastructure/daos/trade-
 import { UpcasterRegistry } from "../../infrastructure/persistence/upcasting/upcaster-registry";
 import type { EventUpcaster } from "../../infrastructure/persistence/upcasting/event-upcaster";
 import { TradeRecordEventMapper } from "../../infrastructure/persistence/trade-record-event.mapper";
+import { TradeRecordsProjectionRebuilder } from "../../infrastructure/projections/trade-records.projection-rebuilder";
 import { TradeRecordRepositoryDaoImpl } from "../../infrastructure/repositories/trade-record.repository.dao-impl";
 import { TradeRecordEventsDaoDrizzle } from "../daos/trade-record-events.dao.drizzle";
 import { TradeRecordsProjectionDaoDrizzle } from "../daos/trade-records-projection.dao.drizzle";
@@ -17,6 +18,7 @@ import {
     TRADE_RECORD_REPOSITORY,
     TRADE_RECORD_UPCASTERS,
     TRADE_RECORDS_PROJECTION_DAO,
+    TRADE_RECORDS_REBUILDER,
 } from "./trade-records.identifiers";
 
 const NO_UPCASTERS_YET: readonly EventUpcaster[] = [];
@@ -55,6 +57,13 @@ export class TradeRecordsModule extends ContainerModule {
                     clock: Clock,
                 ) => new TradeRecordRepositoryDaoImpl(events, projection, mapper, clock),
                 [TRADE_RECORD_EVENTS_DAO, TRADE_RECORDS_PROJECTION_DAO, TRADE_RECORD_EVENT_MAPPER, CLOCK],
+            )
+            .inSingletonScope();
+        bind(TRADE_RECORDS_REBUILDER)
+            .toResolvedValue(
+                (events: TradeRecordEventsDao, projection: TradeRecordsProjectionDao, mapper: TradeRecordEventMapper) =>
+                    new TradeRecordsProjectionRebuilder(events, projection, mapper),
+                [TRADE_RECORD_EVENTS_DAO, TRADE_RECORDS_PROJECTION_DAO, TRADE_RECORD_EVENT_MAPPER],
             )
             .inSingletonScope();
     }
