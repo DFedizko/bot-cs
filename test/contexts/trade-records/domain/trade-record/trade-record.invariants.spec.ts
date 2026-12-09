@@ -138,3 +138,21 @@ describe("TradeRecord invariants", () => {
         });
     });
 });
+
+describe("TradeRecord amounts not reported", () => {
+    it("Should take the listed price as the sale price when the sale reports none", () => {
+        const record = given(HISTORY.listed());
+
+        record.sell(fact("sold"), null);
+
+        expect(record.toPrimitives().saleCents).toBe(LISTED_CENTS);
+    });
+
+    it("Should take the sale price as the credited coins when the credit reports none", () => {
+        const record = given(HISTORY.reversible());
+
+        record.credit(fact("credited"), null);
+
+        expect(record.toPrimitives().creditedCents).toBe(SALE_CENTS);
+    });
+});

@@ -40,6 +40,7 @@ export type TradeRecordPrimitives = TradeRecordState & { id: string; version: nu
 
 export class TradeRecord extends EventSourcedAggregateRoot<TradeRecordId, TradeRecordEvent> {
     static readonly UNLOCKED_BY_LISTING = "unlocked";
+    private static readonly NO_CENTS = 0;
     private state!: TradeRecordState;
     private readonly factKeys = new Set<string>();
 
@@ -120,7 +121,8 @@ export class TradeRecord extends EventSourcedAggregateRoot<TradeRecordId, TradeR
         });
     }
 
-    sell(fact: Fact, saleCents: number): void {
+    sell(fact: Fact, reportedCents: number | null): void {
+        const saleCents = reportedCents ?? this.state.listedCents ?? TradeRecord.NO_CENTS;
         TradeRecord.requireCents("sale price", saleCents);
         this.transition(fact, TradeRecordStatus.SOLD, () => {
             return new TradeRecordSoldEvent(this.id, { factKey: fact.key, saleCents }, fact.at);
@@ -139,7 +141,8 @@ export class TradeRecord extends EventSourcedAggregateRoot<TradeRecordId, TradeR
         });
     }
 
-    credit(fact: Fact, creditedCents: number): void {
+    credit(fact: Fact, reportedCents: number | null): void {
+        const creditedCents = reportedCents ?? this.state.saleCents ?? TradeRecord.NO_CENTS;
         TradeRecord.requireCents("credited coins", creditedCents);
         this.transition(fact, TradeRecordStatus.CREDITED, () => {
             return new TradeRecordCreditedEvent(this.id, { factKey: fact.key, creditedCents }, fact.at);

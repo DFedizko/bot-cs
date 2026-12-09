@@ -1,0 +1,34 @@
+import type { TradeRecordOrigin } from "../../domain/trade-record/trade-record-origin";
+import type { TradeRecordStatus } from "../../domain/trade-record/trade-record-status";
+
+export type TradeRecordRow = {
+    tradeRecordId: string;
+    accountId: number;
+    marketHashName: string;
+    wearFloat: number | null;
+    origin: TradeRecordOrigin;
+    status: TradeRecordStatus;
+    purchaseId: number | null;
+    assetId: string | null;
+    depositId: number | null;
+    purchaseCents: number | null;
+    purchaseRecommendedCents: number | null;
+    listedCents: number | null;
+    saleCents: number | null;
+    creditedCents: number | null;
+    boughtAt: number | null;
+    receivedAt: number | null;
+    tradeLockEndsAt: number | null;
+    listedAt: number | null;
+    soldAt: number | null;
+    deliveredAt: number | null;
+    reversalWindowEndsAt: number | null;
+    creditedAt: number | null;
+    profitCents: number | null;
+    returnBps: number | null;
+    cycleTimeMs: number | null;
+    dailyReturnPpm: number | null;
+    notes: string | null;
+    streamVersion: number;
+    updatedAt: number;
+};
