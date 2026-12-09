@@ -7,6 +7,7 @@ import { IN_MEMORY_DATABASE } from "./drizzle-database";
 export class DatabaseBackupFileAdapter implements DatabaseBackup {
     static readonly BACKUPS_FOLDER = "backups";
     static readonly DEFAULT_KEPT_BACKUPS = 10;
+    private static readonly EMPTY_FILE_SIZE = 0;
     private static readonly TIME_SEPARATOR = /:/g;
     private static readonly FILE_TIME_SEPARATOR = "-";
     private readonly folder: string;
@@ -31,7 +32,9 @@ export class DatabaseBackupFileAdapter implements DatabaseBackup {
     }
 
     private async hasDatabaseFile(): Promise<boolean> {
-        return this.databasePath !== IN_MEMORY_DATABASE && (await Bun.file(this.databasePath).exists());
+        if (this.databasePath === IN_MEMORY_DATABASE) return false;
+        const file = Bun.file(this.databasePath);
+        return (await file.exists()) && file.size > DatabaseBackupFileAdapter.EMPTY_FILE_SIZE;
     }
 
     private nameBackup(): string {

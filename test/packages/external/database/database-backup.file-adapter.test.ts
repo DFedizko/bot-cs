@@ -51,6 +51,14 @@ describe("DatabaseBackupFileAdapter", () => {
         expect(await backupsIn()).toEqual([]);
     });
 
+    it("Should take no backup of a database file that was just created empty", async () => {
+        await Bun.write(databasePath(), "");
+
+        await backup().backUp();
+
+        expect(await backupsIn()).toEqual([]);
+    });
+
     it("Should take no backup of an in-memory database", async () => {
         await backup(new ClockFakeAdapter(), IN_MEMORY_DATABASE).backUp();
 
