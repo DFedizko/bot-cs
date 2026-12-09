@@ -13,9 +13,9 @@ export const REDLINE = "AK-47 | Redline (Field-Tested)";
 export const VULCAN = "AK-47 | Vulcan (Field-Tested)";
 export const ADDED_AT_ISO = new Date(ADDED_AT).toISOString();
 
-type RecordOverrides = Partial<WantedItemPrimitives> & Pick<WantedItemPrimitives, "name">;
+type PrimitivesOverrides = Partial<WantedItemPrimitives> & Pick<WantedItemPrimitives, "name">;
 
-export const wantedItemRecord = (overrides: RecordOverrides): WantedItemPrimitives => ({
+export const wantedItemPrimitives = (overrides: PrimitivesOverrides): WantedItemPrimitives => ({
     accountId: ACCOUNT_ID,
     maxFor: maxForPercentage("-3"),
     enabled: true,
