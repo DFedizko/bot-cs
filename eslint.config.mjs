@@ -29,7 +29,11 @@ export default defineConfig([
     architectureBoundaries,
 
     {
-        files: ["src/contexts/**/infrastructure/**/*.ts"],
+        files: [
+            "src/contexts/**/domain/**/*.ts",
+            "src/contexts/**/application/**/*.ts",
+            "src/contexts/**/infrastructure/**/*.ts",
+        ],
         rules: {
             "@typescript-eslint/no-namespace": "off",
         },
