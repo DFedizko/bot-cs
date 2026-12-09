@@ -18,11 +18,14 @@ export class WantedItemDaoDrizzle
     }
 
     async upsert(row: WantedItemRow): Promise<void> {
-        const { accountId, marketHashName, addedAt, ...changes } = row;
+        const { maxForType, maxForPercentage, maxForValueCents, enabled, updatedAt } = row;
         this.database
             .insert(items)
             .values(row)
-            .onConflictDoUpdate({ target: [items.accountId, items.marketHashName], set: changes })
+            .onConflictDoUpdate({
+                target: [items.accountId, items.marketHashName],
+                set: { maxForType, maxForPercentage, maxForValueCents, enabled, updatedAt },
+            })
             .run();
     }
 

@@ -23,7 +23,8 @@ import {
     TRACK_AUCTION_HANDLER,
     WANTED_ITEM_REPOSITORY,
     WANTED_ITEM_CACHE,
-    WANTED_ITEM_DRIZZLE_REPO,
+    WANTED_ITEM_PERSISTED_REPO,
+    WANTED_ITEM_DAO,
     WITHDRAW_ITEM_HANDLER,
 } from "@/contexts/trading/bidding/external/di/bidding.identifiers";
 import type { WantedItemRepository } from "@/contexts/trading/bidding/application/wanted-item.repository";
@@ -33,7 +34,8 @@ import { CsgoempireTradeHttpAdapter } from "@/contexts/trading/bidding/external/
 import { ActiveTradesGatewayCsgAdapter } from "@/contexts/trading/bidding/infrastructure/gateways/active-trades.gateway.csg-adapter";
 import { AccountRepositoryInMemory } from "@/contexts/trading/bidding/infrastructure/repositories/account.repository.in-memory";
 import { WantedItemRepositoryCached } from "@/contexts/trading/bidding/infrastructure/repositories/wanted-item.repository.cached";
-import { WantedItemRepositoryDrizzle } from "@/contexts/trading/bidding/external/persistence/wanted-item.repository.drizzle";
+import { PersistedWantedItemRepository } from "@/contexts/trading/bidding/infrastructure/repositories/persisted-wanted-item.repository";
+import { WantedItemDaoDrizzle } from "@/contexts/trading/bidding/external/persistence/wanted-item.dao.drizzle";
 import { EvaluateItemCommandHandler } from "@/contexts/trading/bidding/application/evaluate-item/evaluate-item.command-handler";
 import { SynchronizeAccountCommandHandler } from "@/contexts/trading/bidding/application/synchronize-account/synchronize-account.command-handler";
 import { NewItemWsController } from "@/contexts/trading/bidding/infrastructure/controllers/new-item.ws-controller";
@@ -114,10 +116,16 @@ describe.each(ENVIRONMENTS)("BiddingModule in %s", (nodeEnv) => {
         expect(container.get(WANTED_ITEM_REPOSITORY)).toBe(cache);
     });
 
-    it("Should bind the drizzle wanted item repository", () => {
-        const wantedItemRepository = container.get(WANTED_ITEM_DRIZZLE_REPO);
+    it("Should bind the persisted wanted item repository", () => {
+        const wantedItemRepository = container.get(WANTED_ITEM_PERSISTED_REPO);
 
-        expect(wantedItemRepository).toBeInstanceOf(WantedItemRepositoryDrizzle);
+        expect(wantedItemRepository).toBeInstanceOf(PersistedWantedItemRepository);
+    });
+
+    it("Should bind the drizzle wanted item dao", () => {
+        const dao = container.get(WANTED_ITEM_DAO);
+
+        expect(dao).toBeInstanceOf(WantedItemDaoDrizzle);
     });
 
     it("Should bind the in-memory auction participation repository", () => {

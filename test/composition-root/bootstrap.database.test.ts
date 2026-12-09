@@ -6,7 +6,7 @@ import { DATABASE_MIGRATOR, DATABASE_STARTUP } from "@/packages/external/databas
 import { CSG_WS_CLIENT } from "@/contexts/trading/shared/external/di/trading-shared.identifiers";
 import {
     WANTED_ITEM_CACHE,
-    WANTED_ITEM_DRIZZLE_REPO,
+    WANTED_ITEM_PERSISTED_REPO,
 } from "@/contexts/trading/bidding/external/di/bidding.identifiers";
 import { AccountId } from "@/contexts/shared-kernel/domain/account-id";
 import { MarketHashName } from "@/contexts/shared-kernel/domain/market-hash-name";
@@ -62,7 +62,7 @@ describe("Bootstrap database", () => {
     });
 
     it("Should serve the wanted items stored before it started", async () => {
-        await container.get(WANTED_ITEM_DRIZZLE_REPO).save(storedAsiimov());
+        await container.get(WANTED_ITEM_PERSISTED_REPO).save(storedAsiimov());
         await new Bootstrap(container).run();
 
         const wantedItem = await container

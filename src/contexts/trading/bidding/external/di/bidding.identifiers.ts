@@ -75,12 +75,12 @@ export const ACCOUNTS_DAO = identifier<AccountsDao>("AccountsDao");
 export const WANTED_ITEM_DAO = identifier<
     WantedItemDao.FindByName & WantedItemDao.FindAll & WantedItemDao.Upsert & WantedItemDao.Delete
 >("WantedItemDao");
-export const WANTED_ITEM_DRIZZLE_REPO = identifier<
+export const WANTED_ITEM_PERSISTED_REPO = identifier<
     WantedItemRepository.FindByName &
         WantedItemRepository.FindAll &
         WantedItemRepository.Save &
         WantedItemRepository.Remove
->("WantedItemRepositoryDrizzle");
+>("PersistedWantedItemRepository");
 export const WANTED_ITEM_CACHE = identifier<WantedItemRepositoryCached>("WantedItemRepositoryCached");
 export const WANTED_ITEM_REPOSITORY = identifier<
     WantedItemRepository.FindByName & WantedItemRepository.Save & WantedItemRepository.Remove
