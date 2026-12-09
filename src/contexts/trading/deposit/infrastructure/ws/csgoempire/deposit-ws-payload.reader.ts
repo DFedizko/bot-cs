@@ -6,6 +6,8 @@ type Entry = Record<string, unknown>;
 const DEPOSIT_TYPE = "deposit";
 
 export class DepositWsPayloadReader {
+    private static readonly MS_PER_SECOND = 1000;
+
     static changesOf(accountId: number, payload: unknown): DepositStatusChange[] {
         return DepositWsPayloadReader.entriesOf(payload)
             .filter((update) => update.type === DEPOSIT_TYPE)
@@ -41,8 +43,23 @@ export class DepositWsPayloadReader {
             status: DepositWsPayloadReader.numberOf(data.status),
             statusMessage: DepositWsPayloadReader.textOf(data.status_message),
             coinValue: DepositWsPayloadReader.numberOf(data.total_value),
+            ...DepositWsPayloadReader.itemOf(DepositWsPayloadReader.entryOf(data.item)),
+            reversalWindowEndsAt: DepositWsPayloadReader.reversalEndOf(DepositWsPayloadReader.entryOf(data.metadata)),
             raw: data,
         };
+    }
+
+    private static itemOf(item: Entry): Pick<DepositStatusChange, "assetId" | "marketName"> {
+        const assetId = DepositWsPayloadReader.numberOf(item.asset_id);
+        return {
+            assetId: assetId === undefined ? undefined : String(assetId),
+            marketName: DepositWsPayloadReader.textOf(item.market_name),
+        };
+    }
+
+    private static reversalEndOf(metadata: Entry): number | undefined {
+        const endsAtSeconds = DepositWsPayloadReader.numberOf(metadata.trade_protection_end_at);
+        return endsAtSeconds === undefined ? undefined : endsAtSeconds * DepositWsPayloadReader.MS_PER_SECOND;
     }
 
     private static numberOf(value: unknown): number | undefined {

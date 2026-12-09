@@ -2,7 +2,10 @@ import type { Container } from "inversify";
 import { testContainer } from "@/__builders__/test-container.builder";
 import { ASYNC_EVENT_BUS, LOGGER } from "@/packages/external/di/packages.identifiers";
 import { DELIVERY_REPOSITORY, START_DELIVERY_HANDLER } from "@/contexts/delivery/external/di/delivery.identifiers";
-import { StartDeliveryCommand } from "@/contexts/delivery/application/start-delivery/start-delivery.command";
+import {
+    StartDeliveryCommand,
+    type StartDeliveryProps,
+} from "@/contexts/delivery/application/start-delivery/start-delivery.command";
 import { DeliveryStartedEvent } from "@/contexts/delivery/domain/delivery/events/delivery-started.event";
 import { DeliveryStatus } from "@/contexts/delivery/domain/delivery/delivery-status";
 import { TradeId } from "@/contexts/delivery/domain/delivery/trade-id";
@@ -16,7 +19,7 @@ import {
     TRADE_OFFER_ID,
 } from "../../domain/__builders__/delivery.builder";
 
-const startDeliveryCommand = () =>
+const startDeliveryCommand = (overrides: Partial<StartDeliveryProps> = {}) =>
     new StartDeliveryCommand({
         tradeId: TRADE_ID,
         tradeOfferId: TRADE_OFFER_ID,
@@ -26,6 +29,7 @@ const startDeliveryCommand = () =>
         appId: 730,
         sellerSteamId: SELLER_STEAM_ID,
         purchase: { priceCents: PRICE_CENTS, recommendedPriceCents: RECOMMENDED_CENTS, wearFloat: WEAR_FLOAT },
+        ...overrides,
     });
 
 const PRICE_CENTS = 1000;
@@ -83,9 +87,9 @@ describe("StartDeliveryCommandHandler", () => {
 
     it("Should not publish a purchase it was not told the price of", async () => {
         const publishSpy = jest.spyOn(container.get(ASYNC_EVENT_BUS), "publish");
-        const { purchase: _purchase, ...withoutPurchase } = startDeliveryCommand();
+        const withoutPurchase = startDeliveryCommand({ purchase: undefined });
 
-        await container.get(START_DELIVERY_HANDLER).handle(new StartDeliveryCommand(withoutPurchase));
+        await container.get(START_DELIVERY_HANDLER).handle(withoutPurchase);
 
         expect(publishedEvents(publishSpy).map(({ name }) => name)).not.toContain(PurchaseConfirmedEvent.EVENT_NAME);
     });
