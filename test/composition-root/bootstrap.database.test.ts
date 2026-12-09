@@ -4,10 +4,7 @@ import { testContainer } from "@/__builders__/test-container.builder";
 import { HTTP_SERVER, LOGGER } from "@/packages/external/di/packages.identifiers";
 import { DATABASE_MIGRATOR, DATABASE_STARTUP } from "@/packages/external/database/database.identifiers";
 import { CSG_WS_CLIENT } from "@/contexts/trading/shared/external/di/trading-shared.identifiers";
-import {
-    WANTED_ITEM_CACHE,
-    WANTED_ITEM_PERSISTED_REPO,
-} from "@/contexts/trading/bidding/external/di/bidding.identifiers";
+import { WANTED_ITEM_CACHE, WANTED_ITEM_DAO_IMPL } from "@/contexts/trading/bidding/external/di/bidding.identifiers";
 import { AccountId } from "@/contexts/shared-kernel/domain/account-id";
 import { MarketHashName } from "@/contexts/shared-kernel/domain/market-hash-name";
 import { buildWantedItem } from "@/contexts/trading/bidding/domain/wanted-item/__builders__/wanted-item.builder";
@@ -62,7 +59,7 @@ describe("Bootstrap database", () => {
     });
 
     it("Should serve the wanted items stored before it started", async () => {
-        await container.get(WANTED_ITEM_PERSISTED_REPO).save(storedAsiimov());
+        await container.get(WANTED_ITEM_DAO_IMPL).save(storedAsiimov());
         await new Bootstrap(container).run();
 
         const wantedItem = await container

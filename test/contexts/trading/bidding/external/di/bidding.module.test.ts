@@ -23,7 +23,7 @@ import {
     TRACK_AUCTION_HANDLER,
     WANTED_ITEM_REPOSITORY,
     WANTED_ITEM_CACHE,
-    WANTED_ITEM_PERSISTED_REPO,
+    WANTED_ITEM_DAO_IMPL,
     WANTED_ITEM_DAO,
     WITHDRAW_ITEM_HANDLER,
 } from "@/contexts/trading/bidding/external/di/bidding.identifiers";
@@ -34,7 +34,7 @@ import { CsgoempireTradeHttpAdapter } from "@/contexts/trading/bidding/external/
 import { ActiveTradesGatewayCsgAdapter } from "@/contexts/trading/bidding/infrastructure/gateways/active-trades.gateway.csg-adapter";
 import { AccountRepositoryInMemory } from "@/contexts/trading/bidding/infrastructure/repositories/account.repository.in-memory";
 import { WantedItemRepositoryCached } from "@/contexts/trading/bidding/infrastructure/repositories/wanted-item.repository.cached";
-import { PersistedWantedItemRepository } from "@/contexts/trading/bidding/infrastructure/repositories/persisted-wanted-item.repository";
+import { WantedItemRepositoryDaoImpl } from "@/contexts/trading/bidding/infrastructure/repositories/wanted-item.repository.dao-impl";
 import { WantedItemDaoDrizzle } from "@/contexts/trading/bidding/external/daos/wanted-item.dao.drizzle";
 import { EvaluateItemCommandHandler } from "@/contexts/trading/bidding/application/evaluate-item/evaluate-item.command-handler";
 import { SynchronizeAccountCommandHandler } from "@/contexts/trading/bidding/application/synchronize-account/synchronize-account.command-handler";
@@ -116,9 +116,9 @@ describe.each(ENVIRONMENTS)("BiddingModule in %s", (nodeEnv) => {
     });
 
     it("Should bind the persisted wanted item repository", () => {
-        const wantedItemRepository = container.get(WANTED_ITEM_PERSISTED_REPO);
+        const wantedItemRepository = container.get(WANTED_ITEM_DAO_IMPL);
 
-        expect(wantedItemRepository).toBeInstanceOf(PersistedWantedItemRepository);
+        expect(wantedItemRepository).toBeInstanceOf(WantedItemRepositoryDaoImpl);
     });
 
     it("Should bind the drizzle wanted item dao", () => {

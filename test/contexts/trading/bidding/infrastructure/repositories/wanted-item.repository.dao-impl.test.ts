@@ -1,9 +1,6 @@
 import type { Container } from "inversify";
 import { testContainer } from "@/__builders__/test-container.builder";
-import {
-    WANTED_ITEM_DAO,
-    WANTED_ITEM_PERSISTED_REPO,
-} from "@/contexts/trading/bidding/external/di/bidding.identifiers";
+import { WANTED_ITEM_DAO, WANTED_ITEM_DAO_IMPL } from "@/contexts/trading/bidding/external/di/bidding.identifiers";
 import { MaxForType } from "@/contexts/trading/bidding/domain/wanted-item/max-for/max-for";
 import { CLOCK } from "@/packages/external/di/packages.identifiers";
 import { ClockFakeAdapter } from "@/packages/external/clock/clock.fake-adapter";
@@ -29,18 +26,18 @@ const asiimov = (accountId: number, maxFor = maxForPercentage("-3"), name = ITEM
     buildWantedItem({ accountId, name, maxFor });
 
 const findAsiimov = (accountId = ACCOUNT_ID) =>
-    container.get(WANTED_ITEM_PERSISTED_REPO).findByName(new AccountId(accountId), new MarketHashName(ITEM_NAME));
+    container.get(WANTED_ITEM_DAO_IMPL).findByName(new AccountId(accountId), new MarketHashName(ITEM_NAME));
 
 let container: Container;
 
-describe("PersistedWantedItemRepository", () => {
+describe("WantedItemRepositoryDaoImpl", () => {
     beforeEach(() => {
         container = testContainer();
         container.rebind(CLOCK).toConstantValue(new ClockFakeAdapter(UPDATED_AT));
     });
 
     it("Should save and find a wanted item by account and name", async () => {
-        await container.get(WANTED_ITEM_PERSISTED_REPO).save(asiimov(ACCOUNT_ID));
+        await container.get(WANTED_ITEM_DAO_IMPL).save(asiimov(ACCOUNT_ID));
 
         const wantedItem = await findAsiimov();
 
@@ -48,7 +45,7 @@ describe("PersistedWantedItemRepository", () => {
     });
 
     it("Should not find the wanted item of another account", async () => {
-        await container.get(WANTED_ITEM_PERSISTED_REPO).save(asiimov(ACCOUNT_ID));
+        await container.get(WANTED_ITEM_DAO_IMPL).save(asiimov(ACCOUNT_ID));
 
         const wantedItem = await findAsiimov(OTHER_ACCOUNT_ID);
 
@@ -56,7 +53,7 @@ describe("PersistedWantedItemRepository", () => {
     });
 
     it("Should keep the same item of each account apart", async () => {
-        const repository = container.get(WANTED_ITEM_PERSISTED_REPO);
+        const repository = container.get(WANTED_ITEM_DAO_IMPL);
         await repository.save(asiimov(ACCOUNT_ID, maxForPercentage("-3")));
         await repository.save(asiimov(OTHER_ACCOUNT_ID, maxForPercentage("5")));
 
@@ -66,7 +63,7 @@ describe("PersistedWantedItemRepository", () => {
     });
 
     it("Should replace the saved wanted item when it is saved again", async () => {
-        const repository = container.get(WANTED_ITEM_PERSISTED_REPO);
+        const repository = container.get(WANTED_ITEM_DAO_IMPL);
         await repository.save(asiimov(ACCOUNT_ID));
         const edited = asiimov(ACCOUNT_ID);
         edited.edit({ maxFor: maxForValue(MAX_VALUE_CENTS) });
@@ -79,7 +76,7 @@ describe("PersistedWantedItemRepository", () => {
     });
 
     it("Should remove only the wanted item of the given account", async () => {
-        const repository = container.get(WANTED_ITEM_PERSISTED_REPO);
+        const repository = container.get(WANTED_ITEM_DAO_IMPL);
         await repository.save(asiimov(ACCOUNT_ID));
         await repository.save(asiimov(OTHER_ACCOUNT_ID));
 
@@ -89,7 +86,7 @@ describe("PersistedWantedItemRepository", () => {
     });
 
     it("Should find every wanted item of every account", async () => {
-        const repository = container.get(WANTED_ITEM_PERSISTED_REPO);
+        const repository = container.get(WANTED_ITEM_DAO_IMPL);
         await repository.save(asiimov(ACCOUNT_ID));
         await repository.save(asiimov(OTHER_ACCOUNT_ID, maxForValue(MAX_VALUE_CENTS), OTHER_ITEM_NAME));
 
@@ -103,7 +100,7 @@ describe("PersistedWantedItemRepository", () => {
         const disabled = asiimov(ACCOUNT_ID);
         disabled.disable();
 
-        await container.get(WANTED_ITEM_PERSISTED_REPO).save(disabled);
+        await container.get(WANTED_ITEM_DAO_IMPL).save(disabled);
 
         expect(upsertSpy).toHaveBeenCalledWith({
             accountId: ACCOUNT_ID,
@@ -121,7 +118,7 @@ describe("PersistedWantedItemRepository", () => {
         const deleteSpy = jest.spyOn(container.get(WANTED_ITEM_DAO), "delete");
 
         await container
-            .get(WANTED_ITEM_PERSISTED_REPO)
+            .get(WANTED_ITEM_DAO_IMPL)
             .removeByName(new AccountId(ACCOUNT_ID), new MarketHashName(ITEM_NAME));
 
         expect(deleteSpy).toHaveBeenCalledWith(ACCOUNT_ID, ITEM_NAME);

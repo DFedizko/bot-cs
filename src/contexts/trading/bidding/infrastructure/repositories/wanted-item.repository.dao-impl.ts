@@ -6,7 +6,7 @@ import type { WantedItem } from "../../domain/wanted-item/wanted-item";
 import type { WantedItemDao } from "../daos/wanted-item.dao";
 import { WantedItemMapper } from "../persistence/wanted-item.mapper";
 
-export class PersistedWantedItemRepository implements WantedItemRepository {
+export class WantedItemRepositoryDaoImpl implements WantedItemRepository {
     constructor(
         private readonly dao: WantedItemDao,
         private readonly clock: Clock,

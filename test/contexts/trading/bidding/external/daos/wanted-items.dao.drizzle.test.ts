@@ -6,7 +6,7 @@ import { WantedItem, type WantedItemPrimitives } from "@/contexts/trading/biddin
 import {
     CATALOG_DETAILS_GATEWAY,
     WANTED_ITEM_REPOSITORY,
-    WANTED_ITEM_PERSISTED_REPO,
+    WANTED_ITEM_DAO_IMPL,
     WANTED_ITEMS_DAO,
 } from "@/contexts/trading/bidding/external/di/bidding.identifiers";
 import {
@@ -41,7 +41,7 @@ const dto = (name: string, enabled = true) => ({
 const putAll = (container: Container, records: WantedItemPrimitives[]) =>
     records.reduce(
         (saved, record) =>
-            saved.then(() => container.get(WANTED_ITEM_PERSISTED_REPO).save(WantedItem.fromPrimitives(record))),
+            saved.then(() => container.get(WANTED_ITEM_DAO_IMPL).save(WantedItem.fromPrimitives(record))),
         Promise.resolve(),
     );
 

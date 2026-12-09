@@ -45,7 +45,7 @@ import { AuctionParticipationRepositoryInMemory } from "../../infrastructure/rep
 import { WantedItemRepositoryCached } from "../../infrastructure/repositories/wanted-item.repository.cached";
 import { AccountStoreInMemory } from "../../infrastructure/stores/account.store.in-memory";
 import { WantedItemDaoDrizzle } from "../daos/wanted-item.dao.drizzle";
-import { PersistedWantedItemRepository } from "../../infrastructure/repositories/persisted-wanted-item.repository";
+import { WantedItemRepositoryDaoImpl } from "../../infrastructure/repositories/wanted-item.repository.dao-impl";
 import type { WantedItemDao } from "../../infrastructure/daos/wanted-item.dao";
 import { DATABASE } from "@/packages/external/database/database.identifiers";
 import type { DrizzleDatabase } from "@/packages/external/database/drizzle-database";
@@ -79,7 +79,7 @@ import {
     TOGGLE_WANTED_ITEM_HANDLER,
     TRACK_AUCTION_HANDLER,
     WANTED_ITEM_REPOSITORY,
-    WANTED_ITEM_PERSISTED_REPO,
+    WANTED_ITEM_DAO_IMPL,
     WANTED_ITEM_DAO,
     WANTED_ITEM_CACHE,
     WITHDRAW_ITEM_HANDLER,
@@ -142,16 +142,16 @@ export class BiddingModule extends ContainerModule {
         bind(WANTED_ITEM_DAO)
             .toResolvedValue((database: DrizzleDatabase) => new WantedItemDaoDrizzle(database), [DATABASE])
             .inSingletonScope();
-        bind(WANTED_ITEM_PERSISTED_REPO)
+        bind(WANTED_ITEM_DAO_IMPL)
             .toResolvedValue(
-                (dao: WantedItemDao, clock: Clock) => new PersistedWantedItemRepository(dao, clock),
+                (dao: WantedItemDao, clock: Clock) => new WantedItemRepositoryDaoImpl(dao, clock),
                 [WANTED_ITEM_DAO, CLOCK],
             )
             .inSingletonScope();
         bind(WANTED_ITEM_CACHE)
             .toResolvedValue(
                 (persisted: WantedItemRepository) => new WantedItemRepositoryCached(persisted),
-                [WANTED_ITEM_PERSISTED_REPO],
+                [WANTED_ITEM_DAO_IMPL],
             )
             .inSingletonScope();
         bind(WANTED_ITEM_REPOSITORY).toService(WANTED_ITEM_CACHE);
