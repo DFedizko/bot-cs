@@ -39,6 +39,11 @@ const OUT_OF_ORDER: OutOfOrder[] = [
     { fact: "a delivery of an unsold item", history: HISTORY.listed, act: (r) => r.deliver(fact("d")) },
     { fact: "a cancelled purchase of a received item", history: HISTORY.tradeLocked, act: (r) => r.cancel(fact("x")) },
     { fact: "a reversal of a credited sale", history: HISTORY.credited, act: (r) => r.reverse(fact("v")) },
+    {
+        fact: "a cancelled listing of an item never listed",
+        history: HISTORY.tradable,
+        act: (r) => r.cancelListing(fact("e"), "cancelled"),
+    },
     { fact: "a new listing of a credited item", history: HISTORY.credited, act: (r) => r.list(fact("l"), LISTING) },
 ];
 
@@ -82,6 +87,16 @@ describe("TradeRecord invariants", () => {
             record.list(fact("listed"), LISTING);
 
             expect(recordedBy(record)).toHaveLength(1);
+        });
+
+        it("Should record nothing when a listing that already ended is reported ended again", () => {
+            const record = given(HISTORY.listed());
+            record.cancelListing(fact("sale offer cancelled"), "cancelled");
+            record.pullDomainEvents();
+
+            record.cancelListing(fact("deposit timed out"), "timed_out");
+
+            expect(record.pullDomainEvents()).toEqual([]);
         });
 
         it("Should record nothing for a new price fact that keeps the same price", () => {

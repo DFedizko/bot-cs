@@ -116,6 +116,7 @@ export class TradeRecord extends EventSourcedAggregateRoot<TradeRecordId, TradeR
     }
 
     cancelListing(fact: Fact, reason: string): void {
+        if (this.hasListingEnded()) return;
         this.transition(fact, TradeRecordStatus.TRADABLE, () => {
             return new TradeRecordListingCancelledEvent(this.id, { factKey: fact.key, reason }, fact.at);
         });
@@ -219,5 +220,9 @@ export class TradeRecord extends EventSourcedAggregateRoot<TradeRecordId, TradeR
         if (this.state.status !== status)
             throw new InvalidTradeRecordTransitionError(this.state.status, status, fact.key);
         this.recordThat(decide());
+    }
+
+    private hasListingEnded(): boolean {
+        return this.state.status === TradeRecordStatus.TRADABLE && this.state.depositId !== null;
     }
 }
