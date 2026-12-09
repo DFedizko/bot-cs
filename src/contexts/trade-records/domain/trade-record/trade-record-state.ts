@@ -1,0 +1,30 @@
+import type { TradeRecordOrigin } from "./trade-record-origin";
+import type { TradeRecordStatus } from "./trade-record-status";
+
+export type TradeRecordState = {
+    accountId: number;
+    marketHashName: string;
+    wearFloat: number | null;
+    origin: TradeRecordOrigin;
+    status: TradeRecordStatus;
+    purchaseId: number | null;
+    assetId: string | null;
+    depositId: number | null;
+    purchaseCents: number | null;
+    recommendedCents: number | null;
+    listedCents: number | null;
+    saleCents: number | null;
+    creditedCents: number | null;
+    boughtAt: number | null;
+    receivedAt: number | null;
+    tradeLockEndsAt: number | null;
+    unlockedAt: number | null;
+    listedAt: number | null;
+    soldAt: number | null;
+    deliveredAt: number | null;
+    reversibleAt: number | null;
+    reversalWindowEndsAt: number | null;
+    creditedAt: number | null;
+    endedAt: number | null;
+    notes: string | null;
+};
