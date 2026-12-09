@@ -98,6 +98,7 @@ export class PublishItemSoldCommandHandler implements CommandHandler<PublishItem
             buyerSteamId: deposit.buyerSteamId,
             tradeUrl: deposit.tradeUrl,
             deadline: new Date(deposit.deadline).toISOString(),
+            coinValue: deposit.coinValue,
         });
     }
 }
