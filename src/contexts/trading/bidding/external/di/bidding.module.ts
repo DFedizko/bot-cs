@@ -79,7 +79,7 @@ import {
     TOGGLE_WANTED_ITEM_HANDLER,
     TRACK_AUCTION_HANDLER,
     WANTED_ITEM_REPOSITORY,
-    WANTED_ITEM_DAO_IMPL,
+    WANTED_ITEM_REPO_DAO_IMPL,
     WANTED_ITEM_DAO,
     WANTED_ITEM_CACHE,
     WITHDRAW_ITEM_HANDLER,
@@ -142,7 +142,7 @@ export class BiddingModule extends ContainerModule {
         bind(WANTED_ITEM_DAO)
             .toResolvedValue((database: DrizzleDatabase) => new WantedItemDaoDrizzle(database), [DATABASE])
             .inSingletonScope();
-        bind(WANTED_ITEM_DAO_IMPL)
+        bind(WANTED_ITEM_REPO_DAO_IMPL)
             .toResolvedValue(
                 (dao: WantedItemDao, clock: Clock) => new WantedItemRepositoryDaoImpl(dao, clock),
                 [WANTED_ITEM_DAO, CLOCK],
@@ -151,7 +151,7 @@ export class BiddingModule extends ContainerModule {
         bind(WANTED_ITEM_CACHE)
             .toResolvedValue(
                 (persisted: WantedItemRepository) => new WantedItemRepositoryCached(persisted),
-                [WANTED_ITEM_DAO_IMPL],
+                [WANTED_ITEM_REPO_DAO_IMPL],
             )
             .inSingletonScope();
         bind(WANTED_ITEM_REPOSITORY).toService(WANTED_ITEM_CACHE);

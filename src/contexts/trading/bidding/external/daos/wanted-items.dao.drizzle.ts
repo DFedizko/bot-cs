@@ -26,7 +26,7 @@ type ColumnSortField = Exclude<WantedItemsSortField, typeof WantedItemsDaoDrizzl
 
 type Counted = { all: number; enabled: number };
 
-export class WantedItemsDaoDrizzle implements WantedItemsDao.List {
+export class WantedItemsDaoDrizzle implements WantedItemsDao {
     static readonly RARITY = "rarity";
     private static readonly PERCENTAGE_RANK = 0;
     private static readonly VALUE_RANK = 1;

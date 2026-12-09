@@ -13,7 +13,7 @@ import type { SortOrder } from "@/packages/building-blocks/sort";
 import { WantedItem, type WantedItemPrimitives } from "@/contexts/trading/bidding/domain/wanted-item/wanted-item";
 import {
     CATALOG_DETAILS_GATEWAY,
-    WANTED_ITEM_DAO_IMPL,
+    WANTED_ITEM_REPO_DAO_IMPL,
     WANTED_ITEMS_DAO,
 } from "@/contexts/trading/bidding/external/di/bidding.identifiers";
 import {
@@ -41,7 +41,7 @@ const addedMinutesLater = (name: string, minutes: number) =>
 const putAll = (container: Container, records: WantedItemPrimitives[]) =>
     records.reduce(
         (saved, record) =>
-            saved.then(() => container.get(WANTED_ITEM_DAO_IMPL).save(WantedItem.fromPrimitives(record))),
+            saved.then(() => container.get(WANTED_ITEM_REPO_DAO_IMPL).save(WantedItem.fromPrimitives(record))),
         Promise.resolve(),
     );
 

@@ -1,6 +1,9 @@
 import type { Container } from "inversify";
 import { testContainer } from "@/__builders__/test-container.builder";
-import { WANTED_ITEM_CACHE, WANTED_ITEM_DAO_IMPL } from "@/contexts/trading/bidding/external/di/bidding.identifiers";
+import {
+    WANTED_ITEM_CACHE,
+    WANTED_ITEM_REPO_DAO_IMPL,
+} from "@/contexts/trading/bidding/external/di/bidding.identifiers";
 import { AccountId } from "@/contexts/shared-kernel/domain/account-id";
 import { MarketHashName } from "@/contexts/shared-kernel/domain/market-hash-name";
 import {
@@ -38,7 +41,7 @@ describe("WantedItemRepositoryCached", () => {
     });
 
     it("Should serve the wanted items stored before it loaded", async () => {
-        await container.get(WANTED_ITEM_DAO_IMPL).save(asiimov());
+        await container.get(WANTED_ITEM_REPO_DAO_IMPL).save(asiimov());
         await container.get(WANTED_ITEM_CACHE).load();
 
         const wantedItem = await findAsiimov();
@@ -48,8 +51,8 @@ describe("WantedItemRepositoryCached", () => {
 
     it("Should find a wanted item without reading the database", async () => {
         await container.get(WANTED_ITEM_CACHE).save(asiimov());
-        const findSpy = jest.spyOn(container.get(WANTED_ITEM_DAO_IMPL), "findByName");
-        const findAllSpy = jest.spyOn(container.get(WANTED_ITEM_DAO_IMPL), "findAll");
+        const findSpy = jest.spyOn(container.get(WANTED_ITEM_REPO_DAO_IMPL), "findByName");
+        const findAllSpy = jest.spyOn(container.get(WANTED_ITEM_REPO_DAO_IMPL), "findAll");
 
         await findAsiimov();
 
@@ -59,7 +62,7 @@ describe("WantedItemRepositoryCached", () => {
     it("Should list the wanted items of every account from memory", async () => {
         await container.get(WANTED_ITEM_CACHE).save(asiimov());
         await container.get(WANTED_ITEM_CACHE).save(asiimov(OTHER_ACCOUNT_ID));
-        const findAllSpy = jest.spyOn(container.get(WANTED_ITEM_DAO_IMPL), "findAll");
+        const findAllSpy = jest.spyOn(container.get(WANTED_ITEM_REPO_DAO_IMPL), "findAll");
 
         const wantedItems = await container.get(WANTED_ITEM_CACHE).findAll();
 
@@ -80,14 +83,14 @@ describe("WantedItemRepositoryCached", () => {
     it("Should write a saved wanted item to the database", async () => {
         await container.get(WANTED_ITEM_CACHE).save(asiimov());
 
-        const stored = await container.get(WANTED_ITEM_DAO_IMPL).findAll();
+        const stored = await container.get(WANTED_ITEM_REPO_DAO_IMPL).findAll();
 
         expect(stored.map((wantedItem) => wantedItem.toPrimitives())).toEqual([asiimov().toPrimitives()]);
     });
 
     it("Should keep the cached wanted item when writing it to the database fails", async () => {
         await container.get(WANTED_ITEM_CACHE).save(asiimov());
-        jest.spyOn(container.get(WANTED_ITEM_DAO_IMPL), "save").mockRejectedValue(new Error(WRITE_FAILURE));
+        jest.spyOn(container.get(WANTED_ITEM_REPO_DAO_IMPL), "save").mockRejectedValue(new Error(WRITE_FAILURE));
         await container
             .get(WANTED_ITEM_CACHE)
             .save(editedAsiimov())
@@ -99,7 +102,7 @@ describe("WantedItemRepositoryCached", () => {
     });
 
     it("Should fail the save when writing to the database fails", async () => {
-        jest.spyOn(container.get(WANTED_ITEM_DAO_IMPL), "save").mockRejectedValue(new Error(WRITE_FAILURE));
+        jest.spyOn(container.get(WANTED_ITEM_REPO_DAO_IMPL), "save").mockRejectedValue(new Error(WRITE_FAILURE));
 
         const saving = container.get(WANTED_ITEM_CACHE).save(asiimov());
 
@@ -117,7 +120,9 @@ describe("WantedItemRepositoryCached", () => {
 
     it("Should keep the wanted item when removing it from the database fails", async () => {
         await container.get(WANTED_ITEM_CACHE).save(asiimov());
-        jest.spyOn(container.get(WANTED_ITEM_DAO_IMPL), "removeByName").mockRejectedValue(new Error(WRITE_FAILURE));
+        jest.spyOn(container.get(WANTED_ITEM_REPO_DAO_IMPL), "removeByName").mockRejectedValue(
+            new Error(WRITE_FAILURE),
+        );
         await removeAsiimov().catch(() => undefined);
 
         const wantedItem = await findAsiimov();

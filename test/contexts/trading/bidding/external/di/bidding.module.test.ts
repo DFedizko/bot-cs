@@ -23,7 +23,7 @@ import {
     TRACK_AUCTION_HANDLER,
     WANTED_ITEM_REPOSITORY,
     WANTED_ITEM_CACHE,
-    WANTED_ITEM_DAO_IMPL,
+    WANTED_ITEM_REPO_DAO_IMPL,
     WANTED_ITEM_DAO,
     WITHDRAW_ITEM_HANDLER,
 } from "@/contexts/trading/bidding/external/di/bidding.identifiers";
@@ -116,7 +116,7 @@ describe.each(ENVIRONMENTS)("BiddingModule in %s", (nodeEnv) => {
     });
 
     it("Should bind the persisted wanted item repository", () => {
-        const wantedItemRepository = container.get(WANTED_ITEM_DAO_IMPL);
+        const wantedItemRepository = container.get(WANTED_ITEM_REPO_DAO_IMPL);
 
         expect(wantedItemRepository).toBeInstanceOf(WantedItemRepositoryDaoImpl);
     });
