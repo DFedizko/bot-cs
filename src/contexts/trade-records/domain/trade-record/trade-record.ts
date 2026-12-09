@@ -115,6 +115,7 @@ export class TradeRecord extends EventSourcedAggregateRoot<TradeRecordId, TradeR
         if (this.hasRecorded(fact)) return;
         TradeRecord.requireCents("listed price", listing.listedCents);
         if (this.isListedOn(listing.depositId)) return this.relist(fact, listing.listedCents);
+        if (this.hasMovedOnFrom(listing.depositId)) return;
         if (this.state.status === TradeRecordStatus.TRADE_LOCKED)
             this.unlock(fact.derive(TradeRecord.UNLOCKED_BY_LISTING));
         this.transition(fact, TradeRecordStatus.LISTED, () => {
@@ -235,5 +236,9 @@ export class TradeRecord extends EventSourcedAggregateRoot<TradeRecordId, TradeR
 
     private hasListingEnded(): boolean {
         return this.state.status === TradeRecordStatus.TRADABLE && this.state.depositId !== null;
+    }
+
+    private hasMovedOnFrom(depositId: number): boolean {
+        return this.state.depositId === depositId && this.state.status !== TradeRecordStatus.LISTED;
     }
 }

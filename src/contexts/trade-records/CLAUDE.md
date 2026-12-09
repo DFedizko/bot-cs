@@ -29,7 +29,7 @@ Out of scope: anything that acts on CSGOEmpire or Steam. **This context is read-
 
 - Domain events are named `trade_record.*`, carry the fact key and only primitives, and are the aggregate's decisions, never copies of integration events.
 - Times are carried as the marketplace or Steam reported them; never assume a duration (no hard-coded 7 days). An unknown time stays `null`.
-- A fact is dated with the time CSGOEmpire reported (`reportedAt`: the purchase's `created_at`, the deposit's `updated_at`) when its event carries one. The receipt, the sale and the buyer's acceptance carry none yet, so they are dated when the bot saw them.
+- A fact is dated with the time CSGOEmpire reported (`reportedAt`: the purchase's `created_at`, the deposit's `updated_at`) when its event carries one. The receipt, the sale, the buyer's acceptance and a cancelled sale offer carry none yet, so they are dated when the bot saw them.
 - No return while the cost is unknown; profit is final only once credited; a cancelled, disputed or reversed trade has no profit and no return.
 - An event shape change gets a new schema version and an upcaster; stored events are never rewritten.
 - Listeners only enqueue on the `FactQueue` and return; only trade-records' own commands change a record.

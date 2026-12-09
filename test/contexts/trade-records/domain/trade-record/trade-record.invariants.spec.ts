@@ -21,6 +21,7 @@ type OutOfOrder = { fact: string; history: () => TradeRecordEvent[]; act: (recor
 
 const LISTING = { depositId: DEPOSIT_ID, assetId: ASSET_ID, listedCents: LISTED_CENTS };
 const COST_CENTS = 900;
+const OTHER_DEPOSIT_ID = DEPOSIT_ID + 1;
 
 const OUT_OF_ORDER: OutOfOrder[] = [
     { fact: "a sale of an item not listed yet", history: HISTORY.tradable, act: (r) => r.sell(fact("s"), SALE_CENTS) },
@@ -44,7 +45,11 @@ const OUT_OF_ORDER: OutOfOrder[] = [
         history: HISTORY.tradable,
         act: (r) => r.cancelListing(fact("e"), "cancelled"),
     },
-    { fact: "a new listing of a credited item", history: HISTORY.credited, act: (r) => r.list(fact("l"), LISTING) },
+    {
+        fact: "a new listing of a credited item",
+        history: HISTORY.credited,
+        act: (r) => r.list(fact("l"), { ...LISTING, depositId: OTHER_DEPOSIT_ID }),
+    },
 ];
 
 describe("TradeRecord invariants", () => {
@@ -110,6 +115,27 @@ describe("TradeRecord invariants", () => {
             record.deliver(fact("delivered"));
 
             expect(record.pullDomainEvents()).toHaveLength(1);
+        });
+
+        it.each([
+            ["sold", HISTORY.sold],
+            ["credited", HISTORY.credited],
+        ])("Should record nothing for a late report of its deposit's listing once %s", (_status, history) => {
+            const record = given(history());
+
+            record.list(fact("late listing report"), LISTING);
+
+            expect(record.pullDomainEvents()).toEqual([]);
+        });
+
+        it("Should not list again a deposit whose listing was cancelled", () => {
+            const record = given(HISTORY.listed());
+            record.cancelListing(fact("cancelled"), "cancelled");
+            record.pullDomainEvents();
+
+            record.list(fact("stale listing report"), LISTING);
+
+            expect(record.pullDomainEvents()).toEqual([]);
         });
 
         it("Should record nothing for a new price fact that keeps the same price", () => {
