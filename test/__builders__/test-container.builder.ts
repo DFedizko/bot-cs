@@ -1,9 +1,11 @@
 import type { Container } from "inversify";
 import { RootContainer } from "@/composition-root/root-container";
+import { DATABASE_MIGRATOR } from "@/packages/external/database/database.identifiers";
 import { fakeExternals } from "./externals.builder";
 
 const API_KEY = "api-key";
 const ANY_FREE_PORT = 0;
+const IN_MEMORY_DATABASE = ":memory:";
 const REAL_GATEWAYS_ENV = "production";
 const STEAM_ACCOUNTS = JSON.stringify([
     {
@@ -22,7 +24,20 @@ const STEAM_ACCOUNTS = JSON.stringify([
     },
 ]);
 
+const migrated = (container: Container): Container => {
+    container.get(DATABASE_MIGRATOR).migrate();
+    return container;
+};
+
 export const testContainer = (nodeEnv: AppEnv["NODE_ENV"] = REAL_GATEWAYS_ENV): Container =>
-    fakeExternals(
-        new RootContainer({ NODE_ENV: nodeEnv, CSGOEMPIRE_API_KEY: API_KEY, HTTP_PORT: ANY_FREE_PORT, STEAM_ACCOUNTS }),
+    migrated(
+        fakeExternals(
+            new RootContainer({
+                NODE_ENV: nodeEnv,
+                CSGOEMPIRE_API_KEY: API_KEY,
+                HTTP_PORT: ANY_FREE_PORT,
+                DATABASE_PATH: IN_MEMORY_DATABASE,
+                STEAM_ACCOUNTS,
+            }),
+        ),
     );

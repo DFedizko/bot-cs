@@ -7,7 +7,7 @@ import { AccountId } from "@/contexts/shared-kernel/domain/account-id";
 import { WantedItemNotFoundError } from "../../domain/wanted-item/errors/wanted-item-not-found.error";
 
 export class ToggleWantedItemCommandHandler implements CommandHandler<ToggleWantedItemCommand> {
-    constructor(private readonly wantedItemRepo: WantedItemRepository) {}
+    constructor(private readonly wantedItemRepo: WantedItemRepository.FindByName & WantedItemRepository.Save) {}
 
     subscribedTo(): string {
         return ToggleWantedItemCommand.COMMAND_NAME;

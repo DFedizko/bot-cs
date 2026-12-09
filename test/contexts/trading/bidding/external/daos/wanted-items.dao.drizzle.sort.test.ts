@@ -10,10 +10,10 @@ import {
 import { ADDED_AT } from "@/contexts/trading/bidding/domain/wanted-item/__builders__/wanted-item.builder";
 import type { WantedItemsSortField } from "@/contexts/trading/bidding/application/list-wanted-items/list-wanted-items.query";
 import type { SortOrder } from "@/packages/building-blocks/sort";
-import type { WantedItemRecord } from "@/contexts/trading/bidding/infrastructure/stores/wanted-item.store.in-memory";
+import { WantedItem, type WantedItemPrimitives } from "@/contexts/trading/bidding/domain/wanted-item/wanted-item";
 import {
     CATALOG_DETAILS_GATEWAY,
-    WANTED_ITEM_STORE,
+    WANTED_ITEM_REPO_DAO_IMPL,
     WANTED_ITEMS_DAO,
 } from "@/contexts/trading/bidding/external/di/bidding.identifiers";
 import {
@@ -22,9 +22,9 @@ import {
     catalogDetails,
     REDLINE,
     VULCAN,
-    wantedItemRecord,
-} from "./__mocks__/wanted-item-record.mock";
-import { CatalogDetailsGatewayFakeAdapter } from "../gateways/catalog-details.gateway.fake-adapter";
+    wantedItemPrimitives,
+} from "./__mocks__/wanted-item-primitives.mock";
+import { CatalogDetailsGatewayFakeAdapter } from "../../infrastructure/gateways/catalog-details.gateway.fake-adapter";
 
 const ONE_MINUTE_MS = 60_000;
 const KARAMBIT = "★ Karambit | Doppler (Factory New)";
@@ -36,10 +36,14 @@ const EVERY_ITEM = { page: 1, pageSize: 10 };
 const SECOND_PAGE = { page: 2, pageSize: 2 };
 
 const addedMinutesLater = (name: string, minutes: number) =>
-    wantedItemRecord({ name, addedAt: ADDED_AT + minutes * ONE_MINUTE_MS });
+    wantedItemPrimitives({ name, addedAt: ADDED_AT + minutes * ONE_MINUTE_MS });
 
-const putAll = (container: Container, records: WantedItemRecord[]) =>
-    records.forEach((wanted) => container.get(WANTED_ITEM_STORE).put(wanted));
+const putAll = (container: Container, records: WantedItemPrimitives[]) =>
+    records.reduce(
+        (saved, record) =>
+            saved.then(() => container.get(WANTED_ITEM_REPO_DAO_IMPL).save(WantedItem.fromPrimitives(record))),
+        Promise.resolve(),
+    );
 
 const namesSortedBy = async (
     container: Container,
@@ -55,11 +59,11 @@ const namesSortedBy = async (
 
 const putMaxes = (container: Container) =>
     putAll(container, [
-        wantedItemRecord({ name: ASIIMOV, maxFor: maxForValue(19400) }),
-        wantedItemRecord({ name: REDLINE, maxFor: maxForPercentage("10") }),
-        wantedItemRecord({ name: VULCAN, maxFor: maxForPercentage("-4.05") }),
-        wantedItemRecord({ name: KARAMBIT, maxFor: maxForValue(900) }),
-        wantedItemRecord({ name: KNIFE, maxFor: maxForPercentage("-3") }),
+        wantedItemPrimitives({ name: ASIIMOV, maxFor: maxForValue(19400) }),
+        wantedItemPrimitives({ name: REDLINE, maxFor: maxForPercentage("10") }),
+        wantedItemPrimitives({ name: VULCAN, maxFor: maxForPercentage("-4.05") }),
+        wantedItemPrimitives({ name: KARAMBIT, maxFor: maxForValue(900) }),
+        wantedItemPrimitives({ name: KNIFE, maxFor: maxForPercentage("-3") }),
     ]);
 
 const stubCatalog = (container: Container) =>
@@ -76,14 +80,18 @@ const stubCatalog = (container: Container) =>
 
 let container: Container;
 
-describe("WantedItemsDaoInMemory sort", () => {
+describe("WantedItemsDaoDrizzle sort", () => {
     beforeEach(() => {
         container = testContainer();
         container.rebind(CATALOG_DETAILS_GATEWAY).toConstantValue(new CatalogDetailsGatewayFakeAdapter());
     });
 
     it("Should list the newest items first by added time, descending", async () => {
-        putAll(container, [addedMinutesLater(VULCAN, 1), addedMinutesLater(ASIIMOV, 3), addedMinutesLater(REDLINE, 2)]);
+        await putAll(container, [
+            addedMinutesLater(VULCAN, 1),
+            addedMinutesLater(ASIIMOV, 3),
+            addedMinutesLater(REDLINE, 2),
+        ]);
 
         const names = await namesSortedBy(container, "addedAt", "desc");
 
@@ -91,7 +99,11 @@ describe("WantedItemsDaoInMemory sort", () => {
     });
 
     it("Should list the oldest items first by added time, ascending", async () => {
-        putAll(container, [addedMinutesLater(VULCAN, 1), addedMinutesLater(ASIIMOV, 3), addedMinutesLater(REDLINE, 2)]);
+        await putAll(container, [
+            addedMinutesLater(VULCAN, 1),
+            addedMinutesLater(ASIIMOV, 3),
+            addedMinutesLater(REDLINE, 2),
+        ]);
 
         const names = await namesSortedBy(container, "addedAt", "asc");
 
@@ -99,7 +111,11 @@ describe("WantedItemsDaoInMemory sort", () => {
     });
 
     it("Should list the last added first among items added at the same time", async () => {
-        putAll(container, [addedMinutesLater(VULCAN, 0), addedMinutesLater(ASIIMOV, 0), addedMinutesLater(REDLINE, 0)]);
+        await putAll(container, [
+            addedMinutesLater(VULCAN, 0),
+            addedMinutesLater(ASIIMOV, 0),
+            addedMinutesLater(REDLINE, 0),
+        ]);
 
         const names = await namesSortedBy(container, "addedAt", "desc");
 
@@ -107,7 +123,11 @@ describe("WantedItemsDaoInMemory sort", () => {
     });
 
     it("Should sort by name from A to Z, ascending", async () => {
-        putAll(container, [addedMinutesLater(VULCAN, 0), addedMinutesLater(ASIIMOV, 0), addedMinutesLater(REDLINE, 0)]);
+        await putAll(container, [
+            addedMinutesLater(VULCAN, 0),
+            addedMinutesLater(ASIIMOV, 0),
+            addedMinutesLater(REDLINE, 0),
+        ]);
 
         const names = await namesSortedBy(container, "name", "asc");
 
@@ -115,7 +135,11 @@ describe("WantedItemsDaoInMemory sort", () => {
     });
 
     it("Should sort by name from Z to A, descending", async () => {
-        putAll(container, [addedMinutesLater(VULCAN, 0), addedMinutesLater(ASIIMOV, 0), addedMinutesLater(REDLINE, 0)]);
+        await putAll(container, [
+            addedMinutesLater(VULCAN, 0),
+            addedMinutesLater(ASIIMOV, 0),
+            addedMinutesLater(REDLINE, 0),
+        ]);
 
         const names = await namesSortedBy(container, "name", "desc");
 
@@ -123,7 +147,7 @@ describe("WantedItemsDaoInMemory sort", () => {
     });
 
     it("Should sort the percentage maxes from lowest to highest, then the fixed values, ascending", async () => {
-        putMaxes(container);
+        await putMaxes(container);
 
         const names = await namesSortedBy(container, "max", "asc");
 
@@ -131,7 +155,7 @@ describe("WantedItemsDaoInMemory sort", () => {
     });
 
     it("Should reverse the max order, the fixed values from highest to lowest first, descending", async () => {
-        putMaxes(container);
+        await putMaxes(container);
 
         const names = await namesSortedBy(container, "max", "desc");
 
@@ -140,7 +164,7 @@ describe("WantedItemsDaoInMemory sort", () => {
 
     it("Should sort by rarity from Contraband down, the items without catalog details last, descending", async () => {
         stubCatalog(container);
-        putMaxes(container);
+        await putMaxes(container);
 
         const names = await namesSortedBy(container, "rarity", "desc");
 
@@ -149,7 +173,7 @@ describe("WantedItemsDaoInMemory sort", () => {
 
     it("Should sort by rarity from the items without catalog details up to Contraband, ascending", async () => {
         stubCatalog(container);
-        putMaxes(container);
+        await putMaxes(container);
 
         const names = await namesSortedBy(container, "rarity", "asc");
 
@@ -167,9 +191,9 @@ describe("WantedItemsDaoInMemory sort", () => {
                 ]),
             ),
         );
-        putAll(
+        await putAll(
             container,
-            [REDLINE, STICKER, AGENT, KEY].map((name) => wantedItemRecord({ name })),
+            [REDLINE, STICKER, AGENT, KEY].map((name) => wantedItemPrimitives({ name })),
         );
 
         const names = await namesSortedBy(container, "rarity", "asc");
@@ -180,7 +204,7 @@ describe("WantedItemsDaoInMemory sort", () => {
     it.each(["asc", "desc"] as const)(
         "Should keep the newest first among items of the same rarity, %s",
         async (order) => {
-            putAll(container, [
+            await putAll(container, [
                 addedMinutesLater(VULCAN, 1),
                 addedMinutesLater(ASIIMOV, 3),
                 addedMinutesLater(REDLINE, 2),
@@ -193,7 +217,11 @@ describe("WantedItemsDaoInMemory sort", () => {
     );
 
     it("Should sort before it cuts the page", async () => {
-        putAll(container, [addedMinutesLater(VULCAN, 0), addedMinutesLater(ASIIMOV, 0), addedMinutesLater(REDLINE, 0)]);
+        await putAll(container, [
+            addedMinutesLater(VULCAN, 0),
+            addedMinutesLater(ASIIMOV, 0),
+            addedMinutesLater(REDLINE, 0),
+        ]);
 
         const names = await namesSortedBy(container, "name", "asc", SECOND_PAGE);
 

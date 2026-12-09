@@ -7,6 +7,7 @@ import { DepositProdModule } from "@/contexts/trading/deposit/external/di/deposi
 
 const API_KEY = "api-key";
 const ANY_FREE_PORT = 0;
+const IN_MEMORY_DATABASE = ":memory:";
 
 export type DepositEnv = Exclude<AppEnv["NODE_ENV"], "test">;
 
@@ -18,7 +19,12 @@ const DEPOSIT_ENV_MODULES: Record<DepositEnv, () => ContainerModule> = {
 export const depositContainer = (nodeEnv: DepositEnv): Container => {
     const container = new Container();
     container.load(
-        new PackagesModule({ NODE_ENV: nodeEnv, CSGOEMPIRE_API_KEY: API_KEY, HTTP_PORT: ANY_FREE_PORT }),
+        new PackagesModule({
+            NODE_ENV: nodeEnv,
+            CSGOEMPIRE_API_KEY: API_KEY,
+            HTTP_PORT: ANY_FREE_PORT,
+            DATABASE_PATH: IN_MEMORY_DATABASE,
+        }),
         new TradingSharedModule(),
         new DepositModule(),
         DEPOSIT_ENV_MODULES[nodeEnv](),

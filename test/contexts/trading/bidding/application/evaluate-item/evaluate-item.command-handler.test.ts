@@ -9,6 +9,7 @@ import { MarketHashName } from "@/contexts/shared-kernel/domain/market-hash-name
 import { AccountId } from "@/contexts/shared-kernel/domain/account-id";
 import { testContainer } from "@/__builders__/test-container.builder";
 import { EVENT_BUS, LOGGER } from "@/packages/external/di/packages.identifiers";
+import { DATABASE } from "@/packages/external/database/database.identifiers";
 import {
     EVALUATE_ITEM_HANDLER,
     WANTED_ITEM_REPOSITORY,
@@ -29,6 +30,18 @@ let container: Container;
 describe("EvaluateItemCommandHandler", () => {
     beforeEach(() => {
         container = testContainer();
+    });
+
+    it("Should evaluate an item without touching the database", async () => {
+        await container
+            .get(WANTED_ITEM_REPOSITORY)
+            .save(buildWantedItem({ accountId: ACCOUNT_ID, name: ITEM_NAME, maxFor: maxForPercentage("-4.05") }));
+        const client = container.get(DATABASE).$client;
+        const databaseSpies = [jest.spyOn(client, "prepare"), jest.spyOn(client, "query"), jest.spyOn(client, "run")];
+
+        await container.get(EVALUATE_ITEM_HANDLER).handle(evaluateItemCommand());
+
+        expect(databaseSpies.map((spy) => spy.mock.calls.length)).toEqual([0, 0, 0]);
     });
 
     it("Should evaluate and approve a item in auction within its max for", async () => {

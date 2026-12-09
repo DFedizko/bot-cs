@@ -16,7 +16,8 @@ import type { EventBus } from "@/packages/application/event-bus";
 import type { EventListener } from "@/packages/application/event-listener";
 import type { Identifier } from "@/packages/external/di/identifier";
 import { INIT_CSG_SESSION, SOCKET_METADATA } from "@/contexts/trading/shared/external/di/trading-shared.identifiers";
-import { NEW_ITEM_CONTROLLER } from "@/contexts/trading/bidding/external/di/bidding.identifiers";
+import { DATABASE_STARTUP } from "@/packages/external/database/database.identifiers";
+import { NEW_ITEM_CONTROLLER, WANTED_ITEM_CACHE } from "@/contexts/trading/bidding/external/di/bidding.identifiers";
 import {
     ACTIVE_WITHDRAWALS_CONTROLLER,
     TRACKING_STARTUP,
@@ -41,6 +42,7 @@ export class Bootstrap {
 
     async run(): Promise<void> {
         this.container.get(UNHANDLED_ERROR_TRAP).install();
+        await this.prepareStorage();
         await this.subscribe(EVENT_LISTENER, EVENT_BUS);
         await this.subscribe(ASYNC_EVENT_LISTENER, ASYNC_EVENT_BUS);
         await this.startHttpServer();
@@ -54,6 +56,11 @@ export class Bootstrap {
         await this.startTradeTracking(user.id);
         await this.startDepositTracking(user.id);
         await this.startRawCsgCapture();
+    }
+
+    private async prepareStorage(): Promise<void> {
+        await (await this.container.getAsync(DATABASE_STARTUP)).prepare();
+        await (await this.container.getAsync(WANTED_ITEM_CACHE)).load();
     }
 
     private async subscribe(listenerId: Identifier<EventListener>, busId: Identifier<EventBus>): Promise<void> {

@@ -17,10 +17,24 @@ const packageFolder = (folder) => ({
     partialMatch: false,
 });
 
+const PERSISTENCE = "persistence";
+const PERSISTENCE_FOLDERS = ["persistence", "daos"];
+
+const persistenceFolder = (folder) => [
+    { type: PERSISTENCE, pattern: `src/contexts/*/external/${folder}`, capture: ["context"], partialMatch: false },
+    {
+        type: PERSISTENCE,
+        pattern: `src/contexts/*/*/external/${folder}`,
+        capture: ["group", "context"],
+        partialMatch: false,
+    },
+];
+
 const ELEMENTS = [
     { type: "composition", pattern: "src/composition-root", partialMatch: false },
     { type: "composition", pattern: "src/contexts/*/external/di", partialMatch: false },
     { type: "composition", pattern: "src/contexts/*/*/external/di", partialMatch: false },
+    ...PERSISTENCE_FOLDERS.flatMap(persistenceFolder),
     ...CONTEXT_LAYERS.flatMap(contextLayer),
     { type: "integration-events", pattern: "src/contexts/shared-kernel/events", partialMatch: false },
     { type: "barrel", pattern: "src/contexts/*/*", capture: ["group", "context"], partialMatch: false },
@@ -36,6 +50,8 @@ const ownOrKernel = (types) => [
 ];
 
 const toTypes = (types) => ({ to: { element: { types } } });
+
+const ownPersistence = { to: { element: { types: [PERSISTENCE], captured: { context: SAME_CONTEXT } } } };
 
 const allowFrom = (type, allowed) => allowed.map((allow) => ({ from: { element: { type } }, allow }));
 
@@ -66,10 +82,13 @@ const LOCAL_POLICIES = [
         ...ownOrKernel(["domain", "application", "infrastructure"]),
         toTypes([...PACKAGES_ADAPTERS, "barrel", INTEGRATION_EVENTS]),
     ]),
-    ...allowFrom("external", [
-        ...ownOrKernel(CONTEXT_LAYERS),
-        toTypes([...PACKAGES_ADAPTERS, "packages-external", "barrel", INTEGRATION_EVENTS]),
-    ]),
+    ...["external", PERSISTENCE].flatMap((type) =>
+        allowFrom(type, [
+            ...ownOrKernel(CONTEXT_LAYERS),
+            ownPersistence,
+            toTypes([...PACKAGES_ADAPTERS, "packages-external", "barrel", INTEGRATION_EVENTS]),
+        ]),
+    ),
     ...allowFrom("barrel", ownOrKernel(CONTEXT_LAYERS)),
     ...allowFrom(INTEGRATION_EVENTS, [
         { to: { element: { types: ["domain"], captured: { context: "shared-kernel" } } } },

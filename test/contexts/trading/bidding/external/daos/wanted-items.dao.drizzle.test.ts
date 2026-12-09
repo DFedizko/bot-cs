@@ -2,11 +2,11 @@ import type { Container } from "inversify";
 import { testContainer } from "@/__builders__/test-container.builder";
 import { maxForValue } from "@/contexts/trading/bidding/domain/wanted-item/__builders__/max-for.builder";
 import { buildWantedItem } from "@/contexts/trading/bidding/domain/wanted-item/__builders__/wanted-item.builder";
-import type { WantedItemRecord } from "@/contexts/trading/bidding/infrastructure/stores/wanted-item.store.in-memory";
+import { WantedItem, type WantedItemPrimitives } from "@/contexts/trading/bidding/domain/wanted-item/wanted-item";
 import {
     CATALOG_DETAILS_GATEWAY,
     WANTED_ITEM_REPOSITORY,
-    WANTED_ITEM_STORE,
+    WANTED_ITEM_REPO_DAO_IMPL,
     WANTED_ITEMS_DAO,
 } from "@/contexts/trading/bidding/external/di/bidding.identifiers";
 import {
@@ -17,9 +17,9 @@ import {
     OTHER_ACCOUNT_ID,
     REDLINE,
     VULCAN,
-    wantedItemRecord,
-} from "./__mocks__/wanted-item-record.mock";
-import { CatalogDetailsGatewayFakeAdapter } from "../gateways/catalog-details.gateway.fake-adapter";
+    wantedItemPrimitives,
+} from "./__mocks__/wanted-item-primitives.mock";
+import { CatalogDetailsGatewayFakeAdapter } from "../../infrastructure/gateways/catalog-details.gateway.fake-adapter";
 
 const MAX_VALUE = 19400;
 const NEWEST_FIRST = { field: "addedAt", order: "desc" } as const;
@@ -27,7 +27,8 @@ const FIRST_PAGE = { page: 1, pageSize: 2 };
 const SECOND_PAGE = { page: 2, pageSize: 2 };
 const NO_COUNTS = { all: 0, enabled: 0, disabled: 0 };
 
-const record = (name: string, enabled = true, accountId = ACCOUNT_ID) => wantedItemRecord({ name, enabled, accountId });
+const record = (name: string, enabled = true, accountId = ACCOUNT_ID) =>
+    wantedItemPrimitives({ name, enabled, accountId });
 
 const dto = (name: string, enabled = true) => ({
     name,
@@ -37,22 +38,26 @@ const dto = (name: string, enabled = true) => ({
     catalog: null,
 });
 
-const putAll = (container: Container, records: WantedItemRecord[]) =>
-    records.forEach((wanted) => container.get(WANTED_ITEM_STORE).put(wanted));
+const putAll = (container: Container, records: WantedItemPrimitives[]) =>
+    records.reduce(
+        (saved, record) =>
+            saved.then(() => container.get(WANTED_ITEM_REPO_DAO_IMPL).save(WantedItem.fromPrimitives(record))),
+        Promise.resolve(),
+    );
 
 const listOf = (container: Container, criteria = {}, pagination = FIRST_PAGE) =>
     container.get(WANTED_ITEMS_DAO).list({ accountId: ACCOUNT_ID, sort: NEWEST_FIRST, ...criteria }, pagination);
 
 let container: Container;
 
-describe("WantedItemsDaoInMemory", () => {
+describe("WantedItemsDaoDrizzle", () => {
     beforeEach(() => {
         container = testContainer();
         container.rebind(CATALOG_DETAILS_GATEWAY).toConstantValue(new CatalogDetailsGatewayFakeAdapter());
     });
 
     it("Should list the wanted items of the account as DTOs", async () => {
-        putAll(container, [record(ASIIMOV), record(REDLINE, false, OTHER_ACCOUNT_ID)]);
+        await putAll(container, [record(ASIIMOV), record(REDLINE, false, OTHER_ACCOUNT_ID)]);
 
         const page = await listOf(container);
 
@@ -65,7 +70,7 @@ describe("WantedItemsDaoInMemory", () => {
     });
 
     it("Should list only the items with the asked enabled state", async () => {
-        putAll(container, [record(ASIIMOV), record(REDLINE, false), record(VULCAN)]);
+        await putAll(container, [record(ASIIMOV), record(REDLINE, false), record(VULCAN)]);
 
         const page = await listOf(container, { filters: { enabled: false } });
 
@@ -73,7 +78,7 @@ describe("WantedItemsDaoInMemory", () => {
     });
 
     it("Should count every item of the account whatever the filter and the page", async () => {
-        putAll(container, [record(ASIIMOV), record(REDLINE, false), record(VULCAN)]);
+        await putAll(container, [record(ASIIMOV), record(REDLINE, false), record(VULCAN)]);
 
         const page = await listOf(container, { filters: { enabled: false } }, SECOND_PAGE);
 
@@ -81,7 +86,7 @@ describe("WantedItemsDaoInMemory", () => {
     });
 
     it("Should not count the items of another account", async () => {
-        putAll(container, [record(ASIIMOV, true, OTHER_ACCOUNT_ID), record(REDLINE, false, OTHER_ACCOUNT_ID)]);
+        await putAll(container, [record(ASIIMOV, true, OTHER_ACCOUNT_ID), record(REDLINE, false, OTHER_ACCOUNT_ID)]);
 
         const page = await listOf(container);
 
@@ -89,7 +94,7 @@ describe("WantedItemsDaoInMemory", () => {
     });
 
     it("Should return the asked page and count every matching item", async () => {
-        putAll(container, [record(ASIIMOV), record(REDLINE), record(VULCAN)]);
+        await putAll(container, [record(ASIIMOV), record(REDLINE), record(VULCAN)]);
 
         const page = await listOf(container, {}, SECOND_PAGE);
 
@@ -112,7 +117,7 @@ describe("WantedItemsDaoInMemory", () => {
     });
 
     it("Should give no catalog details when the catalog doesn't know the item", async () => {
-        putAll(container, [record(ASIIMOV)]);
+        await putAll(container, [record(ASIIMOV)]);
 
         const page = await listOf(container);
 
@@ -123,7 +128,7 @@ describe("WantedItemsDaoInMemory", () => {
         container
             .rebind(CATALOG_DETAILS_GATEWAY)
             .toConstantValue(new CatalogDetailsGatewayFakeAdapter(new Map([[ASIIMOV, catalogDetails()]])));
-        putAll(container, [record(ASIIMOV), record(REDLINE)]);
+        await putAll(container, [record(ASIIMOV), record(REDLINE)]);
 
         const page = await listOf(container);
 
@@ -132,19 +137,19 @@ describe("WantedItemsDaoInMemory", () => {
 
     it("Should look up the catalog details of the account's items by their names", async () => {
         const findSpy = jest.spyOn(container.get(CATALOG_DETAILS_GATEWAY), "findByNames");
-        putAll(container, [record(ASIIMOV), record(REDLINE)]);
+        await putAll(container, [record(ASIIMOV), record(REDLINE)]);
 
         await listOf(container);
 
-        expect(findSpy).toHaveBeenCalledWith([ASIIMOV, REDLINE]);
+        expect(findSpy).toHaveBeenCalledWith([REDLINE, ASIIMOV]);
     });
 
-    it("Should not let a caller change the stored item through its DTO", async () => {
-        putAll(container, [record(ASIIMOV)]);
-        const { items } = await listOf(container);
+    it("Should look up the catalog details of the listed page only", async () => {
+        const findSpy = jest.spyOn(container.get(CATALOG_DETAILS_GATEWAY), "findByNames");
+        await putAll(container, [record(ASIIMOV), record(REDLINE), record(VULCAN)]);
 
-        items.forEach((item) => Object.assign(item.maxFor, maxForValue(MAX_VALUE)));
+        await listOf(container, {}, SECOND_PAGE);
 
-        expect((await listOf(container)).items).toEqual([dto(ASIIMOV)]);
+        expect(findSpy).toHaveBeenCalledWith([ASIIMOV]);
     });
 });

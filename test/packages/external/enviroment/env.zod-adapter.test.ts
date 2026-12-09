@@ -7,6 +7,8 @@ const HTTP_PORT = "3000";
 const CHECK_INTERVAL_SECONDS = "60";
 const MAX_WAIT_MINUTES = "90";
 const TOO_SHORT_INTERVAL = "5";
+const DEFAULT_DATABASE_PATH = "data/bot.sqlite";
+const DATABASE_PATH = "/var/bot/bot.sqlite";
 const RUNTIME_ENV = { NODE_ENV: "production", CSGOEMPIRE_API_KEY: API_KEY, HTTP_PORT };
 
 let env: Env;
@@ -74,9 +76,19 @@ describe("Env", () => {
             new InternalServerError('Missing value(s) to enviroment key(s): "DELIVERY_MAX_WAIT_MINUTES"'),
         );
     });
+    it("Should keep the database path it is given", () => {
+        const result = env.parse({ ...RUNTIME_ENV, DATABASE_PATH });
+
+        expect(result.DATABASE_PATH).toBe(DATABASE_PATH);
+    });
     it("Should load the enviroment variables from the runtime", () => {
         const result = env.load();
 
-        expect(result).toEqual({ NODE_ENV: "production", CSGOEMPIRE_API_KEY: API_KEY, HTTP_PORT: Number(HTTP_PORT) });
+        expect(result).toEqual({
+            NODE_ENV: "production",
+            CSGOEMPIRE_API_KEY: API_KEY,
+            HTTP_PORT: Number(HTTP_PORT),
+            DATABASE_PATH: DEFAULT_DATABASE_PATH,
+        });
     });
 });

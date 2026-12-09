@@ -1,7 +1,7 @@
 # ADR-0001: Keep in-memory repositories for now
 
 - **Date:** 2026-11-21
-- **Status:** Accepted
+- **Status:** Superseded by [ADR-0009](0009-sqlite-and-drizzle-for-persistence.md) for wanted items; accepted for the other repositories
 - **Deciders:** DFedizko
 
 ## Context

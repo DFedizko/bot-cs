@@ -9,7 +9,7 @@ import {
     WANTED_ITEMS_DAO,
 } from "@/contexts/trading/bidding/external/di/bidding.identifiers";
 import { CatalogDetailsGatewayAdapter } from "@/contexts/trading/bidding/infrastructure/gateways/catalog-details.gateway.adapter";
-import { WantedItemsDaoInMemory } from "@/contexts/trading/bidding/infrastructure/daos/wanted-items.dao.in-memory";
+import { WantedItemsDaoDrizzle } from "@/contexts/trading/bidding/external/daos/wanted-items.dao.drizzle";
 import { AccountsDaoInMemory } from "@/contexts/trading/bidding/infrastructure/daos/accounts.dao.in-memory";
 import { ListWantedItemsQueryHandler } from "@/contexts/trading/bidding/application/list-wanted-items/list-wanted-items.query-handler";
 import { ListAccountsQueryHandler } from "@/contexts/trading/bidding/application/list-accounts/list-accounts.query-handler";
@@ -18,7 +18,7 @@ import { ListAccountsQuery } from "@/contexts/trading/bidding/application/list-a
 const ENVIRONMENTS: ("development" | "production")[] = ["development", "production"];
 const BINDINGS = [
     { identifier: CATALOG_DETAILS_GATEWAY, implementation: CatalogDetailsGatewayAdapter },
-    { identifier: WANTED_ITEMS_DAO, implementation: WantedItemsDaoInMemory },
+    { identifier: WANTED_ITEMS_DAO, implementation: WantedItemsDaoDrizzle },
     { identifier: ACCOUNTS_DAO, implementation: AccountsDaoInMemory },
     { identifier: LIST_WANTED_ITEMS_HANDLER, implementation: ListWantedItemsQueryHandler },
     { identifier: LIST_ACCOUNTS_HANDLER, implementation: ListAccountsQueryHandler },

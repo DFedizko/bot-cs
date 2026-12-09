@@ -15,7 +15,12 @@ import { ApiDocumentHttpController } from "@/packages/infrastructure/http/docs/a
 import { ApiReferenceHttpController } from "@/packages/infrastructure/http/docs/api-reference.http-controller";
 import { addFooRoute } from "@/packages/external/openapi/__stubs__/foo.route-doc";
 
-const ENV = { NODE_ENV: "development", CSGOEMPIRE_API_KEY: "api-key", HTTP_PORT: 0 } as const;
+const ENV = {
+    NODE_ENV: "development",
+    CSGOEMPIRE_API_KEY: "api-key",
+    HTTP_PORT: 0,
+    DATABASE_PATH: ":memory:",
+} as const;
 const FOO_PATH = "/foos/{fooId}";
 const DOCS_CONTROLLERS = [
     { identifier: API_DOCUMENT_CONTROLLER, implementation: ApiDocumentHttpController },

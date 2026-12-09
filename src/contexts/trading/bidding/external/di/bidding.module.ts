@@ -42,9 +42,13 @@ import { OnOutbidCounterBid } from "../../application/place-bid/on-outbid-counte
 import { ActiveTradesGatewayCsgAdapter } from "../../infrastructure/gateways/active-trades.gateway.csg-adapter";
 import { AccountRepositoryInMemory } from "../../infrastructure/repositories/account.repository.in-memory";
 import { AuctionParticipationRepositoryInMemory } from "../../infrastructure/repositories/auction-participation.repository.in-memory";
-import { WantedItemRepositoryInMemory } from "../../infrastructure/repositories/wanted-item.repository.in-memory";
-import { WantedItemStoreInMemory } from "../../infrastructure/stores/wanted-item.store.in-memory";
+import { WantedItemRepositoryCached } from "../../infrastructure/repositories/wanted-item.repository.cached";
 import { AccountStoreInMemory } from "../../infrastructure/stores/account.store.in-memory";
+import { WantedItemDaoDrizzle } from "../daos/wanted-item.dao.drizzle";
+import { WantedItemRepositoryDaoImpl } from "../../infrastructure/repositories/wanted-item.repository.dao-impl";
+import type { WantedItemDao } from "../../infrastructure/daos/wanted-item.dao";
+import { DATABASE } from "@/packages/external/database/database.identifiers";
+import type { DrizzleDatabase } from "@/packages/external/database/drizzle-database";
 import { bindBiddingQueries } from "./bidding-queries.bindings";
 import { UserCurrencyConverter } from "../../application/user-currency.converter";
 import { CurrencyConverter } from "@/contexts/trading/shared/domain/currency-converter";
@@ -75,7 +79,9 @@ import {
     TOGGLE_WANTED_ITEM_HANDLER,
     TRACK_AUCTION_HANDLER,
     WANTED_ITEM_REPOSITORY,
-    WANTED_ITEM_STORE,
+    WANTED_ITEM_REPO_DAO_IMPL,
+    WANTED_ITEM_DAO,
+    WANTED_ITEM_CACHE,
     WITHDRAW_ITEM_HANDLER,
     USER_CURRENCY_CONVERTER,
     WITHDRAWAL_GATEWAY,
@@ -133,15 +139,22 @@ export class BiddingModule extends ContainerModule {
         bind(ACCOUNT_REPOSITORY)
             .toResolvedValue((store: AccountStoreInMemory) => new AccountRepositoryInMemory(store), [ACCOUNT_STORE])
             .inSingletonScope();
-        bind(WANTED_ITEM_STORE)
-            .toResolvedValue(() => new WantedItemStoreInMemory())
+        bind(WANTED_ITEM_DAO)
+            .toResolvedValue((database: DrizzleDatabase) => new WantedItemDaoDrizzle(database), [DATABASE])
             .inSingletonScope();
-        bind(WANTED_ITEM_REPOSITORY)
+        bind(WANTED_ITEM_REPO_DAO_IMPL)
             .toResolvedValue(
-                (store: WantedItemStoreInMemory) => new WantedItemRepositoryInMemory(store),
-                [WANTED_ITEM_STORE],
+                (dao: WantedItemDao, clock: Clock) => new WantedItemRepositoryDaoImpl(dao, clock),
+                [WANTED_ITEM_DAO, CLOCK],
             )
             .inSingletonScope();
+        bind(WANTED_ITEM_CACHE)
+            .toResolvedValue(
+                (persisted: WantedItemRepository) => new WantedItemRepositoryCached(persisted),
+                [WANTED_ITEM_REPO_DAO_IMPL],
+            )
+            .inSingletonScope();
+        bind(WANTED_ITEM_REPOSITORY).toService(WANTED_ITEM_CACHE);
         bind(AUCTION_PARTICIPATION_REPO)
             .toResolvedValue(() => new AuctionParticipationRepositoryInMemory())
             .inSingletonScope();
@@ -153,33 +166,38 @@ export class BiddingModule extends ContainerModule {
             .inSingletonScope();
         bind(ADD_WANTED_ITEM_HANDLER)
             .toResolvedValue(
-                (repo: WantedItemRepository, clock: Clock, converter: UserCurrencyConverter) =>
-                    new AddWantedItemCommandHandler(repo, clock, converter),
+                (
+                    repo: WantedItemRepository.FindByName & WantedItemRepository.Save,
+                    clock: Clock,
+                    converter: UserCurrencyConverter,
+                ) => new AddWantedItemCommandHandler(repo, clock, converter),
                 [WANTED_ITEM_REPOSITORY, CLOCK, USER_CURRENCY_CONVERTER],
             )
             .inSingletonScope();
         bind(EDIT_WANTED_ITEM_HANDLER)
             .toResolvedValue(
-                (repo: WantedItemRepository, converter: UserCurrencyConverter) =>
+                (repo: WantedItemRepository.FindByName & WantedItemRepository.Save, converter: UserCurrencyConverter) =>
                     new EditWantedItemCommandHandler(repo, converter),
                 [WANTED_ITEM_REPOSITORY, USER_CURRENCY_CONVERTER],
             )
             .inSingletonScope();
         bind(REMOVE_WANTED_ITEM_HANDLER)
             .toResolvedValue(
-                (repo: WantedItemRepository) => new RemoveWantedItemCommandHandler(repo),
+                (repo: WantedItemRepository.FindByName & WantedItemRepository.Remove) =>
+                    new RemoveWantedItemCommandHandler(repo),
                 [WANTED_ITEM_REPOSITORY],
             )
             .inSingletonScope();
         bind(TOGGLE_WANTED_ITEM_HANDLER)
             .toResolvedValue(
-                (repo: WantedItemRepository) => new ToggleWantedItemCommandHandler(repo),
+                (repo: WantedItemRepository.FindByName & WantedItemRepository.Save) =>
+                    new ToggleWantedItemCommandHandler(repo),
                 [WANTED_ITEM_REPOSITORY],
             )
             .inSingletonScope();
         bind(EVALUATE_ITEM_HANDLER)
             .toResolvedValue(
-                (repo: WantedItemRepository, logger: Logger, bus: EventBus) =>
+                (repo: WantedItemRepository.FindByName, logger: Logger, bus: EventBus) =>
                     new EvaluateItemCommandHandler(repo, logger, bus),
                 [WANTED_ITEM_REPOSITORY, LOGGER, EVENT_BUS],
             )

@@ -6,6 +6,7 @@ import { DeliveryModule } from "@/contexts/delivery/external/di/delivery.module"
 import { DeliveryTrackingModule } from "@/contexts/delivery/external/di/delivery-tracking.module";
 import { DepositModule } from "@/contexts/trading/deposit/external/di/deposit.module";
 import { CatalogModule } from "@/contexts/catalog/external/di/catalog.module";
+import { DatabaseModule } from "@/packages/external/database/database.module";
 import { ENVIRONMENT_MODULES } from "./environment-modules";
 import { HTTP_MODULES } from "./http-modules";
 
@@ -14,6 +15,7 @@ export class RootContainer extends Container {
         super();
         this.load(
             new PackagesModule(env),
+            new DatabaseModule(),
             new TradingSharedModule(),
             new BiddingModule(),
             ...HTTP_MODULES(),
