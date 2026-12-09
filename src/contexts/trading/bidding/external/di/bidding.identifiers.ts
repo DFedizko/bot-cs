@@ -5,8 +5,8 @@ import type { EventListener } from "@/packages/application/event-listener";
 import type { AccountRepository } from "../../application/account.repository";
 import type { AuctionParticipationRepository } from "../../application/auction-participation.repository";
 import type { WantedItemRepository } from "../../application/wanted-item.repository";
+import type { WantedItemDao } from "../../infrastructure/persistence/wanted-item.dao";
 import type { WantedItemRepositoryCached } from "../../infrastructure/repositories/wanted-item.repository.cached";
-import type { PersistedWantedItemRepository } from "../../infrastructure/repositories/persisted-wanted-item.repository";
 import type { AccountStoreInMemory } from "../../infrastructure/stores/account.store.in-memory";
 import type { AccountsDao } from "../../application/list-accounts/accounts.dao";
 import type { ListAccountsQuery } from "../../application/list-accounts/list-accounts.query";
@@ -72,9 +72,19 @@ export const ACTIVE_TRADES_GATEWAY = identifier<ActiveTradesGateway>("ActiveTrad
 export const ACCOUNT_STORE = identifier<AccountStoreInMemory>("AccountStore");
 export const ACCOUNT_REPOSITORY = identifier<AccountRepository>("AccountRepository");
 export const ACCOUNTS_DAO = identifier<AccountsDao>("AccountsDao");
-export const WANTED_ITEM_DRIZZLE_REPO = identifier<PersistedWantedItemRepository>("WantedItemRepositoryDrizzle");
+export const WANTED_ITEM_DAO = identifier<
+    WantedItemDao.FindByName & WantedItemDao.FindAll & WantedItemDao.Upsert & WantedItemDao.Delete
+>("WantedItemDao");
+export const WANTED_ITEM_DRIZZLE_REPO = identifier<
+    WantedItemRepository.FindByName &
+        WantedItemRepository.FindAll &
+        WantedItemRepository.Save &
+        WantedItemRepository.Remove
+>("WantedItemRepositoryDrizzle");
 export const WANTED_ITEM_CACHE = identifier<WantedItemRepositoryCached>("WantedItemRepositoryCached");
-export const WANTED_ITEM_REPOSITORY = identifier<WantedItemRepository>("WantedItemRepository");
+export const WANTED_ITEM_REPOSITORY = identifier<
+    WantedItemRepository.FindByName & WantedItemRepository.Save & WantedItemRepository.Remove
+>("WantedItemRepository");
 export const WANTED_ITEMS_DAO = identifier<WantedItemsDao>("WantedItemsDao");
 export const CATALOG_DETAILS_GATEWAY = identifier<CatalogDetailsGateway>("CatalogDetailsGateway");
 export const AUCTION_PARTICIPATION_REPO = identifier<AuctionParticipationRepository>("AuctionParticipationRepository");

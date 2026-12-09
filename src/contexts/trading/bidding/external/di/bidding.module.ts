@@ -43,8 +43,8 @@ import { ActiveTradesGatewayCsgAdapter } from "../../infrastructure/gateways/act
 import { AccountRepositoryInMemory } from "../../infrastructure/repositories/account.repository.in-memory";
 import { AuctionParticipationRepositoryInMemory } from "../../infrastructure/repositories/auction-participation.repository.in-memory";
 import { WantedItemRepositoryCached } from "../../infrastructure/repositories/wanted-item.repository.cached";
-import type { PersistedWantedItemRepository } from "../../infrastructure/repositories/persisted-wanted-item.repository";
 import { AccountStoreInMemory } from "../../infrastructure/stores/account.store.in-memory";
+import { WantedItemDaoDrizzle } from "../persistence/wanted-item.dao.drizzle";
 import { WantedItemRepositoryDrizzle } from "../persistence/wanted-item.repository.drizzle";
 import { DATABASE } from "@/packages/external/database/database.identifiers";
 import type { DrizzleDatabase } from "@/packages/external/database/drizzle-database";
@@ -79,6 +79,7 @@ import {
     TRACK_AUCTION_HANDLER,
     WANTED_ITEM_REPOSITORY,
     WANTED_ITEM_DRIZZLE_REPO,
+    WANTED_ITEM_DAO,
     WANTED_ITEM_CACHE,
     WITHDRAW_ITEM_HANDLER,
     USER_CURRENCY_CONVERTER,
@@ -137,6 +138,9 @@ export class BiddingModule extends ContainerModule {
         bind(ACCOUNT_REPOSITORY)
             .toResolvedValue((store: AccountStoreInMemory) => new AccountRepositoryInMemory(store), [ACCOUNT_STORE])
             .inSingletonScope();
+        bind(WANTED_ITEM_DAO)
+            .toResolvedValue((database: DrizzleDatabase) => new WantedItemDaoDrizzle(database), [DATABASE])
+            .inSingletonScope();
         bind(WANTED_ITEM_DRIZZLE_REPO)
             .toResolvedValue(
                 (database: DrizzleDatabase, clock: Clock) => new WantedItemRepositoryDrizzle(database, clock),
@@ -145,7 +149,8 @@ export class BiddingModule extends ContainerModule {
             .inSingletonScope();
         bind(WANTED_ITEM_CACHE)
             .toResolvedValue(
-                (persisted: PersistedWantedItemRepository) => new WantedItemRepositoryCached(persisted),
+                (persisted: WantedItemRepository.FindAll & WantedItemRepository.Save & WantedItemRepository.Remove) =>
+                    new WantedItemRepositoryCached(persisted),
                 [WANTED_ITEM_DRIZZLE_REPO],
             )
             .inSingletonScope();
@@ -161,33 +166,38 @@ export class BiddingModule extends ContainerModule {
             .inSingletonScope();
         bind(ADD_WANTED_ITEM_HANDLER)
             .toResolvedValue(
-                (repo: WantedItemRepository, clock: Clock, converter: UserCurrencyConverter) =>
-                    new AddWantedItemCommandHandler(repo, clock, converter),
+                (
+                    repo: WantedItemRepository.FindByName & WantedItemRepository.Save,
+                    clock: Clock,
+                    converter: UserCurrencyConverter,
+                ) => new AddWantedItemCommandHandler(repo, clock, converter),
                 [WANTED_ITEM_REPOSITORY, CLOCK, USER_CURRENCY_CONVERTER],
             )
             .inSingletonScope();
         bind(EDIT_WANTED_ITEM_HANDLER)
             .toResolvedValue(
-                (repo: WantedItemRepository, converter: UserCurrencyConverter) =>
+                (repo: WantedItemRepository.FindByName & WantedItemRepository.Save, converter: UserCurrencyConverter) =>
                     new EditWantedItemCommandHandler(repo, converter),
                 [WANTED_ITEM_REPOSITORY, USER_CURRENCY_CONVERTER],
             )
             .inSingletonScope();
         bind(REMOVE_WANTED_ITEM_HANDLER)
             .toResolvedValue(
-                (repo: WantedItemRepository) => new RemoveWantedItemCommandHandler(repo),
+                (repo: WantedItemRepository.FindByName & WantedItemRepository.Remove) =>
+                    new RemoveWantedItemCommandHandler(repo),
                 [WANTED_ITEM_REPOSITORY],
             )
             .inSingletonScope();
         bind(TOGGLE_WANTED_ITEM_HANDLER)
             .toResolvedValue(
-                (repo: WantedItemRepository) => new ToggleWantedItemCommandHandler(repo),
+                (repo: WantedItemRepository.FindByName & WantedItemRepository.Save) =>
+                    new ToggleWantedItemCommandHandler(repo),
                 [WANTED_ITEM_REPOSITORY],
             )
             .inSingletonScope();
         bind(EVALUATE_ITEM_HANDLER)
             .toResolvedValue(
-                (repo: WantedItemRepository, logger: Logger, bus: EventBus) =>
+                (repo: WantedItemRepository.FindByName, logger: Logger, bus: EventBus) =>
                     new EvaluateItemCommandHandler(repo, logger, bus),
                 [WANTED_ITEM_REPOSITORY, LOGGER, EVENT_BUS],
             )
