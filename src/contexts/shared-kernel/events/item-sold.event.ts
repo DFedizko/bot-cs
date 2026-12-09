@@ -9,6 +9,7 @@ export type ItemSoldPayload = {
     buyerSteamId: string;
     tradeUrl: string;
     deadline: string;
+    coinValue?: number;
 };
 
 export class ItemSoldEvent extends IntegrationEvent<ItemSoldPayload> {

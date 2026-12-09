@@ -1,8 +1,12 @@
 import { ContainerModule, type ContainerModuleLoadOptions } from "inversify";
 import type { Clock } from "@/packages/application/clock";
-import { CLOCK } from "@/packages/external/di/packages.identifiers";
+import type { CommandBus } from "@/packages/application/command-bus";
+import type { Logger } from "@/packages/application/logger";
+import { CLOCK, COMMAND_BUS, LOGGER } from "@/packages/external/di/packages.identifiers";
 import { DATABASE } from "@/packages/external/database/database.identifiers";
 import type { DrizzleDatabase } from "@/packages/external/database/drizzle-database";
+import type { TradeRecordRepository } from "../../application/trade-record.repository";
+import { TradeRecordUpdater } from "../../application/trade-record.updater";
 import type { TradeRecordEventsDao } from "../../infrastructure/daos/trade-record-events.dao";
 import type { TradeRecordsProjectionDao } from "../../infrastructure/daos/trade-records-projection.dao";
 import { UpcasterRegistry } from "../../infrastructure/persistence/upcasting/upcaster-registry";
@@ -10,17 +14,31 @@ import type { EventUpcaster } from "../../infrastructure/persistence/upcasting/e
 import { TradeRecordEventMapper } from "../../infrastructure/persistence/trade-record-event.mapper";
 import { TradeRecordsProjectionRebuilder } from "../../infrastructure/projections/trade-records.projection-rebuilder";
 import { TradeRecordRepositoryDaoImpl } from "../../infrastructure/repositories/trade-record.repository.dao-impl";
+import type { TradeRecordFailedEventsDao } from "../../infrastructure/daos/trade-record-failed-events.dao";
+import { FactQueueInProcess } from "../../infrastructure/queue/fact-queue.in-process";
+import { RetryPolicy } from "../../infrastructure/queue/retry-policy";
+import type { Timer } from "../../infrastructure/queue/timer";
+import { TradeRecordFailedEventsDaoDrizzle } from "../daos/trade-record-failed-events.dao.drizzle";
+import { TimerTimeoutAdapter } from "../scheduling/timer.timeout-adapter";
+import { bindTradeRecordCommands } from "./trade-records-commands.bindings";
 import { TradeRecordEventsDaoDrizzle } from "../daos/trade-record-events.dao.drizzle";
 import { TradeRecordsProjectionDaoDrizzle } from "../daos/trade-records-projection.dao.drizzle";
 import {
     TRADE_RECORD_EVENT_MAPPER,
+    TRADE_RECORD_FACT_QUEUE,
+    TRADE_RECORD_FAILED_EVENTS_DAO,
+    TRADE_RECORD_RETRY_POLICY,
+    TRADE_RECORD_TIMER,
     TRADE_RECORD_EVENTS_DAO,
     TRADE_RECORD_REPOSITORY,
     TRADE_RECORD_UPCASTERS,
+    TRADE_RECORD_UPDATER,
     TRADE_RECORDS_PROJECTION_DAO,
     TRADE_RECORDS_REBUILDER,
 } from "./trade-records.identifiers";
 
+const MAX_ATTEMPTS = 6;
+const BASE_RETRY_DELAY_MS = 2_000;
 const NO_UPCASTERS_YET: readonly EventUpcaster[] = [];
 
 export class TradeRecordsModule extends ContainerModule {
@@ -30,6 +48,9 @@ export class TradeRecordsModule extends ContainerModule {
 
     private static bindAll(options: ContainerModuleLoadOptions): void {
         TradeRecordsModule.bindPersistence(options);
+        TradeRecordsModule.bindRecording(options);
+        TradeRecordsModule.bindQueue(options);
+        bindTradeRecordCommands(options);
     }
 
     private static bindPersistence({ bind }: ContainerModuleLoadOptions): void {
@@ -66,5 +87,45 @@ export class TradeRecordsModule extends ContainerModule {
                 [TRADE_RECORD_EVENTS_DAO, TRADE_RECORDS_PROJECTION_DAO, TRADE_RECORD_EVENT_MAPPER],
             )
             .inSingletonScope();
+    }
+
+    private static bindRecording({ bind }: ContainerModuleLoadOptions): void {
+        bind(TRADE_RECORD_UPDATER)
+            .toResolvedValue(
+                (repository: TradeRecordRepository) => new TradeRecordUpdater(repository),
+                [TRADE_RECORD_REPOSITORY],
+            )
+            .inSingletonScope();
+    }
+
+    private static bindQueue({ bind }: ContainerModuleLoadOptions): void {
+        bind(TRADE_RECORD_FAILED_EVENTS_DAO)
+            .toResolvedValue((database: DrizzleDatabase) => new TradeRecordFailedEventsDaoDrizzle(database), [DATABASE])
+            .inSingletonScope();
+        bind(TRADE_RECORD_RETRY_POLICY).toConstantValue(new RetryPolicy(MAX_ATTEMPTS, BASE_RETRY_DELAY_MS));
+        bind(TRADE_RECORD_TIMER)
+            .toResolvedValue(() => new TimerTimeoutAdapter())
+            .inSingletonScope();
+        bind(TRADE_RECORD_FACT_QUEUE)
+            .toResolvedValue(TradeRecordsModule.createQueue, [
+                COMMAND_BUS,
+                TRADE_RECORD_FAILED_EVENTS_DAO,
+                TRADE_RECORD_RETRY_POLICY,
+                TRADE_RECORD_TIMER,
+                CLOCK,
+                LOGGER,
+            ])
+            .inSingletonScope();
+    }
+
+    private static createQueue(
+        commandBus: CommandBus,
+        failedEvents: TradeRecordFailedEventsDao,
+        policy: RetryPolicy,
+        timer: Timer,
+        clock: Clock,
+        logger: Logger,
+    ): FactQueueInProcess {
+        return new FactQueueInProcess(commandBus, failedEvents, policy, timer, clock, logger);
     }
 }

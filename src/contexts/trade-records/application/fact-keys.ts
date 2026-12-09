@@ -1,0 +1,11 @@
+import { Fact } from "../domain/trade-record/fact";
+
+export class FactKeys {
+    static ofPurchase(purchaseId: number, step: string, at: number): Fact {
+        return Fact.of({ key: `purchase:${purchaseId}:${step}`, at });
+    }
+
+    static ofDeposit(depositId: number, step: string, at: number): Fact {
+        return Fact.of({ key: `deposit:${depositId}:${step}`, at });
+    }
+}
