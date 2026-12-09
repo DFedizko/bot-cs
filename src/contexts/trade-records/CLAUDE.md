@@ -1,0 +1,44 @@
+# trade-records
+
+The **trade-records** supporting bounded context keeps the full story of every trade, from the purchase to the credit, and the metrics that come from it (profit, return, cycle time, daily and annualized return, phase durations). It is **event sourced** ([ADR-0010](../../../adr/0010-event-sourcing-in-trade-records.md)): the stream of its own domain events is the source of truth, and the `trade_records` table is a projection of it.
+
+## Responsibilities
+
+- Open one **trade record** per bought item (origin `bot`), or per listed item whose purchase it never saw (origin `unknown`), and follow it through `bought → receiving → trade_locked → tradable → listed → sold → reversible → credited`, with the side exits `cancelled`, `disputed` and `reversed`.
+- Record each fact the other contexts announce, once, in order: a duplicate records nothing, a fact that comes too early is refused and retried.
+- Compute the metrics as domain rules, and project them with the record.
+- Never slow the bot down: listeners only enqueue, a worker records.
+
+Out of scope: anything that acts on CSGOEmpire or Steam. **This context is read-only towards them**: it never bids, buys, deposits, sends, accepts, cancels or changes anything there.
+
+## Ubiquitous language
+
+| Term         | Meaning                                                                                                                                             |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Trade record | The event-sourced aggregate: one item's trade for one account, identified by a `TradeRecordId` (UUIDv7).                                            |
+| Fact         | Something another context announced (a purchase confirmed, an item deposited, a deposit credited), with a stable **fact key** and when it happened. |
+| Fact key     | `purchase:<id>:<step>` or `deposit:<id>:<step>`. The record remembers every key it applied; the same key twice records nothing.                     |
+| Stream       | The ordered events of one trade record, versioned from 1. Appends expect the current version (optimistic concurrency).                              |
+| Projection   | The `trade_records` row of a record, written in the same transaction as its events and rebuildable from them.                                       |
+| Upcaster     | A function that turns a stored event of an old schema version into the next version's shape, on read.                                               |
+| Origin       | `bot` (the bot bought it), `manual` (entered by a person), `unknown` (first seen when listed).                                                      |
+| Coin cents   | Every amount, as CSGOEmpire's integer coin cents. Never floats, never another currency.                                                             |
+| Failed fact  | A fact whose command still failed after its retries, kept in `trade_record_failed_events` and alerted with `[trade-record-alert]`.                  |
+
+## Rules
+
+- Domain events are named `trade_record.*`, carry the fact key and only primitives, and are the aggregate's decisions, never copies of integration events.
+- Times are carried as the marketplace or Steam reported them; never assume a duration (no hard-coded 7 days). An unknown time stays `null`.
+- No return while the cost is unknown; profit is final only once credited; a cancelled, disputed or reversed trade has no profit and no return.
+- An event shape change gets a new schema version and an upcaster; stored events are never rewritten.
+- Listeners only enqueue on the `FactQueue` and return; only trade-records' own commands change a record.
+- Never log secrets. Alerts are error-level `Logger` messages starting with `[trade-record-alert]`.
+
+## Folders
+
+- `domain/trade-record/`: the `TradeRecord` aggregate, its id, status lifecycle, origin, `Fact`, state and evolution (how each event changes the state), events (`events/`) and errors (`errors/`).
+- `domain/trade-metrics/`: `Profit`, `Return`, `CycleTime`, `CycleReturn` and `TradeMetrics`, computed from a record's state.
+- `application/<record-x>/`: one folder per fact: its command, handler and the listener that enqueues it.
+- `application/`: the repository contract, the `FactQueue` port, the `TradeRecordUpdater` (conflict retry), the lookup and the fact keys.
+- `infrastructure/`: DAO contracts (`daos/`), the event-sourced repository (`repositories/`), event and projection mappers and the upcaster registry (`persistence/`), the projection rebuilder (`projections/`) and the in-process queue with its retry policy and timer port (`queue/`).
+- `external/`: Drizzle schemas (`persistence/`), Drizzle DAOs (`daos/`), the timer adapter (`scheduling/`) and the DI module and bindings (`di/`).
