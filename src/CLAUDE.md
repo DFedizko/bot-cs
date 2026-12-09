@@ -30,10 +30,11 @@ kebab-case, `<name>.<role>[.<implementation>].ts`:
 | Query response schema (docs)   | `<use-case>.response-schema.ts`                                         | `list-wanted-items.response-schema.ts`                                     |
 | DAO / in-memory DAO            | `<name>.dao.ts` / `<name>.dao.in-memory.ts`                             | `accounts.dao.ts`, `accounts.dao.in-memory.ts`                             |
 | Database-agnostic repository   | `persisted-<aggregate>.repository.ts` in `infrastructure/repositories/` | `persisted-wanted-item.repository.ts`                                      |
-| DAO contract of a repository   | `<name>.dao.ts` in `infrastructure/persistence/`                        | `wanted-item.dao.ts` (namespace `WantedItemDao`)                           |
-| Drizzle DAO                    | `<dao>.drizzle.ts` in `external/persistence/`                           | `wanted-item.dao.drizzle.ts`, `wanted-items.dao.drizzle.ts`                |
+| DAO contract of a repository   | `<name>.dao.ts` in `infrastructure/daos/`                               | `wanted-item.dao.ts` (namespace `WantedItemDao`)                           |
+| Drizzle DAO                    | `<dao>.drizzle.ts` in `external/daos/`                                  | `wanted-item.dao.drizzle.ts`, `wanted-items.dao.drizzle.ts`                |
 | Drizzle table schema           | `<table>.schema.ts` in `external/persistence/`                          | `wanted-items.schema.ts` (table `bidding_wanted_items`)                    |
-| Row type / mapper              | `<name>.row.ts` / `<name>.mapper.ts` in `infrastructure/persistence/`   | `wanted-item.row.ts`, `wanted-item.mapper.ts`                              |
+| Row type of a DAO              | `<name>.row.ts` in `infrastructure/daos/`, next to its DAO contract     | `wanted-item.row.ts`                                                       |
+| Row mapper                     | `<name>.mapper.ts` in `infrastructure/persistence/`                     | `wanted-item.mapper.ts`                                                    |
 | Event                          | `<event>.event.ts`                                                      | `bid-placed.event.ts`                                                      |
 | Event listener                 | `on-<event>-<action>.ts`                                                | `on-outbid-counter-bid.ts`                                                 |
 | Port                           | `<name>.repository.ts`, `<name>.gateway.ts`                             | `auction-participation.repository.ts`                                      |
