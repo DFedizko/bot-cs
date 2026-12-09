@@ -1,0 +1,111 @@
+import type { Container } from "inversify";
+import { testContainer } from "@/__builders__/test-container.builder";
+import { WANTED_ITEM_DRIZZLE_REPO } from "@/contexts/trading/bidding/external/di/bidding.identifiers";
+import { DATABASE } from "@/packages/external/database/database.identifiers";
+import { CLOCK } from "@/packages/external/di/packages.identifiers";
+import { ClockFakeAdapter } from "@/packages/external/clock/clock.fake-adapter";
+import { AccountId } from "@/contexts/shared-kernel/domain/account-id";
+import { MarketHashName } from "@/contexts/shared-kernel/domain/market-hash-name";
+import {
+    maxForPercentage,
+    maxForValue,
+} from "@/contexts/trading/bidding/domain/wanted-item/__builders__/max-for.builder";
+import {
+    ADDED_AT,
+    buildWantedItem,
+} from "@/contexts/trading/bidding/domain/wanted-item/__builders__/wanted-item.builder";
+
+const ACCOUNT_ID = 1;
+const OTHER_ACCOUNT_ID = 2;
+const ITEM_NAME = "AWP | Asiimov (Field-Tested)";
+const OTHER_ITEM_NAME = "AK-47 | Redline (Field-Tested)";
+const MAX_VALUE_CENTS = 19400;
+const UPDATED_AT = Date.parse("2026-12-09T10:00:00.000Z");
+const STORED_ROW = "SELECT enabled, added_at, updated_at FROM bidding_wanted_items";
+
+type StoredRow = { enabled: number; added_at: number; updated_at: number };
+
+const asiimov = (accountId: number, maxFor = maxForPercentage("-3"), name = ITEM_NAME) =>
+    buildWantedItem({ accountId, name, maxFor });
+
+const findAsiimov = (accountId = ACCOUNT_ID) =>
+    container.get(WANTED_ITEM_DRIZZLE_REPO).findByName(new AccountId(accountId), new MarketHashName(ITEM_NAME));
+
+const storedRows = () => container.get(DATABASE).$client.query<StoredRow, []>(STORED_ROW).all();
+
+let container: Container;
+
+describe("WantedItemRepositoryDrizzle", () => {
+    beforeEach(() => {
+        container = testContainer();
+        container.rebind(CLOCK).toConstantValue(new ClockFakeAdapter(UPDATED_AT));
+    });
+
+    it("Should save and find a wanted item by account and name", async () => {
+        await container.get(WANTED_ITEM_DRIZZLE_REPO).save(asiimov(ACCOUNT_ID));
+
+        const wantedItem = await findAsiimov();
+
+        expect(wantedItem?.toPrimitives()).toEqual(asiimov(ACCOUNT_ID).toPrimitives());
+    });
+
+    it("Should not find the wanted item of another account", async () => {
+        await container.get(WANTED_ITEM_DRIZZLE_REPO).save(asiimov(ACCOUNT_ID));
+
+        const wantedItem = await findAsiimov(OTHER_ACCOUNT_ID);
+
+        expect(wantedItem).toBeUndefined();
+    });
+
+    it("Should keep the same item of each account apart", async () => {
+        const repository = container.get(WANTED_ITEM_DRIZZLE_REPO);
+        await repository.save(asiimov(ACCOUNT_ID, maxForPercentage("-3")));
+        await repository.save(asiimov(OTHER_ACCOUNT_ID, maxForPercentage("5")));
+
+        const wantedItem = await findAsiimov();
+
+        expect(wantedItem?.getMaxFor()).toEqual(maxForPercentage("-3"));
+    });
+
+    it("Should replace the saved wanted item when it is saved again", async () => {
+        const repository = container.get(WANTED_ITEM_DRIZZLE_REPO);
+        await repository.save(asiimov(ACCOUNT_ID));
+        const edited = asiimov(ACCOUNT_ID);
+        edited.edit({ maxFor: maxForValue(MAX_VALUE_CENTS) });
+
+        await repository.save(edited);
+
+        expect((await repository.findAll()).map((wantedItem) => wantedItem.getMaxFor())).toEqual([
+            maxForValue(MAX_VALUE_CENTS),
+        ]);
+    });
+
+    it("Should remove only the wanted item of the given account", async () => {
+        const repository = container.get(WANTED_ITEM_DRIZZLE_REPO);
+        await repository.save(asiimov(ACCOUNT_ID));
+        await repository.save(asiimov(OTHER_ACCOUNT_ID));
+
+        await repository.removeByName(new AccountId(ACCOUNT_ID), new MarketHashName(ITEM_NAME));
+
+        expect((await repository.findAll()).map((wantedItem) => wantedItem.getAccountId())).toEqual([OTHER_ACCOUNT_ID]);
+    });
+
+    it("Should find every wanted item of every account", async () => {
+        const repository = container.get(WANTED_ITEM_DRIZZLE_REPO);
+        await repository.save(asiimov(ACCOUNT_ID));
+        await repository.save(asiimov(OTHER_ACCOUNT_ID, maxForValue(MAX_VALUE_CENTS), OTHER_ITEM_NAME));
+
+        const wantedItems = await repository.findAll();
+
+        expect(wantedItems.map((wantedItem) => wantedItem.getName())).toEqual([ITEM_NAME, OTHER_ITEM_NAME]);
+    });
+
+    it("Should store the enabled state as 0 or 1 and the times as epoch milliseconds", async () => {
+        const disabled = asiimov(ACCOUNT_ID);
+        disabled.disable();
+
+        await container.get(WANTED_ITEM_DRIZZLE_REPO).save(disabled);
+
+        expect(storedRows()).toEqual([{ enabled: 0, added_at: ADDED_AT, updated_at: UPDATED_AT }]);
+    });
+});

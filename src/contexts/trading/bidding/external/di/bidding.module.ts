@@ -45,6 +45,9 @@ import { AuctionParticipationRepositoryInMemory } from "../../infrastructure/rep
 import { WantedItemRepositoryInMemory } from "../../infrastructure/repositories/wanted-item.repository.in-memory";
 import { WantedItemStoreInMemory } from "../../infrastructure/stores/wanted-item.store.in-memory";
 import { AccountStoreInMemory } from "../../infrastructure/stores/account.store.in-memory";
+import { WantedItemRepositoryDrizzle } from "../persistence/wanted-item.repository.drizzle";
+import { DATABASE } from "@/packages/external/database/database.identifiers";
+import type { DrizzleDatabase } from "@/packages/external/database/drizzle-database";
 import { bindBiddingQueries } from "./bidding-queries.bindings";
 import { UserCurrencyConverter } from "../../application/user-currency.converter";
 import { CurrencyConverter } from "@/contexts/trading/shared/domain/currency-converter";
@@ -75,6 +78,7 @@ import {
     TOGGLE_WANTED_ITEM_HANDLER,
     TRACK_AUCTION_HANDLER,
     WANTED_ITEM_REPOSITORY,
+    WANTED_ITEM_DRIZZLE_REPO,
     WANTED_ITEM_STORE,
     WITHDRAW_ITEM_HANDLER,
     USER_CURRENCY_CONVERTER,
@@ -140,6 +144,12 @@ export class BiddingModule extends ContainerModule {
             .toResolvedValue(
                 (store: WantedItemStoreInMemory) => new WantedItemRepositoryInMemory(store),
                 [WANTED_ITEM_STORE],
+            )
+            .inSingletonScope();
+        bind(WANTED_ITEM_DRIZZLE_REPO)
+            .toResolvedValue(
+                (database: DrizzleDatabase, clock: Clock) => new WantedItemRepositoryDrizzle(database, clock),
+                [DATABASE, CLOCK],
             )
             .inSingletonScope();
         bind(AUCTION_PARTICIPATION_REPO)
