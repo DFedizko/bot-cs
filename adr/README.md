@@ -32,13 +32,14 @@ This folder records the significant architecture decisions of the bot (`src/`), 
 
 ## Index
 
-| ADR                                                           | Title                                                  | Date       | Status   |
-| ------------------------------------------------------------- | ------------------------------------------------------ | ---------- | -------- |
-| [0001](0001-keep-in-memory-repositories.md)                   | Keep in-memory repositories for now                    | 2026-11-21 | Accepted |
-| [0002](0002-synchronous-buses-for-the-core.md)                | Synchronous command bus and event bus for the core     | 2026-11-21 | Accepted |
-| [0003](0003-api-docs-from-validator-schemas.md)               | API documentation generated from the validator schemas | 2026-11-21 | Accepted |
-| [0004](0004-query-side-query-bus-daos-and-dtos.md)            | Query side: query bus, DAOs and DTOs                   | 2026-11-23 | Accepted |
-| [0005](0005-catalog-without-a-domain-model.md)                | Catalog without a domain model                         | 2026-11-24 | Accepted |
-| [0006](0006-selling-on-csgoempire.md)                         | Selling on CSGOEmpire                                  | 2026-11-26 | Accepted |
-| [0007](0007-contexts-talk-only-through-integration-events.md) | Bounded contexts talk only through integration events  | 2026-12-02 | Accepted |
-| [0008](0008-fetch-client-for-bymykel-downloads.md)            | Fetch HTTP client for the ByMykel downloads            | 2026-12-09 | Accepted |
+| ADR                                                           | Title                                                  | Date       | Status                                  |
+| ------------------------------------------------------------- | ------------------------------------------------------ | ---------- | --------------------------------------- |
+| [0001](0001-keep-in-memory-repositories.md)                   | Keep in-memory repositories for now                    | 2026-11-21 | Superseded by ADR-0009 for wanted items |
+| [0002](0002-synchronous-buses-for-the-core.md)                | Synchronous command bus and event bus for the core     | 2026-11-21 | Accepted                                |
+| [0003](0003-api-docs-from-validator-schemas.md)               | API documentation generated from the validator schemas | 2026-11-21 | Accepted                                |
+| [0004](0004-query-side-query-bus-daos-and-dtos.md)            | Query side: query bus, DAOs and DTOs                   | 2026-11-23 | Accepted                                |
+| [0005](0005-catalog-without-a-domain-model.md)                | Catalog without a domain model                         | 2026-11-24 | Accepted                                |
+| [0006](0006-selling-on-csgoempire.md)                         | Selling on CSGOEmpire                                  | 2026-11-26 | Accepted                                |
+| [0007](0007-contexts-talk-only-through-integration-events.md) | Bounded contexts talk only through integration events  | 2026-12-02 | Accepted                                |
+| [0008](0008-fetch-client-for-bymykel-downloads.md)            | Fetch HTTP client for the ByMykel downloads            | 2026-12-09 | Accepted                                |
+| [0009](0009-sqlite-and-drizzle-for-persistence.md)            | SQLite and Drizzle for persistence                     | 2026-12-09 | Accepted                                |
