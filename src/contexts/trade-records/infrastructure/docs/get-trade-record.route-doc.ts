@@ -1,0 +1,30 @@
+import type { HttpRouteDoc } from "@/packages/infrastructure/http/docs/http-route.doc";
+import { HttpStatus } from "@/packages/infrastructure/http/http-status";
+import { HttpErrorResponseDocs } from "@/packages/infrastructure/http/docs/http-error.response-docs";
+import type { Validator } from "@/packages/infrastructure/validation/validator";
+import { TRADE_RECORDS_TAG } from "./trade-records.tag";
+import { INVALID_TRADE_RECORD_ID, TRADE_RECORD_NOT_FOUND } from "./trade-record.error-examples";
+import { CREDITED_STEP_EXAMPLE, OPENED_STEP_EXAMPLE, TRADE_RECORD_EXAMPLE } from "./trade-record.example";
+
+export const getTradeRecordDoc = (body: Validator<unknown>): HttpRouteDoc => ({
+    summary: "Show a trade record",
+    description:
+        "Shows one trade record, with its daily and annualized returns, and its timeline: every event of its stream, oldest first, with when it happened, when the bot recorded it and the fact that recorded it.",
+    tags: [TRADE_RECORDS_TAG],
+    responses: [
+        {
+            status: HttpStatus.OK,
+            description: "The trade record and its timeline",
+            body,
+            examples: {
+                tradeRecord: {
+                    summary: "A credited trade bought by hand",
+                    value: { record: TRADE_RECORD_EXAMPLE, timeline: [OPENED_STEP_EXAMPLE, CREDITED_STEP_EXAMPLE] },
+                },
+            },
+        },
+        HttpErrorResponseDocs.badQuery(INVALID_TRADE_RECORD_ID),
+        HttpErrorResponseDocs.notFound(TRADE_RECORD_NOT_FOUND),
+        HttpErrorResponseDocs.internalError(),
+    ],
+});

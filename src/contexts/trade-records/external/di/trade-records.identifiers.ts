@@ -24,6 +24,7 @@ import type { ListTradeRecordsResponse } from "../../application/list-trade-reco
 import type { TradeRecordDetailDao } from "../../application/get-trade-record/trade-record-detail.dao";
 import type { GetTradeRecordQuery } from "../../application/get-trade-record/get-trade-record.query";
 import type { GetTradeRecordResponse } from "../../application/get-trade-record/get-trade-record.response";
+import type { HttpController } from "@/packages/infrastructure/http/http-controller";
 import type { TradeRecordRepository } from "../../application/trade-record.repository";
 import type { TradeRecordEventsDao } from "../../infrastructure/daos/trade-record-events.dao";
 import type { TradeRecordsProjectionDao } from "../../infrastructure/daos/trade-records-projection.dao";
@@ -77,4 +78,8 @@ export const LIST_TRADE_RECORDS_HANDLER =
 export const TRADE_RECORD_DETAIL_DAO = identifier<TradeRecordDetailDao>("TradeRecordDetailDao");
 export const GET_TRADE_RECORD_HANDLER =
     identifier<QueryHandler<GetTradeRecordQuery, GetTradeRecordResponse>>("GetTradeRecordHandler");
+export const LIST_TRADE_RECORDS_CONTROLLER = identifier<HttpController>("ListTradeRecordsController");
+export const GET_TRADE_RECORD_CONTROLLER = identifier<HttpController>("GetTradeRecordController");
+export const SET_TRADE_RECORD_COST_CONTROLLER = identifier<HttpController>("SetTradeRecordCostController");
+export const WRITE_TRADE_RECORD_NOTES_CONTROLLER = identifier<HttpController>("WriteTradeRecordNotesController");
 export const TRADE_RECORD_COMMAND_BUS = identifier<CommandBus>("TradeRecordCommandBus");
