@@ -27,6 +27,7 @@ export class Fact extends ValueObject<FactProps> {
     }
 
     derive(suffix: string): Fact {
+        if (suffix.trim().length === 0) throw new EmptyFactKeyError();
         return new Fact({ key: `${this.value.key}${Fact.KEY_SEPARATOR}${suffix}`, at: this.value.at });
     }
 }

@@ -10,18 +10,33 @@ export class DeferredCommandFailuresDaoAdapter implements DeferredCommandFailure
         private readonly logger: Logger,
     ) {}
 
-    async handOver({ deferred, reason, attempts, firstFailedAt, lastFailedAt }: DeferredCommandFailure): Promise<void> {
-        const { eventName, command } = deferred;
+    async handOver(failure: DeferredCommandFailure): Promise<void> {
+        const { eventName } = failure.deferred;
+        try {
+            await this.keep(failure);
+        } catch (error: unknown) {
+            this.logger.error(
+                `${DeferredCommandFailuresDaoAdapter.ALERT} Lost "${eventName}": ${this.reasonOf(error)}`,
+            );
+            throw error;
+        }
         this.logger.error(
-            `${DeferredCommandFailuresDaoAdapter.ALERT} Could not record "${eventName}" after ${attempts} attempts: ${reason}`,
+            `${DeferredCommandFailuresDaoAdapter.ALERT} Could not record "${eventName}" after ${failure.attempts} attempts: ${failure.reason}`,
         );
-        await this.failedEvents.record({
-            eventName,
-            payload: JSON.stringify(command),
+    }
+
+    private keep({ deferred, reason, attempts, firstFailedAt, lastFailedAt }: DeferredCommandFailure): Promise<void> {
+        return this.failedEvents.record({
+            eventName: deferred.eventName,
+            payload: JSON.stringify(deferred.command),
             error: reason,
             attempts,
             firstFailedAt,
             lastFailedAt,
         });
+    }
+
+    private reasonOf(error: unknown): string {
+        return error instanceof Error ? error.message : String(error);
     }
 }

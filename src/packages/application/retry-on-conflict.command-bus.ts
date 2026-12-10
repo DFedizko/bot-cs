@@ -15,12 +15,16 @@ export class RetryOnConflictCommandBus implements CommandBus {
         this.inner.register(commandHandler);
     }
 
-    async dispatch(command: Command, attempt = RetryOnConflictCommandBus.FIRST_ATTEMPT): Promise<void> {
+    dispatch(command: Command): Promise<void> {
+        return this.dispatchAttempt(command, RetryOnConflictCommandBus.FIRST_ATTEMPT);
+    }
+
+    private async dispatchAttempt(command: Command, attempt: number): Promise<void> {
         try {
             await this.inner.dispatch(command);
         } catch (error: unknown) {
             if (!this.mayRetry(error, attempt)) throw error;
-            await this.dispatch(command, attempt + 1);
+            await this.dispatchAttempt(command, attempt + 1);
         }
     }
 

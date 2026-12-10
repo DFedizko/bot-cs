@@ -7,6 +7,7 @@ import type { RetryPolicy } from "./retry-policy";
 import type { Timer } from "./timer";
 
 type Attempt = { deferred: DeferredCommand; number: number; firstFailedAt?: number };
+type FailedAttempt = Attempt & { firstFailedAt: number };
 
 export class DeferredCommandQueueInProcess implements DeferredCommandQueue {
     private static readonly NOW = 0;
@@ -73,12 +74,12 @@ export class DeferredCommandQueueInProcess implements DeferredCommandQueue {
         }
     }
 
-    private async handleFailure(attempt: Attempt, error: unknown): Promise<void> {
+    private async handleFailure(attempt: FailedAttempt, error: unknown): Promise<void> {
         if (this.policy.allowsAnotherAttemptAfter(attempt.number)) return this.retryLater(attempt);
         await this.handOver(attempt, this.reasonOf(error));
     }
 
-    private retryLater(attempt: Attempt): void {
+    private retryLater(attempt: FailedAttempt): void {
         this.scheduledRetries += 1;
         this.timer.defer(() => {
             this.scheduledRetries -= 1;
@@ -86,14 +87,13 @@ export class DeferredCommandQueueInProcess implements DeferredCommandQueue {
         }, this.policy.delayAfter(attempt.number));
     }
 
-    private handOver({ deferred, number, firstFailedAt }: Attempt, reason: string): Promise<void> {
-        const lastFailedAt = this.clock.now();
+    private handOver({ deferred, number, firstFailedAt }: FailedAttempt, reason: string): Promise<void> {
         return this.failures.handOver({
             deferred,
             reason,
             attempts: number,
-            firstFailedAt: firstFailedAt ?? lastFailedAt,
-            lastFailedAt,
+            firstFailedAt,
+            lastFailedAt: this.clock.now(),
         });
     }
 }

@@ -38,11 +38,11 @@ describe("DeferredCommandListener", () => {
         expect(listener.datedAt).toEqual([PUBLISHED_AT]);
     });
 
-    it("Should return before the command runs", () => {
+    it("Should have enqueued the command by the time it returns", () => {
         const queue = queueStub();
 
-        const returned = new OnOrderPaidShip(queue).on(orderPaid(PAID_AT));
+        void new OnOrderPaidShip(queue).on(orderPaid(PAID_AT));
 
-        expect(returned).resolves.toBeUndefined();
+        expect(queue.enqueue).toHaveBeenCalledTimes(1);
     });
 });
