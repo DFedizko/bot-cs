@@ -9,7 +9,13 @@ import { RecordDeliveryCommandHandler } from "../../application/record-delivery/
 import { RecordReversalWindowCommandHandler } from "../../application/record-reversal-window/record-reversal-window.command-handler";
 import { RecordCreditCommandHandler } from "../../application/record-credit/record-credit.command-handler";
 import { RecordDepositEndingCommandHandler } from "../../application/record-deposit-ending/record-deposit-ending.command-handler";
+import { RecordManualPurchaseCommandHandler } from "../../application/record-manual-purchase/record-manual-purchase.command-handler";
+import { SetCostCommandHandler } from "../../application/set-cost/set-cost.command-handler";
+import { WriteNotesCommandHandler } from "../../application/write-notes/write-notes.command-handler";
 import {
+    RECORD_MANUAL_PURCHASE_HANDLER,
+    SET_COST_HANDLER,
+    WRITE_NOTES_HANDLER,
     RECORD_CREDIT_HANDLER,
     RECORD_DELIVERY_HANDLER,
     RECORD_DEPOSIT_ENDING_HANDLER,
@@ -32,6 +38,9 @@ const RECORDING_HANDLERS: [symbol, RecordingHandler][] = [
     [RECORD_REVERSAL_WINDOW_HANDLER, RecordReversalWindowCommandHandler],
     [RECORD_CREDIT_HANDLER, RecordCreditCommandHandler],
     [RECORD_DEPOSIT_ENDING_HANDLER, RecordDepositEndingCommandHandler],
+    [RECORD_MANUAL_PURCHASE_HANDLER, RecordManualPurchaseCommandHandler],
+    [SET_COST_HANDLER, SetCostCommandHandler],
+    [WRITE_NOTES_HANDLER, WriteNotesCommandHandler],
 ];
 
 export const bindTradeRecordCommands = ({ bind }: ContainerModuleLoadOptions): void => {
