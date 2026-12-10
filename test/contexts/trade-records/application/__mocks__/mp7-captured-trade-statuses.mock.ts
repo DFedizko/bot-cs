@@ -1,3 +1,29 @@
+import type { ActiveDeposit } from "@/contexts/trading/deposit/infrastructure/http/csgoempire/get-active-trades";
+import { activeDeposit } from "../../../trading/deposit/external/http/csgoempire/__mocks__/active-trades.mock";
+
+const MP7_DEPOSIT_ID = 370209840;
+const MP7_ITEM_ID = 4373098250;
+const MP7_ASSET_ID = 43610773102;
+const MP7_VALUE = 326;
+const MP7_NAME = "StatTrak™ MP7 | Armor Core (Field-Tested)";
+
+export const mp7ActiveDeposit = (): ActiveDeposit => {
+    const deposit = activeDeposit();
+    return {
+        ...deposit,
+        id: MP7_DEPOSIT_ID,
+        item_id: MP7_ITEM_ID,
+        total_value: MP7_VALUE,
+        item: {
+            ...deposit.item,
+            id: MP7_ITEM_ID,
+            asset_id: MP7_ASSET_ID,
+            market_name: MP7_NAME,
+            market_value: MP7_VALUE,
+        },
+    };
+};
+
 export const mp7CapturedTradeStatuses = (): unknown[] => [
     [
         {

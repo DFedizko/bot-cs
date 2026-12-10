@@ -18,7 +18,7 @@ import {
 } from "../../trading/deposit/external/ws/csgoempire/csg-deposit.ws-client.fake-adapter";
 import { projectionOf } from "./__builders__/saved-trade-record.builder";
 import { withHistory } from "./reconcile-trades/__builders__/reconciled-records.builder";
-import { mp7CapturedTradeStatuses } from "./__mocks__/mp7-captured-trade-statuses.mock";
+import { mp7ActiveDeposit, mp7CapturedTradeStatuses } from "./__mocks__/mp7-captured-trade-statuses.mock";
 import { mp7Deposit, mp7Withdrawal } from "../external/http/csgoempire/__mocks__/trades.mock";
 import {
     creditTransaction,
@@ -66,9 +66,8 @@ let container: Container;
 
 describe("Recording a real trade cycle through the reconciler and the captured deposit updates", () => {
     beforeEach(async () => {
-        container = depositTestContainer();
+        container = depositTestContainer({ deposits: [mp7ActiveDeposit()] });
         jest.spyOn(container.get(LOGGER), "log").mockImplementation(() => {});
-        jest.spyOn(container.get(LOGGER), "error").mockImplementation(() => {});
         container.get(ASYNC_EVENT_BUS).addSubscribers(container.getAll(ASYNC_EVENT_LISTENER));
         await container
             .get(TRADE_RECORD_SYNC_CURSORS_DAO)
@@ -89,5 +88,13 @@ describe("Recording a real trade cycle through the reconciler and the captured d
             cycleTimeMs: CYCLE_MS,
             dailyReturnPpm: Math.round(((1 + RETURN) ** (DAY_MS / CYCLE_MS) - 1) * PARTS_PER_MILLION),
         });
+    });
+
+    it("Should record every captured deposit step live, without a failed fact", async () => {
+        const errorSpy = jest.spyOn(container.get(LOGGER), "error").mockImplementation(() => {});
+
+        await recordWholeCycle();
+
+        expect(errorSpy).not.toHaveBeenCalled();
     });
 });
