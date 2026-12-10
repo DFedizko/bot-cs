@@ -1,6 +1,7 @@
 import type { ContainerModuleLoadOptions } from "inversify";
 import { QUERY_HANDLER } from "@/packages/external/di/packages.identifiers";
 import { DATABASE } from "@/packages/external/database/database.identifiers";
+import type { UpcasterRegistry } from "@/packages/infrastructure/event-sourcing/upcaster-registry";
 import type { DrizzleDatabase } from "@/packages/external/database/drizzle-database";
 import type { TradeRecordsDao } from "../../application/list-trade-records/trade-records.dao";
 import { ListTradeRecordsQueryHandler } from "../../application/list-trade-records/list-trade-records.query-handler";
@@ -12,6 +13,7 @@ import {
     GET_TRADE_RECORD_HANDLER,
     LIST_TRADE_RECORDS_HANDLER,
     TRADE_RECORD_DETAIL_DAO,
+    TRADE_RECORD_UPCASTERS,
     TRADE_RECORDS_DAO,
 } from "./trade-records.identifiers";
 
@@ -25,7 +27,11 @@ export const bindTradeRecordQueries = ({ bind }: ContainerModuleLoadOptions): vo
         .toResolvedValue((dao: TradeRecordsDao) => new ListTradeRecordsQueryHandler(dao), [TRADE_RECORDS_DAO])
         .inSingletonScope();
     bind(TRADE_RECORD_DETAIL_DAO)
-        .toResolvedValue((database: DrizzleDatabase) => new TradeRecordDetailDaoDrizzle(database), [DATABASE])
+        .toResolvedValue(
+            (database: DrizzleDatabase, upcasters: UpcasterRegistry) =>
+                new TradeRecordDetailDaoDrizzle(database, upcasters),
+            [DATABASE, TRADE_RECORD_UPCASTERS],
+        )
         .inSingletonScope();
     bind(GET_TRADE_RECORD_HANDLER)
         .toResolvedValue((dao: TradeRecordDetailDao) => new GetTradeRecordQueryHandler(dao), [TRADE_RECORD_DETAIL_DAO])

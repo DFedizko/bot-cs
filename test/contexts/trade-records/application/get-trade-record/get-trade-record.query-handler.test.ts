@@ -1,6 +1,9 @@
 import type { Container } from "inversify";
 import { testContainer } from "@/__builders__/test-container.builder";
 import { QUERY_BUS } from "@/packages/external/di/packages.identifiers";
+import { UpcasterRegistry } from "@/packages/infrastructure/event-sourcing/upcaster-registry";
+import type { EventUpcaster } from "@/packages/infrastructure/event-sourcing/event-upcaster";
+import { TRADE_RECORD_UPCASTERS } from "@/contexts/trade-records/external/di/trade-records.identifiers";
 import { GetTradeRecordQuery } from "@/contexts/trade-records/application/get-trade-record/get-trade-record.query";
 import { TradeRecordNotFoundError } from "@/contexts/trade-records/application/trade-record-not-found.error";
 import { TradeRecordStatus } from "@/contexts/trade-records/domain/trade-record/trade-record-status";
@@ -25,6 +28,13 @@ const creditedRecordId = async () =>
     (await saved(container, creditedTrade({ purchaseId: PURCHASE_ID, creditedCents: CREDITED_CENTS })))
         .getId()
         .getValue();
+
+const COIN_CENTS = "coin_cents";
+const creditedInCoins: EventUpcaster = {
+    eventType: TradeRecordCreditedEvent.EVENT_NAME,
+    fromVersion: UpcasterRegistry.FIRST_VERSION,
+    upcast: (payload) => ({ ...payload, unit: COIN_CENTS }),
+};
 
 const ask = (tradeRecordId: string) => container.get(QUERY_BUS).ask(new GetTradeRecordQuery({ tradeRecordId }));
 
@@ -76,6 +86,15 @@ describe("GetTradeRecordQueryHandler", () => {
             },
             { at: new Date(CREDITED_AT).toISOString(), details: { creditedCents: CREDITED_CENTS } },
         ]);
+    });
+
+    it("Should show each step in its current shape, upcasting older events", async () => {
+        const tradeRecordId = await creditedRecordId();
+        container.rebind(TRADE_RECORD_UPCASTERS).toConstantValue(new UpcasterRegistry([creditedInCoins]));
+
+        const { timeline } = await ask(tradeRecordId);
+
+        expect(timeline.at(-1)?.details).toEqual({ creditedCents: CREDITED_CENTS, unit: COIN_CENTS });
     });
 
     it("Should refuse a record that doesn't exist", async () => {

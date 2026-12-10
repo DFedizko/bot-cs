@@ -1,4 +1,6 @@
 import { asc, eq } from "drizzle-orm";
+import type { UpcasterRegistry } from "@/packages/infrastructure/event-sourcing/upcaster-registry";
+import type { StoredPayload } from "@/packages/infrastructure/event-sourcing/event-upcaster";
 import type { DrizzleDatabase } from "@/packages/external/database/drizzle-database";
 import type {
     TradeRecordDetail,
@@ -13,7 +15,10 @@ import { tradeRecords as records } from "../persistence/trade-records.schema";
 type StoredEvent = typeof events.$inferSelect;
 
 export class TradeRecordDetailDaoDrizzle implements TradeRecordDetailDao {
-    constructor(private readonly database: DrizzleDatabase) {}
+    constructor(
+        private readonly database: DrizzleDatabase,
+        private readonly upcasters: UpcasterRegistry,
+    ) {}
 
     async findById(tradeRecordId: string): Promise<TradeRecordDetail | undefined> {
         const row = this.database.select().from(records).where(eq(records.tradeRecordId, tradeRecordId)).get();
@@ -35,7 +40,8 @@ export class TradeRecordDetailDaoDrizzle implements TradeRecordDetailDao {
     }
 
     private toStep(event: StoredEvent): TradeRecordStep {
-        const { factKey, ...details } = JSON.parse(event.payload) as Record<string, unknown>;
+        const stored = { ...event, payload: JSON.parse(event.payload) as StoredPayload };
+        const { factKey, ...details } = this.upcasters.upcast(stored).payload;
         return {
             version: event.streamVersion,
             event: event.eventType,
