@@ -17,7 +17,9 @@ export type ReconcilePorts = {
 
 export class TradesReconciler {
     static readonly FACT_SOURCE = "trade_history_reconciled";
-    static readonly FIRST_LOOKBACK_MS = 30 * 86_400_000;
+    private static readonly MS_PER_DAY = 86_400_000;
+    private static readonly FIRST_LOOKBACK_DAYS = 30;
+    static readonly FIRST_LOOKBACK_MS = TradesReconciler.FIRST_LOOKBACK_DAYS * TradesReconciler.MS_PER_DAY;
 
     constructor(private readonly ports: ReconcilePorts) {}
 
