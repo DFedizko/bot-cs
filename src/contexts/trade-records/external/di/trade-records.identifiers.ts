@@ -19,7 +19,7 @@ import type { TradeRecordFailedEventsDao } from "../../infrastructure/daos/trade
 import type { FactQueueInProcess } from "../../infrastructure/queue/fact-queue.in-process";
 import type { RetryPolicy } from "../../infrastructure/queue/retry-policy";
 import type { Timer } from "../../infrastructure/queue/timer";
-import type { UpcasterRegistry } from "../../infrastructure/persistence/upcasting/upcaster-registry";
+import type { UpcasterRegistry } from "@/packages/infrastructure/event-sourcing/upcaster-registry";
 
 export const TRADE_RECORD_EVENTS_DAO = identifier<TradeRecordEventsDao>("TradeRecordEventsDao");
 export const TRADE_RECORDS_PROJECTION_DAO = identifier<TradeRecordsProjectionDao>("TradeRecordsProjectionDao");

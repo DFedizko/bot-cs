@@ -9,8 +9,8 @@ import type { TradeRecordRepository } from "../../application/trade-record.repos
 import { TradeRecordUpdater } from "../../application/trade-record.updater";
 import type { TradeRecordEventsDao } from "../../infrastructure/daos/trade-record-events.dao";
 import type { TradeRecordsProjectionDao } from "../../infrastructure/daos/trade-records-projection.dao";
-import { UpcasterRegistry } from "../../infrastructure/persistence/upcasting/upcaster-registry";
-import type { EventUpcaster } from "../../infrastructure/persistence/upcasting/event-upcaster";
+import { UpcasterRegistry } from "@/packages/infrastructure/event-sourcing/upcaster-registry";
+import type { EventUpcaster } from "@/packages/infrastructure/event-sourcing/event-upcaster";
 import { TradeRecordEventMapper } from "../../infrastructure/persistence/trade-record-event.mapper";
 import { TradeRecordsProjectionRebuilder } from "../../infrastructure/projections/trade-records.projection-rebuilder";
 import { TradeRecordRepositoryDaoImpl } from "../../infrastructure/repositories/trade-record.repository.dao-impl";

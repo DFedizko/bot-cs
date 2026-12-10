@@ -1,4 +1,4 @@
-import { DomainError } from "@/packages/error/domain-error";
+import { DomainError } from "../error/domain-error";
 
 export class EmptyFactKeyError extends DomainError {
     constructor() {

@@ -1,5 +1,5 @@
 import { EventSourcedAggregateRoot } from "@/packages/building-blocks/event-sourced-aggregate-root";
-import type { Fact } from "./fact";
+import type { Fact } from "@/packages/building-blocks/fact";
 import { TradeRecordId } from "./trade-record-id";
 import { TradeRecordOrigin } from "./trade-record-origin";
 import type { TradeRecordState } from "./trade-record-state";
@@ -86,7 +86,7 @@ export class TradeRecord extends EventSourcedAggregateRoot<TradeRecordId, TradeR
     }
 
     hasRecorded(fact: Fact): boolean {
-        return this.factKeys.has(fact.key);
+        return this.factKeys.has(fact.getKey());
     }
 
     toPrimitives(): TradeRecordPrimitives {
@@ -95,19 +95,23 @@ export class TradeRecord extends EventSourcedAggregateRoot<TradeRecordId, TradeR
 
     startReceiving(fact: Fact): void {
         this.transition(fact, TradeRecordStatus.RECEIVING, () => {
-            return new TradeRecordReceivingStartedEvent(this.id, { factKey: fact.key }, fact.at);
+            return new TradeRecordReceivingStartedEvent(this.id, { factKey: fact.getKey() }, fact.getAt().getValue());
         });
     }
 
     receive(fact: Fact, tradeLockEndsAt: number | null): void {
         this.transition(fact, TradeRecordStatus.TRADE_LOCKED, () => {
-            return new TradeRecordReceivedEvent(this.id, { factKey: fact.key, tradeLockEndsAt }, fact.at);
+            return new TradeRecordReceivedEvent(
+                this.id,
+                { factKey: fact.getKey(), tradeLockEndsAt },
+                fact.getAt().getValue(),
+            );
         });
     }
 
     unlock(fact: Fact): void {
         this.transition(fact, TradeRecordStatus.TRADABLE, () => {
-            return new TradeRecordUnlockedEvent(this.id, { factKey: fact.key }, fact.at);
+            return new TradeRecordUnlockedEvent(this.id, { factKey: fact.getKey() }, fact.getAt().getValue());
         });
     }
 
@@ -119,14 +123,18 @@ export class TradeRecord extends EventSourcedAggregateRoot<TradeRecordId, TradeR
         if (this.state.status === TradeRecordStatus.TRADE_LOCKED)
             this.unlock(fact.derive(TradeRecord.UNLOCKED_BY_LISTING));
         this.transition(fact, TradeRecordStatus.LISTED, () => {
-            return new TradeRecordListedEvent(this.id, { factKey: fact.key, ...listing }, fact.at);
+            return new TradeRecordListedEvent(this.id, { factKey: fact.getKey(), ...listing }, fact.getAt().getValue());
         });
     }
 
     cancelListing(fact: Fact, reason: string): void {
         if (this.hasListingEnded()) return;
         this.transition(fact, TradeRecordStatus.TRADABLE, () => {
-            return new TradeRecordListingCancelledEvent(this.id, { factKey: fact.key, reason }, fact.at);
+            return new TradeRecordListingCancelledEvent(
+                this.id,
+                { factKey: fact.getKey(), reason },
+                fact.getAt().getValue(),
+            );
         });
     }
 
@@ -134,19 +142,23 @@ export class TradeRecord extends EventSourcedAggregateRoot<TradeRecordId, TradeR
         const saleCents = reportedCents ?? this.state.listedCents ?? TradeRecord.NO_CENTS;
         TradeRecord.requireCents("sale price", saleCents);
         this.transition(fact, TradeRecordStatus.SOLD, () => {
-            return new TradeRecordSoldEvent(this.id, { factKey: fact.key, saleCents }, fact.at);
+            return new TradeRecordSoldEvent(this.id, { factKey: fact.getKey(), saleCents }, fact.getAt().getValue());
         });
     }
 
     deliver(fact: Fact): void {
         this.stayInAny(fact, TradeRecord.DELIVERABLE, () => {
-            return new TradeRecordDeliveredEvent(this.id, { factKey: fact.key }, fact.at);
+            return new TradeRecordDeliveredEvent(this.id, { factKey: fact.getKey() }, fact.getAt().getValue());
         });
     }
 
     startReversalWindow(fact: Fact, endsAt: number | null): void {
         this.transition(fact, TradeRecordStatus.REVERSIBLE, () => {
-            return new TradeRecordReversalWindowStartedEvent(this.id, { factKey: fact.key, endsAt }, fact.at);
+            return new TradeRecordReversalWindowStartedEvent(
+                this.id,
+                { factKey: fact.getKey(), endsAt },
+                fact.getAt().getValue(),
+            );
         });
     }
 
@@ -154,37 +166,45 @@ export class TradeRecord extends EventSourcedAggregateRoot<TradeRecordId, TradeR
         const creditedCents = reportedCents ?? this.state.saleCents ?? TradeRecord.NO_CENTS;
         TradeRecord.requireCents("credited coins", creditedCents);
         this.transition(fact, TradeRecordStatus.CREDITED, () => {
-            return new TradeRecordCreditedEvent(this.id, { factKey: fact.key, creditedCents }, fact.at);
+            return new TradeRecordCreditedEvent(
+                this.id,
+                { factKey: fact.getKey(), creditedCents },
+                fact.getAt().getValue(),
+            );
         });
     }
 
     reverse(fact: Fact): void {
         this.transition(fact, TradeRecordStatus.REVERSED, () => {
-            return new TradeRecordReversedEvent(this.id, { factKey: fact.key }, fact.at);
+            return new TradeRecordReversedEvent(this.id, { factKey: fact.getKey() }, fact.getAt().getValue());
         });
     }
 
     cancel(fact: Fact): void {
         this.transition(fact, TradeRecordStatus.CANCELLED, () => {
-            return new TradeRecordCancelledEvent(this.id, { factKey: fact.key }, fact.at);
+            return new TradeRecordCancelledEvent(this.id, { factKey: fact.getKey() }, fact.getAt().getValue());
         });
     }
 
     dispute(fact: Fact): void {
         this.transition(fact, TradeRecordStatus.DISPUTED, () => {
-            return new TradeRecordDisputedEvent(this.id, { factKey: fact.key }, fact.at);
+            return new TradeRecordDisputedEvent(this.id, { factKey: fact.getKey() }, fact.getAt().getValue());
         });
     }
 
     setCost(fact: Fact, purchaseCents: number): void {
         if (this.hasRecorded(fact)) return;
         TradeRecord.requireCents("purchase cost", purchaseCents);
-        this.recordThat(new TradeRecordCostSetEvent(this.id, { factKey: fact.key, purchaseCents }, fact.at));
+        this.recordThat(
+            new TradeRecordCostSetEvent(this.id, { factKey: fact.getKey(), purchaseCents }, fact.getAt().getValue()),
+        );
     }
 
     writeNotes(fact: Fact, notes: string): void {
         if (this.hasRecorded(fact)) return;
-        this.recordThat(new TradeRecordNotesWrittenEvent(this.id, { factKey: fact.key, notes }, fact.at));
+        this.recordThat(
+            new TradeRecordNotesWrittenEvent(this.id, { factKey: fact.getKey(), notes }, fact.getAt().getValue()),
+        );
     }
 
     protected apply(event: TradeRecordEvent): void {
@@ -201,14 +221,16 @@ export class TradeRecord extends EventSourcedAggregateRoot<TradeRecordId, TradeR
 
     private static begin(fact: Fact, opening: Omit<TradeRecordOpenedPayload, "factKey">): TradeRecord {
         const record = new TradeRecord(TradeRecordId.create());
-        record.recordThat(new TradeRecordOpenedEvent(record.id, { factKey: fact.key, ...opening }, fact.at));
+        record.recordThat(
+            new TradeRecordOpenedEvent(record.id, { factKey: fact.getKey(), ...opening }, fact.getAt().getValue()),
+        );
         return record;
     }
 
     private transition(fact: Fact, next: TradeRecordStatus, decide: () => TradeRecordEvent): void {
         if (this.hasRecorded(fact)) return;
         if (!NEXT_STATUSES[this.state.status].includes(next))
-            throw new InvalidTradeRecordTransitionError(this.state.status, next, fact.key);
+            throw new InvalidTradeRecordTransitionError(this.state.status, next, fact.getKey());
         this.recordThat(decide());
     }
 
@@ -219,7 +241,11 @@ export class TradeRecord extends EventSourcedAggregateRoot<TradeRecordId, TradeR
     private relist(fact: Fact, listedCents: number): void {
         if (listedCents === this.state.listedCents) return;
         this.stayIn(fact, TradeRecordStatus.LISTED, () => {
-            return new TradeRecordRelistedEvent(this.id, { factKey: fact.key, listedCents }, fact.at);
+            return new TradeRecordRelistedEvent(
+                this.id,
+                { factKey: fact.getKey(), listedCents },
+                fact.getAt().getValue(),
+            );
         });
     }
 
@@ -230,7 +256,7 @@ export class TradeRecord extends EventSourcedAggregateRoot<TradeRecordId, TradeR
     private stayInAny(fact: Fact, statuses: TradeRecordStatus[], decide: () => TradeRecordEvent): void {
         if (this.hasRecorded(fact)) return;
         if (!statuses.includes(this.state.status))
-            throw new InvalidTradeRecordTransitionError(this.state.status, statuses[0], fact.key);
+            throw new InvalidTradeRecordTransitionError(this.state.status, statuses[0], fact.getKey());
         this.recordThat(decide());
     }
 

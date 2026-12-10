@@ -1,6 +1,6 @@
 import type { CommandHandler } from "@/packages/building-blocks/command-handler";
 import { DepositEnding } from "@/contexts/shared-kernel/events/deposit-ending";
-import type { Fact } from "../../domain/trade-record/fact";
+import type { Fact } from "@/packages/building-blocks/fact";
 import type { TradeRecord } from "../../domain/trade-record/trade-record";
 import { FactKeys } from "../fact-keys";
 import type { TradeRecordLookup } from "../trade-record.lookup";

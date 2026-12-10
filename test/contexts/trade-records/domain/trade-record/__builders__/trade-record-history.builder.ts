@@ -1,6 +1,6 @@
 import { TradeRecord } from "@/contexts/trade-records/domain/trade-record/trade-record";
 import { TradeRecordId } from "@/contexts/trade-records/domain/trade-record/trade-record-id";
-import { Fact } from "@/contexts/trade-records/domain/trade-record/fact";
+import { Fact } from "@/packages/building-blocks/fact";
 import { TradeRecordOrigin } from "@/contexts/trade-records/domain/trade-record/trade-record-origin";
 import type { TradeRecordEvent } from "@/contexts/trade-records/domain/trade-record/events/trade-record.event";
 import {

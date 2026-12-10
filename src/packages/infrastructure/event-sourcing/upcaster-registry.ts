@@ -1,5 +1,4 @@
-import type { TradeRecordEventRow } from "../../daos/trade-record-event.row";
-import type { EventUpcaster } from "./event-upcaster";
+import type { EventUpcaster, UpcastableEvent } from "./event-upcaster";
 
 export class UpcasterRegistry {
     static readonly FIRST_VERSION = 1;
@@ -7,13 +6,13 @@ export class UpcasterRegistry {
 
     constructor(private readonly upcasters: readonly EventUpcaster[]) {}
 
-    upcast(row: TradeRecordEventRow): TradeRecordEventRow {
-        const upcaster = this.upcasterFor(row.eventType, row.schemaVersion);
-        if (!upcaster) return row;
+    upcast<TEvent extends UpcastableEvent>(stored: TEvent): TEvent {
+        const upcaster = this.upcasterFor(stored.eventType, stored.schemaVersion);
+        if (!upcaster) return stored;
         return this.upcast({
-            ...row,
-            schemaVersion: row.schemaVersion + UpcasterRegistry.NEXT,
-            payload: upcaster.upcast(row.payload),
+            ...stored,
+            schemaVersion: stored.schemaVersion + UpcasterRegistry.NEXT,
+            payload: upcaster.upcast(stored.payload),
         });
     }
 

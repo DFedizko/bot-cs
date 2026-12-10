@@ -2,7 +2,7 @@ import { TradeRecordId } from "../../domain/trade-record/trade-record-id";
 import type { TradeRecordEvent } from "../../domain/trade-record/events/trade-record.event";
 import { UnknownTradeRecordEventError } from "../../domain/trade-record/errors/unknown-trade-record-event.error";
 import type { TradeRecordEventRow } from "../daos/trade-record-event.row";
-import type { UpcasterRegistry } from "./upcasting/upcaster-registry";
+import type { UpcasterRegistry } from "@/packages/infrastructure/event-sourcing/upcaster-registry";
 import { TRADE_RECORD_EVENT_CLASSES } from "./trade-record-event-classes";
 
 export class TradeRecordEventMapper {

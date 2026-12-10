@@ -1,4 +1,4 @@
-import { Fact } from "../domain/trade-record/fact";
+import { Fact } from "@/packages/building-blocks/fact";
 
 export class FactKeys {
     static ofPurchase(purchaseId: number, step: string, at: number): Fact {

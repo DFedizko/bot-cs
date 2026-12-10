@@ -5,8 +5,8 @@ import {
     TRADE_RECORD_REPOSITORY,
     TRADE_RECORD_UPCASTERS,
 } from "@/contexts/trade-records/external/di/trade-records.identifiers";
-import { UpcasterRegistry } from "@/contexts/trade-records/infrastructure/persistence/upcasting/upcaster-registry";
-import type { EventUpcaster } from "@/contexts/trade-records/infrastructure/persistence/upcasting/event-upcaster";
+import { UpcasterRegistry } from "@/packages/infrastructure/event-sourcing/upcaster-registry";
+import type { EventUpcaster } from "@/packages/infrastructure/event-sourcing/event-upcaster";
 import { TradeRecordProjectionMapper } from "@/contexts/trade-records/infrastructure/persistence/trade-record-projection.mapper";
 import {
     fact,
