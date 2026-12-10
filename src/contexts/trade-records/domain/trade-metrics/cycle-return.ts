@@ -13,6 +13,10 @@ export class CycleReturn extends ValueObject<{ ratio: number; days: number }> {
         return new CycleReturn({ ratio: tradeReturn.getRatio(), days: cycleTime.toDays() });
     }
 
+    static ofDaily(dailyPartsPerMillion: number): CycleReturn {
+        return new CycleReturn({ ratio: dailyPartsPerMillion / CycleReturn.PARTS_PER_MILLION, days: CycleReturn.WHOLE });
+    }
+
     toDailyPartsPerMillion(): number {
         return this.toPartsPerMillion(this.compoundOver(CycleReturn.WHOLE));
     }

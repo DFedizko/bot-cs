@@ -59,6 +59,23 @@ describe("TradeRecord opening", () => {
         });
     });
 
+    describe("openByHand", () => {
+        it("Should open a bought trade record for an item the user bought by hand", () => {
+            const record = TradeRecord.openByHand(purchase(), fact("opened", BOUGHT_AT));
+
+            expect(record.toPrimitives()).toMatchObject({
+                origin: TradeRecordOrigin.MANUAL,
+                status: TradeRecordStatus.BOUGHT,
+                purchaseCents: PURCHASE_CENTS,
+                boughtAt: BOUGHT_AT,
+            });
+        });
+
+        it("Should refuse a negative purchase cost", () => {
+            expect(() => TradeRecord.openByHand(purchase(NEGATIVE_CENTS), fact("opened"))).toThrow(NegativeCentsError);
+        });
+    });
+
     describe("discover", () => {
         it("Should open a tradable trade record for an item whose purchase it never saw", () => {
             expect(TradeRecord.discover(item, fact("discovered")).getStatus()).toBe(TradeRecordStatus.TRADABLE);
