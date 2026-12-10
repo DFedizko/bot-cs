@@ -23,6 +23,7 @@ import { TradeRecordFailedEventsDaoDrizzle } from "../daos/trade-record-failed-e
 import { TimerTimeoutAdapter } from "@/packages/external/scheduling/timer.timeout-adapter";
 import { bindTradeRecordListeners } from "./trade-records-listeners.bindings";
 import { bindTradeRecordCommands } from "./trade-records-commands.bindings";
+import { bindTradeRecordQueries } from "./trade-records-queries.bindings";
 import { bindTradeRecordReconciler } from "./trade-records-reconciler.bindings";
 import { TradeRecordEventsDaoDrizzle } from "../daos/trade-record-events.dao.drizzle";
 import { TradeRecordsProjectionDaoDrizzle } from "../daos/trade-records-projection.dao.drizzle";
@@ -57,6 +58,7 @@ export class TradeRecordsModule extends ContainerModule {
         bindTradeRecordCommands(options);
         bindTradeRecordListeners(options);
         bindTradeRecordReconciler(options);
+        bindTradeRecordQueries(options);
     }
 
     private static bindPersistence({ bind }: ContainerModuleLoadOptions): void {

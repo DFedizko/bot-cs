@@ -14,7 +14,10 @@ export class CycleReturn extends ValueObject<{ ratio: number; days: number }> {
     }
 
     static ofDaily(dailyPartsPerMillion: number): CycleReturn {
-        return new CycleReturn({ ratio: dailyPartsPerMillion / CycleReturn.PARTS_PER_MILLION, days: CycleReturn.WHOLE });
+        return new CycleReturn({
+            ratio: dailyPartsPerMillion / CycleReturn.PARTS_PER_MILLION,
+            days: CycleReturn.WHOLE,
+        });
     }
 
     toDailyPartsPerMillion(): number {
