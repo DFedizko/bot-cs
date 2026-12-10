@@ -1,6 +1,5 @@
 import { identifier } from "@/packages/external/di/identifier";
 import type { CommandHandler } from "@/packages/building-blocks/command-handler";
-import type { TradeRecordLookup } from "../../application/trade-record.lookup";
 import type { RecordPurchaseCommand } from "../../application/record-purchase/record-purchase.command";
 import type { RecordReceiptCommand } from "../../application/record-receipt/record-receipt.command";
 import type { RecordListingCommand } from "../../application/record-listing/record-listing.command";
@@ -9,7 +8,6 @@ import type { RecordDeliveryCommand } from "../../application/record-delivery/re
 import type { RecordReversalWindowCommand } from "../../application/record-reversal-window/record-reversal-window.command";
 import type { RecordCreditCommand } from "../../application/record-credit/record-credit.command";
 import type { RecordDepositEndingCommand } from "../../application/record-deposit-ending/record-deposit-ending.command";
-import type { TradeRecordUpdater } from "../../application/trade-record.updater";
 import type { TradeRecordRepository } from "../../application/trade-record.repository";
 import type { TradeRecordEventsDao } from "../../infrastructure/daos/trade-record-events.dao";
 import type { TradeRecordsProjectionDao } from "../../infrastructure/daos/trade-records-projection.dao";
@@ -17,6 +15,7 @@ import type { TradeRecordEventMapper } from "../../infrastructure/persistence/tr
 import type { TradeRecordsProjectionRebuilder } from "../../infrastructure/projections/trade-records.projection-rebuilder";
 import type { TradeRecordFailedEventsDao } from "../../infrastructure/daos/trade-record-failed-events.dao";
 import type { DeferredCommandQueueInProcess } from "@/packages/infrastructure/deferred-command/deferred-command-queue.in-process";
+import type { CommandBus } from "@/packages/application/command-bus";
 import type { DeferredCommandFailures } from "@/packages/application/deferred-command-failures";
 import type { RetryPolicy } from "@/packages/infrastructure/deferred-command/retry-policy";
 import type { Timer } from "@/packages/infrastructure/deferred-command/timer";
@@ -28,13 +27,11 @@ export const TRADE_RECORD_UPCASTERS = identifier<UpcasterRegistry>("TradeRecordU
 export const TRADE_RECORD_EVENT_MAPPER = identifier<TradeRecordEventMapper>("TradeRecordEventMapper");
 export const TRADE_RECORD_REPOSITORY = identifier<TradeRecordRepository>("TradeRecordRepository");
 export const TRADE_RECORDS_REBUILDER = identifier<TradeRecordsProjectionRebuilder>("TradeRecordsProjectionRebuilder");
-export const TRADE_RECORD_UPDATER = identifier<TradeRecordUpdater>("TradeRecordUpdater");
 export const TRADE_RECORD_FAILED_EVENTS_DAO = identifier<TradeRecordFailedEventsDao>("TradeRecordFailedEventsDao");
 export const TRADE_RECORD_RETRY_POLICY = identifier<RetryPolicy>("TradeRecordRetryPolicy");
 export const TRADE_RECORD_TIMER = identifier<Timer>("TradeRecordTimer");
 export const TRADE_RECORD_COMMAND_QUEUE = identifier<DeferredCommandQueueInProcess>("TradeRecordCommandQueue");
 export const TRADE_RECORD_FAILURES = identifier<DeferredCommandFailures>("TradeRecordFailures");
-export const TRADE_RECORD_LOOKUP = identifier<TradeRecordLookup>("TradeRecordLookup");
 export const RECORD_PURCHASE_HANDLER = identifier<CommandHandler<RecordPurchaseCommand>>("RecordPurchaseHandler");
 export const RECORD_RECEIPT_HANDLER = identifier<CommandHandler<RecordReceiptCommand>>("RecordReceiptHandler");
 export const RECORD_LISTING_HANDLER = identifier<CommandHandler<RecordListingCommand>>("RecordListingHandler");
@@ -45,3 +42,4 @@ export const RECORD_REVERSAL_WINDOW_HANDLER =
 export const RECORD_CREDIT_HANDLER = identifier<CommandHandler<RecordCreditCommand>>("RecordCreditHandler");
 export const RECORD_DEPOSIT_ENDING_HANDLER =
     identifier<CommandHandler<RecordDepositEndingCommand>>("RecordDepositEndingHandler");
+export const TRADE_RECORD_COMMAND_BUS = identifier<CommandBus>("TradeRecordCommandBus");

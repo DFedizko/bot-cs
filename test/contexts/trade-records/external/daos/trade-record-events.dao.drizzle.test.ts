@@ -1,7 +1,7 @@
 import type { Container } from "inversify";
 import { testContainer } from "@/__builders__/test-container.builder";
 import { TRADE_RECORD_EVENTS_DAO } from "@/contexts/trade-records/external/di/trade-records.identifiers";
-import { StreamVersionConflictError } from "@/contexts/trade-records/infrastructure/daos/stream-version-conflict.error";
+import { ConcurrencyConflictError } from "@/packages/error/concurrency-conflict.error";
 import { TradeRecordProjectionMapper } from "@/contexts/trade-records/infrastructure/persistence/trade-record-projection.mapper";
 import type { TradeRecordCommit } from "@/contexts/trade-records/infrastructure/daos/trade-record-events.dao";
 import { TradeRecordId } from "@/contexts/trade-records/domain/trade-record/trade-record-id";
@@ -47,6 +47,6 @@ describe("TradeRecordEventsDaoDrizzle", () => {
 
         const appended = dao.append(openingOf(OTHER_PURCHASE_ID, SHARED_FACT_KEY));
 
-        await expect(appended).rejects.not.toBeInstanceOf(StreamVersionConflictError);
+        await expect(appended).rejects.not.toBeInstanceOf(ConcurrencyConflictError);
     });
 });

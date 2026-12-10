@@ -9,6 +9,8 @@ export interface TradeRecordRepository
         TradeRecordRepository.FindByPurchaseId,
         TradeRecordRepository.FindByAssetId,
         TradeRecordRepository.FindByDepositId,
+        TradeRecordRepository.GetByPurchaseId,
+        TradeRecordRepository.GetByDepositId,
         TradeRecordRepository.FindAwaitingListing,
         TradeRecordRepository.Save {}
 
@@ -27,6 +29,14 @@ export namespace TradeRecordRepository {
 
     export interface FindByDepositId {
         findByDepositId(depositId: number): Promise<TradeRecord | undefined>;
+    }
+
+    export interface GetByPurchaseId {
+        getByPurchaseId(purchaseId: number): Promise<TradeRecord>;
+    }
+
+    export interface GetByDepositId {
+        getByDepositId(depositId: number): Promise<TradeRecord>;
     }
 
     export interface FindAwaitingListing {

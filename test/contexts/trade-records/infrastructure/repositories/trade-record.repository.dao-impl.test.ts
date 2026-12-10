@@ -7,7 +7,8 @@ import {
     TRADE_RECORD_REPOSITORY,
     TRADE_RECORDS_PROJECTION_DAO,
 } from "@/contexts/trade-records/external/di/trade-records.identifiers";
-import { TradeRecordConflictError } from "@/contexts/trade-records/application/trade-record-conflict.error";
+import { ConcurrencyConflictError } from "@/packages/error/concurrency-conflict.error";
+import { TradeRecordNotFoundError } from "@/contexts/trade-records/application/trade-record-not-found.error";
 import { TradeRecordStatus } from "@/contexts/trade-records/domain/trade-record/trade-record-status";
 import {
     ACCOUNT_ID,
@@ -83,6 +84,25 @@ describe("TradeRecordRepositoryDaoImpl", () => {
         expect(found?.getId()).toEqual(record.getId());
     });
 
+    it.each([
+        ["purchase id", () => repository().getByPurchaseId(PURCHASE_ID)],
+        ["deposit id", () => repository().getByDepositId(DEPOSIT_ID)],
+    ])("Should get a trade record by its %s", async (_key, get) => {
+        const record = listedRecord();
+        await repository().save(record);
+
+        const found = await get();
+
+        expect(found.getId()).toEqual(record.getId());
+    });
+
+    it.each([
+        ["purchase id", () => repository().getByPurchaseId(PURCHASE_ID)],
+        ["deposit id", () => repository().getByDepositId(DEPOSIT_ID)],
+    ])("Should refuse to get a trade record by a %s it never recorded", async (_key, get) => {
+        await expect(get()).rejects.toThrow(TradeRecordNotFoundError);
+    });
+
     it("Should find nothing for a purchase it never recorded", async () => {
         expect(await repository().findByPurchaseId(PURCHASE_ID)).toBeUndefined();
     });
@@ -124,7 +144,7 @@ describe("TradeRecordRepositoryDaoImpl", () => {
             second?.sell(fact("sold by the second"), SALE_CENTS);
             await repository().save(first!);
 
-            await expect(repository().save(second!)).rejects.toThrow(TradeRecordConflictError);
+            await expect(repository().save(second!)).rejects.toThrow(ConcurrencyConflictError);
         });
 
         it("Should keep the projection of the first save", async () => {

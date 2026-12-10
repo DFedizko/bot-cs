@@ -5,8 +5,6 @@ import type { Logger } from "@/packages/application/logger";
 import { CLOCK, COMMAND_BUS, LOGGER } from "@/packages/external/di/packages.identifiers";
 import { DATABASE } from "@/packages/external/database/database.identifiers";
 import type { DrizzleDatabase } from "@/packages/external/database/drizzle-database";
-import type { TradeRecordRepository } from "../../application/trade-record.repository";
-import { TradeRecordUpdater } from "../../application/trade-record.updater";
 import type { TradeRecordEventsDao } from "../../infrastructure/daos/trade-record-events.dao";
 import type { TradeRecordsProjectionDao } from "../../infrastructure/daos/trade-records-projection.dao";
 import { UpcasterRegistry } from "@/packages/infrastructure/event-sourcing/upcaster-registry";
@@ -16,6 +14,7 @@ import { TradeRecordsProjectionRebuilder } from "../../infrastructure/projection
 import { TradeRecordRepositoryDaoImpl } from "../../infrastructure/repositories/trade-record.repository.dao-impl";
 import type { TradeRecordFailedEventsDao } from "../../infrastructure/daos/trade-record-failed-events.dao";
 import { DeferredCommandQueueInProcess } from "@/packages/infrastructure/deferred-command/deferred-command-queue.in-process";
+import { RetryOnConflictCommandBus } from "@/packages/application/retry-on-conflict.command-bus";
 import type { DeferredCommandFailures } from "@/packages/application/deferred-command-failures";
 import { DeferredCommandFailuresDaoAdapter } from "../../infrastructure/queue/deferred-command-failures.dao-adapter";
 import { RetryPolicy } from "@/packages/infrastructure/deferred-command/retry-policy";
@@ -28,6 +27,7 @@ import { TradeRecordEventsDaoDrizzle } from "../daos/trade-record-events.dao.dri
 import { TradeRecordsProjectionDaoDrizzle } from "../daos/trade-records-projection.dao.drizzle";
 import {
     TRADE_RECORD_EVENT_MAPPER,
+    TRADE_RECORD_COMMAND_BUS,
     TRADE_RECORD_COMMAND_QUEUE,
     TRADE_RECORD_FAILURES,
     TRADE_RECORD_FAILED_EVENTS_DAO,
@@ -36,11 +36,11 @@ import {
     TRADE_RECORD_EVENTS_DAO,
     TRADE_RECORD_REPOSITORY,
     TRADE_RECORD_UPCASTERS,
-    TRADE_RECORD_UPDATER,
     TRADE_RECORDS_PROJECTION_DAO,
     TRADE_RECORDS_REBUILDER,
 } from "./trade-records.identifiers";
 
+const CONFLICT_RETRIES = 3;
 const MAX_ATTEMPTS = 6;
 const BASE_RETRY_DELAY_MS = 2_000;
 const NO_UPCASTERS_YET: readonly EventUpcaster[] = [];
@@ -52,7 +52,6 @@ export class TradeRecordsModule extends ContainerModule {
 
     private static bindAll(options: ContainerModuleLoadOptions): void {
         TradeRecordsModule.bindPersistence(options);
-        TradeRecordsModule.bindRecording(options);
         TradeRecordsModule.bindQueue(options);
         bindTradeRecordCommands(options);
         bindTradeRecordListeners(options);
@@ -94,15 +93,6 @@ export class TradeRecordsModule extends ContainerModule {
             .inSingletonScope();
     }
 
-    private static bindRecording({ bind }: ContainerModuleLoadOptions): void {
-        bind(TRADE_RECORD_UPDATER)
-            .toResolvedValue(
-                (repository: TradeRecordRepository) => new TradeRecordUpdater(repository),
-                [TRADE_RECORD_REPOSITORY],
-            )
-            .inSingletonScope();
-    }
-
     private static bindQueue({ bind }: ContainerModuleLoadOptions): void {
         bind(TRADE_RECORD_FAILED_EVENTS_DAO)
             .toResolvedValue((database: DrizzleDatabase) => new TradeRecordFailedEventsDaoDrizzle(database), [DATABASE])
@@ -118,9 +108,15 @@ export class TradeRecordsModule extends ContainerModule {
         bind(TRADE_RECORD_TIMER)
             .toResolvedValue(() => new TimerTimeoutAdapter())
             .inSingletonScope();
+        bind(TRADE_RECORD_COMMAND_BUS)
+            .toResolvedValue(
+                (commandBus: CommandBus) => new RetryOnConflictCommandBus(commandBus, CONFLICT_RETRIES),
+                [COMMAND_BUS],
+            )
+            .inSingletonScope();
         bind(TRADE_RECORD_COMMAND_QUEUE)
             .toResolvedValue(TradeRecordsModule.createQueue, [
-                COMMAND_BUS,
+                TRADE_RECORD_COMMAND_BUS,
                 TRADE_RECORD_FAILURES,
                 TRADE_RECORD_RETRY_POLICY,
                 TRADE_RECORD_TIMER,

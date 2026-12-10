@@ -6,17 +6,21 @@ import {
     TRADE_RECORD_EVENTS_DAO,
     TRADE_RECORD_COMMAND_QUEUE,
     TRADE_RECORD_FAILED_EVENTS_DAO,
+    TRADE_RECORD_TIMER,
     TRADE_RECORDS_PROJECTION_DAO,
 } from "@/contexts/trade-records/external/di/trade-records.identifiers";
 import { DeferredCommandListener } from "@/packages/application/deferred-command.listener";
 import { TradeRecordStatus } from "@/contexts/trade-records/domain/trade-record/trade-record-status";
 import { ItemReceivedEvent } from "@/contexts/shared-kernel/events/item-received.event";
+import { ItemSoldEvent } from "@/contexts/shared-kernel/events/item-sold.event";
+import type { TimerFakeAdapter } from "@/packages/external/scheduling/timer.fake-adapter";
 import { tradeCycleFacts } from "./__mocks__/trade-cycle-facts.mock";
 import { ACCOUNT_ID, BOUGHT_AT, CREDITED_AT } from "../domain/trade-record/__builders__/trade-record-history.builder";
 
 const PROFIT_CENTS = 150;
 const RETURN_BPS = 1500;
 const UNKNOWN_PURCHASE_ID = 1;
+const SALE_ATTEMPTS = 6;
 const DAILY_RETURN_PPM = 9827;
 
 const record = async (facts: Event<unknown>[]) => {
@@ -78,5 +82,16 @@ describe("Recording a trade cycle", () => {
             eventName: ItemReceivedEvent.EVENT_NAME,
             error: `No trade record has purchase id ${UNKNOWN_PURCHASE_ID} yet`,
         });
+    });
+
+    it("Should retry a sale seen before its record exists with backoff, then set it aside", async () => {
+        const sale = tradeCycleFacts().find((fact) => fact.name === ItemSoldEvent.EVENT_NAME)!;
+
+        await record([sale]);
+
+        const [failed] = await container.get(TRADE_RECORD_FAILED_EVENTS_DAO).listUnresolved();
+        const timer = container.get(TRADE_RECORD_TIMER) as TimerFakeAdapter;
+        expect(failed).toMatchObject({ eventName: ItemSoldEvent.EVENT_NAME, attempts: SALE_ATTEMPTS });
+        expect(timer.delays.filter((delay) => delay > 0)).toHaveLength(SALE_ATTEMPTS - 1);
     });
 });

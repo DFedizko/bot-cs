@@ -2,7 +2,7 @@ import { asc, eq, max } from "drizzle-orm";
 import type { DrizzleDatabase } from "@/packages/external/database/drizzle-database";
 import type { TradeRecordCommit, TradeRecordEventsDao } from "../../infrastructure/daos/trade-record-events.dao";
 import type { TradeRecordEventRow } from "../../infrastructure/daos/trade-record-event.row";
-import { StreamVersionConflictError } from "../../infrastructure/daos/stream-version-conflict.error";
+import { ConcurrencyConflictError } from "@/packages/error/concurrency-conflict.error";
 import { tradeRecordEvents as events } from "../persistence/trade-record-events.schema";
 import { tradeRecords } from "../persistence/trade-records.schema";
 
@@ -20,8 +20,7 @@ export class TradeRecordEventsDaoDrizzle implements TradeRecordEventsDao {
         try {
             this.database.transaction((transaction) => this.commit(transaction, commit));
         } catch (error: unknown) {
-            if (this.isVersionTaken(error))
-                throw new StreamVersionConflictError(commit.streamId, commit.expectedVersion);
+            if (this.isVersionTaken(error)) throw new ConcurrencyConflictError(commit.streamId, commit.expectedVersion);
             throw error;
         }
     }
@@ -46,7 +45,7 @@ export class TradeRecordEventsDaoDrizzle implements TradeRecordEventsDao {
         { streamId, expectedVersion, events: rows, projection }: TradeRecordCommit,
     ) {
         if (this.versionOf(transaction, streamId) !== expectedVersion)
-            throw new StreamVersionConflictError(streamId, expectedVersion);
+            throw new ConcurrencyConflictError(streamId, expectedVersion);
         transaction
             .insert(events)
             .values(rows.map((row) => ({ ...row, payload: JSON.stringify(row.payload) })))

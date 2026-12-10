@@ -2,28 +2,25 @@ import type { CommandHandler } from "@/packages/building-blocks/command-handler"
 import { TradeRecord } from "../../domain/trade-record/trade-record";
 import { FactKeys } from "../fact-keys";
 import type { TradeRecordRepository } from "../trade-record.repository";
-import type { TradeRecordUpdater } from "../trade-record.updater";
 import { RecordPurchaseCommand } from "./record-purchase.command";
+
+type Records = TradeRecordRepository.FindByPurchaseId & TradeRecordRepository.Save;
 
 export class RecordPurchaseCommandHandler implements CommandHandler<RecordPurchaseCommand> {
     private static readonly OPENED = "opened";
     private static readonly RECEIVING = "receiving";
 
-    constructor(
-        private readonly repository: TradeRecordRepository.FindByPurchaseId,
-        private readonly updater: TradeRecordUpdater,
-    ) {}
+    constructor(private readonly repository: Records) {}
 
     subscribedTo(): string {
         return RecordPurchaseCommand.COMMAND_NAME;
     }
 
-    handle(command: RecordPurchaseCommand): Promise<void> {
+    async handle(command: RecordPurchaseCommand): Promise<void> {
         const receiving = FactKeys.ofPurchase(command.purchaseId, RecordPurchaseCommandHandler.RECEIVING, command.at);
-        return this.updater.update(
-            () => this.findOrOpen(command),
-            (record) => record.startReceiving(receiving),
-        );
+        const record = await this.findOrOpen(command);
+        record.startReceiving(receiving);
+        await this.repository.save(record);
     }
 
     private async findOrOpen({ at, ...purchase }: RecordPurchaseCommand): Promise<TradeRecord> {

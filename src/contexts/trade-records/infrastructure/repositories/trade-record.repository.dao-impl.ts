@@ -1,11 +1,10 @@
 import type { Clock } from "@/packages/application/clock";
 import type { ItemOfAccount, TradeRecordRepository } from "../../application/trade-record.repository";
-import { TradeRecordConflictError } from "../../application/trade-record-conflict.error";
+import { TradeRecordNotFoundError } from "../../application/trade-record-not-found.error";
 import { TradeRecord } from "../../domain/trade-record/trade-record";
 import { TradeRecordId } from "../../domain/trade-record/trade-record-id";
 import type { TradeRecordEventsDao } from "../daos/trade-record-events.dao";
 import type { TradeRecordKey, TradeRecordsProjectionDao } from "../daos/trade-records-projection.dao";
-import { StreamVersionConflictError } from "../daos/stream-version-conflict.error";
 import type { TradeRecordEventMapper } from "../persistence/trade-record-event.mapper";
 import { TradeRecordProjectionMapper } from "../persistence/trade-record-projection.mapper";
 
@@ -43,6 +42,14 @@ export class TradeRecordRepositoryDaoImpl implements TradeRecordRepository {
         return this.findByKey({ depositId });
     }
 
+    async getByPurchaseId(purchaseId: number): Promise<TradeRecord> {
+        return this.require(await this.findByPurchaseId(purchaseId), `purchase id ${purchaseId}`);
+    }
+
+    async getByDepositId(depositId: number): Promise<TradeRecord> {
+        return this.require(await this.findByDepositId(depositId), `deposit id ${depositId}`);
+    }
+
     async findAwaitingListing({ accountId, marketHashName }: ItemOfAccount): Promise<TradeRecord | undefined> {
         return this.findByStreamId(await this.projection.findAwaitingListing(accountId, marketHashName));
     }
@@ -52,23 +59,23 @@ export class TradeRecordRepositoryDaoImpl implements TradeRecordRepository {
         const events = record.pullDomainEvents();
         if (events.length === 0) return;
         const recordedAt = this.clock.now();
-        const streamId = record.getId().getValue();
-        try {
-            await this.events.append({
-                streamId,
-                expectedVersion,
-                events: events.map((event, index) =>
-                    this.mapper.toRow(
-                        event,
-                        expectedVersion + index + TradeRecordRepositoryDaoImpl.NEXT_VERSION,
-                        recordedAt,
-                    ),
+        await this.events.append({
+            streamId: record.getId().getValue(),
+            expectedVersion,
+            events: events.map((event, index) =>
+                this.mapper.toRow(
+                    event,
+                    expectedVersion + index + TradeRecordRepositoryDaoImpl.NEXT_VERSION,
+                    recordedAt,
                 ),
-                projection: TradeRecordProjectionMapper.toRow(record.toPrimitives(), recordedAt),
-            });
-        } catch (error: unknown) {
-            throw error instanceof StreamVersionConflictError ? new TradeRecordConflictError(streamId) : error;
-        }
+            ),
+            projection: TradeRecordProjectionMapper.toRow(record.toPrimitives(), recordedAt),
+        });
+    }
+
+    private require(record: TradeRecord | undefined, key: string): TradeRecord {
+        if (!record) throw new TradeRecordNotFoundError(key);
+        return record;
     }
 
     private async findByKey(key: TradeRecordKey): Promise<TradeRecord | undefined> {
