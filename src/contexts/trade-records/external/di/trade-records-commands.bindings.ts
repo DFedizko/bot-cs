@@ -1,5 +1,6 @@
 import type { ContainerModuleLoadOptions } from "inversify";
-import { COMMAND_HANDLER } from "@/packages/external/di/packages.identifiers";
+import { CLOCK, COMMAND_HANDLER } from "@/packages/external/di/packages.identifiers";
+import type { Clock } from "@/packages/application/clock";
 import type { TradeRecordRepository } from "../../application/trade-record.repository";
 import { RecordPurchaseCommandHandler } from "../../application/record-purchase/record-purchase.command-handler";
 import { RecordReceiptCommandHandler } from "../../application/record-receipt/record-receipt.command-handler";
@@ -43,6 +44,11 @@ const RECORDING_HANDLERS: [symbol, RecordingHandler][] = [
     [RECORD_CREDIT_HANDLER, RecordCreditCommandHandler],
     [RECORD_DEPOSIT_ENDING_HANDLER, RecordDepositEndingCommandHandler],
     [RECORD_MANUAL_PURCHASE_HANDLER, RecordManualPurchaseCommandHandler],
+];
+
+type EditingHandler = new (repository: TradeRecordRepository, clock: Clock) => object;
+
+const EDITING_HANDLERS: [symbol, EditingHandler][] = [
     [SET_COST_HANDLER, SetCostCommandHandler],
     [WRITE_NOTES_HANDLER, WriteNotesCommandHandler],
 ];
@@ -55,6 +61,15 @@ export const bindTradeRecordCommands = ({ bind }: ContainerModuleLoadOptions): v
         )
         .inSingletonScope();
     bind(COMMAND_HANDLER).toService(REBUILD_PROJECTION_HANDLER);
+    EDITING_HANDLERS.forEach(([id, Handler]) => {
+        bind(id as never)
+            .toResolvedValue(
+                (repository: TradeRecordRepository, clock: Clock) => new Handler(repository, clock),
+                [TRADE_RECORD_REPOSITORY, CLOCK],
+            )
+            .inSingletonScope();
+        bind(COMMAND_HANDLER).toService(id as never);
+    });
     RECORDING_HANDLERS.forEach(([id, Handler]) => {
         bind(id as never)
             .toResolvedValue((repository: TradeRecordRepository) => new Handler(repository), [TRADE_RECORD_REPOSITORY])

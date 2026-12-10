@@ -15,7 +15,6 @@ import {
 import { projectionOf, saved } from "../__builders__/saved-trade-record.builder";
 
 const COST_CENTS = 1_200;
-const SET_AT = 1_700_000_000_000;
 const NEGATIVE_CENTS = -1;
 const unknownCostRecord = () =>
     TradeRecord.discover(
@@ -23,7 +22,7 @@ const unknownCostRecord = () =>
         fact("discovered", LISTED_AT),
     );
 const setCost = (tradeRecordId: string, purchaseCents = COST_CENTS) =>
-    new SetCostCommand({ tradeRecordId, purchaseCents, at: SET_AT });
+    new SetCostCommand({ tradeRecordId, purchaseCents });
 
 let container: Container;
 

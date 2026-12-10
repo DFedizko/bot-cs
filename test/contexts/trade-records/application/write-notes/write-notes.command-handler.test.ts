@@ -8,8 +8,7 @@ import { boughtRecord } from "../../domain/trade-record/__builders__/trade-recor
 import { projectionOf, saved } from "../__builders__/saved-trade-record.builder";
 
 const NOTES = "Bought by hand during the major";
-const WRITTEN_AT = 1_700_000_000_000;
-const writeNotes = (tradeRecordId: string) => new WriteNotesCommand({ tradeRecordId, notes: NOTES, at: WRITTEN_AT });
+const writeNotes = (tradeRecordId: string) => new WriteNotesCommand({ tradeRecordId, notes: NOTES });
 
 let container: Container;
 
