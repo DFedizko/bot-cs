@@ -18,6 +18,7 @@ export class MissingSaleFacts {
         TradeRecordStatus.REVERSIBLE,
     ];
     private static readonly BEFORE_REVERSAL_WINDOW = [TradeRecordStatus.LISTED, TradeRecordStatus.SOLD];
+    private readonly alertedAssetIds = new Set<string>();
 
     constructor(
         private readonly records: TradeRecordRepository.FindByAssetId,
@@ -35,6 +36,8 @@ export class MissingSaleFacts {
     }
 
     private alertUnknown({ assetId, marketHashName }: HistoricalCredit): Command[] {
+        if (this.alertedAssetIds.has(assetId)) return [];
+        this.alertedAssetIds.add(assetId);
         this.logger.error(
             `[trade-record-alert] CSGOEmpire credited "${marketHashName}" (asset ${assetId}) but no trade record holds it`,
         );

@@ -3,9 +3,11 @@ import { testContainer } from "@/__builders__/test-container.builder";
 import { CLOCK, LOGGER } from "@/packages/external/di/packages.identifiers";
 import {
     TRADE_RECORD_EVENTS_DAO,
+    TRADE_RECORD_FAILED_EVENTS_DAO,
     TRADE_RECORD_SYNC_CURSORS_DAO,
     TRADES_RECONCILER,
 } from "@/contexts/trade-records/external/di/trade-records.identifiers";
+import { RecordPurchaseCommand } from "@/contexts/trade-records/application/record-purchase/record-purchase.command";
 import { TradeRecordOrigin } from "@/contexts/trade-records/domain/trade-record/trade-record-origin";
 import { TradeRecordStatus } from "@/contexts/trade-records/domain/trade-record/trade-record-status";
 import { projectionOf, saved } from "../__builders__/saved-trade-record.builder";
@@ -21,20 +23,43 @@ import {
 import {
     ACCOUNT_ID,
     creditTransaction,
+    pendingPurchaseTransaction,
     MP7_BOUGHT_AT,
     MP7_CREDITED_AT,
     MP7_EXPECTED_PRICE,
+    MP7_NAME,
     MP7_PURCHASE_CENTS,
     purchaseTransaction,
 } from "../../external/http/csgoempire/__mocks__/transactions.mock";
 
 const reconcile = () => container.get(TRADES_RECONCILER).reconcile(ACCOUNT_ID);
 const LONG_AGO = 0;
+const PURCHASE_CONFIRMED = "purchase_confirmed";
+const FAILED_ATTEMPTS = 6;
 const DAY_MS = 86_400_000;
 const FIRST_LOOKBACK_DAYS = 30;
 const NOW = MP7_CREDITED_AT + DAY_MS;
 const stoppedAt = (at: number) =>
     container.get(TRADE_RECORD_SYNC_CURSORS_DAO).save({ accountId: ACCOUNT_ID, lastSyncedAt: at, updatedAt: at });
+
+const failedBotPurchase = () => ({
+    eventName: PURCHASE_CONFIRMED,
+    payload: JSON.stringify(
+        new RecordPurchaseCommand({
+            accountId: ACCOUNT_ID,
+            purchaseId: MP7_PURCHASE_ID,
+            marketHashName: MP7_NAME,
+            purchaseCents: MP7_PURCHASE_CENTS,
+            recommendedCents: null,
+            wearFloat: null,
+            at: MP7_BOUGHT_AT,
+        }),
+    ),
+    error: "database is locked",
+    attempts: FAILED_ATTEMPTS,
+    firstFailedAt: MP7_BOUGHT_AT,
+    lastFailedAt: MP7_BOUGHT_AT,
+});
 
 let container: Container;
 
@@ -61,6 +86,16 @@ describe("TradesReconciler", () => {
                 boughtAt: MP7_BOUGHT_AT,
                 receivedAt: MP7_RECEIVED_AT,
             });
+        });
+
+        it("Should leave a purchase whose bot fact failed to that fact, never calling it manual", async () => {
+            withHistory(container, { transactions: [purchaseTransaction()], withdrawals: [mp7Withdrawal()] });
+            await stoppedAt(LONG_AGO);
+            await container.get(TRADE_RECORD_FAILED_EVENTS_DAO).record(failedBotPurchase());
+
+            await reconcile();
+
+            expect(await projectionOf(container)).toEqual([]);
         });
 
         it("Should fill the receipt the bot missed for its own purchase", async () => {
@@ -125,6 +160,20 @@ describe("TradesReconciler", () => {
             await reconcile();
 
             expect(errorSpy).toHaveBeenCalledWith(expect.stringMatching(/^\[trade-record-alert\]/));
+        });
+
+        it("Should alert about the same unknown credit only once", async () => {
+            withHistory(container, {
+                transactions: [creditTransaction(), pendingPurchaseTransaction(LONG_AGO + 1)],
+                deposits: [mp7Deposit()],
+            });
+            await stoppedAt(LONG_AGO);
+            const errorSpy = jest.spyOn(container.get(LOGGER), "error");
+            await reconcile();
+
+            await reconcile();
+
+            expect(errorSpy).toHaveBeenCalledTimes(1);
         });
     });
 

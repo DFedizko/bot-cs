@@ -4,16 +4,21 @@ import type { TradeRecord } from "../../domain/trade-record/trade-record";
 import { RecordManualPurchaseCommand } from "../record-manual-purchase/record-manual-purchase.command";
 import { RecordReceiptCommand } from "../record-receipt/record-receipt.command";
 import type { TradeRecordRepository } from "../trade-record.repository";
+import type { FailedPurchasesDao } from "./failed-purchases.dao";
 import type { HistoricalPurchase } from "./trade-history.gateway";
 
 export class MissingPurchaseFacts {
     private static readonly AWAITING_RECEIPT = [TradeRecordStatus.BOUGHT, TradeRecordStatus.RECEIVING];
     private static readonly UNKNOWN_TRADE_LOCK_END = null;
 
-    constructor(private readonly records: TradeRecordRepository.FindByPurchaseId) {}
+    constructor(
+        private readonly records: TradeRecordRepository.FindByPurchaseId,
+        private readonly failedPurchases: FailedPurchasesDao,
+    ) {}
 
     async of(accountId: number, purchase: HistoricalPurchase): Promise<Command[]> {
         const record = await this.records.findByPurchaseId(purchase.purchaseId);
+        if (!record && (await this.failedPurchases.holds(purchase.purchaseId))) return [];
         return [
             ...(record ? [] : [this.manualPurchaseOf(accountId, purchase)]),
             ...(this.awaitsReceipt(record) ? this.receiptOf(purchase) : []),
