@@ -1,8 +1,8 @@
 import { DepositCreditedEvent } from "@/contexts/shared-kernel/events/deposit-credited.event";
-import { RecordFactListener } from "../record-fact.listener";
+import { DeferredCommandListener } from "@/packages/application/deferred-command.listener";
 import { RecordCreditCommand } from "./record-credit.command";
 
-export class OnDepositCreditedRecord extends RecordFactListener<DepositCreditedEvent> {
+export class OnDepositCreditedRecord extends DeferredCommandListener<DepositCreditedEvent> {
     subscribedTo(): string {
         return DepositCreditedEvent.EVENT_NAME;
     }
@@ -11,7 +11,7 @@ export class OnDepositCreditedRecord extends RecordFactListener<DepositCreditedE
         return new RecordCreditCommand({ depositId: payload.depositId, creditedCents: payload.coinValue, at });
     }
 
-    protected reportedAtOf({ payload }: DepositCreditedEvent): number | null {
+    protected happenedAtOf({ payload }: DepositCreditedEvent): number | null {
         return payload.reportedAt;
     }
 }

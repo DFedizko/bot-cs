@@ -1,8 +1,8 @@
 import { DepositReversibleEvent } from "@/contexts/shared-kernel/events/deposit-reversible.event";
-import { RecordFactListener } from "../record-fact.listener";
+import { DeferredCommandListener } from "@/packages/application/deferred-command.listener";
 import { RecordReversalWindowCommand } from "./record-reversal-window.command";
 
-export class OnDepositReversibleRecord extends RecordFactListener<DepositReversibleEvent> {
+export class OnDepositReversibleRecord extends DeferredCommandListener<DepositReversibleEvent> {
     subscribedTo(): string {
         return DepositReversibleEvent.EVENT_NAME;
     }
@@ -15,7 +15,7 @@ export class OnDepositReversibleRecord extends RecordFactListener<DepositReversi
         });
     }
 
-    protected reportedAtOf({ payload }: DepositReversibleEvent): number | null {
+    protected happenedAtOf({ payload }: DepositReversibleEvent): number | null {
         return payload.reportedAt;
     }
 }

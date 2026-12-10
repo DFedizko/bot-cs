@@ -2,11 +2,11 @@ import type { Container } from "inversify";
 import { testContainer } from "@/__builders__/test-container.builder";
 import { ASYNC_EVENT_BUS, ASYNC_EVENT_LISTENER, COMMAND_BUS } from "@/packages/external/di/packages.identifiers";
 import {
-    TRADE_RECORD_FACT_QUEUE,
+    TRADE_RECORD_COMMAND_QUEUE,
     TRADE_RECORD_TIMER,
     TRADE_RECORDS_PROJECTION_DAO,
 } from "@/contexts/trade-records/external/di/trade-records.identifiers";
-import { TimerTimeoutAdapter } from "@/contexts/trade-records/external/scheduling/timer.timeout-adapter";
+import { TimerTimeoutAdapter } from "@/packages/external/scheduling/timer.timeout-adapter";
 import { PurchaseConfirmedEvent } from "@/contexts/shared-kernel/events/purchase-confirmed.event";
 
 const PURCHASES = 1000;
@@ -30,7 +30,7 @@ const subscribeListeners = () => container.get(ASYNC_EVENT_BUS).addSubscribers(c
 
 let container: Container;
 
-describe("RecordFactListener", () => {
+describe("Trade record listeners under a burst", () => {
     beforeEach(() => {
         container = testContainer();
     });
@@ -49,7 +49,7 @@ describe("RecordFactListener", () => {
         subscribeListeners();
         await container.get(ASYNC_EVENT_BUS).publish(burst());
 
-        await container.get(TRADE_RECORD_FACT_QUEUE).whenIdle();
+        await container.get(TRADE_RECORD_COMMAND_QUEUE).whenIdle();
 
         expect(await container.get(TRADE_RECORDS_PROJECTION_DAO).readAll()).toHaveLength(PURCHASES);
     });

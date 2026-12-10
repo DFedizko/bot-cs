@@ -1,4 +1,4 @@
-import type { Timer } from "@/contexts/trade-records/infrastructure/queue/timer";
+import type { Timer } from "@/packages/infrastructure/deferred-command/timer";
 
 export class TimerFakeAdapter implements Timer {
     readonly delays: number[] = [];

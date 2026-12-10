@@ -15,18 +15,21 @@ import { TradeRecordEventMapper } from "../../infrastructure/persistence/trade-r
 import { TradeRecordsProjectionRebuilder } from "../../infrastructure/projections/trade-records.projection-rebuilder";
 import { TradeRecordRepositoryDaoImpl } from "../../infrastructure/repositories/trade-record.repository.dao-impl";
 import type { TradeRecordFailedEventsDao } from "../../infrastructure/daos/trade-record-failed-events.dao";
-import { FactQueueInProcess } from "../../infrastructure/queue/fact-queue.in-process";
-import { RetryPolicy } from "../../infrastructure/queue/retry-policy";
-import type { Timer } from "../../infrastructure/queue/timer";
+import { DeferredCommandQueueInProcess } from "@/packages/infrastructure/deferred-command/deferred-command-queue.in-process";
+import type { DeferredCommandFailures } from "@/packages/application/deferred-command-failures";
+import { DeferredCommandFailuresDaoAdapter } from "../../infrastructure/queue/deferred-command-failures.dao-adapter";
+import { RetryPolicy } from "@/packages/infrastructure/deferred-command/retry-policy";
+import type { Timer } from "@/packages/infrastructure/deferred-command/timer";
 import { TradeRecordFailedEventsDaoDrizzle } from "../daos/trade-record-failed-events.dao.drizzle";
-import { TimerTimeoutAdapter } from "../scheduling/timer.timeout-adapter";
+import { TimerTimeoutAdapter } from "@/packages/external/scheduling/timer.timeout-adapter";
 import { bindTradeRecordListeners } from "./trade-records-listeners.bindings";
 import { bindTradeRecordCommands } from "./trade-records-commands.bindings";
 import { TradeRecordEventsDaoDrizzle } from "../daos/trade-record-events.dao.drizzle";
 import { TradeRecordsProjectionDaoDrizzle } from "../daos/trade-records-projection.dao.drizzle";
 import {
     TRADE_RECORD_EVENT_MAPPER,
-    TRADE_RECORD_FACT_QUEUE,
+    TRADE_RECORD_COMMAND_QUEUE,
+    TRADE_RECORD_FAILURES,
     TRADE_RECORD_FAILED_EVENTS_DAO,
     TRADE_RECORD_RETRY_POLICY,
     TRADE_RECORD_TIMER,
@@ -104,14 +107,21 @@ export class TradeRecordsModule extends ContainerModule {
         bind(TRADE_RECORD_FAILED_EVENTS_DAO)
             .toResolvedValue((database: DrizzleDatabase) => new TradeRecordFailedEventsDaoDrizzle(database), [DATABASE])
             .inSingletonScope();
+        bind(TRADE_RECORD_FAILURES)
+            .toResolvedValue(
+                (failedEvents: TradeRecordFailedEventsDao, logger: Logger) =>
+                    new DeferredCommandFailuresDaoAdapter(failedEvents, logger),
+                [TRADE_RECORD_FAILED_EVENTS_DAO, LOGGER],
+            )
+            .inSingletonScope();
         bind(TRADE_RECORD_RETRY_POLICY).toConstantValue(new RetryPolicy(MAX_ATTEMPTS, BASE_RETRY_DELAY_MS));
         bind(TRADE_RECORD_TIMER)
             .toResolvedValue(() => new TimerTimeoutAdapter())
             .inSingletonScope();
-        bind(TRADE_RECORD_FACT_QUEUE)
+        bind(TRADE_RECORD_COMMAND_QUEUE)
             .toResolvedValue(TradeRecordsModule.createQueue, [
                 COMMAND_BUS,
-                TRADE_RECORD_FAILED_EVENTS_DAO,
+                TRADE_RECORD_FAILURES,
                 TRADE_RECORD_RETRY_POLICY,
                 TRADE_RECORD_TIMER,
                 CLOCK,
@@ -122,12 +132,12 @@ export class TradeRecordsModule extends ContainerModule {
 
     private static createQueue(
         commandBus: CommandBus,
-        failedEvents: TradeRecordFailedEventsDao,
+        failures: DeferredCommandFailures,
         policy: RetryPolicy,
         timer: Timer,
         clock: Clock,
         logger: Logger,
-    ): FactQueueInProcess {
-        return new FactQueueInProcess(commandBus, failedEvents, policy, timer, clock, logger);
+    ): DeferredCommandQueueInProcess {
+        return new DeferredCommandQueueInProcess(commandBus, failures, policy, timer, clock, logger);
     }
 }

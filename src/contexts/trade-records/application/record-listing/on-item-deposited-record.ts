@@ -1,8 +1,8 @@
 import { ItemDepositedEvent } from "@/contexts/shared-kernel/events/item-deposited.event";
-import { RecordFactListener } from "../record-fact.listener";
+import { DeferredCommandListener } from "@/packages/application/deferred-command.listener";
 import { RecordListingCommand } from "./record-listing.command";
 
-export class OnItemDepositedRecord extends RecordFactListener<ItemDepositedEvent> {
+export class OnItemDepositedRecord extends DeferredCommandListener<ItemDepositedEvent> {
     subscribedTo(): string {
         return ItemDepositedEvent.EVENT_NAME;
     }
@@ -18,7 +18,7 @@ export class OnItemDepositedRecord extends RecordFactListener<ItemDepositedEvent
         });
     }
 
-    protected reportedAtOf({ payload }: ItemDepositedEvent): number | null {
+    protected happenedAtOf({ payload }: ItemDepositedEvent): number | null {
         return payload.reportedAt;
     }
 }

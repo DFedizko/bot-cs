@@ -4,11 +4,11 @@ import { ASYNC_EVENT_LISTENER, LOGGER } from "@/packages/external/di/packages.id
 import type { Event } from "@/packages/building-blocks/event";
 import {
     TRADE_RECORD_EVENTS_DAO,
-    TRADE_RECORD_FACT_QUEUE,
+    TRADE_RECORD_COMMAND_QUEUE,
     TRADE_RECORD_FAILED_EVENTS_DAO,
     TRADE_RECORDS_PROJECTION_DAO,
 } from "@/contexts/trade-records/external/di/trade-records.identifiers";
-import { RecordFactListener } from "@/contexts/trade-records/application/record-fact.listener";
+import { DeferredCommandListener } from "@/packages/application/deferred-command.listener";
 import { TradeRecordStatus } from "@/contexts/trade-records/domain/trade-record/trade-record-status";
 import { ItemReceivedEvent } from "@/contexts/shared-kernel/events/item-received.event";
 import { tradeCycleFacts } from "./__mocks__/trade-cycle-facts.mock";
@@ -22,13 +22,13 @@ const DAILY_RETURN_PPM = 9827;
 const record = async (facts: Event<unknown>[]) => {
     const listeners = container
         .getAll(ASYNC_EVENT_LISTENER)
-        .filter((listener) => listener instanceof RecordFactListener);
+        .filter((listener) => listener instanceof DeferredCommandListener);
     await Promise.all(
         facts.flatMap((fact) =>
             listeners.filter((listener) => listener.subscribedTo() === fact.name).map((listener) => listener.on(fact)),
         ),
     );
-    await container.get(TRADE_RECORD_FACT_QUEUE).whenIdle();
+    await container.get(TRADE_RECORD_COMMAND_QUEUE).whenIdle();
 };
 
 const recordInOrder = (facts: Event<unknown>[]) =>

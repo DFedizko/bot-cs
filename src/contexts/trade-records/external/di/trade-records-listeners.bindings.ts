@@ -1,6 +1,6 @@
 import type { ContainerModuleLoadOptions } from "inversify";
 import { ASYNC_EVENT_LISTENER } from "@/packages/external/di/packages.identifiers";
-import type { FactQueue } from "../../application/fact-queue";
+import type { DeferredCommandQueue } from "@/packages/application/deferred-command-queue";
 import { OnPurchaseConfirmedRecord } from "../../application/record-purchase/on-purchase-confirmed-record";
 import { OnItemReceivedRecord } from "../../application/record-receipt/on-item-received-record";
 import { OnItemDepositedRecord } from "../../application/record-listing/on-item-deposited-record";
@@ -10,7 +10,7 @@ import { OnDepositReversibleRecord } from "../../application/record-reversal-win
 import { OnDepositCreditedRecord } from "../../application/record-credit/on-deposit-credited-record";
 import { OnDepositEndedRecord } from "../../application/record-deposit-ending/on-deposit-ended-record";
 import { OnSaleOfferCancelledRecord } from "../../application/record-deposit-ending/on-sale-offer-cancelled-record";
-import { TRADE_RECORD_FACT_QUEUE } from "./trade-records.identifiers";
+import { TRADE_RECORD_COMMAND_QUEUE } from "./trade-records.identifiers";
 
 const FACT_LISTENERS = [
     OnPurchaseConfirmedRecord,
@@ -27,7 +27,7 @@ const FACT_LISTENERS = [
 export const bindTradeRecordListeners = ({ bind }: ContainerModuleLoadOptions): void => {
     FACT_LISTENERS.forEach((Listener) =>
         bind(ASYNC_EVENT_LISTENER)
-            .toResolvedValue((queue: FactQueue) => new Listener(queue), [TRADE_RECORD_FACT_QUEUE])
+            .toResolvedValue((queue: DeferredCommandQueue) => new Listener(queue), [TRADE_RECORD_COMMAND_QUEUE])
             .inSingletonScope(),
     );
 };

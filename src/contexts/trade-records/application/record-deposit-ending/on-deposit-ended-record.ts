@@ -1,8 +1,8 @@
 import { DepositEndedEvent } from "@/contexts/shared-kernel/events/deposit-ended.event";
-import { RecordFactListener } from "../record-fact.listener";
+import { DeferredCommandListener } from "@/packages/application/deferred-command.listener";
 import { RecordDepositEndingCommand } from "./record-deposit-ending.command";
 
-export class OnDepositEndedRecord extends RecordFactListener<DepositEndedEvent> {
+export class OnDepositEndedRecord extends DeferredCommandListener<DepositEndedEvent> {
     subscribedTo(): string {
         return DepositEndedEvent.EVENT_NAME;
     }
@@ -11,7 +11,7 @@ export class OnDepositEndedRecord extends RecordFactListener<DepositEndedEvent> 
         return new RecordDepositEndingCommand({ depositId: payload.depositId, ending: payload.ending, at });
     }
 
-    protected reportedAtOf({ payload }: DepositEndedEvent): number | null {
+    protected happenedAtOf({ payload }: DepositEndedEvent): number | null {
         return payload.reportedAt;
     }
 }

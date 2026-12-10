@@ -1,8 +1,8 @@
 import { ItemSoldEvent } from "@/contexts/shared-kernel/events/item-sold.event";
-import { RecordFactListener } from "../record-fact.listener";
+import { DeferredCommandListener } from "@/packages/application/deferred-command.listener";
 import { RecordSaleCommand } from "./record-sale.command";
 
-export class OnItemSoldRecord extends RecordFactListener<ItemSoldEvent> {
+export class OnItemSoldRecord extends DeferredCommandListener<ItemSoldEvent> {
     subscribedTo(): string {
         return ItemSoldEvent.EVENT_NAME;
     }
@@ -11,7 +11,7 @@ export class OnItemSoldRecord extends RecordFactListener<ItemSoldEvent> {
         return new RecordSaleCommand({ depositId: payload.depositId, saleCents: payload.coinValue ?? null, at });
     }
 
-    protected reportedAtOf(): number | null {
-        return RecordFactListener.SEEN_BY_THE_BOT;
+    protected happenedAtOf(): number | null {
+        return DeferredCommandListener.WHEN_PUBLISHED;
     }
 }

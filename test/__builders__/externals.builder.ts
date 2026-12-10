@@ -35,7 +35,7 @@ import { RawCsgEventsSinkFakeAdapter } from "@/contexts/trading/deposit/external
 import { BYMYKEL_CATALOG_HTTP } from "@/contexts/catalog/external/di/catalog.identifiers";
 import { ByMykelCatalogHttpFakeAdapter } from "@/contexts/catalog/external/http/bymykel/bymykel-catalog.http.fake-adapter";
 import { TRADE_RECORD_TIMER } from "@/contexts/trade-records/external/di/trade-records.identifiers";
-import { TimerFakeAdapter as TradeRecordTimerFakeAdapter } from "@/contexts/trade-records/external/scheduling/timer.fake-adapter";
+import { TimerFakeAdapter as TradeRecordTimerFakeAdapter } from "@/packages/external/scheduling/timer.fake-adapter";
 import { CsgDepositHttpFakeAdapter } from "@/contexts/trading/deposit/external/http/csgoempire/csg-deposit.http.fake-adapter";
 import { RetryDelayFakeAdapter } from "@/contexts/trading/deposit/external/scheduling/retry-delay.fake-adapter";
 import { TimerFakeAdapter } from "@/contexts/trading/deposit/external/scheduling/timer.fake-adapter";

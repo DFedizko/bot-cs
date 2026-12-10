@@ -1,8 +1,8 @@
 import { PurchaseConfirmedEvent } from "@/contexts/shared-kernel/events/purchase-confirmed.event";
-import { RecordFactListener } from "../record-fact.listener";
+import { DeferredCommandListener } from "@/packages/application/deferred-command.listener";
 import { RecordPurchaseCommand } from "./record-purchase.command";
 
-export class OnPurchaseConfirmedRecord extends RecordFactListener<PurchaseConfirmedEvent> {
+export class OnPurchaseConfirmedRecord extends DeferredCommandListener<PurchaseConfirmedEvent> {
     subscribedTo(): string {
         return PurchaseConfirmedEvent.EVENT_NAME;
     }
@@ -19,7 +19,7 @@ export class OnPurchaseConfirmedRecord extends RecordFactListener<PurchaseConfir
         });
     }
 
-    protected reportedAtOf({ payload }: PurchaseConfirmedEvent): number | null {
+    protected happenedAtOf({ payload }: PurchaseConfirmedEvent): number | null {
         return payload.reportedAt;
     }
 }

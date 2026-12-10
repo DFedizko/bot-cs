@@ -16,9 +16,10 @@ import type { TradeRecordsProjectionDao } from "../../infrastructure/daos/trade-
 import type { TradeRecordEventMapper } from "../../infrastructure/persistence/trade-record-event.mapper";
 import type { TradeRecordsProjectionRebuilder } from "../../infrastructure/projections/trade-records.projection-rebuilder";
 import type { TradeRecordFailedEventsDao } from "../../infrastructure/daos/trade-record-failed-events.dao";
-import type { FactQueueInProcess } from "../../infrastructure/queue/fact-queue.in-process";
-import type { RetryPolicy } from "../../infrastructure/queue/retry-policy";
-import type { Timer } from "../../infrastructure/queue/timer";
+import type { DeferredCommandQueueInProcess } from "@/packages/infrastructure/deferred-command/deferred-command-queue.in-process";
+import type { DeferredCommandFailures } from "@/packages/application/deferred-command-failures";
+import type { RetryPolicy } from "@/packages/infrastructure/deferred-command/retry-policy";
+import type { Timer } from "@/packages/infrastructure/deferred-command/timer";
 import type { UpcasterRegistry } from "@/packages/infrastructure/event-sourcing/upcaster-registry";
 
 export const TRADE_RECORD_EVENTS_DAO = identifier<TradeRecordEventsDao>("TradeRecordEventsDao");
@@ -31,7 +32,8 @@ export const TRADE_RECORD_UPDATER = identifier<TradeRecordUpdater>("TradeRecordU
 export const TRADE_RECORD_FAILED_EVENTS_DAO = identifier<TradeRecordFailedEventsDao>("TradeRecordFailedEventsDao");
 export const TRADE_RECORD_RETRY_POLICY = identifier<RetryPolicy>("TradeRecordRetryPolicy");
 export const TRADE_RECORD_TIMER = identifier<Timer>("TradeRecordTimer");
-export const TRADE_RECORD_FACT_QUEUE = identifier<FactQueueInProcess>("TradeRecordFactQueue");
+export const TRADE_RECORD_COMMAND_QUEUE = identifier<DeferredCommandQueueInProcess>("TradeRecordCommandQueue");
+export const TRADE_RECORD_FAILURES = identifier<DeferredCommandFailures>("TradeRecordFailures");
 export const TRADE_RECORD_LOOKUP = identifier<TradeRecordLookup>("TradeRecordLookup");
 export const RECORD_PURCHASE_HANDLER = identifier<CommandHandler<RecordPurchaseCommand>>("RecordPurchaseHandler");
 export const RECORD_RECEIPT_HANDLER = identifier<CommandHandler<RecordReceiptCommand>>("RecordReceiptHandler");

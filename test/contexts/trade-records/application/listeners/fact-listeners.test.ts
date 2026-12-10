@@ -1,7 +1,7 @@
 import type { Container } from "inversify";
 import { testContainer } from "@/__builders__/test-container.builder";
 import { ASYNC_EVENT_LISTENER, COMMAND_BUS } from "@/packages/external/di/packages.identifiers";
-import { TRADE_RECORD_FACT_QUEUE } from "@/contexts/trade-records/external/di/trade-records.identifiers";
+import { TRADE_RECORD_COMMAND_QUEUE } from "@/contexts/trade-records/external/di/trade-records.identifiers";
 import type { Event } from "@/packages/building-blocks/event";
 import { PurchaseConfirmedEvent } from "@/contexts/shared-kernel/events/purchase-confirmed.event";
 import { ItemReceivedEvent } from "@/contexts/shared-kernel/events/item-received.event";
@@ -157,7 +157,7 @@ describe("Trade record fact listeners", () => {
         const dispatchSpy = jest.spyOn(container.get(COMMAND_BUS), "dispatch").mockResolvedValue();
 
         await listenerOf(at(event)).on(event);
-        await container.get(TRADE_RECORD_FACT_QUEUE).whenIdle();
+        await container.get(TRADE_RECORD_COMMAND_QUEUE).whenIdle();
 
         expect(dispatchSpy).toHaveBeenCalledWith(command);
     });
@@ -182,7 +182,7 @@ describe("Trade record fact listeners", () => {
         );
 
         await listenerOf(event).on(event);
-        await container.get(TRADE_RECORD_FACT_QUEUE).whenIdle();
+        await container.get(TRADE_RECORD_COMMAND_QUEUE).whenIdle();
 
         expect(dispatchSpy).toHaveBeenCalledWith(
             new RecordDepositEndingCommand({ depositId: DEPOSIT_ID, ending: DepositEnding.REVERSED, at: REPORTED_AT }),
