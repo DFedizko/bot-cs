@@ -12,7 +12,11 @@ import { RecordDepositEndingCommandHandler } from "../../application/record-depo
 import { RecordManualPurchaseCommandHandler } from "../../application/record-manual-purchase/record-manual-purchase.command-handler";
 import { SetCostCommandHandler } from "../../application/set-cost/set-cost.command-handler";
 import { WriteNotesCommandHandler } from "../../application/write-notes/write-notes.command-handler";
+import type { ProjectionRebuilder } from "../../application/rebuild-projection/projection.rebuilder";
+import { RebuildProjectionCommandHandler } from "../../application/rebuild-projection/rebuild-projection.command-handler";
 import {
+    REBUILD_PROJECTION_HANDLER,
+    TRADE_RECORDS_REBUILDER,
     RECORD_MANUAL_PURCHASE_HANDLER,
     SET_COST_HANDLER,
     WRITE_NOTES_HANDLER,
@@ -44,6 +48,13 @@ const RECORDING_HANDLERS: [symbol, RecordingHandler][] = [
 ];
 
 export const bindTradeRecordCommands = ({ bind }: ContainerModuleLoadOptions): void => {
+    bind(REBUILD_PROJECTION_HANDLER)
+        .toResolvedValue(
+            (rebuilder: ProjectionRebuilder) => new RebuildProjectionCommandHandler(rebuilder),
+            [TRADE_RECORDS_REBUILDER],
+        )
+        .inSingletonScope();
+    bind(COMMAND_HANDLER).toService(REBUILD_PROJECTION_HANDLER);
     RECORDING_HANDLERS.forEach(([id, Handler]) => {
         bind(id as never)
             .toResolvedValue((repository: TradeRecordRepository) => new Handler(repository), [TRADE_RECORD_REPOSITORY])

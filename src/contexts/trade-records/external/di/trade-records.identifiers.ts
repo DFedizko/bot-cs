@@ -16,6 +16,7 @@ import type { TradeHistoryGateway } from "../../application/reconcile-trades/tra
 import type { SyncCursorsDao } from "../../application/reconcile-trades/sync-cursors.dao";
 import type { TradesReconciler } from "../../application/reconcile-trades/trades.reconciler";
 import type { TradeReconciliationStartup } from "../../infrastructure/controllers/trade-reconciliation.startup";
+import type { RebuildProjectionCommand } from "../../application/rebuild-projection/rebuild-projection.command";
 import type { TradeRecordRepository } from "../../application/trade-record.repository";
 import type { TradeRecordEventsDao } from "../../infrastructure/daos/trade-record-events.dao";
 import type { TradeRecordsProjectionDao } from "../../infrastructure/daos/trade-records-projection.dao";
@@ -61,4 +62,6 @@ export const TRADE_RECORD_SYNC_CURSORS_DAO = identifier<SyncCursorsDao>("TradeRe
 export const TRADES_RECONCILER = identifier<TradesReconciler>("TradesReconciler");
 export const TRADE_RECONCILIATION_TIMER = identifier<Timer>("TradeReconciliationTimer");
 export const TRADE_RECONCILIATION_STARTUP = identifier<TradeReconciliationStartup>("TradeReconciliationStartup");
+export const REBUILD_PROJECTION_HANDLER =
+    identifier<CommandHandler<RebuildProjectionCommand>>("RebuildProjectionHandler");
 export const TRADE_RECORD_COMMAND_BUS = identifier<CommandBus>("TradeRecordCommandBus");
