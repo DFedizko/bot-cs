@@ -130,11 +130,11 @@ export const creditTransaction = (
 export const partialCreditTransaction = (): DepositInvoiceTransaction =>
     creditTransaction({ at: MP7_PARTIALLY_PAID_AT, delta: 1 });
 
-export const tipTransaction = (): OtherTransaction => ({
+export const tipTransaction = (secondsEarlier = 0): OtherTransaction => ({
     id: 1693275469,
     key: "tip",
     type: "Tip",
-    ...moneyOf(TIPPED_AT, -1628),
+    ...moneyOf(TIPPED_AT - secondsEarlier * SECONDS, -1628),
     data: { id: 7170787 },
 });
 
