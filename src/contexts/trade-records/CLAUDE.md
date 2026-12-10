@@ -32,8 +32,8 @@ Out of scope: anything that acts on CSGOEmpire or Steam. **This context is read-
 - A fact is dated with the time CSGOEmpire reported (`reportedAt`: the purchase's `created_at`, the deposit's `updated_at`) when its event carries one. The receipt, the sale, the buyer's acceptance and a cancelled sale offer carry none yet, so they are dated when the bot saw them.
 - No return while the cost is unknown; profit is final only once credited; a cancelled, disputed or reversed trade has no profit and no return.
 - An event shape change gets a new schema version and an upcaster; stored events are never rewritten.
-- Reuse the generic event-sourcing building blocks in `src/packages/` and never re-implement them: `EventSourcedAggregateRoot` and `Fact` (with `EmptyFactKeyError`) in `building-blocks/`, `EventUpcaster` and `UpcasterRegistry` in `infrastructure/event-sourcing/`. This context owns only its fact key formats, its aggregate, events, evolution and upcasters (registered in `external/di/`).
-- Listeners only enqueue on the `FactQueue` and return; only trade-records' own commands change a record.
+- Reuse the generic event-sourcing building blocks in `src/packages/` and never re-implement them: `EventSourcedAggregateRoot` and `Fact` (with `EmptyFactKeyError`) in `building-blocks/`, `EventUpcaster` and `UpcasterRegistry` in `infrastructure/event-sourcing/`, and the deferred-command and conflict-retry pieces listed in ADR-0010. This context owns only its fact key formats, its aggregate, events, evolution and upcasters (registered in `external/di/`).
+- Listeners extend `DeferredCommandListener` and only enqueue one of this context's commands; only those commands change a record. Handlers are plain use cases (load, decide, save) that depend only on the repository port; conflicts are retried by `RetryOnConflictCommandBus`, bound as this context's command bus, and a record not found yet throws `TradeRecordNotFoundError` so the worker retries it with backoff.
 - Never log secrets. Alerts are error-level `Logger` messages starting with `[trade-record-alert]`.
 
 ## Folders
@@ -41,6 +41,6 @@ Out of scope: anything that acts on CSGOEmpire or Steam. **This context is read-
 - `domain/trade-record/`: the `TradeRecord` aggregate, its id, status lifecycle, origin, state and evolution (how each event changes the state), events (`events/`) and errors (`errors/`).
 - `domain/trade-metrics/`: `Profit`, `Return`, `CycleTime`, `CycleReturn` and `TradeMetrics`, computed from a record's state.
 - `application/<record-x>/`: one folder per fact: its command, handler and the listener that enqueues it.
-- `application/`: the repository contract, the `FactQueue` port, the `TradeRecordUpdater` (conflict retry), the lookup and the fact keys.
-- `infrastructure/`: DAO contracts (`daos/`), the event-sourced repository (`repositories/`), event and projection mappers (`persistence/`), the projection rebuilder (`projections/`) and the in-process queue with its retry policy and timer port (`queue/`).
-- `external/`: Drizzle schemas (`persistence/`), Drizzle DAOs (`daos/`), the timer adapter (`scheduling/`) and the DI module and bindings (`di/`).
+- `application/`: the repository contract (`findBy…` returns undefined, `getBy…` throws `TradeRecordNotFoundError`), the not-found error and the fact keys.
+- `infrastructure/`: DAO contracts (`daos/`), the event-sourced repository (`repositories/`), event and projection mappers (`persistence/`), the projection rebuilder (`projections/`) and the `DeferredCommandFailures` adapter that keeps failed facts and alerts (`queue/`).
+- `external/`: Drizzle schemas (`persistence/`), Drizzle DAOs (`daos/`), and the DI module and bindings (`di/`).
