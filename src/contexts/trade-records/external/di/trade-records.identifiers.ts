@@ -13,6 +13,8 @@ import type { SetCostCommand } from "../../application/set-cost/set-cost.command
 import type { WriteNotesCommand } from "../../application/write-notes/write-notes.command";
 import type { CsgTradeHistoryHttp } from "../../infrastructure/http/csgoempire/csg-trade-history.http";
 import type { TradeHistoryGateway } from "../../application/reconcile-trades/trade-history.gateway";
+import type { SyncCursorsDao } from "../../application/reconcile-trades/sync-cursors.dao";
+import type { TradesReconciler } from "../../application/reconcile-trades/trades.reconciler";
 import type { TradeRecordRepository } from "../../application/trade-record.repository";
 import type { TradeRecordEventsDao } from "../../infrastructure/daos/trade-record-events.dao";
 import type { TradeRecordsProjectionDao } from "../../infrastructure/daos/trade-records-projection.dao";
@@ -54,4 +56,6 @@ export const WRITE_NOTES_HANDLER = identifier<CommandHandler<WriteNotesCommand>>
 export const CSG_TRADE_HISTORY_HTTP = identifier<CsgTradeHistoryHttp>("CsgTradeHistoryHttp");
 export const TRADE_HISTORY_BACKOFF = identifier<RetryPolicy>("TradeHistoryBackoff");
 export const TRADE_HISTORY_GATEWAY = identifier<TradeHistoryGateway>("TradeHistoryGateway");
+export const TRADE_RECORD_SYNC_CURSORS_DAO = identifier<SyncCursorsDao>("TradeRecordSyncCursorsDao");
+export const TRADES_RECONCILER = identifier<TradesReconciler>("TradesReconciler");
 export const TRADE_RECORD_COMMAND_BUS = identifier<CommandBus>("TradeRecordCommandBus");
