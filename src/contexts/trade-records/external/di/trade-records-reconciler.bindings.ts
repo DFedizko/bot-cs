@@ -21,8 +21,10 @@ import { MissingSaleFacts } from "../../application/reconcile-trades/missing-sal
 import { TradesReconciler } from "../../application/reconcile-trades/trades.reconciler";
 import { TradeRecordSyncCursorsDaoDrizzle } from "../daos/trade-record-sync-cursors.dao.drizzle";
 import { TimerTimeoutAdapter } from "@/packages/external/scheduling/timer.timeout-adapter";
+import { CsgTradeHistoryHttpPaced } from "../../infrastructure/http/csgoempire/csg-trade-history.http.paced";
 import { TradeReconciliationStartup } from "../../infrastructure/controllers/trade-reconciliation.startup";
 import {
+    TRADE_HISTORY_PACE_TIMER,
     TRADE_RECONCILIATION_STARTUP,
     TRADE_RECONCILIATION_TIMER,
     TRADES_RECONCILER,
@@ -85,11 +87,16 @@ const bindTradeHistory = ({ bind }: ContainerModuleLoadOptions): void => {
         .toResolvedValue((client: HttpClient) => new CsgTradeHistoryHttpAdapter(client), [CSGOEMPIRE_HTTP_CLIENT])
         .inSingletonScope();
     bind(TRADE_HISTORY_BACKOFF).toConstantValue(new RetryPolicy(RATE_LIMIT_ATTEMPTS, RATE_LIMIT_FIRST_WAIT_MS));
+    bind(TRADE_HISTORY_PACE_TIMER)
+        .toResolvedValue(() => new TimerTimeoutAdapter())
+        .inSingletonScope();
     bind(TRADE_HISTORY_GATEWAY)
         .toResolvedValue(
-            (http: CsgTradeHistoryHttp, backoff: RetryPolicy, timer: Timer) =>
-                new TradeHistoryGatewayCsgAdapter(new CsgTradeHistoryHttpRateLimited(http, backoff, timer)),
-            [CSG_TRADE_HISTORY_HTTP, TRADE_HISTORY_BACKOFF, TRADE_RECORD_TIMER],
+            (http: CsgTradeHistoryHttp, backoff: RetryPolicy, timer: Timer, pace: Timer) =>
+                new TradeHistoryGatewayCsgAdapter(
+                    new CsgTradeHistoryHttpRateLimited(new CsgTradeHistoryHttpPaced(http, pace), backoff, timer),
+                ),
+            [CSG_TRADE_HISTORY_HTTP, TRADE_HISTORY_BACKOFF, TRADE_RECORD_TIMER, TRADE_HISTORY_PACE_TIMER],
         )
         .inSingletonScope();
 };

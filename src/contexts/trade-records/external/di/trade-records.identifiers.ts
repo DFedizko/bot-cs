@@ -68,6 +68,7 @@ export const TRADE_HISTORY_BACKOFF = identifier<RetryPolicy>("TradeHistoryBackof
 export const TRADE_HISTORY_GATEWAY = identifier<TradeHistoryGateway>("TradeHistoryGateway");
 export const TRADE_RECORD_SYNC_CURSORS_DAO = identifier<SyncCursorsDao>("TradeRecordSyncCursorsDao");
 export const TRADES_RECONCILER = identifier<TradesReconciler>("TradesReconciler");
+export const TRADE_HISTORY_PACE_TIMER = identifier<Timer>("TradeHistoryPaceTimer");
 export const TRADE_RECONCILIATION_TIMER = identifier<Timer>("TradeReconciliationTimer");
 export const TRADE_RECONCILIATION_STARTUP = identifier<TradeReconciliationStartup>("TradeReconciliationStartup");
 export const REBUILD_PROJECTION_HANDLER =

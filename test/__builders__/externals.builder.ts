@@ -36,6 +36,7 @@ import { BYMYKEL_CATALOG_HTTP } from "@/contexts/catalog/external/di/catalog.ide
 import { ByMykelCatalogHttpFakeAdapter } from "@/contexts/catalog/external/http/bymykel/bymykel-catalog.http.fake-adapter";
 import {
     CSG_TRADE_HISTORY_HTTP,
+    TRADE_HISTORY_PACE_TIMER,
     TRADE_RECONCILIATION_TIMER,
     TRADE_RECORD_TIMER,
 } from "@/contexts/trade-records/external/di/trade-records.identifiers";
@@ -66,6 +67,7 @@ export const fakeExternals = (container: Container): Container => {
     container.rebind(DEPOSIT_TIMER).toConstantValue(new TimerFakeAdapter());
     container.rebind(RAW_CSG_EVENTS_SINK).toConstantValue(new RawCsgEventsSinkFakeAdapter());
     container.rebind(TRADE_RECORD_TIMER).toConstantValue(new TradeRecordTimerFakeAdapter());
+    container.rebind(TRADE_HISTORY_PACE_TIMER).toConstantValue(new TradeRecordTimerFakeAdapter());
     container.rebind(TRADE_RECONCILIATION_TIMER).toConstantValue(new HeldTimerFakeAdapter());
     container.rebind(CSG_TRADE_HISTORY_HTTP).toConstantValue(new CsgTradeHistoryHttpFakeAdapter());
     container.rebind(PROCESS_EVENTS).toConstantValue(new EventEmitter());
