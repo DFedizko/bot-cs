@@ -3,6 +3,7 @@ import type { QueryOptions } from "@/packages/building-blocks/query-options";
 import { DESCENDING, type Sort } from "@/packages/building-blocks/sort";
 import type { TradeRecordOrigin } from "../../domain/trade-record/trade-record-origin";
 import type { TradeRecordStatus } from "../../domain/trade-record/trade-record-status";
+import type { TradeRecordReturn } from "../trade-record-returns";
 import type { ListTradeRecordsResponse } from "./list-trade-records.response";
 
 export const TRADE_RECORDS_SORT_FIELDS = ["boughtAt", "soldAt", "return", "dailyReturn"] as const;
@@ -12,10 +13,6 @@ export type TradeRecordsSortField = (typeof TRADE_RECORDS_SORT_FIELDS)[number];
 export type TradeRecordsSort = Sort<TradeRecordsSortField>;
 
 export const DEFAULT_TRADE_RECORDS_SORT: TradeRecordsSort = { field: "boughtAt", order: DESCENDING };
-
-export const TRADE_RECORD_RETURNS = ["dailyReturn", "annualizedReturn"] as const;
-
-export type TradeRecordReturn = (typeof TRADE_RECORD_RETURNS)[number];
 
 export type TradeRecordsFilters = {
     status?: TradeRecordStatus;

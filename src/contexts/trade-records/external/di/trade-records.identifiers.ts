@@ -21,6 +21,9 @@ import type { QueryHandler } from "@/packages/building-blocks/query-handler";
 import type { TradeRecordsDao } from "../../application/list-trade-records/trade-records.dao";
 import type { ListTradeRecordsQuery } from "../../application/list-trade-records/list-trade-records.query";
 import type { ListTradeRecordsResponse } from "../../application/list-trade-records/list-trade-records.response";
+import type { TradeRecordDetailDao } from "../../application/get-trade-record/trade-record-detail.dao";
+import type { GetTradeRecordQuery } from "../../application/get-trade-record/get-trade-record.query";
+import type { GetTradeRecordResponse } from "../../application/get-trade-record/get-trade-record.response";
 import type { TradeRecordRepository } from "../../application/trade-record.repository";
 import type { TradeRecordEventsDao } from "../../infrastructure/daos/trade-record-events.dao";
 import type { TradeRecordsProjectionDao } from "../../infrastructure/daos/trade-records-projection.dao";
@@ -71,4 +74,7 @@ export const REBUILD_PROJECTION_HANDLER =
 export const TRADE_RECORDS_DAO = identifier<TradeRecordsDao>("TradeRecordsDao");
 export const LIST_TRADE_RECORDS_HANDLER =
     identifier<QueryHandler<ListTradeRecordsQuery, ListTradeRecordsResponse>>("ListTradeRecordsHandler");
+export const TRADE_RECORD_DETAIL_DAO = identifier<TradeRecordDetailDao>("TradeRecordDetailDao");
+export const GET_TRADE_RECORD_HANDLER =
+    identifier<QueryHandler<GetTradeRecordQuery, GetTradeRecordResponse>>("GetTradeRecordHandler");
 export const TRADE_RECORD_COMMAND_BUS = identifier<CommandBus>("TradeRecordCommandBus");

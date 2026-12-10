@@ -5,7 +5,17 @@ import type { DrizzleDatabase } from "@/packages/external/database/drizzle-datab
 import type { TradeRecordsDao } from "../../application/list-trade-records/trade-records.dao";
 import { ListTradeRecordsQueryHandler } from "../../application/list-trade-records/list-trade-records.query-handler";
 import { TradeRecordsDaoDrizzle } from "../daos/trade-records.dao.drizzle";
-import { LIST_TRADE_RECORDS_HANDLER, TRADE_RECORDS_DAO } from "./trade-records.identifiers";
+import type { TradeRecordDetailDao } from "../../application/get-trade-record/trade-record-detail.dao";
+import { GetTradeRecordQueryHandler } from "../../application/get-trade-record/get-trade-record.query-handler";
+import { TradeRecordDetailDaoDrizzle } from "../daos/trade-record-detail.dao.drizzle";
+import {
+    GET_TRADE_RECORD_HANDLER,
+    LIST_TRADE_RECORDS_HANDLER,
+    TRADE_RECORD_DETAIL_DAO,
+    TRADE_RECORDS_DAO,
+} from "./trade-records.identifiers";
+
+const QUERY_HANDLERS = [LIST_TRADE_RECORDS_HANDLER, GET_TRADE_RECORD_HANDLER];
 
 export const bindTradeRecordQueries = ({ bind }: ContainerModuleLoadOptions): void => {
     bind(TRADE_RECORDS_DAO)
@@ -14,5 +24,11 @@ export const bindTradeRecordQueries = ({ bind }: ContainerModuleLoadOptions): vo
     bind(LIST_TRADE_RECORDS_HANDLER)
         .toResolvedValue((dao: TradeRecordsDao) => new ListTradeRecordsQueryHandler(dao), [TRADE_RECORDS_DAO])
         .inSingletonScope();
-    bind(QUERY_HANDLER).toService(LIST_TRADE_RECORDS_HANDLER);
+    bind(TRADE_RECORD_DETAIL_DAO)
+        .toResolvedValue((database: DrizzleDatabase) => new TradeRecordDetailDaoDrizzle(database), [DATABASE])
+        .inSingletonScope();
+    bind(GET_TRADE_RECORD_HANDLER)
+        .toResolvedValue((dao: TradeRecordDetailDao) => new GetTradeRecordQueryHandler(dao), [TRADE_RECORD_DETAIL_DAO])
+        .inSingletonScope();
+    QUERY_HANDLERS.forEach((handler) => bind(QUERY_HANDLER).toService(handler));
 };
