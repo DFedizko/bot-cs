@@ -7,7 +7,7 @@ import { INVALID_TRADE_RECORD_ID, TRADE_RECORD_NOT_FOUND } from "./trade-record.
 import { CREDITED_STEP_EXAMPLE, OPENED_STEP_EXAMPLE, TRADE_RECORD_EXAMPLE } from "./trade-record.example";
 
 export const getTradeRecordDoc = (body: Validator<unknown>): HttpRouteDoc => ({
-    summary: "Show a trade record",
+    summary: "Show a trade record and its timeline",
     description:
         "Shows one trade record, with its daily and annualized returns, and its timeline: every event of its stream, oldest first, with when it happened, when the bot recorded it and the fact that recorded it.",
     tags: [TRADE_RECORDS_TAG],

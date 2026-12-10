@@ -12,7 +12,7 @@ export type GetTradeRecordInput = {
 };
 
 export class GetTradeRecordHttpController implements HttpController {
-    static readonly PATH = "/trade-records/:tradeRecordId";
+    static readonly PATH = "/trade-records/:tradeRecordId/timeline";
 
     constructor(
         httpServer: HttpServer,

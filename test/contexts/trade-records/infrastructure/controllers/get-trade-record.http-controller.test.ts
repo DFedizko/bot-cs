@@ -15,7 +15,7 @@ const NOT_AN_ID = "first-trade";
 
 const show = async (tradeRecordId: string) => {
     const api = await startTradeRecordsApi(container);
-    return api.send(GET, recordPath(tradeRecordId));
+    return api.send(GET, `${recordPath(tradeRecordId)}/timeline`);
 };
 
 let container: Container;
