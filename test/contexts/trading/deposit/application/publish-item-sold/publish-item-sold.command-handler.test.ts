@@ -16,6 +16,7 @@ import {
     DEPOSIT_EXPIRES_AT,
     DEPOSIT_ID,
     DEPOSIT_MARKET_NAME,
+    DEPOSIT_VALUE,
 } from "../../external/http/csgoempire/__mocks__/active-trades.mock";
 
 const OTHER_ACCOUNT_ID = 1;
@@ -63,8 +64,19 @@ describe("PublishItemSoldCommandHandler", () => {
                     buyerSteamId: BUYER_STEAM_ID,
                     tradeUrl: BUYER_TRADE_URL,
                     deadline: new Date(DEADLINE_MS).toISOString(),
+                    coinValue: DEPOSIT_VALUE,
                 },
             }),
+        ]);
+    });
+
+    it("Should announce the coins the item sold for", async () => {
+        const publishSpy = publishSpyOf();
+
+        await container.get(PUBLISH_ITEM_SOLD_HANDLER).handle(command());
+
+        expect(publishSpy).toHaveBeenCalledWith([
+            expect.objectContaining({ payload: expect.objectContaining({ coinValue: DEPOSIT_VALUE }) }),
         ]);
     });
 

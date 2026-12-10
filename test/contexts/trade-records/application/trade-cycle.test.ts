@@ -1,0 +1,97 @@
+import type { Container } from "inversify";
+import { testContainer } from "@/__builders__/test-container.builder";
+import { ASYNC_EVENT_LISTENER, LOGGER } from "@/packages/external/di/packages.identifiers";
+import type { Event } from "@/packages/building-blocks/event";
+import {
+    TRADE_RECORD_EVENTS_DAO,
+    TRADE_RECORD_COMMAND_QUEUE,
+    TRADE_RECORD_FAILED_EVENTS_DAO,
+    TRADE_RECORD_TIMER,
+    TRADE_RECORDS_PROJECTION_DAO,
+} from "@/contexts/trade-records/external/di/trade-records.identifiers";
+import { DeferredCommandListener } from "@/packages/application/deferred-command.listener";
+import { TradeRecordStatus } from "@/contexts/trade-records/domain/trade-record/trade-record-status";
+import { ItemReceivedEvent } from "@/contexts/shared-kernel/events/item-received.event";
+import { ItemSoldEvent } from "@/contexts/shared-kernel/events/item-sold.event";
+import type { TimerFakeAdapter } from "@/packages/external/scheduling/timer.fake-adapter";
+import { tradeCycleFacts } from "./__mocks__/trade-cycle-facts.mock";
+import { ACCOUNT_ID, BOUGHT_AT, CREDITED_AT } from "../domain/trade-record/__builders__/trade-record-history.builder";
+
+const PROFIT_CENTS = 150;
+const RETURN_BPS = 1500;
+const UNKNOWN_PURCHASE_ID = 1;
+const SALE_ATTEMPTS = 6;
+const DAILY_RETURN_PPM = 9827;
+
+const record = async (facts: Event<unknown>[]) => {
+    const listeners = container
+        .getAll(ASYNC_EVENT_LISTENER)
+        .filter((listener) => listener instanceof DeferredCommandListener);
+    await Promise.all(
+        facts.flatMap((fact) =>
+            listeners.filter((listener) => listener.subscribedTo() === fact.name).map((listener) => listener.on(fact)),
+        ),
+    );
+    await container.get(TRADE_RECORD_COMMAND_QUEUE).whenIdle();
+};
+
+const recordInOrder = (facts: Event<unknown>[]) =>
+    facts.reduce<Promise<void>>((previous, fact) => previous.then(() => record([fact])), Promise.resolve());
+
+let container: Container;
+
+describe("Recording a trade cycle", () => {
+    beforeEach(() => {
+        container = testContainer();
+        jest.spyOn(container.get(LOGGER), "error").mockImplementation(() => {});
+    });
+
+    it("Should credit the trade with its final profit and return", async () => {
+        await recordInOrder(tradeCycleFacts());
+
+        const [row] = await container.get(TRADE_RECORDS_PROJECTION_DAO).readAll();
+        expect(row).toMatchObject({
+            status: TradeRecordStatus.CREDITED,
+            profitCents: PROFIT_CENTS,
+            returnBps: RETURN_BPS,
+            cycleTimeMs: CREDITED_AT - BOUGHT_AT,
+            dailyReturnPpm: DAILY_RETURN_PPM,
+        });
+    });
+
+    it("Should record nothing more when every fact of the cycle arrives twice", async () => {
+        await recordInOrder(tradeCycleFacts());
+        const recorded = await container.get(TRADE_RECORD_EVENTS_DAO).readAll();
+
+        await recordInOrder(tradeCycleFacts());
+
+        expect(await container.get(TRADE_RECORD_EVENTS_DAO).readAll()).toEqual(recorded);
+    });
+
+    it("Should set aside a fact it can never record, with the reason", async () => {
+        const receipt = new ItemReceivedEvent({
+            accountId: ACCOUNT_ID,
+            purchaseId: UNKNOWN_PURCHASE_ID,
+            tradeLockEndsAt: null,
+        });
+
+        await record([receipt]);
+
+        const [failed] = await container.get(TRADE_RECORD_FAILED_EVENTS_DAO).listUnresolved();
+        expect(failed).toMatchObject({
+            eventName: ItemReceivedEvent.EVENT_NAME,
+            error: `No trade record has purchase id ${UNKNOWN_PURCHASE_ID} yet`,
+        });
+    });
+
+    it("Should retry a sale seen before its record exists with backoff, then set it aside", async () => {
+        const sale = tradeCycleFacts().find((fact) => fact.name === ItemSoldEvent.EVENT_NAME)!;
+
+        await record([sale]);
+
+        const [failed] = await container.get(TRADE_RECORD_FAILED_EVENTS_DAO).listUnresolved();
+        const timer = container.get(TRADE_RECORD_TIMER) as TimerFakeAdapter;
+        expect(failed).toMatchObject({ eventName: ItemSoldEvent.EVENT_NAME, attempts: SALE_ATTEMPTS });
+        expect(timer.delays.filter((delay) => delay > 0)).toHaveLength(SALE_ATTEMPTS - 1);
+    });
+});

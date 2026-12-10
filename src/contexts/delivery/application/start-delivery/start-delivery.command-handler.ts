@@ -1,6 +1,8 @@
 import type { CommandHandler } from "@/packages/building-blocks/command-handler";
 import type { EventBus } from "@/packages/application/event-bus";
 import type { Logger } from "@/packages/application/logger";
+import type { Event } from "@/packages/building-blocks/event";
+import { PurchaseConfirmedEvent } from "@/contexts/shared-kernel/events/purchase-confirmed.event";
 import { Delivery } from "../../domain/delivery/delivery";
 import { TradeId } from "../../domain/delivery/trade-id";
 import type { DeliveryRepository } from "../delivery.repository";
@@ -22,8 +24,15 @@ export class StartDeliveryCommandHandler implements CommandHandler<StartDelivery
             return this.logger.log(`Delivery of trade "${command.tradeId}" is already tracked`);
         const delivery = this.startDelivery(command);
         await this.repository.save(delivery);
-        await this.eventBus.publish(delivery.pullDomainEvents());
+        await this.eventBus.publish([...delivery.pullDomainEvents(), ...this.confirmPurchase(command)]);
         this.logger.log(`Awaiting the offer of trade "${command.tradeId}" for account "${command.accountId}"`);
+    }
+
+    private confirmPurchase({ accountId, tradeId, marketName, purchase }: StartDeliveryCommand): Event<unknown>[] {
+        if (!purchase) return [];
+        return [
+            new PurchaseConfirmedEvent({ accountId, purchaseId: tradeId, marketHashName: marketName, ...purchase }),
+        ];
     }
 
     private startDelivery(command: StartDeliveryCommand): Delivery {

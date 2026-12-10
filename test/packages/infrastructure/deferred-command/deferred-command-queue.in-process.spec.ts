@@ -1,0 +1,107 @@
+import type { CommandBus } from "@/packages/application/command-bus";
+import type { DeferredCommandFailures } from "@/packages/application/deferred-command-failures";
+import type { Logger } from "@/packages/application/logger";
+import { DeferredCommandQueueInProcess } from "@/packages/infrastructure/deferred-command/deferred-command-queue.in-process";
+import { RetryPolicy } from "@/packages/infrastructure/deferred-command/retry-policy";
+import { ClockFakeAdapter } from "../../external/clock/clock.fake-adapter";
+import { TimerFakeAdapter } from "../../external/scheduling/timer.fake-adapter";
+import { deferredShipment } from "./__stubs__/ship-order.command";
+
+const FAILED_AT = Date.parse("2026-12-09T12:00:00.000Z");
+const MAX_ATTEMPTS = 3;
+const BASE_DELAY_MS = 1000;
+const REASON = "warehouse closed";
+const NEVER = new Promise<void>(() => {});
+
+const busStub = () => ({ dispatch: jest.fn(async () => {}), register: jest.fn() }) satisfies CommandBus;
+const failuresStub = () => ({ handOver: jest.fn(async () => {}) }) satisfies DeferredCommandFailures;
+const loggerStub = () => ({ log: jest.fn(), debug: jest.fn(), error: jest.fn() }) satisfies Logger;
+
+const queueWith = (bus: CommandBus, failures = failuresStub(), timer = new TimerFakeAdapter(), logger = loggerStub()) =>
+    new DeferredCommandQueueInProcess(
+        bus,
+        failures,
+        new RetryPolicy(MAX_ATTEMPTS, BASE_DELAY_MS),
+        timer,
+        new ClockFakeAdapter(FAILED_AT),
+        logger,
+    );
+
+describe("DeferredCommandQueueInProcess", () => {
+    it("Should dispatch the command of a deferred command", async () => {
+        const bus = busStub();
+        const queue = queueWith(bus);
+
+        queue.enqueue(deferredShipment());
+        await queue.whenIdle();
+
+        expect(bus.dispatch).toHaveBeenCalledWith(deferredShipment().command);
+    });
+
+    it("Should hand control back at once, before the command runs", () => {
+        const bus = busStub();
+        bus.dispatch.mockReturnValue(NEVER);
+
+        queueWith(bus).enqueue(deferredShipment());
+
+        expect(bus.dispatch).not.toHaveBeenCalled();
+    });
+
+    it("Should retry a failing command with a growing backoff until it succeeds", async () => {
+        const bus = busStub();
+        bus.dispatch.mockRejectedValueOnce(new Error("first")).mockRejectedValueOnce(new Error("second"));
+        const timer = new TimerFakeAdapter();
+        const queue = queueWith(bus, failuresStub(), timer);
+
+        queue.enqueue(deferredShipment());
+        await queue.whenIdle();
+
+        expect(timer.delays.filter((delay) => delay > 0)).toEqual([BASE_DELAY_MS, 2 * BASE_DELAY_MS]);
+    });
+
+    describe("Given a command that keeps failing", () => {
+        it("Should hand the failure over after the last attempt, with its reason and timing", async () => {
+            const bus = busStub();
+            bus.dispatch.mockRejectedValue(new Error(REASON));
+            const failures = failuresStub();
+            const queue = queueWith(bus, failures);
+
+            queue.enqueue(deferredShipment());
+            await queue.whenIdle();
+
+            expect(failures.handOver).toHaveBeenCalledWith({
+                deferred: deferredShipment(),
+                reason: REASON,
+                attempts: MAX_ATTEMPTS,
+                firstFailedAt: FAILED_AT,
+                lastFailedAt: FAILED_AT,
+            });
+        });
+
+        it("Should keep running the commands behind it", async () => {
+            const bus = busStub();
+            bus.dispatch.mockRejectedValueOnce(new Error(REASON));
+            const queue = queueWith(bus);
+
+            queue.enqueue(deferredShipment());
+            queue.enqueue(deferredShipment());
+            await queue.whenIdle();
+
+            expect(bus.dispatch).toHaveBeenCalledTimes(3);
+        });
+
+        it("Should log, and keep going, when the failure cannot be handed over", async () => {
+            const bus = busStub();
+            bus.dispatch.mockRejectedValue(new Error(REASON));
+            const failures = failuresStub();
+            failures.handOver.mockRejectedValue(new Error("disk full"));
+            const logger = loggerStub();
+            const queue = queueWith(bus, failures, new TimerFakeAdapter(), logger);
+
+            queue.enqueue(deferredShipment());
+            await queue.whenIdle();
+
+            expect(logger.error).toHaveBeenCalledWith(expect.stringContaining("disk full"));
+        });
+    });
+});

@@ -1,6 +1,7 @@
 import type { Container } from "inversify";
 import { testContainer } from "@/__builders__/test-container.builder";
-import { LOGGER } from "@/packages/external/di/packages.identifiers";
+import { ASYNC_EVENT_BUS, LOGGER } from "@/packages/external/di/packages.identifiers";
+import { PurchaseConfirmedEvent } from "@/contexts/shared-kernel/events/purchase-confirmed.event";
 import {
     CSG_DELIVERY_WS_CLIENT,
     DELIVERY_REPOSITORY,
@@ -26,6 +27,7 @@ import { depositStatus, SENDING, TERMINAL_STATUSES, tradeStatus } from "./__mock
 const TRADE_STATUS = "trade_status";
 const SENT_AT = "2026-11-21 10:15:30";
 const SENT_AT_UTC = "2026-11-21T10:15:30Z";
+const PURCHASED_AT_UTC = "2025-02-25T01:01:01Z";
 
 const listenTo = async (container: Container): Promise<CsgDeliveryWsClientFakeAdapter> => {
     const wsClient = new CsgDeliveryWsClientFakeAdapter();
@@ -58,6 +60,26 @@ describe("TradeStatusWsController", () => {
                 sellerSteamId: SELLER_STEAM_ID,
                 status: DeliveryStatus.AWAITING_OFFER,
             });
+        });
+
+        it("Should confirm the purchase at the price paid, the recommended price and the wear reported", async () => {
+            const wsClient = await listenTo(container);
+            const publishSpy = jest.spyOn(container.get(ASYNC_EVENT_BUS), "publish");
+
+            await wsClient.receive(TRADE_STATUS, tradeStatus());
+
+            const withdrawal = tradeWithdrawal();
+            expect(publishSpy.mock.calls.flatMap(([events]) => events)).toContainEqual(
+                expect.objectContaining({
+                    name: PurchaseConfirmedEvent.EVENT_NAME,
+                    payload: expect.objectContaining({
+                        priceCents: withdrawal.total_value,
+                        recommendedPriceCents: withdrawal.item.suggested_price,
+                        wearFloat: withdrawal.item.wear,
+                        reportedAt: Date.parse(PURCHASED_AT_UTC),
+                    }),
+                }),
+            );
         });
 
         it("Should start tracking its offer", async () => {

@@ -1,12 +1,16 @@
+import { ItemReceivedEvent } from "@/contexts/shared-kernel/events/item-received.event";
 import type { CommandHandler } from "@/packages/building-blocks/command-handler";
 import type { EventBus } from "@/packages/application/event-bus";
 import type { Logger } from "@/packages/application/logger";
 import type { CsgTradesGateway } from "../csg-trades.gateway";
 import type { DeliveryRepository } from "../delivery.repository";
+import type { Delivery } from "../../domain/delivery/delivery";
 import { TradeId } from "../../domain/delivery/trade-id";
 import { MarkDeliveryReceivedCommand } from "./mark-delivery-received.command";
 
 export class MarkDeliveryReceivedCommandHandler implements CommandHandler<MarkDeliveryReceivedCommand> {
+    private static readonly UNKNOWN_TRADE_LOCK_END = null;
+
     constructor(
         private readonly repository: DeliveryRepository,
         private readonly csgTrades: CsgTradesGateway,
@@ -25,7 +29,15 @@ export class MarkDeliveryReceivedCommandHandler implements CommandHandler<MarkDe
         await this.csgTrades.markAsReceived(delivery.getTradeOfferId());
         delivery.markReceived();
         await this.repository.save(delivery);
-        await this.eventBus.publish(delivery.pullDomainEvents());
+        await this.eventBus.publish([...delivery.pullDomainEvents(), this.itemReceived(delivery)]);
         this.logger.log(`Marked trade "${delivery.getTradeId()}" as received`);
+    }
+
+    private itemReceived(delivery: Delivery): ItemReceivedEvent {
+        return new ItemReceivedEvent({
+            accountId: delivery.getAccountId(),
+            purchaseId: delivery.getTradeId(),
+            tradeLockEndsAt: MarkDeliveryReceivedCommandHandler.UNKNOWN_TRADE_LOCK_END,
+        });
     }
 }

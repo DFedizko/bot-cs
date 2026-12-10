@@ -59,8 +59,12 @@ export class WithdrawalTrackingDispatcher {
     }
 
     private sentAtOf(withdrawal: TradeWithdrawal): number | undefined {
-        const sentAt = Date.parse(`${withdrawal.updated_at.replace(DATE_TIME_SEPARATOR, ISO_SEPARATOR)}${UTC_SUFFIX}`);
-        return Number.isNaN(sentAt) ? undefined : sentAt;
+        return this.timeOf(withdrawal.updated_at);
+    }
+
+    private timeOf(reported: string): number | undefined {
+        const time = Date.parse(`${reported.replace(DATE_TIME_SEPARATOR, ISO_SEPARATOR)}${UTC_SUFFIX}`);
+        return Number.isNaN(time) ? undefined : time;
     }
 
     private startCommand(accountId: number, withdrawal: TradeWithdrawal, assetId: string): StartDeliveryCommand {
@@ -72,6 +76,12 @@ export class WithdrawalTrackingDispatcher {
             marketName: withdrawal.item.market_name,
             appId: CS_APP_ID,
             sellerSteamId: withdrawal.metadata.partner?.steam_id,
+            purchase: {
+                priceCents: withdrawal.total_value,
+                recommendedPriceCents: withdrawal.item.suggested_price,
+                wearFloat: withdrawal.item.wear ?? null,
+                reportedAt: this.timeOf(withdrawal.created_at) ?? null,
+            },
         });
     }
 }

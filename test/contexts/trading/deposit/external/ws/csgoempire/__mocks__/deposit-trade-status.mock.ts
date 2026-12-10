@@ -20,7 +20,7 @@ import {
 } from "../../../http/csgoempire/__mocks__/active-trades.mock";
 
 const SENT_AT = DEPOSIT_EXPIRES_AT - 43_000;
-const PROTECTION_END_AT = SENT_AT + 604_216;
+export const PROTECTION_END_AT = SENT_AT + 604_216;
 const WITHDRAWAL_ID = 221232898;
 
 const depositData = (overrides: Partial<DepositTradeStatusData> = {}): DepositTradeStatusData => ({

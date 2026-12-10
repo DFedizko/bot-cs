@@ -1,0 +1,46 @@
+import { TradeRecord, type PurchaseProps } from "@/contexts/trade-records/domain/trade-record/trade-record";
+import {
+    ACCOUNT_ID,
+    ASSET_ID,
+    BOUGHT_AT,
+    DEPOSIT_ID,
+    fact,
+    LISTED_AT,
+    LISTED_CENTS,
+    MARKET_HASH_NAME,
+    PURCHASE_CENTS,
+    PURCHASE_ID,
+    RECEIVED_AT,
+    RECOMMENDED_CENTS,
+    TRADE_LOCK_ENDS_AT,
+    WEAR_FLOAT,
+} from "./trade-record-history.builder";
+
+export const purchase = (overrides: Partial<PurchaseProps> = {}): PurchaseProps => ({
+    accountId: ACCOUNT_ID,
+    marketHashName: MARKET_HASH_NAME,
+    wearFloat: WEAR_FLOAT,
+    purchaseId: PURCHASE_ID,
+    purchaseCents: PURCHASE_CENTS,
+    recommendedCents: RECOMMENDED_CENTS,
+    ...overrides,
+});
+
+export const boughtRecord = (overrides: Partial<PurchaseProps> = {}, boughtAt = BOUGHT_AT): TradeRecord =>
+    TradeRecord.open(purchase(overrides), fact(`purchase:${overrides.purchaseId ?? PURCHASE_ID}:opened`, boughtAt));
+
+export const receivedRecord = (overrides: Partial<PurchaseProps> = {}, boughtAt = BOUGHT_AT): TradeRecord => {
+    const record = boughtRecord(overrides, boughtAt);
+    record.receive(fact(`purchase:${overrides.purchaseId ?? PURCHASE_ID}:received`, RECEIVED_AT), TRADE_LOCK_ENDS_AT);
+    return record;
+};
+
+export const listedRecord = (): TradeRecord => {
+    const record = receivedRecord();
+    record.list(fact(`deposit:${DEPOSIT_ID}:listed`, LISTED_AT), {
+        depositId: DEPOSIT_ID,
+        assetId: ASSET_ID,
+        listedCents: LISTED_CENTS,
+    });
+    return record;
+};

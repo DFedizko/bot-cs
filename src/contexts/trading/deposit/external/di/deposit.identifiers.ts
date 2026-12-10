@@ -73,6 +73,8 @@ export const CANCEL_DEPOSIT_CONTROLLER = identifier<CancelDepositHttpController>
 export const SELL_DEPOSIT_NOW_CONTROLLER = identifier<SellDepositNowHttpController>("SellDepositNowHttpController");
 export const DEPOSIT_STEP_BUS = identifier<CommandBus>("DepositStepBus");
 export const DEPOSIT_STATUS_STRATEGY = identifier<StrategyContext<DepositStatusChange>>("DepositStatusStrategy");
+export const LISTED_STATUS_HANDLER = identifier<StrategyHandler<DepositStatusChange>>("ListedStatusHandler");
+export const REVERSIBLE_STATUS_HANDLER = identifier<StrategyHandler<DepositStatusChange>>("ReversibleStatusHandler");
 export const CREDITED_STATUS_HANDLER = identifier<StrategyHandler<DepositStatusChange>>("CreditedStatusHandler");
 export const ALERT_OUTCOME_STATUS_HANDLER =
     identifier<StrategyHandler<DepositStatusChange>>("AlertOutcomeStatusHandler");

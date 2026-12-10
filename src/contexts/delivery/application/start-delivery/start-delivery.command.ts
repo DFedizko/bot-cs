@@ -1,5 +1,12 @@
 import { Command } from "@/packages/building-blocks/command";
 
+export type ConfirmedPurchase = {
+    priceCents: number;
+    recommendedPriceCents: number | null;
+    wearFloat: number | null;
+    reportedAt: number | null;
+};
+
 export type StartDeliveryProps = {
     tradeId: number;
     tradeOfferId: number;
@@ -8,6 +15,7 @@ export type StartDeliveryProps = {
     marketName: string;
     appId: number;
     sellerSteamId?: string;
+    purchase?: ConfirmedPurchase;
 };
 
 export class StartDeliveryCommand extends Command {
@@ -19,6 +27,7 @@ export class StartDeliveryCommand extends Command {
     readonly marketName: string;
     readonly appId: number;
     readonly sellerSteamId?: string;
+    readonly purchase?: ConfirmedPurchase;
 
     constructor(props: StartDeliveryProps) {
         super();
@@ -29,5 +38,6 @@ export class StartDeliveryCommand extends Command {
         this.marketName = props.marketName;
         this.appId = props.appId;
         this.sellerSteamId = props.sellerSteamId;
+        this.purchase = props.purchase;
     }
 }

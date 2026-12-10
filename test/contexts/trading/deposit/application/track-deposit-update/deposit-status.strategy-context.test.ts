@@ -3,7 +3,9 @@ import {
     ALERT_OUTCOME_STATUS_HANDLER,
     CREDITED_STATUS_HANDLER,
     DEPOSIT_STATUS_STRATEGY,
+    LISTED_STATUS_HANDLER,
     NO_OP_STATUS_HANDLER,
+    REVERSIBLE_STATUS_HANDLER,
     UNKNOWN_STATUS_HANDLER,
 } from "@/contexts/trading/deposit/external/di/deposit.identifiers";
 import { DepositStatus } from "@/contexts/trading/deposit/application/deposit-status";
@@ -17,12 +19,10 @@ const ALERTING_FROM_DOCS = [
     DepositStatus.TRADE_REVERSED,
     DepositStatus.TIMED_OUT_BUT_REVERSIBLE,
 ];
-const QUIET = [
-    DepositStatus.PROCESSING,
-    DepositStatus.CONFIRMING,
-    DepositStatus.SENDING,
-    DepositStatus.SENT,
-    DepositStatus.COMPLETED_BUT_REVERSIBLE,
+const QUIET = [DepositStatus.CONFIRMING, DepositStatus.SENDING, DepositStatus.SENT];
+const ANNOUNCED = [
+    { status: DepositStatus.PROCESSING, handler: LISTED_STATUS_HANDLER },
+    { status: DepositStatus.COMPLETED_BUT_REVERSIBLE, handler: REVERSIBLE_STATUS_HANDLER },
 ];
 
 let container: Container;
@@ -57,6 +57,14 @@ describe("DepositStatusStrategyContext", () => {
         await container.get(DEPOSIT_STATUS_STRATEGY).execute(statusChange({ status }));
 
         expect(noOpSpy).toHaveBeenCalledTimes(1);
+    });
+
+    it.each(ANNOUNCED)("Should hand status $status to the handler that announces it", async ({ status, handler }) => {
+        const announceSpy = stub(handler);
+
+        await container.get(DEPOSIT_STATUS_STRATEGY).execute(statusChange({ status }));
+
+        expect(announceSpy).toHaveBeenCalledWith(statusChange({ status }));
     });
 
     it("Should hand an unknown status to the fallback", async () => {

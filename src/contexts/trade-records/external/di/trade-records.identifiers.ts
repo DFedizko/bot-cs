@@ -1,0 +1,45 @@
+import { identifier } from "@/packages/external/di/identifier";
+import type { CommandHandler } from "@/packages/building-blocks/command-handler";
+import type { RecordPurchaseCommand } from "../../application/record-purchase/record-purchase.command";
+import type { RecordReceiptCommand } from "../../application/record-receipt/record-receipt.command";
+import type { RecordListingCommand } from "../../application/record-listing/record-listing.command";
+import type { RecordSaleCommand } from "../../application/record-sale/record-sale.command";
+import type { RecordDeliveryCommand } from "../../application/record-delivery/record-delivery.command";
+import type { RecordReversalWindowCommand } from "../../application/record-reversal-window/record-reversal-window.command";
+import type { RecordCreditCommand } from "../../application/record-credit/record-credit.command";
+import type { RecordDepositEndingCommand } from "../../application/record-deposit-ending/record-deposit-ending.command";
+import type { TradeRecordRepository } from "../../application/trade-record.repository";
+import type { TradeRecordEventsDao } from "../../infrastructure/daos/trade-record-events.dao";
+import type { TradeRecordsProjectionDao } from "../../infrastructure/daos/trade-records-projection.dao";
+import type { TradeRecordEventMapper } from "../../infrastructure/persistence/trade-record-event.mapper";
+import type { TradeRecordsProjectionRebuilder } from "../../infrastructure/projections/trade-records.projection-rebuilder";
+import type { TradeRecordFailedEventsDao } from "../../infrastructure/daos/trade-record-failed-events.dao";
+import type { DeferredCommandQueueInProcess } from "@/packages/infrastructure/deferred-command/deferred-command-queue.in-process";
+import type { CommandBus } from "@/packages/application/command-bus";
+import type { DeferredCommandFailures } from "@/packages/application/deferred-command-failures";
+import type { RetryPolicy } from "@/packages/infrastructure/deferred-command/retry-policy";
+import type { Timer } from "@/packages/infrastructure/deferred-command/timer";
+import type { UpcasterRegistry } from "@/packages/infrastructure/event-sourcing/upcaster-registry";
+
+export const TRADE_RECORD_EVENTS_DAO = identifier<TradeRecordEventsDao>("TradeRecordEventsDao");
+export const TRADE_RECORDS_PROJECTION_DAO = identifier<TradeRecordsProjectionDao>("TradeRecordsProjectionDao");
+export const TRADE_RECORD_UPCASTERS = identifier<UpcasterRegistry>("TradeRecordUpcasters");
+export const TRADE_RECORD_EVENT_MAPPER = identifier<TradeRecordEventMapper>("TradeRecordEventMapper");
+export const TRADE_RECORD_REPOSITORY = identifier<TradeRecordRepository>("TradeRecordRepository");
+export const TRADE_RECORDS_REBUILDER = identifier<TradeRecordsProjectionRebuilder>("TradeRecordsProjectionRebuilder");
+export const TRADE_RECORD_FAILED_EVENTS_DAO = identifier<TradeRecordFailedEventsDao>("TradeRecordFailedEventsDao");
+export const TRADE_RECORD_RETRY_POLICY = identifier<RetryPolicy>("TradeRecordRetryPolicy");
+export const TRADE_RECORD_TIMER = identifier<Timer>("TradeRecordTimer");
+export const TRADE_RECORD_COMMAND_QUEUE = identifier<DeferredCommandQueueInProcess>("TradeRecordCommandQueue");
+export const TRADE_RECORD_FAILURES = identifier<DeferredCommandFailures>("TradeRecordFailures");
+export const RECORD_PURCHASE_HANDLER = identifier<CommandHandler<RecordPurchaseCommand>>("RecordPurchaseHandler");
+export const RECORD_RECEIPT_HANDLER = identifier<CommandHandler<RecordReceiptCommand>>("RecordReceiptHandler");
+export const RECORD_LISTING_HANDLER = identifier<CommandHandler<RecordListingCommand>>("RecordListingHandler");
+export const RECORD_SALE_HANDLER = identifier<CommandHandler<RecordSaleCommand>>("RecordSaleHandler");
+export const RECORD_DELIVERY_HANDLER = identifier<CommandHandler<RecordDeliveryCommand>>("RecordDeliveryHandler");
+export const RECORD_REVERSAL_WINDOW_HANDLER =
+    identifier<CommandHandler<RecordReversalWindowCommand>>("RecordReversalWindowHandler");
+export const RECORD_CREDIT_HANDLER = identifier<CommandHandler<RecordCreditCommand>>("RecordCreditHandler");
+export const RECORD_DEPOSIT_ENDING_HANDLER =
+    identifier<CommandHandler<RecordDepositEndingCommand>>("RecordDepositEndingHandler");
+export const TRADE_RECORD_COMMAND_BUS = identifier<CommandBus>("TradeRecordCommandBus");
