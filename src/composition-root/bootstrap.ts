@@ -30,6 +30,7 @@ import {
     DEPOSITS_WS_CONTROLLER,
     RAW_CSG_CAPTURE_CONTROLLER,
 } from "@/contexts/trading/deposit/external/di/deposit.identifiers";
+import { TRADE_RECONCILIATION_STARTUP } from "@/contexts/trade-records/external/di/trade-records.identifiers";
 import { CATALOG_LOADING_CONTROLLER } from "@/contexts/catalog/external/di/catalog.identifiers";
 import { ApiReferenceHttpController } from "@/packages/infrastructure/http/docs/api-reference.http-controller";
 import { SynchronizeAccountCommand } from "@/contexts/trading/bidding/application/synchronize-account/synchronize-account.command";
@@ -55,6 +56,7 @@ export class Bootstrap {
         await this.startDeliveryTracking(user.id);
         await this.startTradeTracking(user.id);
         await this.startDepositTracking(user.id);
+        await this.startTradeReconciliation(user.id);
         await this.startRawCsgCapture();
     }
 
@@ -87,6 +89,10 @@ export class Bootstrap {
     private async startDepositTracking(accountId: number): Promise<void> {
         await this.container.getAsync(DEPOSITS_WS_CONTROLLER);
         await (await this.container.getAsync(DEPOSITS_STARTUP_CONTROLLER)).resume(accountId);
+    }
+
+    private async startTradeReconciliation(accountId: number): Promise<void> {
+        void (await this.container.getAsync(TRADE_RECONCILIATION_STARTUP)).start(accountId);
     }
 
     private async startRawCsgCapture(): Promise<void> {

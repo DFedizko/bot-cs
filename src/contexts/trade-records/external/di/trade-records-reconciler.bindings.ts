@@ -20,7 +20,11 @@ import { MissingPurchaseFacts } from "../../application/reconcile-trades/missing
 import { MissingSaleFacts } from "../../application/reconcile-trades/missing-sale-facts";
 import { TradesReconciler } from "../../application/reconcile-trades/trades.reconciler";
 import { TradeRecordSyncCursorsDaoDrizzle } from "../daos/trade-record-sync-cursors.dao.drizzle";
+import { TimerTimeoutAdapter } from "@/packages/external/scheduling/timer.timeout-adapter";
+import { TradeReconciliationStartup } from "../../infrastructure/controllers/trade-reconciliation.startup";
 import {
+    TRADE_RECONCILIATION_STARTUP,
+    TRADE_RECONCILIATION_TIMER,
     TRADES_RECONCILER,
     TRADE_RECORD_COMMAND_QUEUE,
     TRADE_RECORD_REPOSITORY,
@@ -63,6 +67,16 @@ export const bindTradeRecordReconciler = (options: ContainerModuleLoadOptions): 
             CLOCK,
             LOGGER,
         ])
+        .inSingletonScope();
+    bind(TRADE_RECONCILIATION_TIMER)
+        .toResolvedValue(() => new TimerTimeoutAdapter())
+        .inSingletonScope();
+    bind(TRADE_RECONCILIATION_STARTUP)
+        .toResolvedValue(
+            (reconciler: TradesReconciler, timer: Timer, logger: Logger) =>
+                new TradeReconciliationStartup(reconciler, timer, logger),
+            [TRADES_RECONCILER, TRADE_RECONCILIATION_TIMER, LOGGER],
+        )
         .inSingletonScope();
 };
 
