@@ -39,6 +39,15 @@ describe("CsgTradeHistoryHttpFakeAdapter", () => {
             expect(data.map(({ key }) => key)).toEqual(["deposit_invoices", "withdrawal_invoices"]);
         });
 
+        it("Should show the transactions that happen later", async () => {
+            const fake = new CsgTradeHistoryHttpFakeAdapter({ transactions: [purchaseTransaction()] });
+            fake.append(creditTransaction());
+
+            const { total } = await fake.getTransactions({ page: FIRST_PAGE });
+
+            expect(total).toBe(2);
+        });
+
         it("Should split the history in pages of twenty with a next page url", async () => {
             const fake = new CsgTradeHistoryHttpFakeAdapter({ transactions: manyPurchases() });
 

@@ -20,18 +20,23 @@ export type CsgTradeHistoryScenario = {
 
 export class CsgTradeHistoryHttpFakeAdapter implements CsgTradeHistoryHttp {
     readonly calls: string[] = [];
-    private readonly transactions: Transaction[];
+    private transactions: Transaction[];
     private readonly withdrawals: Map<number, Trade>;
     private readonly deposits: Map<number, Trade>;
     private rateLimitedCalls: number;
 
     constructor(scenario: CsgTradeHistoryScenario = {}) {
-        this.transactions = structuredClone(scenario.transactions ?? []).toSorted(
-            (newer, older) => older.timestamp_raw - newer.timestamp_raw,
-        );
+        this.transactions = [];
+        this.append(...(scenario.transactions ?? []));
         this.withdrawals = new Map((scenario.withdrawals ?? []).map((trade) => [trade.item_id, trade]));
         this.deposits = new Map((scenario.deposits ?? []).map((trade) => [trade.id, trade]));
         this.rateLimitedCalls = scenario.rateLimitedCalls ?? 0;
+    }
+
+    append(...transactions: Transaction[]): void {
+        this.transactions = [...this.transactions, ...structuredClone(transactions)].toSorted(
+            (newer, older) => older.timestamp_raw - newer.timestamp_raw,
+        );
     }
 
     async getTransactions({ page }: GetTransactions.Request): Promise<GetTransactions.Response> {
