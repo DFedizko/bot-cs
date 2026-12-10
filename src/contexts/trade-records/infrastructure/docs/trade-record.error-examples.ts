@@ -13,6 +13,14 @@ export const TRADE_RECORD_NOT_FOUND = {
     value: { code: "TRADE_RECORD_NOT_FOUND", message: `No trade record has id ${TRADE_RECORD_ID_EXAMPLE} yet` },
 };
 
+export const EDIT_CONFLICT = {
+    summary: "Other writes to the record kept winning the race",
+    value: {
+        code: "CONCURRENCY_CONFLICT",
+        message: `Stream "${TRADE_RECORD_ID_EXAMPLE}" is no longer at version 8`,
+    },
+};
+
 export const NEGATIVE_COST = {
     summary: "The cost is below zero",
     value: { code: "NEGATIVE_CENTS", message: "The purchase cost of a trade can't be -1 coin cents" },

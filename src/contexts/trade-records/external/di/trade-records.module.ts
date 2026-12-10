@@ -42,7 +42,7 @@ import {
     TRADE_RECORDS_REBUILDER,
 } from "./trade-records.identifiers";
 
-const CONFLICT_RETRIES = 3;
+export const CONFLICT_RETRIES = 3;
 const MAX_ATTEMPTS = 6;
 const BASE_RETRY_DELAY_MS = 2_000;
 const NO_UPCASTERS_YET: readonly EventUpcaster[] = [];

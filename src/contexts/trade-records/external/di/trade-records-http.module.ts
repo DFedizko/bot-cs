@@ -11,6 +11,9 @@ import type { CommandBus } from "@/packages/application/command-bus";
 import type { QueryBus } from "@/packages/application/query-bus";
 import type { HttpServer } from "@/packages/infrastructure/http/http-server";
 import { HttpStatus } from "@/packages/infrastructure/http/http-status";
+import { RetryOnConflictCommandBus } from "@/packages/application/retry-on-conflict.command-bus";
+import { ConcurrencyConflictError } from "@/packages/error/concurrency-conflict.error";
+import { CONFLICT_RETRIES } from "./trade-records.module";
 import { TradeRecordNotFoundError } from "../../application/trade-record-not-found.error";
 import { ListTradeRecordsHttpController } from "../../infrastructure/controllers/list-trade-records.http-controller";
 import { GetTradeRecordHttpController } from "../../infrastructure/controllers/get-trade-record.http-controller";
@@ -56,6 +59,9 @@ export class TradeRecordsHttpModule extends ContainerModule {
         options
             .bind(HTTP_ERROR_MAPPING)
             .toConstantValue({ error: TradeRecordNotFoundError, status: HttpStatus.NOT_FOUND });
+        options
+            .bind(HTTP_ERROR_MAPPING)
+            .toConstantValue({ error: ConcurrencyConflictError, status: HttpStatus.CONFLICT });
     }
 
     private static bindQueryRoutes({ bind }: ContainerModuleLoadOptions): void {
@@ -83,16 +89,30 @@ export class TradeRecordsHttpModule extends ContainerModule {
         bind(SET_TRADE_RECORD_COST_CONTROLLER)
             .toResolvedValue(
                 (http: HttpServer, bus: CommandBus) =>
-                    new SetTradeRecordCostHttpController(http, bus, costValidator, setTradeRecordCostDoc),
+                    new SetTradeRecordCostHttpController(
+                        http,
+                        TradeRecordsHttpModule.retryingConflicts(bus),
+                        costValidator,
+                        setTradeRecordCostDoc,
+                    ),
                 [HTTP_SERVER, COMMAND_BUS],
             )
             .inSingletonScope();
         bind(WRITE_TRADE_RECORD_NOTES_CONTROLLER)
             .toResolvedValue(
                 (http: HttpServer, bus: CommandBus) =>
-                    new WriteTradeRecordNotesHttpController(http, bus, notesValidator, writeTradeRecordNotesDoc),
+                    new WriteTradeRecordNotesHttpController(
+                        http,
+                        TradeRecordsHttpModule.retryingConflicts(bus),
+                        notesValidator,
+                        writeTradeRecordNotesDoc,
+                    ),
                 [HTTP_SERVER, COMMAND_BUS],
             )
             .inSingletonScope();
+    }
+
+    private static retryingConflicts(bus: CommandBus): CommandBus {
+        return new RetryOnConflictCommandBus(bus, CONFLICT_RETRIES);
     }
 }
