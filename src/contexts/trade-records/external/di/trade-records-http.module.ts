@@ -13,7 +13,7 @@ import type { HttpServer } from "@/packages/infrastructure/http/http-server";
 import { HttpStatus } from "@/packages/infrastructure/http/http-status";
 import { RetryOnConflictCommandBus } from "@/packages/application/retry-on-conflict.command-bus";
 import { ConcurrencyConflictError } from "@/packages/error/concurrency-conflict.error";
-import { CONFLICT_RETRIES } from "./trade-records.module";
+import { CONFLICT_RETRIES } from "./trade-records.constants";
 import { TradeRecordNotFoundError } from "../../application/trade-record-not-found.error";
 import { ListTradeRecordsHttpController } from "../../infrastructure/controllers/list-trade-records.http-controller";
 import { GetTradeRecordHttpController } from "../../infrastructure/controllers/get-trade-record.http-controller";
