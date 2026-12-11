@@ -1,7 +1,7 @@
 import type { CommandBus } from "@/packages/application/command-bus";
-import { RetryOnConflictCommandBus } from "@/packages/application/retry-on-conflict.command-bus";
+import { RetryOnConflictCommandBus } from "@/packages/infrastructure/command-bus/command-bus.retry-on-conflict";
 import { ConcurrencyConflictError } from "@/packages/error/concurrency-conflict.error";
-import { ShipOrderCommand } from "../infrastructure/deferred-command/__stubs__/ship-order.command";
+import { ShipOrderCommand } from "../deferred-command/__stubs__/ship-order.command";
 
 const MAX_ATTEMPTS = 3;
 const STREAM = "order-42";
