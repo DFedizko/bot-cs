@@ -1,4 +1,5 @@
 import { ApiDocumentZodOpenApiAdapter } from "@/packages/external/openapi/api-document.zod-openapi-adapter";
+import { HttpMethod } from "@/packages/infrastructure/http/http-method";
 import { HttpStatus } from "@/packages/infrastructure/http/http-status";
 import {
     FOO_ID,
@@ -8,6 +9,7 @@ import {
     fooConflict,
     listFoosRoute,
     removeFooRoute,
+    searchFoosRoute,
     undocumentedRoute,
 } from "./__stubs__/foo.route-doc";
 
@@ -135,7 +137,25 @@ describe("ApiDocumentZodOpenApiAdapter", () => {
     it("Should name every operation after its method and path", () => {
         const ids = [addFoo().operationId, removeFoo().operationId];
 
-        expect(ids).toEqual(["postFoos", "deleteFoos"]);
+        expect(ids).toEqual(["postFoosByFooId", "deleteFoosByFooId"]);
+    });
+
+    it("Should give a list and its detail different names", () => {
+        const showFooRoute = { ...removeFooRoute, method: HttpMethod.GET };
+        const { paths } = new ApiDocumentZodOpenApiAdapter(
+            fooCatalog([listFoosRoute, showFooRoute]),
+            INFO,
+        ).toJson() as Json;
+
+        const ids = [paths["/foos"]!.get!.operationId, paths[FOO_PATH]!.get!.operationId];
+
+        expect(ids).toEqual(["getFoos", "getFoosByFooId"]);
+    });
+
+    it("Should name a path param where it sits in the path", () => {
+        const { paths } = new ApiDocumentZodOpenApiAdapter(fooCatalog([searchFoosRoute]), INFO).toJson() as Json;
+
+        expect(paths["/owners/{ownerId}/foos"]!.get!.operationId).toBe("getOwnersByOwnerIdFoos");
     });
 
     it("Should declare every tag of the routes once", () => {
