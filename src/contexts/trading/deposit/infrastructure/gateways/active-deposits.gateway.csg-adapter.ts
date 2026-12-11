@@ -6,6 +6,9 @@ import { CsgErrorClassifier } from "./csg-error.classifier";
 
 const LIST_DEPOSITS = "list the active deposits";
 const MS_IN_SECOND = 1000;
+const DATE_TIME_GAP = " ";
+const ISO_GAP = "T";
+const UTC = "Z";
 
 export class ActiveDepositsGatewayCsgAdapter implements ActiveDepositsGateway {
     constructor(private readonly http: CsgDepositHttp) {}
@@ -29,7 +32,13 @@ export class ActiveDepositsGatewayCsgAdapter implements ActiveDepositsGateway {
             deadline: this.deadlineOf(deposit.metadata.expires_at),
             tradeUrl: deposit.metadata.trade_url,
             buyerSteamId: deposit.metadata.partner?.steam_id,
+            reportedAt: this.timeOf(deposit.updated_at),
         };
+    }
+
+    private timeOf(reported: string): number | undefined {
+        const time = Date.parse(`${reported.replace(DATE_TIME_GAP, ISO_GAP)}${UTC}`);
+        return Number.isNaN(time) ? undefined : time;
     }
 
     private deadlineOf(expiresAt?: number): number | undefined {

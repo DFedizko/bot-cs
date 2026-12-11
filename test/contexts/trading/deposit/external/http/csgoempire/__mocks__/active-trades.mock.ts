@@ -13,6 +13,8 @@ export const BUYER_TRADE_URL = "https://steamcommunity.com/tradeoffer/new/?partn
 export const DEPOSIT_TRADE_OFFER_ID = 22342312;
 export const DEPOSIT_EXPIRES_AT = 1740426816;
 export const DEPOSIT_VALUE = 499;
+export const DEPOSIT_UPDATED_AT = "2025-02-26 00:03:03";
+export const DEPOSIT_UPDATED_AT_MS = Date.parse("2025-02-26T00:03:03.000Z");
 
 export const activeDeposit = (overrides: Partial<ActiveDeposit> = {}): ActiveDeposit => ({
     id: DEPOSIT_ID,
@@ -65,7 +67,7 @@ export const activeDeposit = (overrides: Partial<ActiveDeposit> = {}): ActiveDep
         auction_number_of_bids: 0,
     },
     created_at: "2025-02-26 00:02:02",
-    updated_at: "2025-02-26 00:03:03",
+    updated_at: DEPOSIT_UPDATED_AT,
     suggested_price: 281,
     ...overrides,
 });

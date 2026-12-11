@@ -95,6 +95,7 @@ const CASES: [string, Event<unknown>, Command][] = [
             tradeUrl: "https://steamcommunity.com/tradeoffer/new/?partner=1&token=t",
             deadline: "2026-12-09T13:00:00.000Z",
             coinValue: CENTS,
+            reportedAt: null,
         }),
         new RecordSaleCommand({ depositId: DEPOSIT_ID, saleCents: CENTS, at: AT }),
     ],
@@ -140,6 +141,35 @@ const CASES: [string, Event<unknown>, Command][] = [
     ],
 ];
 
+const REPORTED_CASES: [string, Event<unknown>, Command][] = [
+    [
+        "an ended deposit",
+        new DepositEndedEvent({
+            accountId: ACCOUNT_ID,
+            depositId: DEPOSIT_ID,
+            ending: DepositEnding.REVERSED,
+            reportedAt: REPORTED_AT,
+        }),
+        new RecordDepositEndingCommand({ depositId: DEPOSIT_ID, ending: DepositEnding.REVERSED, at: REPORTED_AT }),
+    ],
+    [
+        "a sold item",
+        new ItemSoldEvent({
+            accountId: ACCOUNT_ID,
+            depositId: DEPOSIT_ID,
+            assetId: ASSET_ID,
+            appId: 730,
+            marketHashName: NAME,
+            buyerSteamId: "76561198000000000",
+            tradeUrl: "https://steamcommunity.com/tradeoffer/new/?partner=1&token=t",
+            deadline: "2026-12-09T13:00:00.000Z",
+            coinValue: CENTS,
+            reportedAt: REPORTED_AT,
+        }),
+        new RecordSaleCommand({ depositId: DEPOSIT_ID, saleCents: CENTS, at: REPORTED_AT }),
+    ],
+];
+
 const listenerOf = (event: Event<unknown>) =>
     container
         .getAll(ASYNC_EVENT_LISTENER)
@@ -170,22 +200,15 @@ describe("Trade record fact listeners", () => {
         expect(dispatchSpy).not.toHaveBeenCalled();
     });
 
-    it("Should date a fact when the marketplace reported it, not when the bot saw it", async () => {
-        const dispatchSpy = jest.spyOn(container.get(COMMAND_BUS), "dispatch").mockResolvedValue();
-        const event = at(
-            new DepositEndedEvent({
-                accountId: ACCOUNT_ID,
-                depositId: DEPOSIT_ID,
-                ending: DepositEnding.REVERSED,
-                reportedAt: REPORTED_AT,
-            }),
-        );
+    it.each(REPORTED_CASES)(
+        "Should date %s when the marketplace reported it, not when the bot saw it",
+        async (_fact, event, command) => {
+            const dispatchSpy = jest.spyOn(container.get(COMMAND_BUS), "dispatch").mockResolvedValue();
 
-        await listenerOf(event).on(event);
-        await container.get(TRADE_RECORD_COMMAND_QUEUE).whenIdle();
+            await listenerOf(at(event)).on(event);
+            await container.get(TRADE_RECORD_COMMAND_QUEUE).whenIdle();
 
-        expect(dispatchSpy).toHaveBeenCalledWith(
-            new RecordDepositEndingCommand({ depositId: DEPOSIT_ID, ending: DepositEnding.REVERSED, at: REPORTED_AT }),
-        );
-    });
+            expect(dispatchSpy).toHaveBeenCalledWith(command);
+        },
+    );
 });

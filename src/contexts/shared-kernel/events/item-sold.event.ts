@@ -10,6 +10,7 @@ export type ItemSoldPayload = {
     tradeUrl: string;
     deadline: string;
     coinValue?: number;
+    reportedAt: number | null;
 };
 
 export class ItemSoldEvent extends IntegrationEvent<ItemSoldPayload> {

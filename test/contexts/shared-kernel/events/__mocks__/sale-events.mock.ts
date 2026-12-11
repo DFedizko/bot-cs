@@ -10,6 +10,7 @@ export const itemSoldPayload = (): ItemSoldPayload => ({
     buyerSteamId: "76561198000000001",
     tradeUrl: "https://steamcommunity.com/tradeoffer/new/?partner=39734273&token=abcd1234",
     deadline: "2026-11-26T12:30:00.000Z",
+    reportedAt: null,
 });
 
 export const saleOfferIdentity = (): SaleOfferIdentity => ({

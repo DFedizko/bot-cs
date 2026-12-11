@@ -1,7 +1,8 @@
 import type { Container } from "inversify";
-import { ASYNC_EVENT_BUS, ASYNC_EVENT_LISTENER, LOGGER } from "@/packages/external/di/packages.identifiers";
+import { ASYNC_EVENT_BUS, ASYNC_EVENT_LISTENER, LOGGER, QUERY_BUS } from "@/packages/external/di/packages.identifiers";
 import {
     TRADE_RECORD_COMMAND_QUEUE,
+    TRADE_RECORD_REPOSITORY,
     TRADE_RECORD_SYNC_CURSORS_DAO,
     TRADES_RECONCILER,
 } from "@/contexts/trade-records/external/di/trade-records.identifiers";
@@ -11,6 +12,8 @@ import {
 } from "@/contexts/trading/deposit/external/di/deposit.identifiers";
 import { TradeRecordOrigin } from "@/contexts/trade-records/domain/trade-record/trade-record-origin";
 import { TradeRecordStatus } from "@/contexts/trade-records/domain/trade-record/trade-record-status";
+import { TradeMetrics } from "@/contexts/trade-records/domain/trade-metrics/trade-metrics";
+import { GetTradeRecordQuery } from "@/contexts/trade-records/application/get-trade-record/get-trade-record.query";
 import { depositTestContainer } from "../../trading/deposit/__builders__/deposit-test-container.builder";
 import {
     type CsgDepositWsClientFakeAdapter,
@@ -38,6 +41,29 @@ const PARTS_PER_MILLION = 1_000_000;
 const PROFIT_CENTS = MP7_EXPECTED_PRICE - MP7_PURCHASE_CENTS;
 const CYCLE_MS = MP7_CREDITED_AT - MP7_BOUGHT_AT;
 const RETURN = PROFIT_CENTS / MP7_PURCHASE_CENTS;
+const MP7_DEPOSIT_ID = 370209840;
+const LISTED_AT = Date.parse("2026-12-02T14:39:59.000Z");
+const SOLD_AT = Date.parse("2026-12-02T14:41:01.000Z");
+const REVERSIBLE_AT = Date.parse("2026-12-02T14:46:24.000Z");
+const CYCLE_STEPS = [
+    "trade_record.opened",
+    "trade_record.receiving_started",
+    "trade_record.received",
+    "trade_record.unlocked",
+    "trade_record.listed",
+    "trade_record.sold",
+    "trade_record.reversal_window_started",
+    "trade_record.credited",
+];
+
+const recordedState = async () =>
+    (await container.get(TRADE_RECORD_REPOSITORY).getByDepositId(MP7_DEPOSIT_ID)).toPrimitives();
+
+const timelineOf = async (tradeRecordId: string) =>
+    (await container.get(QUERY_BUS).ask(new GetTradeRecordQuery({ tradeRecordId }))).timeline;
+
+const isChronological = (moments: number[]) =>
+    moments.every((moment, index) => index === 0 || moment >= (moments[index - 1] ?? moment));
 
 const replayCaptures = async () => {
     container.get(DEPOSITS_WS_CONTROLLER);
@@ -96,5 +122,32 @@ describe("Recording a real trade cycle through the reconciler and the captured d
         await recordWholeCycle();
 
         expect(errorSpy).not.toHaveBeenCalled();
+    });
+
+    it("Should date the sale when CSGOEmpire reported it, between the listing and the reversal window", async () => {
+        await recordWholeCycle();
+
+        expect(await recordedState()).toMatchObject({
+            listedAt: LISTED_AT,
+            soldAt: SOLD_AT,
+            reversibleAt: REVERSIBLE_AT,
+            creditedAt: MP7_CREDITED_AT,
+        });
+    });
+
+    it("Should time the listing to the sale from CSGOEmpire's own times", async () => {
+        await recordWholeCycle();
+
+        expect(TradeMetrics.of(await recordedState()).listedToSoldMs).toBe(SOLD_AT - LISTED_AT);
+    });
+
+    it("Should keep every step of the cycle in order, each dated after the one before", async () => {
+        await recordWholeCycle();
+
+        const timeline = await timelineOf((await recordedState()).id);
+        expect({
+            steps: timeline.map((step) => step.event),
+            chronological: isChronological(timeline.map((step) => Date.parse(step.at))),
+        }).toEqual({ steps: CYCLE_STEPS, chronological: true });
     });
 });
