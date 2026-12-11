@@ -15,7 +15,7 @@ import { TradeRecordRepositoryDaoImpl } from "../../infrastructure/repositories/
 import type { TradeRecordFailedEventsDao } from "../../infrastructure/daos/trade-record-failed-events.dao";
 import { DeferredCommandQueueInProcess } from "@/packages/infrastructure/deferred-command/deferred-command-queue.in-process";
 import { CONFLICT_RETRIES } from "./trade-records.constants";
-import { RetryOnConflictCommandBus } from "@/packages/application/retry-on-conflict.command-bus";
+import { RetryOnConflictCommandBus } from "@/packages/infrastructure/command-bus/command-bus.retry-on-conflict";
 import type { DeferredCommandFailures } from "@/packages/application/deferred-command-failures";
 import { DeferredCommandFailuresDaoAdapter } from "../../infrastructure/queue/deferred-command-failures.dao-adapter";
 import { RetryPolicy } from "@/packages/infrastructure/deferred-command/retry-policy";

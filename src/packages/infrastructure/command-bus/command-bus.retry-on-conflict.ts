@@ -1,7 +1,7 @@
-import type { Command } from "../building-blocks/command";
-import type { CommandHandler } from "../building-blocks/command-handler";
-import { ConcurrencyConflictError } from "../error/concurrency-conflict.error";
-import type { CommandBus } from "./command-bus";
+import type { Command } from "@/packages/building-blocks/command";
+import type { CommandHandler } from "@/packages/building-blocks/command-handler";
+import { ConcurrencyConflictError } from "@/packages/error/concurrency-conflict.error";
+import type { CommandBus } from "@/packages/application/command-bus";
 
 export class RetryOnConflictCommandBus implements CommandBus {
     private static readonly FIRST_ATTEMPT = 1;
