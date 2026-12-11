@@ -75,7 +75,12 @@ export const tradeCycleFacts = (): Event<unknown>[] => [
         SOLD_AT,
     ),
     at(
-        new SaleOfferAcceptedEvent({ accountId: ACCOUNT_ID, depositId: DEPOSIT_ID, tradeOfferId: OFFER_ID }),
+        new SaleOfferAcceptedEvent({
+            accountId: ACCOUNT_ID,
+            depositId: DEPOSIT_ID,
+            tradeOfferId: OFFER_ID,
+            reportedAt: null,
+        }),
         DELIVERED_AT,
     ),
     at(

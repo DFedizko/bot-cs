@@ -79,6 +79,7 @@ export class SteamSaleOffersAdapter implements SaleOffersGateway, SaleInventoryG
             status: STATUSES_BY_STATE[offer.state] ?? SentOfferStatus.CLOSED,
             itemsToGive: offer.itemsToGive.map((item) => this.mapItem(item)),
             itemsToReceive: offer.itemsToReceive.map((item) => this.mapItem(item)),
+            updatedAt: offer.updatedAt,
         };
     }
 

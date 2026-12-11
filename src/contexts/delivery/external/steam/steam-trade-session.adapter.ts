@@ -238,6 +238,7 @@ export class SteamTradeSessionAdapter implements SteamTradeSession {
             isOurOffer: offer.isOurOffer,
             isGlitched: offer.isGlitched(),
             escrowDays,
+            updatedAt: offer.updated ? offer.updated.getTime() : null,
         };
     }
 

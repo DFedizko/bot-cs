@@ -101,7 +101,12 @@ const CASES: [string, Event<unknown>, Command][] = [
     ],
     [
         "an accepted sale offer",
-        new SaleOfferAcceptedEvent({ accountId: ACCOUNT_ID, depositId: DEPOSIT_ID, tradeOfferId: OFFER_ID }),
+        new SaleOfferAcceptedEvent({
+            accountId: ACCOUNT_ID,
+            depositId: DEPOSIT_ID,
+            tradeOfferId: OFFER_ID,
+            reportedAt: null,
+        }),
         new RecordDeliveryCommand({ depositId: DEPOSIT_ID, at: AT }),
     ],
     [
@@ -111,6 +116,7 @@ const CASES: [string, Event<unknown>, Command][] = [
             depositId: DEPOSIT_ID,
             tradeOfferId: OFFER_ID,
             reason: SaleCancellationReason.CANCELLED_BY_UNKNOWN_PARTY,
+            reportedAt: null,
         }),
         new RecordDepositEndingCommand({ depositId: DEPOSIT_ID, ending: DepositEnding.CANCELLED, at: AT }),
     ],
@@ -167,6 +173,27 @@ const REPORTED_CASES: [string, Event<unknown>, Command][] = [
             reportedAt: REPORTED_AT,
         }),
         new RecordSaleCommand({ depositId: DEPOSIT_ID, saleCents: CENTS, at: REPORTED_AT }),
+    ],
+    [
+        "an accepted sale offer",
+        new SaleOfferAcceptedEvent({
+            accountId: ACCOUNT_ID,
+            depositId: DEPOSIT_ID,
+            tradeOfferId: OFFER_ID,
+            reportedAt: REPORTED_AT,
+        }),
+        new RecordDeliveryCommand({ depositId: DEPOSIT_ID, at: REPORTED_AT }),
+    ],
+    [
+        "a cancelled sale offer",
+        new SaleOfferCancelledEvent({
+            accountId: ACCOUNT_ID,
+            depositId: DEPOSIT_ID,
+            tradeOfferId: OFFER_ID,
+            reason: SaleCancellationReason.CANCELLED_BY_UNKNOWN_PARTY,
+            reportedAt: REPORTED_AT,
+        }),
+        new RecordDepositEndingCommand({ depositId: DEPOSIT_ID, ending: DepositEnding.CANCELLED, at: REPORTED_AT }),
     ],
 ];
 

@@ -7,6 +7,7 @@ import { SaleOfferAcceptedEvent } from "@/contexts/shared-kernel/events/sale-off
 import { SaleOfferCancelledEvent } from "@/contexts/shared-kernel/events/sale-offer-cancelled.event";
 import { SaleCancellationReason } from "@/contexts/shared-kernel/events/sale-cancellation-reason";
 import { sentOffers, steamSession } from "../__builders__/delivery-scenario.builder";
+import { STEAM_OFFER_UPDATED_AT } from "../../external/steam/__mocks__/steam-trade-offer.mock";
 import { REPLACING_OFFER_ID, SALE_OFFER_ID, watchedSaleOffer } from "../__mocks__/sale-offer.mock";
 import { checkSaleOffer, depositIn, givenFollowedSale, isWatched } from "./__builders__/followed-sale.builder";
 
@@ -40,7 +41,10 @@ describe("CheckSaleOfferCommandHandler", () => {
             await checkSaleOffer(container);
 
             expect(publishSpy).toHaveBeenCalledWith([
-                expect.objectContaining({ name: SaleOfferAcceptedEvent.EVENT_NAME, payload: watchedSaleOffer() }),
+                expect.objectContaining({
+                    name: SaleOfferAcceptedEvent.EVENT_NAME,
+                    payload: { ...watchedSaleOffer(), reportedAt: STEAM_OFFER_UPDATED_AT },
+                }),
             ]);
         });
 
@@ -99,7 +103,7 @@ describe("CheckSaleOfferCommandHandler", () => {
             expect(publishSpy).toHaveBeenCalledWith([
                 expect.objectContaining({
                     name: SaleOfferCancelledEvent.EVENT_NAME,
-                    payload: { ...watchedSaleOffer(), reason },
+                    payload: { ...watchedSaleOffer(), reason, reportedAt: null },
                 }),
             ]);
         });
@@ -204,7 +208,11 @@ describe("CheckSaleOfferCommandHandler", () => {
             await checkSaleOffer(container);
 
             expect([publishSpy.mock.calls[0]?.[0]?.[0]?.payload, isWatched(container)]).toEqual([
-                { ...watchedSaleOffer(), reason: SaleCancellationReason.CANCELLED_BY_UNKNOWN_PARTY },
+                {
+                    ...watchedSaleOffer(),
+                    reason: SaleCancellationReason.CANCELLED_BY_UNKNOWN_PARTY,
+                    reportedAt: STEAM_OFFER_UPDATED_AT,
+                },
                 false,
             ]);
         });

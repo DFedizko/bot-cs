@@ -10,6 +10,7 @@ export type SentOfferProps = {
     status: SentOfferStatus;
     itemsToGive: readonly SaleItem[];
     itemsToReceive: readonly SaleItem[];
+    updatedAt: number | null;
 };
 
 const OPEN_STATUSES: readonly SentOfferStatus[] = [SentOfferStatus.NEEDS_CONFIRMATION, SentOfferStatus.ACTIVE];
@@ -41,6 +42,10 @@ export class SentOffer extends ValueObject<SentOfferProps> {
 
     getItemsToReceive(): readonly SaleItem[] {
         return this.value.itemsToReceive;
+    }
+
+    getUpdatedAt(): number | null {
+        return this.value.updatedAt;
     }
 
     isOpen(): boolean {

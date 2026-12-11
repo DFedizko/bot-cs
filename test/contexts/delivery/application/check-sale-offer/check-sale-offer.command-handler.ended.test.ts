@@ -131,7 +131,7 @@ describe("CheckSaleOfferCommandHandler when the trade ends", () => {
 
             expect([alertSpy.mock.calls[0]?.[0], publishSpy.mock.calls[0]?.[0]?.[0]?.payload]).toEqual([
                 expect.stringContaining("no longer lists"),
-                { ...watchedSaleOffer(), reason: SaleCancellationReason.TRADE_NO_LONGER_LISTED },
+                { ...watchedSaleOffer(), reason: SaleCancellationReason.TRADE_NO_LONGER_LISTED, reportedAt: null },
             ]);
         });
     });

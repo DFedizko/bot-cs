@@ -12,7 +12,7 @@ export class OnSaleOfferCancelledRecord extends DeferredCommandListener<SaleOffe
         return new RecordDepositEndingCommand({ depositId: payload.depositId, ending: DepositEnding.CANCELLED, at });
     }
 
-    protected happenedAtOf(): number | null {
-        return DeferredCommandListener.WHEN_PUBLISHED;
+    protected happenedAtOf({ payload }: SaleOfferCancelledEvent): number | null {
+        return payload.reportedAt;
     }
 }
