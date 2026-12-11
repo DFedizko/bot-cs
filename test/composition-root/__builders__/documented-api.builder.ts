@@ -19,6 +19,7 @@ type OpenApiParameter = {
     schema: { examples?: unknown[] };
 };
 type OpenApiOperation = {
+    operationId: string;
     parameters: OpenApiParameter[];
     requestBody?: { content: Record<string, { schema: JsonSchema; example?: unknown }> };
     responses: Record<string, { content?: Record<string, { schema?: JsonSchema }> }>;
