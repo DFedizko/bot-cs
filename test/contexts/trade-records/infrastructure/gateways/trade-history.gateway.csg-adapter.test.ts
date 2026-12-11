@@ -1,0 +1,181 @@
+import type { Container } from "inversify";
+import { testContainer } from "@/__builders__/test-container.builder";
+import {
+    CSG_TRADE_HISTORY_HTTP,
+    TRADE_HISTORY_GATEWAY,
+    TRADE_RECORD_TIMER,
+} from "@/contexts/trade-records/external/di/trade-records.identifiers";
+import type { TimerFakeAdapter } from "@/packages/external/scheduling/timer.fake-adapter";
+import { HttpError } from "@/packages/infrastructure/http/errors/http.error";
+import {
+    CsgTradeHistoryHttpFakeAdapter,
+    type CsgTradeHistoryScenario,
+} from "../../external/http/csgoempire/csg-trade-history.http.fake-adapter";
+import {
+    MP7_DEPOSIT_ID,
+    MP7_PURCHASE_ID,
+    MP7_RECEIVED_AT,
+    MP7_RECOMMENDED_CENTS,
+    MP7_REVERSAL_WINDOW_ENDS_AT,
+    MP7_REVERSIBLE_AT,
+    MP7_SELLER_CLICKED_SEND_AT,
+    MP7_WEAR,
+    mp7Deposit,
+    mp7Withdrawal,
+} from "../../external/http/csgoempire/__mocks__/trades.mock";
+import {
+    creditTransaction,
+    MP7_ASSET_ID,
+    MP7_BOUGHT_AT,
+    MP7_CREDITED_AT,
+    MP7_EXPECTED_PRICE,
+    MP7_NAME,
+    MP7_PURCHASE_CENTS,
+    outbidTransaction,
+    partialCreditTransaction,
+    pendingPurchaseTransaction,
+    purchaseTransaction,
+    tipTransaction,
+} from "../../external/http/csgoempire/__mocks__/transactions.mock";
+
+const LONG_AGO = 0;
+const UNKNOWN_DEPOSIT_ID = 1;
+const PAGE_SIZE = 20;
+const RATE_LIMITED_TWICE = 2;
+const ALWAYS_RATE_LIMITED = 100;
+const PENDING_AT = MP7_CREDITED_AT - 1;
+
+const withHistory = (scenario: CsgTradeHistoryScenario) => {
+    const fake = new CsgTradeHistoryHttpFakeAdapter(scenario);
+    container.rebind(CSG_TRADE_HISTORY_HTTP).toConstantValue(fake);
+    return fake;
+};
+
+let container: Container;
+
+describe("TradeHistoryGatewayCsgAdapter", () => {
+    beforeEach(() => {
+        container = testContainer();
+    });
+
+    describe("readSince", () => {
+        it("Should read a completed purchase with the details of its withdrawal", async () => {
+            withHistory({ transactions: [purchaseTransaction()], withdrawals: [mp7Withdrawal()] });
+
+            const { purchases } = await container.get(TRADE_HISTORY_GATEWAY).readSince(LONG_AGO);
+
+            expect(purchases).toEqual([
+                {
+                    purchaseId: MP7_PURCHASE_ID,
+                    marketHashName: MP7_NAME,
+                    wearFloat: MP7_WEAR,
+                    purchaseCents: MP7_PURCHASE_CENTS,
+                    recommendedCents: MP7_RECOMMENDED_CENTS,
+                    boughtAt: MP7_BOUGHT_AT,
+                    receivedAt: MP7_RECEIVED_AT,
+                },
+            ]);
+        });
+
+        it("Should ignore outbid bids, tips and purchases CSGOEmpire no longer finds", async () => {
+            withHistory({ transactions: [outbidTransaction(), tipTransaction(), purchaseTransaction()] });
+
+            const history = await container.get(TRADE_HISTORY_GATEWAY).readSince(LONG_AGO);
+
+            expect(history).toMatchObject({ purchases: [], credits: [] });
+        });
+
+        it("Should read a credit once, at its last payment, for the expected price", async () => {
+            withHistory({ transactions: [partialCreditTransaction(), creditTransaction()] });
+
+            const { credits } = await container.get(TRADE_HISTORY_GATEWAY).readSince(LONG_AGO);
+
+            expect(credits).toEqual([
+                {
+                    assetId: String(MP7_ASSET_ID),
+                    marketHashName: MP7_NAME,
+                    creditedCents: MP7_EXPECTED_PRICE,
+                    creditedAt: MP7_CREDITED_AT,
+                },
+            ]);
+        });
+
+        it("Should not take a sale still blocked in its reversal window as credited", async () => {
+            withHistory({ transactions: [creditTransaction({ stillBlocked: true })] });
+
+            const { credits } = await container.get(TRADE_HISTORY_GATEWAY).readSince(LONG_AGO);
+
+            expect(credits).toEqual([]);
+        });
+
+        it("Should stop reading at the first page older than the cursor", async () => {
+            const older = Array.from({ length: PAGE_SIZE }, (_, index) => tipTransaction(index));
+            const fake = withHistory({ transactions: [creditTransaction(), ...older] });
+
+            await container.get(TRADE_HISTORY_GATEWAY).readSince(MP7_CREDITED_AT);
+
+            expect(fake.calls).toEqual(["transactions:1"]);
+        });
+
+        it("Should sync up to the newest transaction it read", async () => {
+            withHistory({ transactions: [tipTransaction(), creditTransaction()] });
+
+            const { syncedUntil } = await container.get(TRADE_HISTORY_GATEWAY).readSince(LONG_AGO);
+
+            expect(syncedUntil).toBe(MP7_CREDITED_AT);
+        });
+
+        it("Should sync only up to the oldest purchase still in progress", async () => {
+            withHistory({ transactions: [pendingPurchaseTransaction(PENDING_AT), creditTransaction()] });
+
+            const { syncedUntil } = await container.get(TRADE_HISTORY_GATEWAY).readSince(LONG_AGO);
+
+            expect(syncedUntil).toBe(PENDING_AT);
+        });
+
+        it("Should keep the cursor when nothing new happened", async () => {
+            withHistory({});
+
+            const { syncedUntil } = await container.get(TRADE_HISTORY_GATEWAY).readSince(MP7_CREDITED_AT);
+
+            expect(syncedUntil).toBe(MP7_CREDITED_AT);
+        });
+
+        it("Should back off and try again while CSGOEmpire rate limits the account", async () => {
+            withHistory({ transactions: [creditTransaction()], rateLimitedCalls: RATE_LIMITED_TWICE });
+
+            const { credits } = await container.get(TRADE_HISTORY_GATEWAY).readSince(LONG_AGO);
+
+            const timer = container.get(TRADE_RECORD_TIMER) as TimerFakeAdapter;
+            expect({ credits: credits.length, waits: timer.delays }).toEqual({ credits: 1, waits: [1_000, 2_000] });
+        });
+
+        it("Should give up when the rate limit never ends", async () => {
+            withHistory({ rateLimitedCalls: ALWAYS_RATE_LIMITED });
+
+            await expect(container.get(TRADE_HISTORY_GATEWAY).readSince(LONG_AGO)).rejects.toBeInstanceOf(HttpError);
+        });
+    });
+
+    describe("findSale", () => {
+        it("Should read when the sale was sent, became reversible and when its window ends", async () => {
+            withHistory({ deposits: [mp7Deposit()] });
+
+            const sale = await container.get(TRADE_HISTORY_GATEWAY).findSale(MP7_DEPOSIT_ID);
+
+            expect(sale).toEqual({
+                depositId: MP7_DEPOSIT_ID,
+                saleCents: MP7_EXPECTED_PRICE,
+                soldAt: MP7_SELLER_CLICKED_SEND_AT,
+                reversibleAt: MP7_REVERSIBLE_AT,
+                reversalWindowEndsAt: MP7_REVERSAL_WINDOW_ENDS_AT,
+            });
+        });
+
+        it("Should find no sale for a deposit CSGOEmpire does not know", async () => {
+            withHistory({});
+
+            expect(await container.get(TRADE_HISTORY_GATEWAY).findSale(UNKNOWN_DEPOSIT_ID)).toBeUndefined();
+        });
+    });
+});

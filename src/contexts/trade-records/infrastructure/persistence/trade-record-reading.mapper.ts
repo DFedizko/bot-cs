@@ -1,0 +1,40 @@
+import type { TradeRecordReading } from "../../application/trade-record.dto";
+import type { TradeRecordRow } from "../daos/trade-record.row";
+
+export class TradeRecordReadingMapper {
+    static toReading(row: TradeRecordRow): TradeRecordReading {
+        return {
+            id: row.tradeRecordId,
+            accountId: row.accountId,
+            marketHashName: row.marketHashName,
+            wearFloat: row.wearFloat,
+            origin: row.origin,
+            status: row.status,
+            purchaseId: row.purchaseId,
+            depositId: row.depositId,
+            assetId: row.assetId,
+            purchaseCents: row.purchaseCents,
+            recommendedCents: row.purchaseRecommendedCents,
+            listedCents: row.listedCents,
+            saleCents: row.saleCents,
+            creditedCents: row.creditedCents,
+            profitCents: row.profitCents,
+            returnBps: row.returnBps,
+            cycleTimeMs: row.cycleTimeMs,
+            dailyReturnPpm: row.dailyReturnPpm,
+            boughtAt: TradeRecordReadingMapper.toIso(row.boughtAt),
+            receivedAt: TradeRecordReadingMapper.toIso(row.receivedAt),
+            tradeLockEndsAt: TradeRecordReadingMapper.toIso(row.tradeLockEndsAt),
+            listedAt: TradeRecordReadingMapper.toIso(row.listedAt),
+            soldAt: TradeRecordReadingMapper.toIso(row.soldAt),
+            deliveredAt: TradeRecordReadingMapper.toIso(row.deliveredAt),
+            reversalWindowEndsAt: TradeRecordReadingMapper.toIso(row.reversalWindowEndsAt),
+            creditedAt: TradeRecordReadingMapper.toIso(row.creditedAt),
+            notes: row.notes,
+        };
+    }
+
+    private static toIso(epochMs: number | null): string | null {
+        return epochMs === null ? null : new Date(epochMs).toISOString();
+    }
+}

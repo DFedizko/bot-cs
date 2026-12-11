@@ -42,6 +42,10 @@ export class TradeRecordRepositoryDaoImpl implements TradeRecordRepository {
         return this.findByKey({ depositId });
     }
 
+    async getById(id: TradeRecordId): Promise<TradeRecord> {
+        return this.require(await this.findById(id), `id ${id.getValue()}`);
+    }
+
     async getByPurchaseId(purchaseId: number): Promise<TradeRecord> {
         return this.require(await this.findByPurchaseId(purchaseId), `purchase id ${purchaseId}`);
     }

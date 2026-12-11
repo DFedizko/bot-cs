@@ -1,3 +1,4 @@
+import type { ProjectionRebuilder } from "../../application/rebuild-projection/projection.rebuilder";
 import { TradeRecord } from "../../domain/trade-record/trade-record";
 import { TradeRecordId } from "../../domain/trade-record/trade-record-id";
 import type { TradeRecordEventsDao } from "../daos/trade-record-events.dao";
@@ -7,7 +8,7 @@ import type { TradeRecordsProjectionDao } from "../daos/trade-records-projection
 import type { TradeRecordEventMapper } from "../persistence/trade-record-event.mapper";
 import { TradeRecordProjectionMapper } from "../persistence/trade-record-projection.mapper";
 
-export class TradeRecordsProjectionRebuilder {
+export class TradeRecordsProjectionRebuilder implements ProjectionRebuilder {
     constructor(
         private readonly events: TradeRecordEventsDao.ReadAll,
         private readonly projection: TradeRecordsProjectionDao.ReplaceAll,

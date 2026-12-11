@@ -1,0 +1,548 @@
+{
+    "version": "6",
+    "dialect": "sqlite",
+    "id": "3404335a-f63f-4edd-a447-a91e4af05b18",
+    "prevId": "eb5dbee1-ec44-46ba-9fd2-aa90675adf93",
+    "tables": {
+        "trade_record_events": {
+            "name": "trade_record_events",
+            "columns": {
+                "global_position": {
+                    "name": "global_position",
+                    "type": "integer",
+                    "primaryKey": true,
+                    "notNull": true,
+                    "autoincrement": true
+                },
+                "stream_id": {
+                    "name": "stream_id",
+                    "type": "text",
+                    "primaryKey": false,
+                    "notNull": true,
+                    "autoincrement": false
+                },
+                "stream_version": {
+                    "name": "stream_version",
+                    "type": "integer",
+                    "primaryKey": false,
+                    "notNull": true,
+                    "autoincrement": false
+                },
+                "event_type": {
+                    "name": "event_type",
+                    "type": "text",
+                    "primaryKey": false,
+                    "notNull": true,
+                    "autoincrement": false
+                },
+                "schema_version": {
+                    "name": "schema_version",
+                    "type": "integer",
+                    "primaryKey": false,
+                    "notNull": true,
+                    "autoincrement": false
+                },
+                "payload": {
+                    "name": "payload",
+                    "type": "text",
+                    "primaryKey": false,
+                    "notNull": true,
+                    "autoincrement": false
+                },
+                "fact_key": {
+                    "name": "fact_key",
+                    "type": "text",
+                    "primaryKey": false,
+                    "notNull": true,
+                    "autoincrement": false
+                },
+                "occurred_at": {
+                    "name": "occurred_at",
+                    "type": "integer",
+                    "primaryKey": false,
+                    "notNull": true,
+                    "autoincrement": false
+                },
+                "recorded_at": {
+                    "name": "recorded_at",
+                    "type": "integer",
+                    "primaryKey": false,
+                    "notNull": true,
+                    "autoincrement": false
+                }
+            },
+            "indexes": {
+                "trade_record_events_fact_key_unique": {
+                    "name": "trade_record_events_fact_key_unique",
+                    "columns": ["fact_key"],
+                    "isUnique": true
+                },
+                "trade_record_events_stream_version": {
+                    "name": "trade_record_events_stream_version",
+                    "columns": ["stream_id", "stream_version"],
+                    "isUnique": true
+                }
+            },
+            "foreignKeys": {},
+            "compositePrimaryKeys": {},
+            "uniqueConstraints": {},
+            "checkConstraints": {}
+        },
+        "trade_record_failed_events": {
+            "name": "trade_record_failed_events",
+            "columns": {
+                "id": {
+                    "name": "id",
+                    "type": "integer",
+                    "primaryKey": true,
+                    "notNull": true,
+                    "autoincrement": false
+                },
+                "event_name": {
+                    "name": "event_name",
+                    "type": "text",
+                    "primaryKey": false,
+                    "notNull": true,
+                    "autoincrement": false
+                },
+                "payload": {
+                    "name": "payload",
+                    "type": "text",
+                    "primaryKey": false,
+                    "notNull": true,
+                    "autoincrement": false
+                },
+                "error": {
+                    "name": "error",
+                    "type": "text",
+                    "primaryKey": false,
+                    "notNull": true,
+                    "autoincrement": false
+                },
+                "attempts": {
+                    "name": "attempts",
+                    "type": "integer",
+                    "primaryKey": false,
+                    "notNull": true,
+                    "autoincrement": false
+                },
+                "first_failed_at": {
+                    "name": "first_failed_at",
+                    "type": "integer",
+                    "primaryKey": false,
+                    "notNull": true,
+                    "autoincrement": false
+                },
+                "last_failed_at": {
+                    "name": "last_failed_at",
+                    "type": "integer",
+                    "primaryKey": false,
+                    "notNull": true,
+                    "autoincrement": false
+                },
+                "resolved_at": {
+                    "name": "resolved_at",
+                    "type": "integer",
+                    "primaryKey": false,
+                    "notNull": false,
+                    "autoincrement": false
+                }
+            },
+            "indexes": {},
+            "foreignKeys": {},
+            "compositePrimaryKeys": {},
+            "uniqueConstraints": {},
+            "checkConstraints": {}
+        },
+        "trade_record_sync_cursors": {
+            "name": "trade_record_sync_cursors",
+            "columns": {
+                "account_id": {
+                    "name": "account_id",
+                    "type": "integer",
+                    "primaryKey": true,
+                    "notNull": true,
+                    "autoincrement": false
+                },
+                "last_synced_at": {
+                    "name": "last_synced_at",
+                    "type": "integer",
+                    "primaryKey": false,
+                    "notNull": true,
+                    "autoincrement": false
+                },
+                "updated_at": {
+                    "name": "updated_at",
+                    "type": "integer",
+                    "primaryKey": false,
+                    "notNull": true,
+                    "autoincrement": false
+                }
+            },
+            "indexes": {},
+            "foreignKeys": {},
+            "compositePrimaryKeys": {},
+            "uniqueConstraints": {},
+            "checkConstraints": {}
+        },
+        "trade_records": {
+            "name": "trade_records",
+            "columns": {
+                "trade_record_id": {
+                    "name": "trade_record_id",
+                    "type": "text",
+                    "primaryKey": true,
+                    "notNull": true,
+                    "autoincrement": false
+                },
+                "account_id": {
+                    "name": "account_id",
+                    "type": "integer",
+                    "primaryKey": false,
+                    "notNull": true,
+                    "autoincrement": false
+                },
+                "market_hash_name": {
+                    "name": "market_hash_name",
+                    "type": "text",
+                    "primaryKey": false,
+                    "notNull": true,
+                    "autoincrement": false
+                },
+                "wear_float": {
+                    "name": "wear_float",
+                    "type": "real",
+                    "primaryKey": false,
+                    "notNull": false,
+                    "autoincrement": false
+                },
+                "origin": {
+                    "name": "origin",
+                    "type": "text",
+                    "primaryKey": false,
+                    "notNull": true,
+                    "autoincrement": false
+                },
+                "status": {
+                    "name": "status",
+                    "type": "text",
+                    "primaryKey": false,
+                    "notNull": true,
+                    "autoincrement": false
+                },
+                "purchase_id": {
+                    "name": "purchase_id",
+                    "type": "integer",
+                    "primaryKey": false,
+                    "notNull": false,
+                    "autoincrement": false
+                },
+                "asset_id": {
+                    "name": "asset_id",
+                    "type": "text",
+                    "primaryKey": false,
+                    "notNull": false,
+                    "autoincrement": false
+                },
+                "deposit_id": {
+                    "name": "deposit_id",
+                    "type": "integer",
+                    "primaryKey": false,
+                    "notNull": false,
+                    "autoincrement": false
+                },
+                "purchase_cents": {
+                    "name": "purchase_cents",
+                    "type": "integer",
+                    "primaryKey": false,
+                    "notNull": false,
+                    "autoincrement": false
+                },
+                "purchase_recommended_cents": {
+                    "name": "purchase_recommended_cents",
+                    "type": "integer",
+                    "primaryKey": false,
+                    "notNull": false,
+                    "autoincrement": false
+                },
+                "listed_cents": {
+                    "name": "listed_cents",
+                    "type": "integer",
+                    "primaryKey": false,
+                    "notNull": false,
+                    "autoincrement": false
+                },
+                "sale_cents": {
+                    "name": "sale_cents",
+                    "type": "integer",
+                    "primaryKey": false,
+                    "notNull": false,
+                    "autoincrement": false
+                },
+                "credited_cents": {
+                    "name": "credited_cents",
+                    "type": "integer",
+                    "primaryKey": false,
+                    "notNull": false,
+                    "autoincrement": false
+                },
+                "bought_at": {
+                    "name": "bought_at",
+                    "type": "integer",
+                    "primaryKey": false,
+                    "notNull": false,
+                    "autoincrement": false
+                },
+                "received_at": {
+                    "name": "received_at",
+                    "type": "integer",
+                    "primaryKey": false,
+                    "notNull": false,
+                    "autoincrement": false
+                },
+                "trade_lock_ends_at": {
+                    "name": "trade_lock_ends_at",
+                    "type": "integer",
+                    "primaryKey": false,
+                    "notNull": false,
+                    "autoincrement": false
+                },
+                "listed_at": {
+                    "name": "listed_at",
+                    "type": "integer",
+                    "primaryKey": false,
+                    "notNull": false,
+                    "autoincrement": false
+                },
+                "sold_at": {
+                    "name": "sold_at",
+                    "type": "integer",
+                    "primaryKey": false,
+                    "notNull": false,
+                    "autoincrement": false
+                },
+                "delivered_at": {
+                    "name": "delivered_at",
+                    "type": "integer",
+                    "primaryKey": false,
+                    "notNull": false,
+                    "autoincrement": false
+                },
+                "reversal_window_ends_at": {
+                    "name": "reversal_window_ends_at",
+                    "type": "integer",
+                    "primaryKey": false,
+                    "notNull": false,
+                    "autoincrement": false
+                },
+                "credited_at": {
+                    "name": "credited_at",
+                    "type": "integer",
+                    "primaryKey": false,
+                    "notNull": false,
+                    "autoincrement": false
+                },
+                "profit_cents": {
+                    "name": "profit_cents",
+                    "type": "integer",
+                    "primaryKey": false,
+                    "notNull": false,
+                    "autoincrement": false
+                },
+                "return_bps": {
+                    "name": "return_bps",
+                    "type": "integer",
+                    "primaryKey": false,
+                    "notNull": false,
+                    "autoincrement": false
+                },
+                "cycle_time_ms": {
+                    "name": "cycle_time_ms",
+                    "type": "integer",
+                    "primaryKey": false,
+                    "notNull": false,
+                    "autoincrement": false
+                },
+                "daily_return_ppm": {
+                    "name": "daily_return_ppm",
+                    "type": "integer",
+                    "primaryKey": false,
+                    "notNull": false,
+                    "autoincrement": false
+                },
+                "notes": {
+                    "name": "notes",
+                    "type": "text",
+                    "primaryKey": false,
+                    "notNull": false,
+                    "autoincrement": false
+                },
+                "stream_version": {
+                    "name": "stream_version",
+                    "type": "integer",
+                    "primaryKey": false,
+                    "notNull": true,
+                    "autoincrement": false
+                },
+                "updated_at": {
+                    "name": "updated_at",
+                    "type": "integer",
+                    "primaryKey": false,
+                    "notNull": true,
+                    "autoincrement": false
+                }
+            },
+            "indexes": {
+                "trade_records_purchase_id_unique": {
+                    "name": "trade_records_purchase_id_unique",
+                    "columns": ["purchase_id"],
+                    "isUnique": true
+                },
+                "trade_records_asset_id_unique": {
+                    "name": "trade_records_asset_id_unique",
+                    "columns": ["asset_id"],
+                    "isUnique": true
+                },
+                "trade_records_deposit_id_unique": {
+                    "name": "trade_records_deposit_id_unique",
+                    "columns": ["deposit_id"],
+                    "isUnique": true
+                },
+                "trade_records_account_status": {
+                    "name": "trade_records_account_status",
+                    "columns": ["account_id", "status"],
+                    "isUnique": false
+                },
+                "trade_records_market_hash_name": {
+                    "name": "trade_records_market_hash_name",
+                    "columns": ["market_hash_name"],
+                    "isUnique": false
+                },
+                "trade_records_daily_return": {
+                    "name": "trade_records_daily_return",
+                    "columns": ["daily_return_ppm"],
+                    "isUnique": false
+                },
+                "trade_records_bought_at": {
+                    "name": "trade_records_bought_at",
+                    "columns": ["bought_at"],
+                    "isUnique": false
+                },
+                "trade_records_sold_at": {
+                    "name": "trade_records_sold_at",
+                    "columns": ["sold_at"],
+                    "isUnique": false
+                },
+                "trade_records_return": {
+                    "name": "trade_records_return",
+                    "columns": ["return_bps"],
+                    "isUnique": false
+                }
+            },
+            "foreignKeys": {},
+            "compositePrimaryKeys": {},
+            "uniqueConstraints": {},
+            "checkConstraints": {
+                "trade_records_origin": {
+                    "name": "trade_records_origin",
+                    "value": "\"trade_records\".\"origin\" IN ('bot', 'manual', 'unknown')"
+                },
+                "trade_records_status": {
+                    "name": "trade_records_status",
+                    "value": "\"trade_records\".\"status\" IN ('bought', 'receiving', 'trade_locked', 'tradable', 'listed', 'sold', 'reversible', 'credited', 'cancelled', 'disputed', 'reversed')"
+                }
+            }
+        },
+        "bidding_wanted_items": {
+            "name": "bidding_wanted_items",
+            "columns": {
+                "account_id": {
+                    "name": "account_id",
+                    "type": "integer",
+                    "primaryKey": false,
+                    "notNull": true,
+                    "autoincrement": false
+                },
+                "market_hash_name": {
+                    "name": "market_hash_name",
+                    "type": "text",
+                    "primaryKey": false,
+                    "notNull": true,
+                    "autoincrement": false
+                },
+                "max_for_type": {
+                    "name": "max_for_type",
+                    "type": "text",
+                    "primaryKey": false,
+                    "notNull": true,
+                    "autoincrement": false
+                },
+                "max_for_percentage": {
+                    "name": "max_for_percentage",
+                    "type": "text",
+                    "primaryKey": false,
+                    "notNull": false,
+                    "autoincrement": false
+                },
+                "max_for_value_cents": {
+                    "name": "max_for_value_cents",
+                    "type": "integer",
+                    "primaryKey": false,
+                    "notNull": false,
+                    "autoincrement": false
+                },
+                "enabled": {
+                    "name": "enabled",
+                    "type": "integer",
+                    "primaryKey": false,
+                    "notNull": true,
+                    "autoincrement": false,
+                    "default": true
+                },
+                "added_at": {
+                    "name": "added_at",
+                    "type": "integer",
+                    "primaryKey": false,
+                    "notNull": true,
+                    "autoincrement": false
+                },
+                "updated_at": {
+                    "name": "updated_at",
+                    "type": "integer",
+                    "primaryKey": false,
+                    "notNull": true,
+                    "autoincrement": false
+                }
+            },
+            "indexes": {},
+            "foreignKeys": {},
+            "compositePrimaryKeys": {
+                "bidding_wanted_items_account_id_market_hash_name_pk": {
+                    "columns": ["account_id", "market_hash_name"],
+                    "name": "bidding_wanted_items_account_id_market_hash_name_pk"
+                }
+            },
+            "uniqueConstraints": {},
+            "checkConstraints": {
+                "bidding_wanted_items_max_for_type": {
+                    "name": "bidding_wanted_items_max_for_type",
+                    "value": "\"bidding_wanted_items\".\"max_for_type\" IN ('percentage', 'value')"
+                },
+                "bidding_wanted_items_one_max_for": {
+                    "name": "bidding_wanted_items_one_max_for",
+                    "value": "(\"bidding_wanted_items\".\"max_for_type\" = 'percentage' AND \"bidding_wanted_items\".\"max_for_percentage\" IS NOT NULL AND \"bidding_wanted_items\".\"max_for_value_cents\" IS NULL) OR (\"bidding_wanted_items\".\"max_for_type\" = 'value' AND \"bidding_wanted_items\".\"max_for_value_cents\" IS NOT NULL AND \"bidding_wanted_items\".\"max_for_percentage\" IS NULL)"
+                }
+            }
+        }
+    },
+    "views": {},
+    "enums": {},
+    "_meta": {
+        "schemas": {},
+        "tables": {},
+        "columns": {}
+    },
+    "internal": {
+        "indexes": {}
+    }
+}

@@ -8,6 +8,24 @@ import type { RecordDeliveryCommand } from "../../application/record-delivery/re
 import type { RecordReversalWindowCommand } from "../../application/record-reversal-window/record-reversal-window.command";
 import type { RecordCreditCommand } from "../../application/record-credit/record-credit.command";
 import type { RecordDepositEndingCommand } from "../../application/record-deposit-ending/record-deposit-ending.command";
+import type { RecordManualPurchaseCommand } from "../../application/record-manual-purchase/record-manual-purchase.command";
+import type { SetCostCommand } from "../../application/set-cost/set-cost.command";
+import type { WriteNotesCommand } from "../../application/write-notes/write-notes.command";
+import type { CsgTradeHistoryHttp } from "../../infrastructure/http/csgoempire/csg-trade-history.http";
+import type { TradeHistoryGateway } from "../../application/reconcile-trades/trade-history.gateway";
+import type { SyncCursorsDao } from "../../application/reconcile-trades/sync-cursors.dao";
+import type { TradesReconciler } from "../../application/reconcile-trades/trades.reconciler";
+import type { TradeReconciliationStartup } from "../../infrastructure/controllers/trade-reconciliation.startup";
+import type { RebuildProjectionCommand } from "../../application/rebuild-projection/rebuild-projection.command";
+import type { QueryHandler } from "@/packages/building-blocks/query-handler";
+import type { TradeRecordsDao } from "../../application/list-trade-records/trade-records.dao";
+import type { ListTradeRecordsQuery } from "../../application/list-trade-records/list-trade-records.query";
+import type { ListTradeRecordsResponse } from "../../application/list-trade-records/list-trade-records.response";
+import type { TradeRecordDetailDao } from "../../application/get-trade-record/trade-record-detail.dao";
+import type { GetTradeRecordQuery } from "../../application/get-trade-record/get-trade-record.query";
+import type { GetTradeRecordResponse } from "../../application/get-trade-record/get-trade-record.response";
+import type { HttpController } from "@/packages/infrastructure/http/http-controller";
+import type { FailedPurchasesDao } from "../../application/reconcile-trades/failed-purchases.dao";
 import type { TradeRecordRepository } from "../../application/trade-record.repository";
 import type { TradeRecordEventsDao } from "../../infrastructure/daos/trade-record-events.dao";
 import type { TradeRecordsProjectionDao } from "../../infrastructure/daos/trade-records-projection.dao";
@@ -42,4 +60,29 @@ export const RECORD_REVERSAL_WINDOW_HANDLER =
 export const RECORD_CREDIT_HANDLER = identifier<CommandHandler<RecordCreditCommand>>("RecordCreditHandler");
 export const RECORD_DEPOSIT_ENDING_HANDLER =
     identifier<CommandHandler<RecordDepositEndingCommand>>("RecordDepositEndingHandler");
+export const RECORD_MANUAL_PURCHASE_HANDLER =
+    identifier<CommandHandler<RecordManualPurchaseCommand>>("RecordManualPurchaseHandler");
+export const SET_COST_HANDLER = identifier<CommandHandler<SetCostCommand>>("SetCostHandler");
+export const WRITE_NOTES_HANDLER = identifier<CommandHandler<WriteNotesCommand>>("WriteNotesHandler");
+export const CSG_TRADE_HISTORY_HTTP = identifier<CsgTradeHistoryHttp>("CsgTradeHistoryHttp");
+export const TRADE_HISTORY_BACKOFF = identifier<RetryPolicy>("TradeHistoryBackoff");
+export const TRADE_HISTORY_GATEWAY = identifier<TradeHistoryGateway>("TradeHistoryGateway");
+export const TRADE_RECORD_SYNC_CURSORS_DAO = identifier<SyncCursorsDao>("TradeRecordSyncCursorsDao");
+export const TRADES_RECONCILER = identifier<TradesReconciler>("TradesReconciler");
+export const TRADE_RECORD_FAILED_PURCHASES_DAO = identifier<FailedPurchasesDao>("TradeRecordFailedPurchasesDao");
+export const TRADE_HISTORY_PACE_TIMER = identifier<Timer>("TradeHistoryPaceTimer");
+export const TRADE_RECONCILIATION_TIMER = identifier<Timer>("TradeReconciliationTimer");
+export const TRADE_RECONCILIATION_STARTUP = identifier<TradeReconciliationStartup>("TradeReconciliationStartup");
+export const REBUILD_PROJECTION_HANDLER =
+    identifier<CommandHandler<RebuildProjectionCommand>>("RebuildProjectionHandler");
+export const TRADE_RECORDS_DAO = identifier<TradeRecordsDao>("TradeRecordsDao");
+export const LIST_TRADE_RECORDS_HANDLER =
+    identifier<QueryHandler<ListTradeRecordsQuery, ListTradeRecordsResponse>>("ListTradeRecordsHandler");
+export const TRADE_RECORD_DETAIL_DAO = identifier<TradeRecordDetailDao>("TradeRecordDetailDao");
+export const GET_TRADE_RECORD_HANDLER =
+    identifier<QueryHandler<GetTradeRecordQuery, GetTradeRecordResponse>>("GetTradeRecordHandler");
+export const LIST_TRADE_RECORDS_CONTROLLER = identifier<HttpController>("ListTradeRecordsController");
+export const GET_TRADE_RECORD_CONTROLLER = identifier<HttpController>("GetTradeRecordController");
+export const SET_TRADE_RECORD_COST_CONTROLLER = identifier<HttpController>("SetTradeRecordCostController");
+export const WRITE_TRADE_RECORD_NOTES_CONTROLLER = identifier<HttpController>("WriteTradeRecordNotesController");
 export const TRADE_RECORD_COMMAND_BUS = identifier<CommandBus>("TradeRecordCommandBus");

@@ -60,6 +60,11 @@ export class TradeRecord extends EventSourcedAggregateRoot<TradeRecordId, TradeR
         return TradeRecord.begin(fact, { ...purchase, origin: TradeRecordOrigin.BOT });
     }
 
+    static openByHand(purchase: PurchaseProps, fact: Fact): TradeRecord {
+        TradeRecord.requireCents("purchase cost", purchase.purchaseCents);
+        return TradeRecord.begin(fact, { ...purchase, origin: TradeRecordOrigin.MANUAL });
+    }
+
     static discover(item: ItemProps, fact: Fact): TradeRecord {
         return TradeRecord.begin(fact, {
             ...item,

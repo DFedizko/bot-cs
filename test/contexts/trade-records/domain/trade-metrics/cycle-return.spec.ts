@@ -7,6 +7,7 @@ import { InstantCycleError } from "@/contexts/trade-records/domain/trade-metrics
 const DAY_MS = 86_400_000;
 const YEAR_DAYS = 365;
 const BOUGHT_AT = 0;
+const DAILY_ONE_PERCENT_PPM = 10_000;
 
 const returnOf = (costCents: number, revenueCents: number) =>
     Return.of(Profit.of({ costCents, revenueCents, final: true }), costCents);
@@ -23,6 +24,14 @@ describe("CycleReturn", () => {
 
     it("Should give a daily loss for a trade sold below its cost", () => {
         expect(CycleReturn.of(returnOf(100, 81), cycleOf(2)).toDailyPartsPerMillion()).toBe(-100_000);
+    });
+
+    it("Should annualize a stored daily return with the same compounding", () => {
+        expect(CycleReturn.ofDaily(DAILY_ONE_PERCENT_PPM).toAnnualizedPartsPerMillion()).toBe(36_783_434);
+    });
+
+    it("Should keep the daily return it was given", () => {
+        expect(CycleReturn.ofDaily(DAILY_ONE_PERCENT_PPM).toDailyPartsPerMillion()).toBe(DAILY_ONE_PERCENT_PPM);
     });
 
     it("Should refuse a cycle that took no time", () => {

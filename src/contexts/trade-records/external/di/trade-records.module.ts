@@ -14,6 +14,7 @@ import { TradeRecordsProjectionRebuilder } from "../../infrastructure/projection
 import { TradeRecordRepositoryDaoImpl } from "../../infrastructure/repositories/trade-record.repository.dao-impl";
 import type { TradeRecordFailedEventsDao } from "../../infrastructure/daos/trade-record-failed-events.dao";
 import { DeferredCommandQueueInProcess } from "@/packages/infrastructure/deferred-command/deferred-command-queue.in-process";
+import { CONFLICT_RETRIES } from "./trade-records.constants";
 import { RetryOnConflictCommandBus } from "@/packages/application/retry-on-conflict.command-bus";
 import type { DeferredCommandFailures } from "@/packages/application/deferred-command-failures";
 import { DeferredCommandFailuresDaoAdapter } from "../../infrastructure/queue/deferred-command-failures.dao-adapter";
@@ -23,6 +24,8 @@ import { TradeRecordFailedEventsDaoDrizzle } from "../daos/trade-record-failed-e
 import { TimerTimeoutAdapter } from "@/packages/external/scheduling/timer.timeout-adapter";
 import { bindTradeRecordListeners } from "./trade-records-listeners.bindings";
 import { bindTradeRecordCommands } from "./trade-records-commands.bindings";
+import { bindTradeRecordQueries } from "./trade-records-queries.bindings";
+import { bindTradeRecordReconciler } from "./trade-records-reconciler.bindings";
 import { TradeRecordEventsDaoDrizzle } from "../daos/trade-record-events.dao.drizzle";
 import { TradeRecordsProjectionDaoDrizzle } from "../daos/trade-records-projection.dao.drizzle";
 import {
@@ -40,7 +43,6 @@ import {
     TRADE_RECORDS_REBUILDER,
 } from "./trade-records.identifiers";
 
-const CONFLICT_RETRIES = 3;
 const MAX_ATTEMPTS = 6;
 const BASE_RETRY_DELAY_MS = 2_000;
 const NO_UPCASTERS_YET: readonly EventUpcaster[] = [];
@@ -55,6 +57,8 @@ export class TradeRecordsModule extends ContainerModule {
         TradeRecordsModule.bindQueue(options);
         bindTradeRecordCommands(options);
         bindTradeRecordListeners(options);
+        bindTradeRecordReconciler(options);
+        bindTradeRecordQueries(options);
     }
 
     private static bindPersistence({ bind }: ContainerModuleLoadOptions): void {

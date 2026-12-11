@@ -1,0 +1,46 @@
+import type { Command } from "@/packages/building-blocks/command";
+import type { Clock } from "@/packages/application/clock";
+import type { FactQueue } from "./fact-queue";
+import type { MissingPurchaseFacts } from "./missing-purchase-facts";
+import type { MissingSaleFacts } from "./missing-sale-facts";
+import type { SyncCursorsDao } from "./sync-cursors.dao";
+import type { TradeHistory, TradeHistoryGateway } from "./trade-history.gateway";
+
+export type ReconcilePorts = {
+    history: TradeHistoryGateway.ReadSince;
+    cursors: SyncCursorsDao;
+    purchases: MissingPurchaseFacts;
+    sales: MissingSaleFacts;
+    queue: FactQueue;
+    clock: Clock;
+};
+
+export class TradesReconciler {
+    static readonly FACT_SOURCE = "trade_history_reconciled";
+    private static readonly MS_PER_DAY = 86_400_000;
+    private static readonly FIRST_LOOKBACK_DAYS = 30;
+    static readonly FIRST_LOOKBACK_MS = TradesReconciler.FIRST_LOOKBACK_DAYS * TradesReconciler.MS_PER_DAY;
+
+    constructor(private readonly ports: ReconcilePorts) {}
+
+    async reconcile(accountId: number): Promise<void> {
+        const since = await this.sinceFor(accountId);
+        const history = await this.ports.history.readSince(since);
+        const missing = await this.missingFacts(accountId, history);
+        missing.forEach((command) => this.ports.queue.enqueue({ eventName: TradesReconciler.FACT_SOURCE, command }));
+        await this.ports.queue.whenIdle();
+        const now = this.ports.clock.now();
+        await this.ports.cursors.save({ accountId, lastSyncedAt: history.syncedUntil, updatedAt: now });
+    }
+
+    private async sinceFor(accountId: number): Promise<number> {
+        const stoppedAt = await this.ports.cursors.findLastSyncedAt(accountId);
+        return stoppedAt ?? this.ports.clock.now() - TradesReconciler.FIRST_LOOKBACK_MS;
+    }
+
+    private async missingFacts(accountId: number, { purchases, credits }: TradeHistory): Promise<Command[]> {
+        const bought = await Promise.all(purchases.map((purchase) => this.ports.purchases.of(accountId, purchase)));
+        const sold = await Promise.all(credits.map((credit) => this.ports.sales.of(credit)));
+        return [...bought.flat(), ...sold.flat()];
+    }
+}

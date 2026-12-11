@@ -96,7 +96,7 @@ export class TradeRecordEvolution {
     };
 
     static begin({ payload }: TradeRecordOpenedEvent, at: number): TradeRecordState {
-        const seenBought = payload.origin === TradeRecordOrigin.BOT;
+        const seenBought = payload.origin !== TradeRecordOrigin.UNKNOWN;
         return {
             accountId: payload.accountId,
             marketHashName: payload.marketHashName,

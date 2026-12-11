@@ -8,4 +8,8 @@ export class FactKeys {
     static ofDeposit(depositId: number, step: string, at: number): Fact {
         return Fact.of({ key: `deposit:${depositId}:${step}`, at });
     }
+
+    static ofRecord(tradeRecordId: string, step: string, at: number): Fact {
+        return Fact.of({ key: `record:${tradeRecordId}:${step}:${at}`, at });
+    }
 }

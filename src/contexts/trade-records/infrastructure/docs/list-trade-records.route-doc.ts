@@ -1,0 +1,44 @@
+import type { HttpRouteDoc } from "@/packages/infrastructure/http/docs/http-route.doc";
+import { HttpStatus } from "@/packages/infrastructure/http/http-status";
+import { HttpErrorResponseDocs } from "@/packages/infrastructure/http/docs/http-error.response-docs";
+import type { Validator } from "@/packages/infrastructure/validation/validator";
+import {
+    INVALID_SORT_ORDER,
+    PAGE_NOT_WHOLE_NUMBER,
+    PAGE_SIZE_TOO_BIG,
+    PAGE_TOO_SMALL,
+    unknownSortField,
+} from "@/packages/infrastructure/http/docs/query-options.error-examples";
+import { TRADE_RECORDS_SORT_FIELDS } from "../../application/list-trade-records/list-trade-records.query";
+import { TRADE_RECORDS_TAG } from "./trade-records.tag";
+import { UNKNOWN_RETURN, UNKNOWN_STATUS } from "./trade-record.error-examples";
+import { TRADE_RECORDS_PAGE } from "./trade-records-page.example";
+
+export const listTradeRecordsDoc = (body: Validator<unknown>): HttpRouteDoc => ({
+    summary: "List the trade records",
+    description: [
+        "Lists every trade the bot recorded, from the purchase to the credit, a page at a time, with its amounts in coin cents, its times and its metrics (profit, return in basis points, cycle time).",
+        "Filter by `status`, `accountId`, `marketHashName` (exact) and `origin`.",
+        "Sort with `sort` (`boughtAt`, `soldAt`, `return` or `dailyReturn`) and `order`. The default is `sort=boughtAt&order=desc`, newest first. Trades without a value for the sort field come last, whatever the order; ties stay newest first.",
+        "Add `include=dailyReturn,annualizedReturn` to get each trade's daily return and its annualized return, both in parts per million. The annualized return is compounded from the stored daily return. They are null until a trade is credited.",
+    ].join("\n\n"),
+    tags: [TRADE_RECORDS_TAG],
+    responses: [
+        {
+            status: HttpStatus.OK,
+            description: "A page of trade records and how many match",
+            body,
+            examples: { tradeRecords: { summary: "One credited trade, with its returns", value: TRADE_RECORDS_PAGE } },
+        },
+        HttpErrorResponseDocs.badQuery(
+            PAGE_NOT_WHOLE_NUMBER,
+            PAGE_TOO_SMALL,
+            PAGE_SIZE_TOO_BIG,
+            unknownSortField(TRADE_RECORDS_SORT_FIELDS),
+            INVALID_SORT_ORDER,
+            UNKNOWN_STATUS,
+            UNKNOWN_RETURN,
+        ),
+        HttpErrorResponseDocs.internalError(),
+    ],
+});
