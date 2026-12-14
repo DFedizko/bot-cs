@@ -20,6 +20,7 @@ const PARAM_PREFIX = ":";
 const PARAM_PREFIX_LENGTH = PARAM_PREFIX.length;
 const PATH_SEPARATOR = "/";
 const WORD_SEPARATOR = "-";
+const PARAM_WORD = "By";
 const SAME_ORIGIN = { url: "/" };
 const FIRST_ERROR_STATUS = 400;
 const BEFORE = -1;
@@ -122,9 +123,18 @@ export class ApiDocumentZodOpenApiAdapter implements ApiDocument {
     private createOperationId(method: string, path: string): string {
         const words = path
             .split(PATH_SEPARATOR)
-            .filter((segment) => segment && !segment.startsWith(PARAM_PREFIX))
-            .flatMap((segment) => segment.split(WORD_SEPARATOR));
-        return [method, ...words.map((word) => word.charAt(0).toUpperCase() + word.slice(1))].join("");
+            .filter((segment) => segment)
+            .flatMap((segment) => this.nameSegment(segment));
+        return [method, ...words.map((word) => this.capitalize(word))].join("");
+    }
+
+    private nameSegment(segment: string): string[] {
+        if (segment.startsWith(PARAM_PREFIX)) return [PARAM_WORD, segment.slice(PARAM_PREFIX_LENGTH)];
+        return segment.split(WORD_SEPARATOR);
+    }
+
+    private capitalize(word: string): string {
+        return word.charAt(0).toUpperCase() + word.slice(1);
     }
 
     private readParamNames(path: string): string[] {

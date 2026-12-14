@@ -47,6 +47,14 @@ describe("Api documentation", () => {
         expect(api.documented.map(toKey).sort()).toEqual(served.sort());
     });
 
+    it("Should give every documented route its own name", async () => {
+        const api = await startDocumentedApi(container);
+
+        const names = api.documented.map(({ operation }) => operation.operationId);
+
+        expect(new Set(names).size).toBe(names.length);
+    });
+
     it("Should accept the documented example of every route", async () => {
         const api = await startDocumentedApi(container);
 
