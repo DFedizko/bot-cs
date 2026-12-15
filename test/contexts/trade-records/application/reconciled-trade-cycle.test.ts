@@ -22,7 +22,13 @@ import {
 import { projectionOf } from "./__builders__/saved-trade-record.builder";
 import { withHistory } from "./reconcile-trades/__builders__/reconciled-records.builder";
 import { mp7ActiveDeposit, mp7CapturedTradeStatuses } from "./__mocks__/mp7-captured-trade-statuses.mock";
-import { mp7Deposit, mp7Withdrawal } from "../external/http/csgoempire/__mocks__/trades.mock";
+import {
+    MP7_DEPOSIT_ID,
+    MP7_REVERSIBLE_AT,
+    MP7_SELLER_CLICKED_SEND_AT,
+    mp7Deposit,
+    mp7Withdrawal,
+} from "../external/http/csgoempire/__mocks__/trades.mock";
 import {
     creditTransaction,
     MP7_BOUGHT_AT,
@@ -41,7 +47,6 @@ const PARTS_PER_MILLION = 1_000_000;
 const PROFIT_CENTS = MP7_EXPECTED_PRICE - MP7_PURCHASE_CENTS;
 const CYCLE_MS = MP7_CREDITED_AT - MP7_BOUGHT_AT;
 const RETURN = PROFIT_CENTS / MP7_PURCHASE_CENTS;
-const MP7_DEPOSIT_ID = 370209840;
 const LISTED_AT = Date.parse("2026-12-02T14:39:59.000Z");
 const SOLD_AT = Date.parse("2026-12-02T14:41:01.000Z");
 const REVERSIBLE_AT = Date.parse("2026-12-02T14:46:24.000Z");
@@ -65,17 +70,17 @@ const timelineOf = async (tradeRecordId: string) =>
 const isChronological = (moments: number[]) =>
     moments.every((moment, index) => index === 0 || moment >= (moments[index - 1] ?? moment));
 
-const replayCaptures = async () => {
+const replayCaptures = async (captures: unknown[]) => {
     container.get(DEPOSITS_WS_CONTROLLER);
     const wsClient = container.get(CSG_DEPOSIT_WS_CLIENT) as CsgDepositWsClientFakeAdapter;
-    await mp7CapturedTradeStatuses().reduce<Promise<void>>(
+    await captures.reduce<Promise<void>>(
         (previous, payload) => previous.then(() => wsClient.receive(TRADE_STATUS, payload)),
         Promise.resolve(),
     );
     await container.get(TRADE_RECORD_COMMAND_QUEUE).whenIdle();
 };
 
-const recordWholeCycle = async () => {
+const recordWholeCycle = async (captures = mp7CapturedTradeStatuses()) => {
     const history = withHistory(container, {
         transactions: [purchaseTransaction()],
         withdrawals: [mp7Withdrawal()],
@@ -83,21 +88,32 @@ const recordWholeCycle = async () => {
     });
     const reconciler = container.get(TRADES_RECONCILER);
     await reconciler.reconcile(DEPOSITOR_ACCOUNT_ID);
-    await replayCaptures();
+    await replayCaptures(captures);
     history.append(partialCreditTransaction(), creditTransaction());
     await reconciler.reconcile(DEPOSITOR_ACCOUNT_ID);
+};
+
+const cycleContainer = async (deposits: ReturnType<typeof mp7ActiveDeposit>[]) => {
+    const cycle = depositTestContainer({ deposits });
+    jest.spyOn(cycle.get(LOGGER), "log").mockImplementation(() => {});
+    cycle.get(ASYNC_EVENT_BUS).addSubscribers(cycle.getAll(ASYNC_EVENT_LISTENER));
+    await cycle
+        .get(TRADE_RECORD_SYNC_CURSORS_DAO)
+        .save({ accountId: DEPOSITOR_ACCOUNT_ID, lastSyncedAt: LONG_AGO, updatedAt: LONG_AGO });
+    return cycle;
+};
+
+const recordCycleMissingTheSale = async () => {
+    container = await cycleContainer([]);
+    const [listing] = mp7CapturedTradeStatuses();
+    await recordWholeCycle([listing]);
 };
 
 let container: Container;
 
 describe("Recording a real trade cycle through the reconciler and the captured deposit updates", () => {
     beforeEach(async () => {
-        container = depositTestContainer({ deposits: [mp7ActiveDeposit()] });
-        jest.spyOn(container.get(LOGGER), "log").mockImplementation(() => {});
-        container.get(ASYNC_EVENT_BUS).addSubscribers(container.getAll(ASYNC_EVENT_LISTENER));
-        await container
-            .get(TRADE_RECORD_SYNC_CURSORS_DAO)
-            .save({ accountId: DEPOSITOR_ACCOUNT_ID, lastSyncedAt: LONG_AGO, updatedAt: LONG_AGO });
+        container = await cycleContainer([mp7ActiveDeposit()]);
     });
 
     it("Should credit the manual trade with its profit, return and cycle time", async () => {
@@ -149,5 +165,24 @@ describe("Recording a real trade cycle through the reconciler and the captured d
             steps: timeline.map((step) => step.event),
             chronological: isChronological(timeline.map((step) => Date.parse(step.at))),
         }).toEqual({ steps: CYCLE_STEPS, chronological: true });
+    });
+
+    describe("When the bot missed the sale and the reconciler records it", () => {
+        it("Should date the sale when the seller clicked send, the only sale time CSGOEmpire's history keeps", async () => {
+            await recordCycleMissingTheSale();
+
+            expect(await recordedState()).toMatchObject({
+                listedAt: LISTED_AT,
+                soldAt: MP7_SELLER_CLICKED_SEND_AT,
+                reversibleAt: MP7_REVERSIBLE_AT,
+            });
+        });
+
+        it("Should still keep every step of the cycle in order", async () => {
+            await recordCycleMissingTheSale();
+
+            const timeline = await timelineOf((await recordedState()).id);
+            expect(isChronological(timeline.map((step) => Date.parse(step.at)))).toBe(true);
+        });
     });
 });
