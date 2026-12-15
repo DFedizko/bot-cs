@@ -37,6 +37,7 @@ const CSG_CANCELLATIONS: Partial<Record<SaleTradePhase, SaleCancellationReason>>
 
 export class CheckSaleOfferCommandHandler implements CommandHandler<CheckSaleOfferCommand> {
     static readonly MIN_MISS_GAP_MS = 3 * MS_IN_MINUTE;
+    private static readonly CANCELLED_BY_US = null;
     private readonly actions: Record<FollowUpStep, StepAction> = {
         [FollowUpStep.ANNOUNCE_ACCEPTED]: (check) => this.announceAccepted(check),
         [FollowUpStep.CANCEL_OFFER]: (check) => this.cancelOffer(check),
@@ -122,9 +123,9 @@ export class CheckSaleOfferCommandHandler implements CommandHandler<CheckSaleOff
         return this.ports.clock.now() >= Date.parse(trade.expiresAt) - Sale.SEND_MARGIN_MS;
     }
 
-    private async announceAccepted({ watched, phase }: SaleCheck): Promise<void> {
+    private async announceAccepted({ watched, offer, phase }: SaleCheck): Promise<void> {
         this.ports.watch.unwatch(watched);
-        await this.eventBus.publish([new SaleOfferAcceptedEvent(watched)]);
+        await this.eventBus.publish([new SaleOfferAcceptedEvent({ ...watched, reportedAt: offer.getUpdatedAt() })]);
         this.logger.log(`The buyer accepted sale offer "${watched.tradeOfferId}" of deposit "${watched.depositId}"`);
         if (phase && CSG_CANCELLATIONS[phase])
             this.logger.error(
@@ -141,7 +142,8 @@ export class CheckSaleOfferCommandHandler implements CommandHandler<CheckSaleOff
         });
         this.ports.watch.unwatch(watched);
         this.reportCancel(watched, phase);
-        await this.eventBus.publish([new SaleOfferCancelledEvent({ ...watched, reason })]);
+        const reportedAt = CheckSaleOfferCommandHandler.CANCELLED_BY_US;
+        await this.eventBus.publish([new SaleOfferCancelledEvent({ ...watched, reason, reportedAt })]);
     }
 
     private alertCancelFailed(watched: WatchedSaleOffer, error: unknown): void {
@@ -165,7 +167,11 @@ export class CheckSaleOfferCommandHandler implements CommandHandler<CheckSaleOff
             `${SALE_ALERT} Security: sale offer "${watched.tradeOfferId}" of deposit "${watched.depositId}" ended as ${offer.getStatus()} and not by us (possible API-key scam); not re-sending`,
         );
         await this.eventBus.publish([
-            new SaleOfferCancelledEvent({ ...watched, reason: SaleCancellationReason.CANCELLED_BY_UNKNOWN_PARTY }),
+            new SaleOfferCancelledEvent({
+                ...watched,
+                reason: SaleCancellationReason.CANCELLED_BY_UNKNOWN_PARTY,
+                reportedAt: offer.getUpdatedAt(),
+            }),
         ]);
     }
 

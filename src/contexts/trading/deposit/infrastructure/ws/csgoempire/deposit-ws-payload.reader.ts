@@ -1,5 +1,6 @@
 import type { DepositStatusChange } from "../../../application/track-deposit-update/deposit-status-change";
 import type { DepositFailureNotice } from "../../../application/alert-deposit-failure/deposit-failure-notice";
+import { CsgTime } from "../../csg-time";
 
 type Entry = Record<string, unknown>;
 
@@ -7,9 +8,6 @@ const DEPOSIT_TYPE = "deposit";
 
 export class DepositWsPayloadReader {
     private static readonly MS_PER_SECOND = 1000;
-    private static readonly DATE_TIME_GAP = " ";
-    private static readonly ISO_GAP = "T";
-    private static readonly UTC = "Z";
 
     static changesOf(accountId: number, payload: unknown): DepositStatusChange[] {
         return DepositWsPayloadReader.entriesOf(payload)
@@ -55,10 +53,7 @@ export class DepositWsPayloadReader {
 
     private static timeOf(value: unknown): number | undefined {
         const text = DepositWsPayloadReader.textOf(value);
-        if (text === undefined) return undefined;
-        const iso = `${text.replace(DepositWsPayloadReader.DATE_TIME_GAP, DepositWsPayloadReader.ISO_GAP)}${DepositWsPayloadReader.UTC}`;
-        const time = Date.parse(iso);
-        return Number.isNaN(time) ? undefined : time;
+        return text === undefined ? undefined : CsgTime.millisecondsOf(text);
     }
 
     private static itemOf(item: Entry): Pick<DepositStatusChange, "assetId" | "marketName"> {

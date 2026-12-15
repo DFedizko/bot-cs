@@ -7,7 +7,11 @@ import { SentOfferStatus } from "@/contexts/delivery/domain/sale-offer-verificat
 import { ACCOUNT_ID, ASSET_ID } from "../../domain/__builders__/delivery.builder";
 import { BUYER_STEAM_ID, BUYER_TRADE_URL } from "../../domain/__builders__/sale.builder";
 import { soldItem, UNRELATED_ASSET_ID } from "../../domain/__builders__/sent-offer.builder";
-import { steamEconItem, steamTradeOffer } from "../../external/steam/__mocks__/steam-trade-offer.mock";
+import {
+    STEAM_OFFER_UPDATED_AT,
+    steamEconItem,
+    steamTradeOffer,
+} from "../../external/steam/__mocks__/steam-trade-offer.mock";
 
 const SENT_ID = "7555000444";
 const EPOCH_MS = 0;
@@ -67,6 +71,7 @@ describe("SteamSaleOffersAdapter", () => {
             status: SentOfferStatus.ACTIVE,
             itemsToGive: [soldItem()],
             itemsToReceive: [],
+            updatedAt: STEAM_OFFER_UPDATED_AT,
         });
     });
 

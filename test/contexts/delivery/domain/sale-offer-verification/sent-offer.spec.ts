@@ -4,8 +4,13 @@ import { sentOffer, soldItem, UNRELATED_ASSET_ID } from "../__builders__/sent-of
 import { sale } from "../__builders__/sale.builder";
 
 const OTHER_APP_ID = 440;
+const STEAM_UPDATED_AT = Date.parse("2026-12-02T14:46:20.000Z");
 
 describe("SentOffer", () => {
+    it("Should tell when Steam last updated it", () => {
+        expect(sentOffer({ updatedAt: STEAM_UPDATED_AT }).getUpdatedAt()).toBe(STEAM_UPDATED_AT);
+    });
+
     it("Should give the sold item when it gives the sale's asset", () => {
         expect(sentOffer().givesItemOf(sale())).toBe(true);
     });

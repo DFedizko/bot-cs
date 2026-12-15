@@ -16,6 +16,7 @@ import {
     DEPOSIT_EXPIRES_AT,
     DEPOSIT_ID,
     DEPOSIT_MARKET_NAME,
+    DEPOSIT_UPDATED_AT_MS,
     DEPOSIT_VALUE,
 } from "../../external/http/csgoempire/__mocks__/active-trades.mock";
 
@@ -65,6 +66,7 @@ describe("PublishItemSoldCommandHandler", () => {
                     tradeUrl: BUYER_TRADE_URL,
                     deadline: new Date(DEADLINE_MS).toISOString(),
                     coinValue: DEPOSIT_VALUE,
+                    reportedAt: DEPOSIT_UPDATED_AT_MS,
                 },
             }),
         ]);

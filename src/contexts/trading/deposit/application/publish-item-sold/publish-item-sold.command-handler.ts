@@ -99,6 +99,7 @@ export class PublishItemSoldCommandHandler implements CommandHandler<PublishItem
             tradeUrl: deposit.tradeUrl,
             deadline: new Date(deposit.deadline).toISOString(),
             coinValue: deposit.coinValue,
+            reportedAt: deposit.reportedAt ?? null,
         });
     }
 }

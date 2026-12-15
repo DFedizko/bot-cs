@@ -68,6 +68,7 @@ describe("SteamSaleOffersDryRunAdapter", () => {
             status: SentOfferStatus.NEEDS_CONFIRMATION,
             itemsToGive: [soldItem()],
             itemsToReceive: [],
+            updatedAt: null,
         });
     });
 

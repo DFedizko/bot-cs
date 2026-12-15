@@ -70,11 +70,17 @@ export const tradeCycleFacts = (): Event<unknown>[] => [
             tradeUrl: "https://steamcommunity.com/tradeoffer/new/?partner=1&token=t",
             deadline: new Date(SOLD_AT).toISOString(),
             coinValue: SALE_CENTS,
+            reportedAt: null,
         }),
         SOLD_AT,
     ),
     at(
-        new SaleOfferAcceptedEvent({ accountId: ACCOUNT_ID, depositId: DEPOSIT_ID, tradeOfferId: OFFER_ID }),
+        new SaleOfferAcceptedEvent({
+            accountId: ACCOUNT_ID,
+            depositId: DEPOSIT_ID,
+            tradeOfferId: OFFER_ID,
+            reportedAt: null,
+        }),
         DELIVERED_AT,
     ),
     at(

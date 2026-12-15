@@ -23,6 +23,7 @@ export type SteamFakeScenario = {
 };
 
 const NO_HOLD_DAYS = 0;
+const NOT_YET_UPDATED = null;
 const TIMED_OUT = "ETIMEDOUT";
 const FIRST_SENT_OFFER_ID = 8_000_000_001;
 const NO_ACCESS_TOKEN = "Steam gave no web access token";
@@ -145,6 +146,7 @@ export class SteamTradeSessionFakeAdapter implements SteamTradeSession {
             isOurOffer: true,
             isGlitched: false,
             escrowDays: NO_HOLD_DAYS,
+            updatedAt: NOT_YET_UPDATED,
         };
     }
 

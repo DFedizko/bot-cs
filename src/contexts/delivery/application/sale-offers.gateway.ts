@@ -7,6 +7,7 @@ export type SentOfferDTO = {
     status: SentOfferStatus;
     itemsToGive: SaleItem[];
     itemsToReceive: SaleItem[];
+    updatedAt: number | null;
 };
 
 export const SENT_OFFERS_LOOKBACK_MS = 24 * 60 * 60 * 1000;

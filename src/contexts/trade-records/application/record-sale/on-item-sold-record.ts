@@ -11,7 +11,7 @@ export class OnItemSoldRecord extends DeferredCommandListener<ItemSoldEvent> {
         return new RecordSaleCommand({ depositId: payload.depositId, saleCents: payload.coinValue ?? null, at });
     }
 
-    protected happenedAtOf(): number | null {
-        return DeferredCommandListener.WHEN_PUBLISHED;
+    protected happenedAtOf({ payload }: ItemSoldEvent): number | null {
+        return payload.reportedAt;
     }
 }

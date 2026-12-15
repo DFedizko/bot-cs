@@ -7,6 +7,7 @@ import { OFFER_ID } from "@/contexts/delivery/domain/__builders__/received-offer
 
 export const OUR_ASSET_ID = "29384756102";
 export const OTHER_OFFER_ID = "6745123999";
+export const STEAM_OFFER_UPDATED_AT = Date.parse("2026-12-02T14:46:20.000Z");
 
 export const steamEconItem = (overrides: Partial<SteamEconItem> = {}): SteamEconItem => ({
     assetid: ASSET_ID,
@@ -30,6 +31,7 @@ export const steamTradeOffer = (overrides: Partial<SteamTradeOffer> = {}): Steam
     isOurOffer: false,
     isGlitched: false,
     escrowDays: 0,
+    updatedAt: STEAM_OFFER_UPDATED_AT,
     ...overrides,
 });
 

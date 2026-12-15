@@ -22,6 +22,7 @@ export const sentOfferProps = (overrides: Partial<SentOfferProps> = {}): SentOff
     status: SentOfferStatus.NEEDS_CONFIRMATION,
     itemsToGive: [soldItem()],
     itemsToReceive: [],
+    updatedAt: null,
     ...overrides,
 });
 

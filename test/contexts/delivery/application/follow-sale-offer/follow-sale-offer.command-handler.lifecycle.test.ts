@@ -26,7 +26,7 @@ const sellItem = async (): Promise<void> => {
     await container.getAsync(COMMAND_BUS);
     const bus = container.get(ASYNC_EVENT_BUS);
     bus.addSubscribers([container.get(ON_ITEM_SOLD), container.get(ON_SALE_OFFER_SENT)]);
-    await bus.publish([new ItemSoldEvent(saleProps())]);
+    await bus.publish([new ItemSoldEvent({ ...saleProps(), reportedAt: null })]);
     await settle();
 };
 

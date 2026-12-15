@@ -11,6 +11,7 @@ export type ActiveDepositDTO = {
     deadline?: number;
     tradeUrl?: string;
     buyerSteamId?: string;
+    reportedAt?: number;
 };
 
 export interface ActiveDepositsGateway {

@@ -6,6 +6,8 @@ const MP7_ITEM_ID = 4373098250;
 const MP7_ASSET_ID = 43610773102;
 const MP7_VALUE = 326;
 const MP7_NAME = "StatTrak™ MP7 | Armor Core (Field-Tested)";
+const MP7_SENDING_CAPTURE_UPDATED_AT = "2026-12-02 14:41:01";
+export const MP7_SENDING_AT = Date.parse("2026-12-02T14:41:01.000Z");
 
 export const mp7ActiveDeposit = (): ActiveDeposit => {
     const deposit = activeDeposit();
@@ -14,6 +16,7 @@ export const mp7ActiveDeposit = (): ActiveDeposit => {
         id: MP7_DEPOSIT_ID,
         item_id: MP7_ITEM_ID,
         total_value: MP7_VALUE,
+        updated_at: MP7_SENDING_CAPTURE_UPDATED_AT,
         item: {
             ...deposit.item,
             id: MP7_ITEM_ID,

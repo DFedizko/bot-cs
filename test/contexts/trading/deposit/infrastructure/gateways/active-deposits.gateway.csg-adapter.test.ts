@@ -12,11 +12,14 @@ import {
     DEPOSIT_ITEM_ID,
     DEPOSIT_MARKET_NAME,
     DEPOSIT_TRADE_OFFER_ID,
+    DEPOSIT_UPDATED_AT_MS,
     DEPOSIT_VALUE,
 } from "../../external/http/csgoempire/__mocks__/active-trades.mock";
 
 const MS_IN_SECOND = 1000;
 const CS_APP_ID = 730;
+
+const UNREADABLE_TIME = "not a time";
 
 let container: Container;
 
@@ -40,6 +43,7 @@ describe("ActiveDepositsGatewayCsgAdapter", () => {
                 deadline: DEPOSIT_EXPIRES_AT * MS_IN_SECOND,
                 tradeUrl: BUYER_TRADE_URL,
                 buyerSteamId: BUYER_STEAM_ID,
+                reportedAt: DEPOSIT_UPDATED_AT_MS,
             },
         ]);
     });
@@ -52,6 +56,14 @@ describe("ActiveDepositsGatewayCsgAdapter", () => {
         const [deposit] = await container.get(ACTIVE_DEPOSITS_GATEWAY).listActive();
 
         expect(deposit?.appId).toBe(CS_APP_ID);
+    });
+
+    it("Should report no time for an update time it can't read", async () => {
+        container = depositTestContainer({ deposits: [activeDeposit({ updated_at: UNREADABLE_TIME })] });
+
+        const [deposit] = await container.get(ACTIVE_DEPOSITS_GATEWAY).listActive();
+
+        expect(deposit?.reportedAt).toBeUndefined();
     });
 
     it("Should list a deposit no buyer has bought yet, without buyer, offer or deadline", async () => {

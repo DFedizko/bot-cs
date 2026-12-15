@@ -9,6 +9,7 @@ type SaleSteamGateways = SaleOffersGateway & SaleInventoryGateway;
 const DRY_RUN_OFFER_PREFIX = "dry-run-";
 
 export class SteamSaleOffersDryRunAdapter implements SaleOffersGateway, SaleInventoryGateway {
+    private static readonly NEVER_ON_STEAM = null;
     private readonly wouldBeOffers = new Map<string, SentOfferDTO>();
 
     constructor(
@@ -58,6 +59,7 @@ export class SteamSaleOffersDryRunAdapter implements SaleOffersGateway, SaleInve
             status: SentOfferStatus.NEEDS_CONFIRMATION,
             itemsToGive: [{ ...offer.item }],
             itemsToReceive: [],
+            updatedAt: SteamSaleOffersDryRunAdapter.NEVER_ON_STEAM,
         };
     }
 }
