@@ -21,9 +21,14 @@ import {
 } from "../../trading/deposit/external/ws/csgoempire/csg-deposit.ws-client.fake-adapter";
 import { projectionOf } from "./__builders__/saved-trade-record.builder";
 import { withHistory } from "./reconcile-trades/__builders__/reconciled-records.builder";
-import { mp7ActiveDeposit, mp7CapturedTradeStatuses } from "./__mocks__/mp7-captured-trade-statuses.mock";
+import {
+    MP7_SENDING_AT,
+    mp7ActiveDeposit,
+    mp7CapturedTradeStatuses,
+} from "./__mocks__/mp7-captured-trade-statuses.mock";
 import {
     MP7_DEPOSIT_ID,
+    MP7_LISTED_AT,
     MP7_REVERSIBLE_AT,
     MP7_SELLER_CLICKED_SEND_AT,
     mp7Deposit,
@@ -47,9 +52,6 @@ const PARTS_PER_MILLION = 1_000_000;
 const PROFIT_CENTS = MP7_EXPECTED_PRICE - MP7_PURCHASE_CENTS;
 const CYCLE_MS = MP7_CREDITED_AT - MP7_BOUGHT_AT;
 const RETURN = PROFIT_CENTS / MP7_PURCHASE_CENTS;
-const LISTED_AT = Date.parse("2026-12-02T14:39:59.000Z");
-const SOLD_AT = Date.parse("2026-12-02T14:41:01.000Z");
-const REVERSIBLE_AT = Date.parse("2026-12-02T14:46:24.000Z");
 const CYCLE_STEPS = [
     "trade_record.opened",
     "trade_record.receiving_started",
@@ -144,9 +146,9 @@ describe("Recording a real trade cycle through the reconciler and the captured d
         await recordWholeCycle();
 
         expect(await recordedState()).toMatchObject({
-            listedAt: LISTED_AT,
-            soldAt: SOLD_AT,
-            reversibleAt: REVERSIBLE_AT,
+            listedAt: MP7_LISTED_AT,
+            soldAt: MP7_SENDING_AT,
+            reversibleAt: MP7_REVERSIBLE_AT,
             creditedAt: MP7_CREDITED_AT,
         });
     });
@@ -154,7 +156,7 @@ describe("Recording a real trade cycle through the reconciler and the captured d
     it("Should time the listing to the sale from CSGOEmpire's own times", async () => {
         await recordWholeCycle();
 
-        expect(TradeMetrics.of(await recordedState()).listedToSoldMs).toBe(SOLD_AT - LISTED_AT);
+        expect(TradeMetrics.of(await recordedState()).listedToSoldMs).toBe(MP7_SENDING_AT - MP7_LISTED_AT);
     });
 
     it("Should keep every step of the cycle in order, each dated after the one before", async () => {
@@ -172,7 +174,7 @@ describe("Recording a real trade cycle through the reconciler and the captured d
             await recordCycleMissingTheSale();
 
             expect(await recordedState()).toMatchObject({
-                listedAt: LISTED_AT,
+                listedAt: MP7_LISTED_AT,
                 soldAt: MP7_SELLER_CLICKED_SEND_AT,
                 reversibleAt: MP7_REVERSIBLE_AT,
             });
