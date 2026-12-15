@@ -1,4 +1,4 @@
-import type { Event } from "../building-blocks/event";
+import type { Event } from "@/packages/building-blocks/event";
 
 export type Handler = { eventName: string; handle: (event: Event<unknown>) => Promise<void> };
 

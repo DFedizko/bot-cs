@@ -1,7 +1,7 @@
 import { FooEvent } from "./__mocks__/foo.event";
 import { UpdatedEvent } from "./__mocks__/updated.event";
 import { CreatedEvent } from "./__mocks__/created.event";
-import { Mediator, type Handler } from "@/packages/application/mediator";
+import { Mediator, type Handler } from "@/packages/external/event-bus/event-bus.mediator";
 
 const fooEvent = new FooEvent();
 const createdEvent = new CreatedEvent();

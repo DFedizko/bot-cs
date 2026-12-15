@@ -1,6 +1,6 @@
 import type { EventBus } from "@/packages/application/event-bus";
 import type { EventListener } from "@/packages/application/event-listener";
-import { Mediator } from "@/packages/application/mediator";
+import { Mediator } from "@/packages/external/event-bus/event-bus.mediator";
 
 export class EventBusInMemorySync extends Mediator implements EventBus {
     addSubscribers(subscribers: EventListener[]): void {
