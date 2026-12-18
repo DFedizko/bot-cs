@@ -1,4 +1,4 @@
-import type { BucketSize } from "./time-bucket";
+import type { BucketSize } from "../time-bucket";
 
 export type ProfitBucketDto = {
     bucket: string;

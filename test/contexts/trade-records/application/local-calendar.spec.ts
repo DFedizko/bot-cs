@@ -1,4 +1,4 @@
-import { LocalCalendar } from "@/contexts/trade-records/application/show-profit-over-time/local-calendar";
+import { LocalCalendar } from "@/contexts/trade-records/application/local-calendar";
 
 const INSTANT = Date.parse("2026-12-01T02:30:00.000Z");
 

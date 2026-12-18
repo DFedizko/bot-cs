@@ -1,4 +1,4 @@
-import { BucketSize, TimeBucket } from "@/contexts/trade-records/application/show-profit-over-time/time-bucket";
+import { BucketSize, TimeBucket } from "@/contexts/trade-records/application/time-bucket";
 
 const DAY_MS = 86_400_000;
 const ONE_MS = 1;

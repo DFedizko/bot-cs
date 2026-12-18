@@ -1,6 +1,6 @@
 import type { TradesPeriod } from "../trades-period";
-import { LocalCalendar } from "./local-calendar";
-import { TimeBucket } from "./time-bucket";
+import { LocalCalendar } from "../local-calendar";
+import { TimeBucket } from "../time-bucket";
 import type { ShowProfitOverTimeResponse } from "./show-profit-over-time.response";
 
 export type CreditedProfit = {

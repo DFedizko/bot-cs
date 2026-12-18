@@ -1,5 +1,5 @@
 import { ProfitTimeline } from "@/contexts/trade-records/application/show-profit-over-time/profit-timeline";
-import { BucketSize } from "@/contexts/trade-records/application/show-profit-over-time/time-bucket";
+import { BucketSize } from "@/contexts/trade-records/application/time-bucket";
 
 const UTC = "UTC";
 const SAO_PAULO = "America/Sao_Paulo";
