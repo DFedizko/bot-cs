@@ -13,8 +13,10 @@ import { WantedItemsDaoDrizzle } from "../daos/wanted-items.dao.drizzle";
 import { DATABASE } from "@/packages/external/database/database.identifiers";
 import type { DrizzleDatabase } from "@/packages/external/database/drizzle-database";
 import { AccountsDaoInMemory } from "../../infrastructure/daos/accounts.dao.in-memory";
+import { AccountBalanceLookupInMemory } from "../../infrastructure/daos/account-balance.lookup.in-memory";
 import type { AccountStoreInMemory } from "../../infrastructure/stores/account.store.in-memory";
 import {
+    ACCOUNT_BALANCE_LOOKUP,
     ACCOUNT_STORE,
     ACCOUNTS_DAO,
     CATALOG_DETAILS_GATEWAY,
@@ -38,6 +40,9 @@ const bindDaos = ({ bind }: ContainerModuleLoadOptions): void => {
         .inSingletonScope();
     bind(ACCOUNTS_DAO)
         .toResolvedValue((store: AccountStoreInMemory) => new AccountsDaoInMemory(store), [ACCOUNT_STORE])
+        .inSingletonScope();
+    bind(ACCOUNT_BALANCE_LOOKUP)
+        .toResolvedValue((store: AccountStoreInMemory) => new AccountBalanceLookupInMemory(store), [ACCOUNT_STORE])
         .inSingletonScope();
 };
 
