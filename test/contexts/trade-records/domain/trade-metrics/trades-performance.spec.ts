@@ -61,6 +61,15 @@ describe("TradesPerformance", () => {
         expect(performance.toPrimitives().averageDailyReturnPpm).toBe(100_000);
     });
 
+    it("Should derive the daily return only from the trades with a cycle time", () => {
+        const performance = TradesPerformance.of([
+            trade({ costCents: 100, profitCents: 21, cycleTimeMs: 2 * DAY_MS }),
+            trade({ costCents: 100, profitCents: 100, cycleTimeMs: null }),
+        ]);
+
+        expect(performance.toPrimitives().averageDailyReturnPpm).toBe(100_000);
+    });
+
     it("Should have no averages when no trade has a known cost", () => {
         const performance = TradesPerformance.of([UNKNOWN_COST]);
 

@@ -10,7 +10,7 @@ export const tradesSummaryDoc = (body: Validator<unknown>): HttpRouteDoc => ({
     summary: "Summarize the account's trades in a period",
     description: [
         "The top cards of the dashboard, in coin cents. A trade counts in the period `from`–`to` (both included) by its credit date, so only credited trades count: the realized profit, money that really arrived.",
-        "The average return is the overall return, total profit over total cost, not a mean of each trade's return. The average cycle time is weighted by cost, and the average daily return compounds the overall return over that cycle time.",
+        "The average return is the overall return, total profit over total cost, not a mean of each trade's return. The average cycle time is weighted by cost, and the average daily return compounds the return of the trades with a known cycle time over that cycle time.",
         "A trade with an unknown cost counts in `creditedTrades` and `tradesWithoutCost`, but in no amount or average.",
         "`openTradesCostCents` is the money the open trades hold now (neither credited nor cancelled, disputed or reversed); it ignores the period.",
     ].join("\n\n"),

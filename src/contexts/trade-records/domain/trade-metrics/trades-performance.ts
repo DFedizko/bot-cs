@@ -42,18 +42,18 @@ export class TradesPerformance {
     }
 
     dailyReturn(): CycleReturn | undefined {
-        const overallReturn = this.overallReturn();
+        const timedReturn = this.returnOf(this.timedTrades());
         const cycleTime = this.averageCycleTime();
-        if (!overallReturn || !cycleTime || cycleTime.toMilliseconds() === 0) return undefined;
-        return CycleReturn.of(overallReturn, cycleTime);
+        if (!timedReturn || !cycleTime || cycleTime.toMilliseconds() === 0) return undefined;
+        return CycleReturn.of(timedReturn, cycleTime);
     }
 
     toPrimitives(): TradesPerformancePrimitives {
         return {
             creditedTrades: this.creditedTrades,
             tradesWithoutCost: this.creditedTrades - this.costed.length,
-            totalProfitCents: this.totalProfitCents(),
-            averageReturnBps: this.overallReturn()?.toBasisPoints() ?? null,
+            totalProfitCents: this.profitOf(this.costed),
+            averageReturnBps: this.returnOf(this.costed)?.toBasisPoints() ?? null,
             averageCycleTimeMs: this.averageCycleTime()?.toMilliseconds() ?? null,
             averageDailyReturnPpm: this.dailyReturn()?.toDailyPartsPerMillion() ?? null,
         };
@@ -63,19 +63,23 @@ export class TradesPerformance {
         return costCents !== null && profitCents !== null;
     }
 
-    private totalProfitCents(): number {
-        return this.costed.reduce((total, { profitCents }) => total + profitCents, TradesPerformance.START);
+    private profitOf(trades: readonly CostedTrade[]): number {
+        return trades.reduce((total, { profitCents }) => total + profitCents, TradesPerformance.START);
     }
 
-    private overallReturn(): Return | undefined {
-        const costCents = this.totalCostOf(this.costed);
+    private returnOf(trades: readonly CostedTrade[]): Return | undefined {
+        const costCents = this.totalCostOf(trades);
         if (costCents === TradesPerformance.START) return undefined;
-        const revenueCents = costCents + this.totalProfitCents();
+        const revenueCents = costCents + this.profitOf(trades);
         return Return.of(Profit.of({ costCents, revenueCents, final: true }), costCents);
     }
 
+    private timedTrades(): TimedTrade[] {
+        return this.costed.filter((trade): trade is TimedTrade => trade.cycleTimeMs !== null);
+    }
+
     private averageCycleTime(): CycleTime | undefined {
-        const timed = this.costed.filter((trade): trade is TimedTrade => trade.cycleTimeMs !== null);
+        const timed = this.timedTrades();
         const weights = this.totalCostOf(timed);
         if (weights === TradesPerformance.START) return undefined;
         const weighted = timed.reduce(

@@ -31,7 +31,7 @@ export const summarizeTradesResponseSchema = z
             EXAMPLE.averageCycleTimeMs,
         ).nullable(),
         averageDailyReturnPpm: whole(
-            "The daily return compounded from the overall return over the average cycle time, in parts per million",
+            "The return of the trades with a known cycle time, compounded over their average cycle time into a daily return, in parts per million",
             EXAMPLE.averageDailyReturnPpm,
         ).nullable(),
         openTradesCostCents: whole(
