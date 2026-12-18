@@ -1,6 +1,6 @@
 import { COIN, EUR, GBP, USD } from "@/contexts/shared-kernel/domain/currencies";
 import { CoinCent } from "@/contexts/trading/shared/domain/coin-cent";
-import type { CurrencyConverter } from "@/contexts/trading/shared/domain/currency-converter";
+import type { CurrencyConverter } from "@/contexts/shared-kernel/domain/currency-converter";
 import type { Currency } from "@/packages/domain-primitives/currency";
 import { Money } from "@/packages/domain-primitives/money";
 import { MaxForType, type MaxForPrimitives } from "../domain/wanted-item/max-for/max-for";

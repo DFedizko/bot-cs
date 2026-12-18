@@ -51,7 +51,7 @@ import { DATABASE } from "@/packages/external/database/database.identifiers";
 import type { DrizzleDatabase } from "@/packages/external/database/drizzle-database";
 import { bindBiddingQueries } from "./bidding-queries.bindings";
 import { UserCurrencyConverter } from "../../application/user-currency.converter";
-import { CurrencyConverter } from "@/contexts/trading/shared/domain/currency-converter";
+import { CurrencyConverter } from "@/contexts/shared-kernel/domain/currency-converter";
 import { NewItemWsController } from "../../infrastructure/controllers/new-item.ws-controller";
 import { AuctionUpdateWsController } from "../../infrastructure/controllers/auction-update.ws-controller";
 import { CsgoempireAuctionHttpAdapter } from "../http/csgoempire/csgoempire-auction.http.adapter";

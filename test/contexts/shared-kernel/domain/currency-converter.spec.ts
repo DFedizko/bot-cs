@@ -2,8 +2,9 @@ import type { Currency } from "@/packages/domain-primitives/currency";
 import { Money } from "@/packages/domain-primitives/money";
 import { DomainError } from "@/packages/error/domain-error";
 import { COIN, EUR, GBP, USD } from "@/contexts/shared-kernel/domain/currencies";
-import { CoinCent } from "@/contexts/trading/shared/domain/coin-cent";
-import { CurrencyConverter } from "@/contexts/trading/shared/domain/currency-converter";
+import { CurrencyConverter } from "@/contexts/shared-kernel/domain/currency-converter";
+
+const coinCents = (amount: number): Money => Money.fromCents({ amount, currency: COIN });
 
 const HUNDRED_COINS = 10000;
 const TEN_UNITS = 1000;
@@ -18,12 +19,12 @@ const converter = new CurrencyConverter();
 describe("CurrencyConverter", () => {
     describe("Rates", () => {
         it.each([
-            ["fromCoinToUsd", CoinCent(HUNDRED_COINS), money(6143, USD)],
-            ["fromCoinToEur", CoinCent(HUNDRED_COINS), money(5618, EUR)],
-            ["fromCoinToGbp", CoinCent(HUNDRED_COINS), money(4704, GBP)],
-            ["fromUsdToCoin", money(TEN_UNITS, USD), CoinCent(1628)],
-            ["fromEurToCoin", money(TEN_UNITS, EUR), CoinCent(1780)],
-            ["fromGbpToCoin", money(TEN_UNITS, GBP), CoinCent(2126)],
+            ["fromCoinToUsd", coinCents(HUNDRED_COINS), money(6143, USD)],
+            ["fromCoinToEur", coinCents(HUNDRED_COINS), money(5618, EUR)],
+            ["fromCoinToGbp", coinCents(HUNDRED_COINS), money(4704, GBP)],
+            ["fromUsdToCoin", money(TEN_UNITS, USD), coinCents(1628)],
+            ["fromEurToCoin", money(TEN_UNITS, EUR), coinCents(1780)],
+            ["fromGbpToCoin", money(TEN_UNITS, GBP), coinCents(2126)],
         ] as const)("Should convert with %s", (method, amount, expected) => {
             const converted = converter[method](amount);
 
@@ -33,7 +34,7 @@ describe("CurrencyConverter", () => {
 
     describe("Rounding", () => {
         it("Should round half up to the target's minor unit", () => {
-            const converted = converter.fromCoinToUsd(CoinCent(COIN_CENTS_ON_A_HALF));
+            const converted = converter.fromCoinToUsd(coinCents(COIN_CENTS_ON_A_HALF));
 
             expect(converted).toEqual(money(383926, USD));
         });
@@ -60,7 +61,7 @@ describe("CurrencyConverter", () => {
             ["EUR", "fromCoinToEur", "fromEurToCoin"],
             ["GBP", "fromCoinToGbp", "fromGbpToCoin"],
         ] as const)("Should keep coins within one coin cent after a trip through %s", (_code, out, back) => {
-            const coins = AMOUNTS.map(CoinCent);
+            const coins = AMOUNTS.map((amount) => coinCents(amount));
 
             const drifts = coins.map((coin) =>
                 Math.abs(converter[back](converter[out](coin)).toCents() - coin.toCents()),

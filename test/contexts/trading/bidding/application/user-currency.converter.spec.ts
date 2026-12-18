@@ -1,4 +1,4 @@
-import { CurrencyConverter } from "@/contexts/trading/shared/domain/currency-converter";
+import { CurrencyConverter } from "@/contexts/shared-kernel/domain/currency-converter";
 import { UserCurrency } from "@/contexts/trading/bidding/application/user-currency";
 import { UserCurrencyConverter } from "@/contexts/trading/bidding/application/user-currency.converter";
 
