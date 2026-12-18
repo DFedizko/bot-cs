@@ -1,3 +1,3 @@
 export interface AccountBalanceGateway {
-    totalOf(accountId: number): Promise<number>;
+    freeBalanceOf(accountId: number): Promise<number>;
 }

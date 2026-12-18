@@ -27,16 +27,16 @@ export class ForecastCapitalQueryHandler implements QueryHandler<ForecastCapital
         timeZone,
         months = DEFAULT_FORECAST_MONTHS,
     }: ForecastCapitalQuery): Promise<ForecastCapitalResponse> {
-        const [balanceCents, open, credited] = await Promise.all([
-            this.balances.totalOf(accountId),
+        const [freeBalanceCents, open, credited] = await Promise.all([
+            this.balances.freeBalanceOf(accountId),
             this.dao.sumOpenTrades(accountId),
             this.dao.listCredited(accountId, { from, to }),
         ]);
         const performance = TradesPerformance.of(credited);
-        const startingCapitalCents = balanceCents + open.costCents;
+        const startingCapitalCents = freeBalanceCents + open.costCents;
         const forecast = CapitalForecast.of({ startingCapitalCents, performance, months }).toPrimitives();
         return {
-            balanceCents,
+            freeBalanceCents,
             openTradesCostCents: open.costCents,
             startingCapitalCents,
             dailyReturnPpm: performance.toPrimitives().averageDailyReturnPpm,

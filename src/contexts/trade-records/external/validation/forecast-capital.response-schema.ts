@@ -28,10 +28,13 @@ const barSchema = z
 
 export const forecastCapitalResponseSchema = z
     .object({
-        balanceCents: cents("The account's total CSGOEmpire balance, reserved money included", EXAMPLE.balanceCents),
+        freeBalanceCents: cents(
+            "The account's CSGOEmpire balance free to spend: the total less the money reserved for bids and pending withdrawals, which open trades already hold",
+            EXAMPLE.freeBalanceCents,
+        ),
         openTradesCostCents: cents("The cost of the account's open trades", EXAMPLE.openTradesCostCents),
         startingCapitalCents: cents(
-            "The balance plus the open trades: what the forecast compounds",
+            "The free balance plus the open trades: what the forecast compounds",
             EXAMPLE.startingCapitalCents,
         ),
         dailyReturnPpm: cents(

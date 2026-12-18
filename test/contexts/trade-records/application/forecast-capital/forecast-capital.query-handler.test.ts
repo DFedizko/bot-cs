@@ -26,10 +26,22 @@ const ONE_PERCENT_DAILY_FOR_2_DAYS = 10_201;
 const THREE_MONTHS = 3;
 const DEFAULT_MONTHS = 12;
 
+const OPEN_PURCHASE_ID = 2;
+
 const withAccount = () =>
     container
         .get(ACCOUNT_REPOSITORY)
         .save(Account.sync({ id: ACCOUNT_ID, name: "Empire main", totalAmount: BALANCE_CENTS }));
+
+const withPendingWithdrawal = () =>
+    container.get(ACCOUNT_REPOSITORY).save(
+        Account.sync({
+            id: ACCOUNT_ID,
+            name: "Empire main",
+            totalAmount: BALANCE_CENTS + OPEN_COST,
+            reservations: { [OPEN_PURCHASE_ID]: OPEN_COST },
+        }),
+    );
 
 const forecast = (months?: ForecastMonths) =>
     container
@@ -44,8 +56,8 @@ describe("ForecastCapitalQueryHandler", () => {
         container.rebind(CLOCK).toConstantValue(new ClockFakeAdapter(NOW));
     });
 
-    it("Should forecast the balance plus the open trades, month by month, from the period's daily return", async () => {
-        await withAccount();
+    it("Should forecast the free balance plus the open trades, month by month, from the period's daily return", async () => {
+        await withPendingWithdrawal();
         await savedLedger(container, [
             creditedOn({
                 purchaseId: 1,
@@ -54,13 +66,13 @@ describe("ForecastCapitalQueryHandler", () => {
                 purchaseCents: COST_CENTS,
                 boughtAt: CREDITED_AT - 2 * DAY_MS,
             }),
-            openTrade(2, OPEN_COST),
+            openTrade(OPEN_PURCHASE_ID, OPEN_COST),
         ]);
 
         const capital = await forecast(THREE_MONTHS);
 
         expect(capital).toEqual({
-            balanceCents: BALANCE_CENTS,
+            freeBalanceCents: BALANCE_CENTS,
             openTradesCostCents: OPEN_COST,
             startingCapitalCents: 105_000,
             dailyReturnPpm: 10_000,

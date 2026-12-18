@@ -5,7 +5,8 @@ import { ACCOUNT_REPOSITORY } from "@/contexts/trading/bidding/external/di/biddi
 import { ACCOUNT_BALANCE_GATEWAY } from "@/contexts/trade-records/external/di/trade-records-dashboard.identifiers";
 import { AccountBalanceUnknownError } from "@/contexts/trade-records/application/forecast-capital/account-balance-unknown.error";
 
-const ACCOUNT = { id: 303119, name: "Empire main", totalAmount: 250_000, reservations: { 288767047: 17_149 } };
+const RESERVED_CENTS = 17_149;
+const ACCOUNT = { id: 303119, name: "Empire main", totalAmount: 250_000, reservations: { 288767047: RESERVED_CENTS } };
 const UNKNOWN_ACCOUNT_ID = 404;
 
 let container: Container;
@@ -15,17 +16,17 @@ describe("AccountBalanceGatewayBiddingAdapter", () => {
         container = testContainer();
     });
 
-    it("Should give the account's total balance, reserved money included", async () => {
+    it("Should give the free balance, without the money reserved for bids and pending withdrawals", async () => {
         await container.get(ACCOUNT_REPOSITORY).save(Account.sync(ACCOUNT));
 
-        const total = await container.get(ACCOUNT_BALANCE_GATEWAY).totalOf(ACCOUNT.id);
+        const free = await container.get(ACCOUNT_BALANCE_GATEWAY).freeBalanceOf(ACCOUNT.id);
 
-        expect(total).toBe(ACCOUNT.totalAmount);
+        expect(free).toBe(ACCOUNT.totalAmount - RESERVED_CENTS);
     });
 
     it("Should refuse an account whose balance bidding doesn't know", async () => {
-        const total = container.get(ACCOUNT_BALANCE_GATEWAY).totalOf(UNKNOWN_ACCOUNT_ID);
+        const free = container.get(ACCOUNT_BALANCE_GATEWAY).freeBalanceOf(UNKNOWN_ACCOUNT_ID);
 
-        await expect(total).rejects.toThrow(AccountBalanceUnknownError);
+        await expect(free).rejects.toThrow(AccountBalanceUnknownError);
     });
 });

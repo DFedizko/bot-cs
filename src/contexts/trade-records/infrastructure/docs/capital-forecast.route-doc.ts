@@ -10,7 +10,7 @@ export const capitalForecastDoc = (body: Validator<unknown>): HttpRouteDoc => ({
     summary: "Forecast the account's capital",
     description: [
         "Compounds the account's capital month by month from the period's average daily return, in coin cents.",
-        "The starting capital is the account's total CSGOEmpire balance plus the cost of its open trades. The monthly growth is `(1 + daily return)^(365/12) − 1`, so both the return and the time to sell drive it, and each bar holds `starting capital × (1 + monthly growth)^n` for the next `months` months (3, 6, 12 or 24; 12 by default).",
+        "The starting capital is the account's free CSGOEmpire balance (its total less the money reserved for bids and pending withdrawals, so nothing is counted twice) plus the cost of its open trades. The monthly growth is `(1 + daily return)^(365/12) − 1`, so both the return and the time to sell drive it, and each bar holds `starting capital × (1 + monthly growth)^n` for the next `months` months (3, 6, 12 or 24; 12 by default).",
         "Without a credited trade with a known cost in the period, or without a cycle time, it returns the starting capital, no bars and the `gap` that says why. It never invents a rate.",
     ].join("\n\n"),
     tags: [DASHBOARD_TAG],

@@ -34,7 +34,7 @@ export const PROFIT_OVER_TIME_EXAMPLE: ShowProfitOverTimeResponse = {
 };
 
 export const CAPITAL_FORECAST_EXAMPLE: ForecastCapitalResponse = {
-    balanceCents: 100_000,
+    freeBalanceCents: 100_000,
     openTradesCostCents: 5_000,
     startingCapitalCents: 105_000,
     dailyReturnPpm: 10_000,
@@ -47,7 +47,7 @@ export const CAPITAL_FORECAST_EXAMPLE: ForecastCapitalResponse = {
 };
 
 export const NO_FORECAST_EXAMPLE: ForecastCapitalResponse = {
-    balanceCents: 100_000,
+    freeBalanceCents: 100_000,
     openTradesCostCents: 5_000,
     startingCapitalCents: 105_000,
     dailyReturnPpm: null,

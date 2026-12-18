@@ -5,7 +5,7 @@ export type ForecastMonthDto = ForecastBar & {
 };
 
 export type ForecastCapitalResponse = {
-    balanceCents: number;
+    freeBalanceCents: number;
     openTradesCostCents: number;
     startingCapitalCents: number;
     dailyReturnPpm: number | null;

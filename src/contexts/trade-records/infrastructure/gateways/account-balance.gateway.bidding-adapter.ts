@@ -5,9 +5,9 @@ import { AccountBalanceUnknownError } from "../../application/forecast-capital/a
 export class AccountBalanceGatewayBiddingAdapter implements AccountBalanceGateway {
     constructor(private readonly lookup: AccountBalanceLookup) {}
 
-    async totalOf(accountId: number): Promise<number> {
+    async freeBalanceOf(accountId: number): Promise<number> {
         const balance = await this.lookup.findByAccountId(accountId);
         if (!balance) throw new AccountBalanceUnknownError(accountId);
-        return balance.total;
+        return balance.available;
     }
 }
