@@ -21,19 +21,19 @@ export class CycleReturn extends ValueObject<{ ratio: number; days: number }> {
     }
 
     toDailyPartsPerMillion(): number {
-        return this.toPartsPerMillion(this.compoundOver(CycleReturn.WHOLE));
+        return this.toPartsPerMillion(this.growthOver(CycleReturn.WHOLE));
     }
 
     toAnnualizedPartsPerMillion(): number {
-        return this.toPartsPerMillion(this.compoundOver(CycleReturn.YEAR_DAYS));
+        return this.toPartsPerMillion(this.growthOver(CycleReturn.YEAR_DAYS));
+    }
+
+    growthOver(days: number): number {
+        const growth = CycleReturn.WHOLE + this.value.ratio;
+        return growth ** (days / this.value.days) - CycleReturn.WHOLE;
     }
 
     private toPartsPerMillion(ratio: number): number {
         return Math.round(ratio * CycleReturn.PARTS_PER_MILLION);
-    }
-
-    private compoundOver(days: number): number {
-        const growth = CycleReturn.WHOLE + this.value.ratio;
-        return growth ** (days / this.value.days) - CycleReturn.WHOLE;
     }
 }

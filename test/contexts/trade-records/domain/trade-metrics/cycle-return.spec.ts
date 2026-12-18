@@ -8,6 +8,7 @@ const DAY_MS = 86_400_000;
 const YEAR_DAYS = 365;
 const BOUGHT_AT = 0;
 const DAILY_ONE_PERCENT_PPM = 10_000;
+const DAILY_TEN_PERCENT_PPM = 100_000;
 
 const returnOf = (costCents: number, revenueCents: number) =>
     Return.of(Profit.of({ costCents, revenueCents, final: true }), costCents);
@@ -32,6 +33,10 @@ describe("CycleReturn", () => {
 
     it("Should keep the daily return it was given", () => {
         expect(CycleReturn.ofDaily(DAILY_ONE_PERCENT_PPM).toDailyPartsPerMillion()).toBe(DAILY_ONE_PERCENT_PPM);
+    });
+
+    it("Should compound the daily return over any number of days", () => {
+        expect(CycleReturn.ofDaily(DAILY_TEN_PERCENT_PPM).growthOver(2)).toBeCloseTo(0.21);
     });
 
     it("Should refuse a cycle that took no time", () => {
