@@ -3,7 +3,11 @@ import { QUERY_HANDLER } from "@/packages/external/di/packages.identifiers";
 import { DATABASE } from "@/packages/external/database/database.identifiers";
 import type { UpcasterRegistry } from "@/packages/infrastructure/event-sourcing/upcaster-registry";
 import type { DrizzleDatabase } from "@/packages/external/database/drizzle-database";
+import type { CatalogLookup } from "@/contexts/catalog";
+import { CATALOG_LOOKUP } from "@/contexts/catalog/external/di/catalog.identifiers";
 import type { TradeRecordsDao } from "../../application/list-trade-records/trade-records.dao";
+import type { CatalogDetailsGateway } from "../../application/list-trade-records/catalog-details.gateway";
+import { CatalogDetailsGatewayAdapter } from "../../infrastructure/gateways/catalog-details.gateway.adapter";
 import { ListTradeRecordsQueryHandler } from "../../application/list-trade-records/list-trade-records.query-handler";
 import { TradeRecordsDaoDrizzle } from "../daos/trade-records.dao.drizzle";
 import type { TradeRecordDetailDao } from "../../application/get-trade-record/trade-record-detail.dao";
@@ -12,6 +16,7 @@ import { TradeRecordDetailDaoDrizzle } from "../daos/trade-record-detail.dao.dri
 import {
     GET_TRADE_RECORD_HANDLER,
     LIST_TRADE_RECORDS_HANDLER,
+    TRADE_RECORD_CATALOG,
     TRADE_RECORD_DETAIL_DAO,
     TRADE_RECORD_UPCASTERS,
     TRADE_RECORDS_DAO,
@@ -23,8 +28,14 @@ export const bindTradeRecordQueries = ({ bind }: ContainerModuleLoadOptions): vo
     bind(TRADE_RECORDS_DAO)
         .toResolvedValue((database: DrizzleDatabase) => new TradeRecordsDaoDrizzle(database), [DATABASE])
         .inSingletonScope();
+    bind(TRADE_RECORD_CATALOG)
+        .toResolvedValue((lookup: CatalogLookup) => new CatalogDetailsGatewayAdapter(lookup), [CATALOG_LOOKUP])
+        .inSingletonScope();
     bind(LIST_TRADE_RECORDS_HANDLER)
-        .toResolvedValue((dao: TradeRecordsDao) => new ListTradeRecordsQueryHandler(dao), [TRADE_RECORDS_DAO])
+        .toResolvedValue(
+            (dao: TradeRecordsDao, catalog: CatalogDetailsGateway) => new ListTradeRecordsQueryHandler(dao, catalog),
+            [TRADE_RECORDS_DAO, TRADE_RECORD_CATALOG],
+        )
         .inSingletonScope();
     bind(TRADE_RECORD_DETAIL_DAO)
         .toResolvedValue(
