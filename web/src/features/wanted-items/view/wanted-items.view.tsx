@@ -1,3 +1,4 @@
+import { Pager } from "@/shared/ui/components/pager";
 import type { WantedItemsViewModel } from "../view-model/useWantedItemsViewModel";
 import { WantedItemsEmpty } from "./components/wanted-items-empty";
 import { WantedItemsError } from "./components/wanted-items-error";
@@ -5,7 +6,6 @@ import { WantedItemsGrid } from "./components/wanted-items-grid";
 import { WantedItemsList } from "./components/wanted-items-list";
 import { WantedItemsLoading } from "./components/wanted-items-loading";
 import { WantedItemsNoMatch } from "./components/wanted-items-no-match";
-import { WantedItemsPager } from "./components/wanted-items-pager";
 import { WantedItemsToolbar } from "./components/wanted-items-toolbar";
 import { RemoveWantedItemDialog } from "./components/remove-wanted-item-dialog";
 
@@ -31,7 +31,12 @@ export function WantedItemsView(viewModel: WantedItemsViewModel) {
                 <WantedItemsContent {...viewModel} />
             )}
             {status === "ready" && (
-                <WantedItemsPager pagination={pagination} onPageChange={selectPage} onPageSizeChange={selectPageSize} />
+                <Pager
+                    pagination={pagination}
+                    unit="items"
+                    onPageChange={selectPage}
+                    onPageSizeChange={selectPageSize}
+                />
             )}
             <RemoveWantedItemDialog
                 item={viewModel.removing}
