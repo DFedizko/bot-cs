@@ -1,5 +1,6 @@
 import { identifier } from "@/packages/external/di/identifier";
 import type { QueryHandler } from "@/packages/building-blocks/query-handler";
+import type { HttpController } from "@/packages/infrastructure/http/http-controller";
 import type { SummarizeTradesQuery } from "../../application/summarize-trades/summarize-trades.query";
 import type { SummarizeTradesResponse } from "../../application/summarize-trades/summarize-trades.response";
 import type { ShowProfitOverTimeQuery } from "../../application/show-profit-over-time/show-profit-over-time.query";
@@ -17,3 +18,6 @@ export const SHOW_PROFIT_OVER_TIME_HANDLER =
     identifier<QueryHandler<ShowProfitOverTimeQuery, ShowProfitOverTimeResponse>>("ShowProfitOverTimeHandler");
 export const FORECAST_CAPITAL_HANDLER =
     identifier<QueryHandler<ForecastCapitalQuery, ForecastCapitalResponse>>("ForecastCapitalHandler");
+export const TRADES_SUMMARY_CONTROLLER = identifier<HttpController>("TradesSummaryController");
+export const PROFIT_OVER_TIME_CONTROLLER = identifier<HttpController>("ProfitOverTimeController");
+export const CAPITAL_FORECAST_CONTROLLER = identifier<HttpController>("CapitalForecastController");

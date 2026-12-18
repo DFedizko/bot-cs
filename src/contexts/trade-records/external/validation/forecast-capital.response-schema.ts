@@ -1,0 +1,55 @@
+import z from "zod";
+import { ForecastGap } from "../../domain/trade-metrics/capital-forecast";
+import type { ForecastCapitalResponse } from "../../application/forecast-capital/forecast-capital.response";
+import { CAPITAL_FORECAST_EXAMPLE as EXAMPLE } from "../../infrastructure/docs/dashboard.example";
+
+const [FIRST_BAR] = EXAMPLE.bars;
+
+const cents = (description: string, example: number | null | undefined) =>
+    z
+        .number()
+        .int()
+        .meta({ description, examples: [example] });
+
+const barSchema = z
+    .object({
+        month: z
+            .string()
+            .meta({ description: "The forecast month, in the asked time zone", examples: [FIRST_BAR?.month] }),
+        monthsAhead: z
+            .number()
+            .int()
+            .positive()
+            .meta({ description: "How many months from now", examples: [FIRST_BAR?.monthsAhead] }),
+        capitalCents: cents("The expected capital at the end of the month, in coin cents", FIRST_BAR?.capitalCents),
+        profitCents: cents("The expected capital over the starting capital, in coin cents", FIRST_BAR?.profitCents),
+    })
+    .meta({ examples: [FIRST_BAR] });
+
+export const forecastCapitalResponseSchema = z
+    .object({
+        balanceCents: cents("The account's total CSGOEmpire balance, reserved money included", EXAMPLE.balanceCents),
+        openTradesCostCents: cents("The cost of the account's open trades", EXAMPLE.openTradesCostCents),
+        startingCapitalCents: cents(
+            "The balance plus the open trades: what the forecast compounds",
+            EXAMPLE.startingCapitalCents,
+        ),
+        dailyReturnPpm: cents(
+            "The period's average daily return, in parts per million",
+            EXAMPLE.dailyReturnPpm,
+        ).nullable(),
+        monthlyGrowthPpm: cents(
+            "The daily return compounded over an average month (365/12 days), in parts per million",
+            EXAMPLE.monthlyGrowthPpm,
+        ).nullable(),
+        bars: z.array(barSchema).meta({ description: "One bar per future month; empty when there is no forecast" }),
+        gap: z
+            .enum(ForecastGap)
+            .nullable()
+            .meta({
+                description:
+                    "Why there is no forecast: no_credited_trade_with_cost or unknown_cycle_time; null when there is one",
+                examples: [ForecastGap.NO_CREDITED_TRADE_WITH_COST],
+            }),
+    })
+    .meta({ examples: [EXAMPLE] }) satisfies z.ZodType<ForecastCapitalResponse>;

@@ -7,7 +7,7 @@ import {
 const DAY_MS = 86_400_000;
 const STARTING_CAPITAL_CENTS = 100_000;
 const THREE_MONTHS = 3;
-const MONTHLY_GROWTH_AT_ONE_PERCENT_A_DAY_PPM = 353_449;
+const MONTHLY_AT_1_PERCENT_DAILY_PPM = 353_449;
 
 const trade = (overrides: Partial<CreditedTrade> = {}): CreditedTrade => ({
     costCents: 10_000,
@@ -27,7 +27,7 @@ describe("CapitalForecast", () => {
     it("Should compound the daily return over an average month into the monthly growth", () => {
         const forecast = forecastOf([trade()]);
 
-        expect(forecast.monthlyGrowthPpm).toBe(MONTHLY_GROWTH_AT_ONE_PERCENT_A_DAY_PPM);
+        expect(forecast.monthlyGrowthPpm).toBe(MONTHLY_AT_1_PERCENT_DAILY_PPM);
     });
 
     it("Should give one bar per future month with its expected capital and its profit", () => {

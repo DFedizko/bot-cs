@@ -22,7 +22,7 @@ const CREDITED_AT = Date.parse("2026-12-10T12:00:00.000Z");
 const BALANCE_CENTS = 100_000;
 const OPEN_COST = 5_000;
 const COST_CENTS = 10_000;
-const ONE_PERCENT_A_DAY_OVER_TWO_DAYS = 10_201;
+const ONE_PERCENT_DAILY_FOR_2_DAYS = 10_201;
 const THREE_MONTHS = 3;
 const DEFAULT_MONTHS = 12;
 
@@ -50,7 +50,7 @@ describe("ForecastCapitalQueryHandler", () => {
             creditedOn({
                 purchaseId: 1,
                 creditedAt: CREDITED_AT,
-                creditedCents: ONE_PERCENT_A_DAY_OVER_TWO_DAYS,
+                creditedCents: ONE_PERCENT_DAILY_FOR_2_DAYS,
                 purchaseCents: COST_CENTS,
                 boughtAt: CREDITED_AT - 2 * DAY_MS,
             }),
@@ -77,7 +77,7 @@ describe("ForecastCapitalQueryHandler", () => {
     it("Should forecast 12 months when no number of months is asked for", async () => {
         await withAccount();
         await savedLedger(container, [
-            creditedOn({ purchaseId: 1, creditedAt: CREDITED_AT, creditedCents: ONE_PERCENT_A_DAY_OVER_TWO_DAYS }),
+            creditedOn({ purchaseId: 1, creditedAt: CREDITED_AT, creditedCents: ONE_PERCENT_DAILY_FOR_2_DAYS }),
         ]);
 
         const capital = await forecast();
