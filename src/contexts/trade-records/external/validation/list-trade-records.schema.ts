@@ -11,11 +11,12 @@ import {
     marketNameFilterField,
     originFilterField,
     searchFilterField,
+    showInCurrencyField,
     statusFilterField,
 } from "./trade-record.fields";
 
 export const listTradeRecordsSchema = queryOptionsSchema(
-    { include: includeReturnsField },
+    { include: includeReturnsField, currency: showInCurrencyField },
     {
         sort: { fields: TRADE_RECORDS_SORT_FIELDS, default: DEFAULT_TRADE_RECORDS_SORT },
         filters: {

@@ -1,7 +1,9 @@
 import z from "zod";
 import { itemRaritySchema } from "@/contexts/shared-kernel/external/validation/item-rarity.schema";
 import { TRADE_RECORD_CATALOG_EXAMPLE as CATALOG } from "../../infrastructure/docs/trade-records-page.example";
-import { tradeRecordSchema } from "./trade-record.response-schema";
+import { tradeRecordSchemaIn } from "./trade-record.response-schema";
+
+const IN_ASKED_CURRENCY = "in coin cents or in the minor units of the asked currency";
 
 const catalogSchema = z
     .object({
@@ -21,4 +23,4 @@ const catalogSchema = z
         examples: [CATALOG],
     });
 
-export const tradeRecordListItemSchema = tradeRecordSchema.extend({ catalog: catalogSchema });
+export const tradeRecordListItemSchema = tradeRecordSchemaIn(IN_ASKED_CURRENCY).extend({ catalog: catalogSchema });

@@ -6,11 +6,14 @@ import type { CatalogDetailsByName, CatalogDetailsGateway } from "./catalog-deta
 import { DEFAULT_TRADE_RECORDS_SORT, ListTradeRecordsQuery } from "./list-trade-records.query";
 import type { ListTradeRecordsResponse, TradeRecordListItemDto } from "./list-trade-records.response";
 import type { TradeRecordsDao } from "./trade-records.dao";
+import type { TradeRecordAmountsConverter } from "./trade-record-amounts.converter";
+import type { TradeRecordCurrency } from "./trade-record-currency";
 
 export class ListTradeRecordsQueryHandler implements QueryHandler<ListTradeRecordsQuery, ListTradeRecordsResponse> {
     constructor(
         private readonly dao: TradeRecordsDao,
         private readonly catalog: CatalogDetailsGateway,
+        private readonly amounts: TradeRecordAmountsConverter,
     ) {}
 
     subscribedTo(): string {
@@ -23,10 +26,12 @@ export class ListTradeRecordsQueryHandler implements QueryHandler<ListTradeRecor
         page,
         pageSize,
         include = [],
+        currency,
     }: ListTradeRecordsQuery): Promise<ListTradeRecordsResponse> {
         const records = await this.dao.list({ filters, sort }, withDefaultPage({ page, pageSize }));
         const details = await this.catalog.findByNames(records.items.map(({ marketHashName }) => marketHashName));
-        return { ...records, items: records.items.map((record) => this.toItem(record, include, details)) };
+        const items = records.items.map((record) => this.toItem(record, include, details));
+        return currency ? this.showIn({ ...records, items }, currency) : { ...records, items };
     }
 
     private toItem(
@@ -35,5 +40,9 @@ export class ListTradeRecordsQueryHandler implements QueryHandler<ListTradeRecor
         details: CatalogDetailsByName,
     ): TradeRecordListItemDto {
         return { ...TradeRecordReturns.showing(include, record), catalog: details.get(record.marketHashName) ?? null };
+    }
+
+    private showIn(page: ListTradeRecordsResponse, currency: TradeRecordCurrency): ListTradeRecordsResponse {
+        return { ...page, items: page.items.map((item) => this.amounts.showIn(item, currency)), currency };
     }
 }

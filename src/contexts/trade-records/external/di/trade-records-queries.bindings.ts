@@ -7,6 +7,8 @@ import type { CatalogLookup } from "@/contexts/catalog";
 import { CATALOG_LOOKUP } from "@/contexts/catalog/external/di/catalog.identifiers";
 import type { TradeRecordsDao } from "../../application/list-trade-records/trade-records.dao";
 import type { CatalogDetailsGateway } from "../../application/list-trade-records/catalog-details.gateway";
+import { CurrencyConverter } from "@/contexts/shared-kernel/domain/currency-converter";
+import { TradeRecordAmountsConverter } from "../../application/list-trade-records/trade-record-amounts.converter";
 import { CatalogDetailsGatewayAdapter } from "../../infrastructure/gateways/catalog-details.gateway.adapter";
 import { ListTradeRecordsQueryHandler } from "../../application/list-trade-records/list-trade-records.query-handler";
 import { TradeRecordsDaoDrizzle } from "../daos/trade-records.dao.drizzle";
@@ -33,7 +35,12 @@ export const bindTradeRecordQueries = ({ bind }: ContainerModuleLoadOptions): vo
         .inSingletonScope();
     bind(LIST_TRADE_RECORDS_HANDLER)
         .toResolvedValue(
-            (dao: TradeRecordsDao, catalog: CatalogDetailsGateway) => new ListTradeRecordsQueryHandler(dao, catalog),
+            (dao: TradeRecordsDao, catalog: CatalogDetailsGateway) =>
+                new ListTradeRecordsQueryHandler(
+                    dao,
+                    catalog,
+                    new TradeRecordAmountsConverter(new CurrencyConverter()),
+                ),
             [TRADE_RECORDS_DAO, TRADE_RECORD_CATALOG],
         )
         .inSingletonScope();

@@ -5,7 +5,11 @@ import { DEFAULT_PAGE_SIZE, FIRST_PAGE } from "@/packages/building-blocks/pagina
 import { HttpStatus } from "@/packages/infrastructure/http/http-status";
 import { TradeRecordStatus } from "@/contexts/trade-records/domain/trade-record/trade-record-status";
 import { creditedTrade, manualPurchase, savedLedger } from "../../application/__builders__/trade-ledger.builder";
-import { EMPTY_SEARCH } from "@/contexts/trade-records/infrastructure/docs/trade-record.error-examples";
+import {
+    EMPTY_SEARCH,
+    UNKNOWN_CURRENCY,
+} from "@/contexts/trade-records/infrastructure/docs/trade-record.error-examples";
+import { TradeRecordCurrency } from "@/contexts/trade-records/application/list-trade-records/trade-record-currency";
 import { startTradeRecordsApi, TRADE_RECORDS_PATH } from "./__builders__/trade-records-api.builder";
 
 const GET = "GET";
@@ -80,6 +84,23 @@ describe("ListTradeRecordsHttpController", () => {
         expect({ status, body: JSON.parse(page) }).toEqual({
             status: HttpStatus.BAD_REQUEST,
             body: EMPTY_SEARCH.value,
+        });
+    });
+
+    it("Should show the amounts in the currency asked for", async () => {
+        await ledger();
+
+        const { page } = await list(`?currency=${TradeRecordCurrency.EUR}`);
+
+        expect(page.currency).toBe(TradeRecordCurrency.EUR);
+    });
+
+    it("Should answer bad request for a currency the bot doesn't show", async () => {
+        const { status, page } = await list("?currency=eur");
+
+        expect({ status, body: JSON.parse(page) }).toEqual({
+            status: HttpStatus.BAD_REQUEST,
+            body: UNKNOWN_CURRENCY.value,
         });
     });
 
