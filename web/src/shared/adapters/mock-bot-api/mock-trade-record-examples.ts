@@ -1,0 +1,77 @@
+import { createMockTradeRecord } from "./create-mock-trade-record";
+import type { MockTradeRecord } from "./mock-trade-record";
+
+const HOUR = 3_600_000;
+const DAY = 24 * HOUR;
+
+export const MOCK_TRADE_RECORD_EXAMPLES: ReadonlyArray<MockTradeRecord> = [
+    createMockTradeRecord({
+        id: "019ae0f4-0005-7000-8000-000000000005",
+        marketHashName: "M4A1-S | Printstream (Minimal Wear)",
+        status: "sold",
+        purchaseCents: 18000,
+        listedCents: 19900,
+        saleCents: 19900,
+        boughtAt: "2026-12-04T12:00:00.000Z",
+        listedAt: "2026-12-08T12:00:00.000Z",
+        soldAt: "2026-12-09T12:00:00.000Z",
+    }),
+    createMockTradeRecord({
+        id: "019ae0f4-0003-7000-8000-000000000003",
+        marketHashName: "★ Karambit | Doppler (Factory New)",
+        status: "listed",
+        purchaseCents: 61000,
+        listedCents: 66000,
+        boughtAt: "2026-12-03T12:00:00.000Z",
+        listedAt: "2026-12-08T12:00:00.000Z",
+    }),
+    createMockTradeRecord({
+        id: "019ae0f4-0001-7000-8000-000000000001",
+        marketHashName: "AWP | Asiimov (Field-Tested)",
+        status: "credited",
+        purchaseCents: 9200,
+        recommendedCents: 9500,
+        listedCents: 10500,
+        saleCents: 10500,
+        creditedCents: 10500,
+        profitCents: 1300,
+        returnBps: 1413,
+        cycleTimeMs: 9 * DAY + 4 * HOUR,
+        dailyReturnPpm: 14794,
+        boughtAt: "2026-12-01T12:00:00.000Z",
+        soldAt: "2026-12-06T12:00:00.000Z",
+        creditedAt: "2026-12-10T16:00:00.000Z",
+    }),
+    createMockTradeRecord({
+        id: "019ae0f4-0006-7000-8000-000000000006",
+        marketHashName: "AWP | Asiimov (Field-Tested)",
+        status: "cancelled",
+        purchaseCents: 9100,
+        boughtAt: "2026-11-30T12:00:00.000Z",
+    }),
+    createMockTradeRecord({
+        id: "019ae0f4-0002-7000-8000-000000000002",
+        marketHashName: "StatTrak™ AK-47 | Redline (Field-Tested)",
+        origin: "manual",
+        status: "credited",
+        purchaseCents: 3100,
+        listedCents: 2950,
+        saleCents: 2950,
+        creditedCents: 2950,
+        profitCents: -150,
+        returnBps: -484,
+        cycleTimeMs: 12 * DAY,
+        dailyReturnPpm: -4126,
+        boughtAt: "2026-11-28T12:00:00.000Z",
+        soldAt: "2026-12-05T12:00:00.000Z",
+        creditedAt: "2026-12-10T12:00:00.000Z",
+    }),
+    createMockTradeRecord({
+        id: "019ae0f4-0004-7000-8000-000000000004",
+        marketHashName: "Name Tag",
+        origin: "unknown",
+        status: "listed",
+        listedCents: 120,
+        listedAt: "2026-12-07T12:00:00.000Z",
+    }),
+];
