@@ -18,6 +18,7 @@ export type TradeRecordsFilters = {
     status?: TradeRecordStatus;
     accountId?: number;
     marketHashName?: string;
+    search?: string;
     origin?: TradeRecordOrigin;
 };
 

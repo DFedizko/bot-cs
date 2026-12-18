@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, isNull, type SQL, type SQLWrapper } from "drizzle-orm";
+import { and, asc, desc, eq, gt, isNull, sql, type SQL, type SQLWrapper } from "drizzle-orm";
 import type { DrizzleDatabase } from "@/packages/external/database/drizzle-database";
 import { FIRST_PAGE, type Pagination } from "@/packages/building-blocks/pagination";
 import type { Paginated } from "@/packages/building-blocks/paginated";
@@ -21,6 +21,7 @@ export class TradeRecordsDaoDrizzle implements TradeRecordsDao {
         return: records.returnBps,
         dailyReturn: records.dailyReturnPpm,
     };
+    private static readonly NOT_FOUND = 0;
     private static readonly NEWEST_FIRST = [desc(records.boughtAt), desc(records.tradeRecordId)];
 
     constructor(private readonly database: DrizzleDatabase) {}
@@ -48,11 +49,18 @@ export class TradeRecordsDaoDrizzle implements TradeRecordsDao {
             this.equalTo(records.accountId, filters.accountId),
             this.equalTo(records.marketHashName, filters.marketHashName),
             this.equalTo(records.origin, filters.origin),
+            this.containing(filters.search),
         );
     }
 
     private equalTo<TValue>(column: Parameters<typeof eq>[0], value: TValue | undefined): SQL | undefined {
         return value === undefined ? undefined : eq(column, value);
+    }
+
+    private containing(search: string | undefined): SQL | undefined {
+        if (search === undefined) return undefined;
+        const position = sql`instr(lower(${records.marketHashName}), ${search.toLowerCase()})`;
+        return gt(position, TradeRecordsDaoDrizzle.NOT_FOUND);
     }
 
     private orderFor({ field, order }: TradeRecordsSort): SQL[] {

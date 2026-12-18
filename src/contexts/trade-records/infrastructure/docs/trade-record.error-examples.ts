@@ -72,3 +72,12 @@ export const UNKNOWN_RETURN = {
         ],
     },
 };
+
+export const EMPTY_SEARCH = {
+    summary: "The search text is empty",
+    value: {
+        code: VALIDATION_ERROR,
+        message: "Invalid input: search",
+        fields: [{ path: "search", message: "Too small: expected string to have >=1 characters" }],
+    },
+};

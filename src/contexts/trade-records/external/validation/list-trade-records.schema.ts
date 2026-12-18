@@ -10,6 +10,7 @@ import {
     includeReturnsField,
     marketNameFilterField,
     originFilterField,
+    searchFilterField,
     statusFilterField,
 } from "./trade-record.fields";
 
@@ -21,6 +22,7 @@ export const listTradeRecordsSchema = queryOptionsSchema(
             status: statusFilterField,
             accountId: accountFilterField,
             marketHashName: marketNameFilterField,
+            search: searchFilterField,
             origin: originFilterField,
         },
     },

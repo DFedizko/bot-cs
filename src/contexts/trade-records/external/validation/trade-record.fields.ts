@@ -13,6 +13,8 @@ const STATUS_DESCRIPTION = "Only the trades in this status";
 const ORIGIN_DESCRIPTION =
     "Only the trades of this origin: bot, manual (found in the CSGOEmpire history) or unknown (first seen when listed)";
 const NAME_DESCRIPTION = "Only the trades of the item with this exact market name";
+const SEARCH_DESCRIPTION = "Only the trades whose market name contains this text, case-insensitive";
+const SEARCH_EXAMPLE = "redline";
 const INCLUDE_DESCRIPTION =
     "The returns to add to each record, comma separated: dailyReturn (dailyReturnPpm) and annualizedReturn (annualizedReturnPpm, compounded from the daily return)";
 
@@ -45,6 +47,13 @@ export const marketNameFilterField = z
     .meta({ description: NAME_DESCRIPTION, examples: [TRADE_RECORD_EXAMPLE.marketHashName] })
     .optional()
     .meta({ description: NAME_DESCRIPTION });
+
+export const searchFilterField = z
+    .string()
+    .min(1)
+    .meta({ description: SEARCH_DESCRIPTION, examples: [SEARCH_EXAMPLE] })
+    .optional()
+    .meta({ description: SEARCH_DESCRIPTION });
 
 const RETURN_NAME = `(${TRADE_RECORD_RETURNS.join("|")})`;
 const RETURN_NAMES = new RegExp(`^${RETURN_NAME}(${LIST_SEPARATOR}${RETURN_NAME})*$`);
