@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderApp } from "@/__builders__/render-app";
 import { mockBotApiMock } from "@/__mocks__/mock-bot-api.mock";
@@ -66,6 +66,18 @@ describe("TradesPage", () => {
         await user.type(screen.getByRole("searchbox", { name: "Search skins" }), "Dragon Lore");
 
         expect(await screen.findByText("No trades match these filters.")).toBeInTheDocument();
+    });
+
+    it("Should keep the filters in place when a search that matched nothing is cleared", async () => {
+        await renderTrades();
+        const user = userEvent.setup();
+        await user.type(screen.getByRole("searchbox", { name: "Search skins" }), "Dragon Lore");
+        await screen.findByText("No trades match these filters.");
+
+        await user.clear(screen.getByRole("searchbox", { name: "Search skins" }));
+
+        await waitFor(() => expect(bodyRows()).toHaveLength(PAGE_SIZE));
+        expect(screen.getByRole("searchbox", { name: "Search skins" })).toHaveFocus();
     });
 
     it("Should show an error with a way to try again when the bot doesn't answer", async () => {

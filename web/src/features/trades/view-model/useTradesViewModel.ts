@@ -27,11 +27,16 @@ export function useTradesViewModel({ accountId, search, onSearchChange }: Trades
     const currency = useCurrencyPreferenceStore((state) => state.currency);
     const q = useDebouncedValue(search.q, SEARCH_DELAY_MS);
     const query = toTradesQuery({ ...search, q });
-    const { data, isPending, isError, refetch } = useTradesQuery(service, accountId, query, currency);
+    const { data, isPending, isError, isPlaceholderData, refetch } = useTradesQuery(
+        service,
+        accountId,
+        query,
+        currency,
+    );
     const pagination = toPaginationState(data?.total ?? NO_TRADES, search, TRADES_PAGE_SIZES);
     useLastPageRedirect(search, data ? pagination.pageCount : null, onSearchChange);
     return {
-        status: toTradesStatus({ isPending, isError, total: data?.total, search }),
+        status: toTradesStatus({ isPending, isError, isPlaceholderData, total: data?.total, query }),
         search,
         rows: data?.items.map(toTradeRow) ?? [],
         pagination,

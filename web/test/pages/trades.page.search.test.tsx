@@ -103,6 +103,24 @@ describe("TradesPage filters, sorting and pages", () => {
         expect(router.state.location.search).toMatchObject({ page: 2 });
     });
 
+    it("Should show more trades per page", async () => {
+        const user = userEvent.setup();
+        const { router } = await renderTrades();
+
+        await user.click(screen.getByRole("combobox", { name: "Items per page" }));
+        await user.click(await screen.findByRole("option", { name: "50" }));
+
+        await waitFor(() => expect(bodyRows()).toHaveLength(26));
+        expect(router.state.location.search).toMatchObject({ pageSize: 50 });
+    });
+
+    it("Should go to the last page when a link asks for a page past the end", async () => {
+        const { router } = await renderTrades("?page=9");
+
+        await waitFor(() => expect(router.state.location.search).toMatchObject({ page: 2 }));
+        expect(await screen.findByText("Showing 21–26 of 26 trades")).toBeInTheDocument();
+    });
+
     it("Should show the amounts in the chosen currency", async () => {
         const user = userEvent.setup();
         const urls = captureRequests();
