@@ -4,7 +4,7 @@ import {
     WANTED_ITEMS_SORT_FIELDS,
 } from "@/contexts/trading/bidding/application/list-wanted-items/list-wanted-items.query";
 
-import { UserCurrency } from "@/contexts/trading/bidding/application/user-currency";
+import { UserCurrency } from "@/contexts/shared-kernel/domain/user-currency";
 
 const ACCOUNT_ID = 1;
 const PAGE = 2;

@@ -2,7 +2,7 @@ import type { Container } from "inversify";
 import { testContainer } from "@/__builders__/test-container.builder";
 import { QUERY_BUS } from "@/packages/external/di/packages.identifiers";
 import { ListTradeRecordsQuery } from "@/contexts/trade-records/application/list-trade-records/list-trade-records.query";
-import { TradeRecordCurrency } from "@/contexts/trade-records/application/list-trade-records/trade-record-currency";
+import { UserCurrency } from "@/contexts/shared-kernel/domain/user-currency";
 import { TradeRecordOrigin } from "@/contexts/trade-records/domain/trade-record/trade-record-origin";
 import { creditedTrade, manualPurchase, savedLedger } from "../__builders__/trade-ledger.builder";
 
@@ -25,7 +25,7 @@ const ledger = () =>
         manualPurchase(MANUAL_ID),
     ]);
 
-const askIn = (currency: TradeRecordCurrency, origin: TradeRecordOrigin) =>
+const askIn = (currency: UserCurrency, origin: TradeRecordOrigin) =>
     container.get(QUERY_BUS).ask(new ListTradeRecordsQuery({ currency, filters: { origin } }));
 
 let container: Container;
@@ -38,7 +38,7 @@ describe("ListTradeRecordsQueryHandler in a currency", () => {
     it("Should show every amount in the minor units of the asked currency", async () => {
         await ledger();
 
-        const { items } = await askIn(TradeRecordCurrency.EUR, TradeRecordOrigin.BOT);
+        const { items } = await askIn(UserCurrency.EUR, TradeRecordOrigin.BOT);
 
         expect(items[0]).toMatchObject(EUR_AMOUNTS);
     });
@@ -46,15 +46,15 @@ describe("ListTradeRecordsQueryHandler in a currency", () => {
     it("Should name the currency of the amounts", async () => {
         await ledger();
 
-        const page = await askIn(TradeRecordCurrency.EUR, TradeRecordOrigin.BOT);
+        const page = await askIn(UserCurrency.EUR, TradeRecordOrigin.BOT);
 
-        expect(page.currency).toBe(TradeRecordCurrency.EUR);
+        expect(page.currency).toBe(UserCurrency.EUR);
     });
 
     it("Should keep the amounts it doesn't know yet null", async () => {
         await ledger();
 
-        const { items } = await askIn(TradeRecordCurrency.EUR, TradeRecordOrigin.MANUAL);
+        const { items } = await askIn(UserCurrency.EUR, TradeRecordOrigin.MANUAL);
 
         expect(items[0]).toMatchObject(UNKNOWN_AMOUNTS);
     });

@@ -7,7 +7,7 @@ import { DEFAULT_TRADE_RECORDS_SORT, ListTradeRecordsQuery } from "./list-trade-
 import type { ListTradeRecordsResponse, TradeRecordListItemDto } from "./list-trade-records.response";
 import type { TradeRecordsDao } from "./trade-records.dao";
 import type { TradeRecordAmountsConverter } from "./trade-record-amounts.converter";
-import type { TradeRecordCurrency } from "./trade-record-currency";
+import type { UserCurrency } from "@/contexts/shared-kernel/domain/user-currency";
 
 export class ListTradeRecordsQueryHandler implements QueryHandler<ListTradeRecordsQuery, ListTradeRecordsResponse> {
     constructor(
@@ -42,7 +42,7 @@ export class ListTradeRecordsQueryHandler implements QueryHandler<ListTradeRecor
         return { ...TradeRecordReturns.showing(include, record), catalog: details.get(record.marketHashName) ?? null };
     }
 
-    private showIn(page: ListTradeRecordsResponse, currency: TradeRecordCurrency): ListTradeRecordsResponse {
+    private showIn(page: ListTradeRecordsResponse, currency: UserCurrency): ListTradeRecordsResponse {
         return { ...page, items: page.items.map((item) => this.amounts.showIn(item, currency)), currency };
     }
 }

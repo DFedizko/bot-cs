@@ -4,7 +4,7 @@ import type { CurrencyConverter } from "@/contexts/shared-kernel/domain/currency
 import type { Currency } from "@/packages/domain-primitives/currency";
 import { Money } from "@/packages/domain-primitives/money";
 import { MaxForType, type MaxForPrimitives } from "../domain/wanted-item/max-for/max-for";
-import { DEFAULT_USER_CURRENCY, UserCurrency } from "./user-currency";
+import { DEFAULT_USER_CURRENCY, UserCurrency } from "@/contexts/shared-kernel/domain/user-currency";
 import type { MaxForInCurrency } from "./max-for-in-currency";
 
 type Conversion = (money: Money) => Money;

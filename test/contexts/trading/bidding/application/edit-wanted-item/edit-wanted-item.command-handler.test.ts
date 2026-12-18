@@ -1,4 +1,4 @@
-import { UserCurrency } from "@/contexts/trading/bidding/application/user-currency";
+import { UserCurrency } from "@/contexts/shared-kernel/domain/user-currency";
 import { MaxForType } from "@/contexts/trading/bidding/domain/wanted-item/max-for/max-for";
 import { buildWantedItem } from "@/contexts/trading/bidding/domain/wanted-item/__builders__/wanted-item.builder";
 import type { Container } from "inversify";

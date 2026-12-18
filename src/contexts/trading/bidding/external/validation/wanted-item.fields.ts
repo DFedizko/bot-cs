@@ -2,7 +2,7 @@ import z from "zod";
 import { MaxForType } from "../../domain/wanted-item/max-for/max-for";
 import { WANTED_ITEM_EXAMPLE } from "../../infrastructure/docs/wanted-item.example";
 import type { MaxForInCurrency } from "../../application/max-for-in-currency";
-import { DEFAULT_USER_CURRENCY } from "../../application/user-currency";
+import { DEFAULT_USER_CURRENCY } from "@/contexts/shared-kernel/domain/user-currency";
 import { userCurrencyField } from "./user-currency.field";
 
 const PLAIN_DIGITS = /^\d+$/;

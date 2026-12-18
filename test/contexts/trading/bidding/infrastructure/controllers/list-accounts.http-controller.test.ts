@@ -4,7 +4,7 @@ import { HTTP_SERVER, QUERY_BUS } from "@/packages/external/di/packages.identifi
 import { HttpStatus } from "@/packages/infrastructure/http/http-status";
 import { UNKNOWN_CURRENCY } from "@/contexts/trading/bidding/infrastructure/docs/currency.error-examples";
 import { Account } from "@/contexts/trading/bidding/domain/account/account";
-import { UserCurrency } from "@/contexts/trading/bidding/application/user-currency";
+import { UserCurrency } from "@/contexts/shared-kernel/domain/user-currency";
 import { ListAccountsQuery } from "@/contexts/trading/bidding/application/list-accounts/list-accounts.query";
 import { ACCOUNT_REPOSITORY } from "@/contexts/trading/bidding/external/di/bidding.identifiers";
 import { startWantedItemsApi } from "./__builders__/wanted-items-api.builder";

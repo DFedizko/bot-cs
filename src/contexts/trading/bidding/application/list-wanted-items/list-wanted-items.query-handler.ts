@@ -1,6 +1,6 @@
 import type { QueryHandler } from "@/packages/building-blocks/query-handler";
 import { withDefaultPage } from "@/packages/building-blocks/pagination";
-import type { UserCurrency } from "../user-currency";
+import type { UserCurrency } from "@/contexts/shared-kernel/domain/user-currency";
 import type { UserCurrencyConverter } from "../user-currency.converter";
 import { DEFAULT_WANTED_ITEMS_SORT, ListWantedItemsQuery } from "./list-wanted-items.query";
 import type { ListWantedItemsResponse, WantedItemDto } from "./list-wanted-items.response";

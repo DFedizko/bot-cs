@@ -5,7 +5,7 @@ import type { TradeRecordOrigin } from "../../domain/trade-record/trade-record-o
 import type { TradeRecordStatus } from "../../domain/trade-record/trade-record-status";
 import type { TradeRecordReturn } from "../trade-record-returns";
 import type { ListTradeRecordsResponse } from "./list-trade-records.response";
-import type { TradeRecordCurrency } from "./trade-record-currency";
+import type { UserCurrency } from "@/contexts/shared-kernel/domain/user-currency";
 
 export const TRADE_RECORDS_SORT_FIELDS = ["boughtAt", "soldAt", "return", "dailyReturn"] as const;
 
@@ -25,7 +25,7 @@ export type TradeRecordsFilters = {
 
 export type ListTradeRecordsOptions = QueryOptions<TradeRecordsSortField, TradeRecordsFilters> & {
     include?: TradeRecordReturn[];
-    currency?: TradeRecordCurrency;
+    currency?: UserCurrency;
 };
 
 export class ListTradeRecordsQuery extends Query<ListTradeRecordsResponse> {
@@ -35,7 +35,7 @@ export class ListTradeRecordsQuery extends Query<ListTradeRecordsResponse> {
     readonly sort?: TradeRecordsSort;
     readonly filters?: TradeRecordsFilters;
     readonly include?: TradeRecordReturn[];
-    readonly currency?: TradeRecordCurrency;
+    readonly currency?: UserCurrency;
 
     constructor(props: ListTradeRecordsOptions) {
         super();

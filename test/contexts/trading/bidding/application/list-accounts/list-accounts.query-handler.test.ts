@@ -2,7 +2,7 @@ import type { Container } from "inversify";
 import { testContainer } from "@/__builders__/test-container.builder";
 import { QUERY_BUS } from "@/packages/external/di/packages.identifiers";
 import { ListAccountsQuery } from "@/contexts/trading/bidding/application/list-accounts/list-accounts.query";
-import { UserCurrency } from "@/contexts/trading/bidding/application/user-currency";
+import { UserCurrency } from "@/contexts/shared-kernel/domain/user-currency";
 import { ACCOUNTS_DAO, LIST_ACCOUNTS_HANDLER } from "@/contexts/trading/bidding/external/di/bidding.identifiers";
 
 const ACCOUNTS = {

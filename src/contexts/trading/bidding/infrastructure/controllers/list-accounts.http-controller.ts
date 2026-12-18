@@ -6,7 +6,7 @@ import { HttpRequestInput } from "@/packages/infrastructure/http/http-request-in
 import type { Validator } from "@/packages/infrastructure/validation/validator";
 import type { HttpRouteDoc } from "@/packages/infrastructure/http/docs/http-route.doc";
 import { ListAccountsQuery } from "../../application/list-accounts/list-accounts.query";
-import type { UserCurrency } from "../../application/user-currency";
+import type { UserCurrency } from "@/contexts/shared-kernel/domain/user-currency";
 
 export type ListAccountsInput = {
     currency?: UserCurrency;

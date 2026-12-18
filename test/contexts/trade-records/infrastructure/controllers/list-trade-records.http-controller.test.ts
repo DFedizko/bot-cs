@@ -9,7 +9,7 @@ import {
     EMPTY_SEARCH,
     UNKNOWN_CURRENCY,
 } from "@/contexts/trade-records/infrastructure/docs/trade-record.error-examples";
-import { TradeRecordCurrency } from "@/contexts/trade-records/application/list-trade-records/trade-record-currency";
+import { UserCurrency } from "@/contexts/shared-kernel/domain/user-currency";
 import { startTradeRecordsApi, TRADE_RECORDS_PATH } from "./__builders__/trade-records-api.builder";
 
 const GET = "GET";
@@ -90,9 +90,9 @@ describe("ListTradeRecordsHttpController", () => {
     it("Should show the amounts in the currency asked for", async () => {
         await ledger();
 
-        const { page } = await list(`?currency=${TradeRecordCurrency.EUR}`);
+        const { page } = await list(`?currency=${UserCurrency.EUR}`);
 
-        expect(page.currency).toBe(TradeRecordCurrency.EUR);
+        expect(page.currency).toBe(UserCurrency.EUR);
     });
 
     it("Should answer bad request for a currency the bot doesn't show", async () => {
