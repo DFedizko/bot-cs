@@ -1,4 +1,4 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useMatchRoute } from "@tanstack/react-router";
 import { ArrowLeftRight, ChartColumn, Gavel, LocateFixed, Wallet } from "lucide-react";
 import { SidebarContent, SidebarGroup, SidebarGroupLabel, SidebarMenu } from "@/shared/ui/components/sidebar";
 import { AppSidebarItem } from "./app-sidebar-item";
@@ -7,7 +7,12 @@ import { NAV_ICON_STROKE } from "./nav-icon-stroke";
 
 type AppSidebarNavigationProps = { accountId: string };
 
+const WANTED_ITEMS_ROUTE = "/accounts/$accountId/wanted-items";
+const TRADES_ROUTE = "/accounts/$accountId/trades";
+
 export function AppSidebarNavigation({ accountId }: AppSidebarNavigationProps) {
+    const matchRoute = useMatchRoute();
+    const isCurrent = (to: typeof WANTED_ITEMS_ROUTE | typeof TRADES_ROUTE) => Boolean(matchRoute({ to }));
     return (
         <SidebarContent>
             <SidebarGroup className="p-0">
@@ -18,17 +23,21 @@ export function AppSidebarNavigation({ accountId }: AppSidebarNavigationProps) {
                     </AppSidebarItem>
                     <AppSidebarLink
                         label="Wanted items"
-                        isActive
-                        render={<Link to="/accounts/$accountId/wanted-items" params={{ accountId }} />}
+                        isActive={isCurrent(WANTED_ITEMS_ROUTE)}
+                        render={<Link to={WANTED_ITEMS_ROUTE} params={{ accountId }} />}
                     >
                         <LocateFixed aria-hidden strokeWidth={NAV_ICON_STROKE} />
                     </AppSidebarLink>
                     <AppSidebarItem label="Auctions">
                         <Gavel aria-hidden strokeWidth={NAV_ICON_STROKE} />
                     </AppSidebarItem>
-                    <AppSidebarItem label="Trades">
+                    <AppSidebarLink
+                        label="Trades"
+                        isActive={isCurrent(TRADES_ROUTE)}
+                        render={<Link to={TRADES_ROUTE} params={{ accountId }} />}
+                    >
                         <ArrowLeftRight aria-hidden strokeWidth={NAV_ICON_STROKE} />
-                    </AppSidebarItem>
+                    </AppSidebarLink>
                     <AppSidebarItem label="Balance">
                         <Wallet aria-hidden strokeWidth={NAV_ICON_STROKE} />
                     </AppSidebarItem>
