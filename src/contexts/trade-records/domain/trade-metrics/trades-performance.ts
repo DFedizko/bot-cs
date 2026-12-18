@@ -20,7 +20,7 @@ export type TradesPerformancePrimitives = {
 
 type CostedTrade = { costCents: number; profitCents: number; cycleTimeMs: number | null };
 
-type TimedTrade = { costCents: number; cycleTimeMs: number };
+type TimedTrade = CostedTrade & { cycleTimeMs: number };
 
 export class TradesPerformance {
     private static readonly START = 0;

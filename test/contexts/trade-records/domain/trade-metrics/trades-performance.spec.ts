@@ -22,7 +22,11 @@ describe("TradesPerformance", () => {
     });
 
     it("Should add up the profit of the trades with a known cost", () => {
-        const performance = TradesPerformance.of([trade({ profitCents: 150 }), trade({ profitCents: -50 }), UNKNOWN_COST]);
+        const performance = TradesPerformance.of([
+            trade({ profitCents: 150 }),
+            trade({ profitCents: -50 }),
+            UNKNOWN_COST,
+        ]);
 
         expect(performance.toPrimitives().totalProfitCents).toBe(100);
     });
@@ -83,9 +87,9 @@ describe("TradesPerformance", () => {
     });
 
     it("Should tell whether any trade has a known cost", () => {
-        expect([TradesPerformance.of([UNKNOWN_COST]).hasKnownCost(), TradesPerformance.of([trade()]).hasKnownCost()]).toEqual([
-            false,
-            true,
-        ]);
+        expect([
+            TradesPerformance.of([UNKNOWN_COST]).hasKnownCost(),
+            TradesPerformance.of([trade()]).hasKnownCost(),
+        ]).toEqual([false, true]);
     });
 });
