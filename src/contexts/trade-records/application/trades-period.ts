@@ -3,3 +3,7 @@ export type TradesPeriod = {
     to: number;
     timeZone: string;
 };
+
+export type AccountPeriod = TradesPeriod & {
+    accountId: number;
+};
