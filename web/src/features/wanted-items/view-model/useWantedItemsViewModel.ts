@@ -1,14 +1,15 @@
 import { createEditDraft } from "../model/create-edit-draft";
 import { toFilterChoices } from "../model/to-filter-choices";
 import { toWantedItemView } from "../model/to-wanted-item-view";
-import { toWantedItemsPagination } from "../model/to-wanted-items-pagination";
 import { toWantedItemsQuery } from "../model/to-wanted-items-query";
 import { toWantedItemsStatus } from "../model/to-wanted-items-status";
 import type { SearchChangeOptions, WantedItemsSearch } from "../model/wanted-items-search";
+import { WANTED_ITEMS_PAGE_SIZES } from "../model/wanted-items-page-sizes";
+import { useLastPageRedirect } from "@/shared/hooks/useLastPageRedirect";
 import { useShortcutModifier } from "@/shared/hooks/useShortcutModifier";
+import { toPaginationState } from "@/shared/lib/pagination/to-pagination-state";
 import { useCommandPaletteStore } from "@/shared/lib/store/command-palette.store";
 import { useCurrencyPreferenceStore } from "@/shared/lib/store/currency-preference.store";
-import { useLastPageRedirect } from "./hooks/useLastPageRedirect";
 import { useWantedItemsSearchActions } from "./hooks/useWantedItemsSearchActions";
 import { useToggleWantedItemMutation } from "./mutations/useToggleWantedItemMutation";
 import { useWantedItemsService } from "./ports/wanted-items.service";
@@ -31,7 +32,7 @@ export function useWantedItemsViewModel({ accountId, search, onSearchChange }: W
     const { data, isPending, isError, refetch } = useWantedItemsQuery(service, accountId, query, currency);
     const { mutate: toggle } = useToggleWantedItemMutation(service, accountId);
     const counts = data?.counts;
-    const pagination = toWantedItemsPagination(data?.total ?? NO_ITEMS, search);
+    const pagination = toPaginationState(data?.total ?? NO_ITEMS, search, WANTED_ITEMS_PAGE_SIZES);
     const setPaletteOpen = useCommandPaletteStore((state) => state.setOpen);
     const startEditing = useEditWantedItemStore((state) => state.startEditing);
     const toggleItem = (name: string, enabled: boolean) => toggle({ name, enabled });

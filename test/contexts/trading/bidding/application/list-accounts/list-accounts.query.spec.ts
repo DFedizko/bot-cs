@@ -1,4 +1,4 @@
-import { UserCurrency } from "@/contexts/trading/bidding/application/user-currency";
+import { UserCurrency } from "@/contexts/shared-kernel/domain/user-currency";
 import { ListAccountsQuery } from "@/contexts/trading/bidding/application/list-accounts/list-accounts.query";
 
 describe("ListAccountsQuery", () => {

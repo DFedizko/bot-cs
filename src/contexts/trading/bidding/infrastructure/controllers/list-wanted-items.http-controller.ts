@@ -9,7 +9,7 @@ import {
     ListWantedItemsQuery,
     type ListWantedItemsOptions,
 } from "../../application/list-wanted-items/list-wanted-items.query";
-import type { UserCurrency } from "../../application/user-currency";
+import type { UserCurrency } from "@/contexts/shared-kernel/domain/user-currency";
 
 export type ListWantedItemsInput = ListWantedItemsOptions & {
     accountId: number;

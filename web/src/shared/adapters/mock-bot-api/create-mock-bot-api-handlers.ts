@@ -16,12 +16,17 @@ import { MOCK_ACCOUNT_EXAMPLES } from "./mock-account-examples";
 import type { MockCatalogItem } from "./mock-catalog-item";
 import type { MockWantedItem, MockWantedItemsQuery } from "./mock-wanted-item";
 import { searchMockCatalog } from "./search-mock-catalog";
+import { createMockTradeRecords } from "./create-mock-trade-records";
+import { listMockTradeRecords } from "./list-mock-trade-records";
+import type { MockTradeRecord } from "./mock-trade-record";
+import { readMockTradeRecordsQuery } from "./read-mock-trade-records-query";
 import { toMockWantedItem } from "./to-mock-wanted-item";
 
 export type MockBotApiData = {
     accounts?: ReadonlyArray<MockAccount>;
     wantedItems?: Readonly<Record<string, ReadonlyArray<MockWantedItem>>>;
     catalog?: ReadonlyArray<MockCatalogItem>;
+    tradeRecords?: ReadonlyArray<MockTradeRecord>;
     latencyMs?: number;
 };
 
@@ -59,6 +64,7 @@ export function createMockBotApiHandlers(baseUrl: string, data: MockBotApiData =
     const itemsByAccount = new Map(Object.entries(data.wantedItems ?? defaultWantedItems(accounts)));
     const itemsOf = (accountId: string) => itemsByAccount.get(accountId) ?? [];
     const catalog = data.catalog ?? createMockCatalog();
+    const tradeRecords = data.tradeRecords ?? createMockTradeRecords(catalog);
     const wait = () => delay(data.latencyMs ?? 0);
     const isWanted = (accountId: string, name: string) => itemsOf(accountId).some((item) => item.name === name);
     const findInCatalog = (name: string) => catalog.find(({ marketHashName }) => marketHashName === name);
@@ -79,6 +85,13 @@ export function createMockBotApiHandlers(baseUrl: string, data: MockBotApiData =
             const currency = readCurrency(query.get("currency"));
             const items = currency ? page.items.map((item) => convertMockWantedItem(item, currency)) : page.items;
             return response(200).json({ ...page, items, ...nameCurrency(currency) });
+        }),
+        http.get("/trade-records", async ({ query, response }) => {
+            await wait();
+            const listQuery = readMockTradeRecordsQuery((key) => query.get(key));
+            return response(200).json(
+                listMockTradeRecords(tradeRecords, listQuery, readCurrency(query.get("currency"))),
+            );
         }),
         http.get("/catalog/items", async ({ query, response }) => {
             await wait();

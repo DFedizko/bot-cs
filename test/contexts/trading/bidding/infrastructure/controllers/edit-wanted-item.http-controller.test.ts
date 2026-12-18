@@ -7,7 +7,7 @@ import {
 import { testContainer } from "@/__builders__/test-container.builder";
 import { COMMAND_BUS, HTTP_SERVER } from "@/packages/external/di/packages.identifiers";
 import { EditWantedItemCommand } from "@/contexts/trading/bidding/application/edit-wanted-item/edit-wanted-item.command";
-import { UserCurrency } from "@/contexts/trading/bidding/application/user-currency";
+import { UserCurrency } from "@/contexts/shared-kernel/domain/user-currency";
 import { MaxForType } from "@/contexts/trading/bidding/domain/wanted-item/max-for/max-for";
 import { HttpStatus } from "@/packages/infrastructure/http/http-status";
 import { UNKNOWN_MAX_CURRENCY } from "@/contexts/trading/bidding/infrastructure/docs/currency.error-examples";

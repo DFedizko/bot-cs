@@ -4,7 +4,7 @@ import { COMMAND_BUS, EVENT_BUS, HTTP_SERVER } from "@/packages/external/di/pack
 import { HttpStatus } from "@/packages/infrastructure/http/http-status";
 import { UNKNOWN_MAX_CURRENCY } from "@/contexts/trading/bidding/infrastructure/docs/currency.error-examples";
 import { AddWantedItemCommand } from "@/contexts/trading/bidding/application/add-wanted-item/add-wanted-item.command";
-import { UserCurrency } from "@/contexts/trading/bidding/application/user-currency";
+import { UserCurrency } from "@/contexts/shared-kernel/domain/user-currency";
 import { MaxForType } from "@/contexts/trading/bidding/domain/wanted-item/max-for/max-for";
 import {
     EVALUATE_ITEM_HANDLER,

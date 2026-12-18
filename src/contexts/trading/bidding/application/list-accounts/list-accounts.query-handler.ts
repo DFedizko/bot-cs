@@ -1,5 +1,5 @@
 import type { QueryHandler } from "@/packages/building-blocks/query-handler";
-import type { UserCurrency } from "../user-currency";
+import type { UserCurrency } from "@/contexts/shared-kernel/domain/user-currency";
 import type { UserCurrencyConverter } from "../user-currency.converter";
 import { ListAccountsQuery } from "./list-accounts.query";
 import type { AccountDto, ListAccountsResponse } from "./list-accounts.response";

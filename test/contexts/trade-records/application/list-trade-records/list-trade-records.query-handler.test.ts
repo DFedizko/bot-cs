@@ -27,6 +27,8 @@ const SMALL_WIN_CENTS = 1100;
 const BIG_WIN_CENTS = 1500;
 const ONE_PER_PAGE = 1;
 const SECOND_PAGE = 2;
+const SEARCHED_PART = "hOwL (fact";
+const LIKE_WILDCARD = "%";
 
 const ledger = () =>
     savedLedger(container, [
@@ -137,6 +139,22 @@ describe("ListTradeRecordsQueryHandler", () => {
         const ids = await purchaseIds({ filters: { marketHashName: MARKET_HASH_NAME } });
 
         expect(ids).toEqual([SMALL_WIN_ID, MANUAL_ID]);
+    });
+
+    it("Should search the market name for a part of it, whatever its case", async () => {
+        await ledger();
+
+        const ids = await purchaseIds({ filters: { search: SEARCHED_PART } });
+
+        expect(ids).toEqual([BIG_WIN_ID]);
+    });
+
+    it("Should take a search's wildcard characters literally", async () => {
+        await ledger();
+
+        const ids = await purchaseIds({ filters: { search: LIKE_WILDCARD } });
+
+        expect(ids).toEqual([]);
     });
 
     it("Should sort by return, the highest first, trades without one last", async () => {

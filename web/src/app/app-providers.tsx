@@ -3,6 +3,7 @@ import type { QueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import type { ReactNode } from "react";
 import { AccountsHttpService, AccountsServiceProvider } from "@/features/accounts";
+import { TradesHttpService, TradesServiceProvider } from "@/features/trades";
 import {
     AddWantedItemStoreProvider,
     CatalogHttpService,
@@ -52,6 +53,7 @@ export function AppProviders({
     const [accountsService] = useState(() => new AccountsHttpService(httpClient));
     const [wantedItemsService] = useState(() => new WantedItemsHttpService(httpClient));
     const [catalogService] = useState(() => new CatalogHttpService(httpClient));
+    const [tradesService] = useState(() => new TradesHttpService(httpClient));
     return (
         <QueryClientProvider client={queryClient}>
             <HttpClientProvider value={httpClient}>
@@ -67,7 +69,9 @@ export function AppProviders({
                                                     <AddWantedItemStoreProvider value={useAddWantedItemStore}>
                                                         <RemoveWantedItemStoreProvider value={useRemoveWantedItemStore}>
                                                             <EditWantedItemStoreProvider value={useEditWantedItemStore}>
-                                                                {children}
+                                                                <TradesServiceProvider value={tradesService}>
+                                                                    {children}
+                                                                </TradesServiceProvider>
                                                             </EditWantedItemStoreProvider>
                                                         </RemoveWantedItemStoreProvider>
                                                     </AddWantedItemStoreProvider>

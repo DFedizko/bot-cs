@@ -3,7 +3,7 @@ import {
     maxForPercentage,
     maxForValue,
 } from "@/contexts/trading/bidding/domain/wanted-item/__builders__/max-for.builder";
-import { UserCurrency } from "@/contexts/trading/bidding/application/user-currency";
+import { UserCurrency } from "@/contexts/shared-kernel/domain/user-currency";
 import { testContainer } from "@/__builders__/test-container.builder";
 import { QUERY_BUS } from "@/packages/external/di/packages.identifiers";
 import { DEFAULT_PAGE_SIZE, FIRST_PAGE } from "@/packages/building-blocks/pagination";

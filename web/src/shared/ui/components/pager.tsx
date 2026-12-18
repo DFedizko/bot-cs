@@ -9,22 +9,23 @@ import {
     PaginationStep,
     PaginationSummary,
 } from "@/shared/ui/components/pagination";
-import type { WantedItemsPagination } from "../../model/to-wanted-items-pagination";
+import type { PaginationState } from "@/shared/lib/pagination/pagination-state";
 
-type WantedItemsPagerProps = {
-    pagination: WantedItemsPagination;
+type PagerProps = {
+    pagination: PaginationState;
+    unit: string;
     onPageChange: (page: number) => void;
     onPageSizeChange: (pageSize: number) => void;
 };
 
 const STEP = 1;
 
-export function WantedItemsPager({ pagination, onPageChange, onPageSizeChange }: WantedItemsPagerProps) {
+export function Pager({ pagination, unit, onPageChange, onPageSizeChange }: PagerProps) {
     const { page, pageCount, pageSize, pageSizes, from, to, total } = pagination;
     return (
         <Pagination className="mt-auto border-t border-line pt-4">
             <PaginationSummary>
-                Showing {from}–{to} of {total} items
+                Showing {from}–{to} of {total} {unit}
             </PaginationSummary>
             <PaginationPageSize value={pageSize} options={pageSizes} onValueChange={onPageSizeChange} />
             <span className="flex-1" />

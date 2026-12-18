@@ -1,5 +1,5 @@
-import { CurrencyConverter } from "@/contexts/trading/shared/domain/currency-converter";
-import { UserCurrency } from "@/contexts/trading/bidding/application/user-currency";
+import { CurrencyConverter } from "@/contexts/shared-kernel/domain/currency-converter";
+import { UserCurrency } from "@/contexts/shared-kernel/domain/user-currency";
 import { UserCurrencyConverter } from "@/contexts/trading/bidding/application/user-currency.converter";
 
 const HUNDRED_COINS = 10000;

@@ -1,10 +1,14 @@
 import { TradeRecordStatus } from "../../domain/trade-record/trade-record-status";
 import { TRADE_RECORD_RETURNS } from "../../application/trade-record-returns";
+import { UserCurrency } from "@/contexts/shared-kernel/domain/user-currency";
 import { TRADE_RECORD_ID_EXAMPLE } from "./trade-record.example";
 
 const VALIDATION_ERROR = "VALIDATION_ERROR";
 const STATUS_OPTIONS = Object.values(TradeRecordStatus)
     .map((status) => `"${status}"`)
+    .join("|");
+const CURRENCY_OPTIONS = Object.values(UserCurrency)
+    .map((currency) => `"${currency}"`)
     .join("|");
 const RETURN_NAME = `(${TRADE_RECORD_RETURNS.join("|")})`;
 
@@ -70,5 +74,23 @@ export const UNKNOWN_RETURN = {
         fields: [
             { path: "include", message: `Invalid string: must match pattern /^${RETURN_NAME}(,${RETURN_NAME})*$/` },
         ],
+    },
+};
+
+export const EMPTY_SEARCH = {
+    summary: "The search text is empty",
+    value: {
+        code: VALIDATION_ERROR,
+        message: "Invalid input: search",
+        fields: [{ path: "search", message: "Too small: expected string to have >=1 characters" }],
+    },
+};
+
+export const UNKNOWN_CURRENCY = {
+    summary: "The currency is not one the bot shows",
+    value: {
+        code: VALIDATION_ERROR,
+        message: "Invalid input: currency",
+        fields: [{ path: "currency", message: `Invalid option: expected one of ${CURRENCY_OPTIONS}` }],
     },
 };

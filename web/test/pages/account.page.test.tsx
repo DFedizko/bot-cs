@@ -7,7 +7,7 @@ import { mockBotApiMock } from "@/__mocks__/mock-bot-api.mock";
 import { mswServer } from "@/__setup__/msw-server";
 
 const MAIN_PATH = "/accounts/6528461/wanted-items";
-const DISABLED_PAGES = ["Dashboard", "Auctions", "Trades", "Balance", "Settings"];
+const DISABLED_PAGES = ["Dashboard", "Auctions", "Balance", "Settings"];
 const NAV_ITEMS = ["Dashboard", "Wanted items", "Auctions", "Trades", "Balance", "Settings"];
 const TOGGLE = { name: "Toggle sidebar" };
 
@@ -29,6 +29,12 @@ describe("AccountPage", () => {
         await renderShell();
 
         expect(screen.getByRole("link", { name: "Wanted items" })).toHaveAttribute("aria-current", "page");
+    });
+
+    it("Should link to the account's trades", async () => {
+        await renderShell();
+
+        expect(screen.getByRole("link", { name: "Trades" })).toHaveAttribute("href", "/accounts/6528461/trades");
     });
 
     it.each(DISABLED_PAGES)("Should show %s as a page that doesn't exist yet", async (name) => {

@@ -19,6 +19,7 @@ import type { TradeReconciliationStartup } from "../../infrastructure/controller
 import type { RebuildProjectionCommand } from "../../application/rebuild-projection/rebuild-projection.command";
 import type { QueryHandler } from "@/packages/building-blocks/query-handler";
 import type { TradeRecordsDao } from "../../application/list-trade-records/trade-records.dao";
+import type { CatalogDetailsGateway } from "../../application/list-trade-records/catalog-details.gateway";
 import type { ListTradeRecordsQuery } from "../../application/list-trade-records/list-trade-records.query";
 import type { ListTradeRecordsResponse } from "../../application/list-trade-records/list-trade-records.response";
 import type { TradeRecordDetailDao } from "../../application/get-trade-record/trade-record-detail.dao";
@@ -76,6 +77,7 @@ export const TRADE_RECONCILIATION_STARTUP = identifier<TradeReconciliationStartu
 export const REBUILD_PROJECTION_HANDLER =
     identifier<CommandHandler<RebuildProjectionCommand>>("RebuildProjectionHandler");
 export const TRADE_RECORDS_DAO = identifier<TradeRecordsDao>("TradeRecordsDao");
+export const TRADE_RECORD_CATALOG = identifier<CatalogDetailsGateway>("TradeRecordCatalogDetailsGateway");
 export const LIST_TRADE_RECORDS_HANDLER =
     identifier<QueryHandler<ListTradeRecordsQuery, ListTradeRecordsResponse>>("ListTradeRecordsHandler");
 export const TRADE_RECORD_DETAIL_DAO = identifier<TradeRecordDetailDao>("TradeRecordDetailDao");

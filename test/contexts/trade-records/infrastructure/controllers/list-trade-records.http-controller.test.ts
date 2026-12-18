@@ -5,12 +5,18 @@ import { DEFAULT_PAGE_SIZE, FIRST_PAGE } from "@/packages/building-blocks/pagina
 import { HttpStatus } from "@/packages/infrastructure/http/http-status";
 import { TradeRecordStatus } from "@/contexts/trade-records/domain/trade-record/trade-record-status";
 import { creditedTrade, manualPurchase, savedLedger } from "../../application/__builders__/trade-ledger.builder";
+import {
+    EMPTY_SEARCH,
+    UNKNOWN_CURRENCY,
+} from "@/contexts/trade-records/infrastructure/docs/trade-record.error-examples";
+import { UserCurrency } from "@/contexts/shared-kernel/domain/user-currency";
 import { startTradeRecordsApi, TRADE_RECORDS_PATH } from "./__builders__/trade-records-api.builder";
 
 const GET = "GET";
 const CREDITED_ID = 1001;
 const MANUAL_ID = 1003;
 const CREDITED_CENTS = 1500;
+const ABSENT_NAME = "Howl";
 
 const ledger = () =>
     savedLedger(container, [
@@ -62,6 +68,40 @@ describe("ListTradeRecordsHttpController", () => {
                 annualizedReturnPpm: expect.any(Number),
             }),
         ]);
+    });
+
+    it("Should search the market names for the text asked for", async () => {
+        await ledger();
+
+        const { page } = await list(`?search=${encodeURIComponent(ABSENT_NAME)}`);
+
+        expect(page.total).toBe(0);
+    });
+
+    it("Should answer bad request for an empty search", async () => {
+        const { status, page } = await list("?search=");
+
+        expect({ status, body: JSON.parse(page) }).toEqual({
+            status: HttpStatus.BAD_REQUEST,
+            body: EMPTY_SEARCH.value,
+        });
+    });
+
+    it("Should show the amounts in the currency asked for", async () => {
+        await ledger();
+
+        const { page } = await list(`?currency=${UserCurrency.EUR}`);
+
+        expect(page.currency).toBe(UserCurrency.EUR);
+    });
+
+    it("Should answer bad request for a currency the bot doesn't show", async () => {
+        const { status, page } = await list("?currency=eur");
+
+        expect({ status, body: JSON.parse(page) }).toEqual({
+            status: HttpStatus.BAD_REQUEST,
+            body: UNKNOWN_CURRENCY.value,
+        });
     });
 
     it("Should answer bad request for a return it doesn't know", async () => {
