@@ -7,11 +7,11 @@ export function WantedItemsLoading({ count }: WantedItemsLoadingProps) {
         <ul
             aria-busy
             aria-label="Loading wanted items"
-            className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6"
+            className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 2xl:grid-cols-cards"
         >
             {Array.from({ length: count }, (_, index) => (
                 <li key={index}>
-                    <Skeleton className="h-58 rounded-lg" />
+                    <Skeleton className="h-65 rounded-lg" />
                 </li>
             ))}
         </ul>

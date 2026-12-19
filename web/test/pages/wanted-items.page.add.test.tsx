@@ -12,7 +12,7 @@ const VANILLA_KARAMBIT = "★ Karambit";
 const WANTED_DOPPLER = "★ Karambit | Doppler (Factory New)";
 const ASIIMOV_FT = "AWP | Asiimov (Field-Tested)";
 const ADD_BUTTON = { name: "Add wanted item" };
-const MINUS_THREE = { type: "percentage", value: -3 };
+const MINUS_SIX = { type: "percentage", value: -6 };
 
 const submit = async (user: ReturnType<typeof userEvent.setup>, dialog: HTMLElement) =>
     user.click(within(dialog).getByRole("button", ADD_BUTTON));
@@ -70,7 +70,7 @@ describe("WantedItemsPage add", () => {
 
         await submit(user, dialog);
 
-        await waitFor(() => expect(posts.map(({ body }) => body)).toEqual([{ name: ASIIMOV_FT, maxFor: MINUS_THREE }]));
+        await waitFor(() => expect(posts.map(({ body }) => body)).toEqual([{ name: ASIIMOV_FT, maxFor: MINUS_SIX }]));
     });
 
     it("Should ask for no wear", async () => {

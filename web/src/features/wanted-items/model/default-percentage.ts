@@ -1,1 +1,1 @@
-export const DEFAULT_PERCENTAGE = "-3";
+export const DEFAULT_PERCENTAGE = "-6";

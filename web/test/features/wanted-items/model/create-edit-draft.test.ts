@@ -24,7 +24,7 @@ describe("createEditDraft", () => {
     it("Should offer the default percentage when the max is a value", () => {
         const item = wantedItemBuilder({ maxFor: { type: "value", value: 19400, currency: "COIN" } });
 
-        expect(createEditDraft(item, "COIN").percentage).toBe("-3");
+        expect(createEditDraft(item, "COIN").percentage).toBe("-6");
     });
 
     it("Should keep whether the bot bids on the item", () => {

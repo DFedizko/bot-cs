@@ -6,7 +6,7 @@ export function WantedItemCardImage({ className, ...props }: ComponentProps<type
     return (
         <RarityTileImage
             className={cn(
-                "h-20 w-4/5 group-data-[enabled=false]/item:brightness-60 group-data-[enabled=false]/item:grayscale",
+                "h-24 w-4/5 group-data-[enabled=false]/item:brightness-60 group-data-[enabled=false]/item:grayscale",
                 className,
             )}
             {...props}
