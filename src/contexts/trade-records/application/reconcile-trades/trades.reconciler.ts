@@ -1,3 +1,5 @@
+import type { Logger } from "@/packages/application/logger";
+import { TRADE_RECORD_LOG_EVENTS } from "../trade-record.log-events";
 import type { Command } from "@/packages/building-blocks/command";
 import type { Clock } from "@/packages/application/clock";
 import type { FactQueue } from "./fact-queue";
@@ -13,6 +15,7 @@ export type ReconcilePorts = {
     sales: MissingSaleFacts;
     queue: FactQueue;
     clock: Clock;
+    logger: Logger;
 };
 
 export class TradesReconciler {
@@ -31,6 +34,18 @@ export class TradesReconciler {
         await this.ports.queue.whenIdle();
         const now = this.ports.clock.now();
         await this.ports.cursors.save({ accountId, lastSyncedAt: history.syncedUntil, updatedAt: now });
+        this.logRun(accountId, since, history, missing.length);
+    }
+
+    private logRun(accountId: number, since: number, history: TradeHistory, missingFacts: number): void {
+        this.ports.logger.info(TRADE_RECORD_LOG_EVENTS.RECONCILED, {
+            accountId,
+            since,
+            syncedUntil: history.syncedUntil,
+            purchasesRead: history.purchases.length,
+            creditsRead: history.credits.length,
+            missingFacts,
+        });
     }
 
     private async sinceFor(accountId: number): Promise<number> {

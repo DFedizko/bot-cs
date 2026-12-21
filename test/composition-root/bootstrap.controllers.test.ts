@@ -1,7 +1,7 @@
 import type { Container } from "inversify";
 import { Bootstrap } from "@/composition-root/bootstrap";
 import { testContainer } from "@/__builders__/test-container.builder";
-import { HTTP_SERVER, LOGGER } from "@/packages/external/di/packages.identifiers";
+import { HTTP_SERVER } from "@/packages/external/di/packages.identifiers";
 import * as catalog from "@/contexts/catalog/external/di/catalog.identifiers";
 import * as delivery from "@/contexts/delivery/external/di/delivery.identifiers";
 import * as tradeRecords from "@/contexts/trade-records/external/di/trade-records.identifiers";

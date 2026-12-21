@@ -1,3 +1,5 @@
+import { logged } from "@/__builders__/logged.builder";
+import { TRADE_RECORD_LOG_EVENTS } from "@/contexts/trade-records/application/trade-record.log-events";
 import { PurchaseAttemptKind } from "@/contexts/shared-kernel/events/purchase-attempt-kind";
 import type { Container } from "inversify";
 import { testContainer } from "@/__builders__/test-container.builder";
@@ -131,5 +133,46 @@ describe("RecordPurchaseCommandHandler", () => {
         await handler.handle(recordPurchase());
 
         expect(await container.get(TRADE_RECORD_EVENTS_DAO).readAll()).toHaveLength(2);
+    });
+
+    describe("logging the origin it decides", () => {
+        const originLogged = () => logged(container).entriesOf(TRADE_RECORD_LOG_EVENTS.ORIGIN_DECIDED)[0]?.fields;
+
+        it("Should log a bot origin because one of its attempts explains the price", async () => {
+            await attempted(OUTBID_BOT_CENTS);
+            await attempted(PURCHASE_CENTS);
+
+            await container.get(RECORD_PURCHASE_HANDLER).handle(recordPurchase());
+
+            expect(originLogged()).toEqual({
+                accountId: ACCOUNT_ID,
+                depositId: BOUGHT_DEPOSIT_ID,
+                purchaseId: PURCHASE_ID,
+                purchaseCents: PURCHASE_CENTS,
+                origin: TradeRecordOrigin.BOT,
+                reason: "bot_attempt_matches",
+                attempts: [
+                    { kind: "bid", valueCents: OUTBID_BOT_CENTS },
+                    { kind: "bid", valueCents: PURCHASE_CENTS },
+                ],
+            });
+        });
+
+        it("Should log a manual origin because no attempt matches the price paid", async () => {
+            await attempted(OUTBID_BOT_CENTS);
+
+            await container.get(RECORD_PURCHASE_HANDLER).handle(recordPurchase());
+
+            expect(originLogged()).toMatchObject({
+                origin: TradeRecordOrigin.MANUAL,
+                reason: "no_attempt_matches_price",
+            });
+        });
+
+        it("Should log a manual origin because the bot never tried to buy the deposit", async () => {
+            await container.get(RECORD_PURCHASE_HANDLER).handle(recordPurchase());
+
+            expect(originLogged()).toMatchObject({ origin: TradeRecordOrigin.MANUAL, reason: "no_bot_attempt" });
+        });
     });
 });

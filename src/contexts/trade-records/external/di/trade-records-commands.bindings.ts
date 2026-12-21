@@ -1,5 +1,6 @@
 import type { ContainerModuleLoadOptions } from "inversify";
-import { CLOCK, COMMAND_HANDLER } from "@/packages/external/di/packages.identifiers";
+import { CLOCK, COMMAND_HANDLER, LOGGER } from "@/packages/external/di/packages.identifiers";
+import type { Logger } from "@/packages/application/logger";
 import type { Clock } from "@/packages/application/clock";
 import type { TradeRecordRepository } from "../../application/trade-record.repository";
 import { RecordPurchaseCommandHandler } from "../../application/record-purchase/record-purchase.command-handler";
@@ -62,15 +63,16 @@ const bindPurchaseOrigins = ({ bind }: ContainerModuleLoadOptions): void => {
         .inSingletonScope();
     bind(RECORD_PURCHASE_ATTEMPT_HANDLER)
         .toResolvedValue(
-            (attempts: PurchaseAttemptsDao) => new RecordPurchaseAttemptCommandHandler(attempts),
-            [PURCHASE_ATTEMPTS_DAO],
+            (attempts: PurchaseAttemptsDao, logger: Logger) =>
+                new RecordPurchaseAttemptCommandHandler(attempts, logger),
+            [PURCHASE_ATTEMPTS_DAO, LOGGER],
         )
         .inSingletonScope();
     bind(RECORD_PURCHASE_HANDLER)
         .toResolvedValue(
-            (repository: TradeRecordRepository, attempts: PurchaseAttemptsDao) =>
-                new RecordPurchaseCommandHandler(repository, attempts),
-            [TRADE_RECORD_REPOSITORY, PURCHASE_ATTEMPTS_DAO],
+            (repository: TradeRecordRepository, attempts: PurchaseAttemptsDao, logger: Logger) =>
+                new RecordPurchaseCommandHandler(repository, attempts, logger),
+            [TRADE_RECORD_REPOSITORY, PURCHASE_ATTEMPTS_DAO, LOGGER],
         )
         .inSingletonScope();
     bind(COMMAND_HANDLER).toService(RECORD_PURCHASE_ATTEMPT_HANDLER);

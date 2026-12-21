@@ -1,4 +1,5 @@
 import { alertsOf } from "@/__builders__/alerts.builder";
+import { logged } from "@/__builders__/logged.builder";
 import {
     TRADE_RECORD_ALERT,
     TRADE_RECORD_LOG_EVENTS,
@@ -42,6 +43,8 @@ import {
 
 const reconcile = () => container.get(TRADES_RECONCILER).reconcile(ACCOUNT_ID);
 const LONG_AGO = 0;
+const NONE = 0;
+const ONE_CREDIT = 1;
 const PURCHASE_CONFIRMED = "purchase_confirmed";
 const FAILED_ATTEMPTS = 6;
 const DAY_MS = 86_400_000;
@@ -226,6 +229,30 @@ describe("TradesReconciler", () => {
             expect(await container.get(TRADE_RECORD_SYNC_CURSORS_DAO).findLastSyncedAt(ACCOUNT_ID)).toBe(
                 MP7_CREDITED_AT,
             );
+        });
+    });
+
+    describe("Run", () => {
+        it("Should log each run with what it read and how many facts it found missing", async () => {
+            withHistory(container, { transactions: [creditTransaction()] });
+            await stoppedAt(LONG_AGO);
+
+            await reconcile();
+
+            expect(logged(container).entriesOf(TRADE_RECORD_LOG_EVENTS.RECONCILED)).toEqual([
+                {
+                    level: "info",
+                    event: TRADE_RECORD_LOG_EVENTS.RECONCILED,
+                    fields: {
+                        accountId: ACCOUNT_ID,
+                        since: LONG_AGO,
+                        syncedUntil: MP7_CREDITED_AT,
+                        purchasesRead: NONE,
+                        creditsRead: ONE_CREDIT,
+                        missingFacts: NONE,
+                    },
+                },
+            ]);
         });
     });
 });
