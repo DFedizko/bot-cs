@@ -1,9 +1,9 @@
 import type { Command } from "@/packages/building-blocks/command";
 import type { CommandBus } from "@/packages/application/command-bus";
 import type { Logger } from "@/packages/application/logger";
+import { PACKAGES_LOG_EVENTS } from "@/packages/application/log-events";
+import { BaseError } from "@/packages/building-blocks/base-error";
 import type { CommandDispatcher, DispatchContext } from "./command-dispatcher";
-
-const CONTEXT_SEPARATOR = ", ";
 
 export class CommandDispatcherErrorBoundary implements CommandDispatcher {
     constructor(
@@ -20,16 +20,8 @@ export class CommandDispatcherErrorBoundary implements CommandDispatcher {
     }
 
     private logFailure(command: Command, context: DispatchContext, error: unknown): void {
-        this.logger.log(`Command "${command.name}" failed (${this.describe(context)}): ${this.reasonOf(error)}`);
-    }
-
-    private describe(context: DispatchContext): string {
-        return Object.entries(context)
-            .map(([key, value]) => `${key}=${value}`)
-            .join(CONTEXT_SEPARATOR);
-    }
-
-    private reasonOf(error: unknown): string {
-        return error instanceof Error ? (error.stack ?? error.message) : String(error);
+        const fields = { command: command.name, ...context };
+        if (error instanceof BaseError) return this.logger.warn(PACKAGES_LOG_EVENTS.COMMAND_FAILED, fields, error);
+        this.logger.error(PACKAGES_LOG_EVENTS.COMMAND_FAILED, fields, error);
     }
 }

@@ -1,6 +1,7 @@
 import type { CommandBus } from "@/packages/application/command-bus";
 import type { DeferredCommandFailures } from "@/packages/application/deferred-command-failures";
-import type { Logger } from "@/packages/application/logger";
+import { LoggerInMemory } from "@/packages/infrastructure/logger/logger.in-memory";
+import { PACKAGES_LOG_EVENTS } from "@/packages/application/log-events";
 import { DeferredCommandQueueInProcess } from "@/packages/infrastructure/deferred-command/deferred-command-queue.in-process";
 import { RetryPolicy } from "@/packages/infrastructure/deferred-command/retry-policy";
 import { ClockFakeAdapter } from "../../external/clock/clock.fake-adapter";
@@ -15,7 +16,7 @@ const NEVER = new Promise<void>(() => {});
 
 const busStub = () => ({ dispatch: jest.fn(async () => {}), register: jest.fn() }) satisfies CommandBus;
 const failuresStub = () => ({ handOver: jest.fn(async () => {}) }) satisfies DeferredCommandFailures;
-const loggerStub = () => ({ log: jest.fn(), debug: jest.fn(), error: jest.fn() }) satisfies Logger;
+const loggerStub = () => new LoggerInMemory();
 
 const queueWith = (bus: CommandBus, failures = failuresStub(), timer = new TimerFakeAdapter(), logger = loggerStub()) =>
     new DeferredCommandQueueInProcess(
@@ -94,14 +95,22 @@ describe("DeferredCommandQueueInProcess", () => {
             const bus = busStub();
             bus.dispatch.mockRejectedValue(new Error(REASON));
             const failures = failuresStub();
-            failures.handOver.mockRejectedValue(new Error("disk full"));
+            const handOverFailure = new Error("disk full");
+            failures.handOver.mockRejectedValue(handOverFailure);
             const logger = loggerStub();
             const queue = queueWith(bus, failures, new TimerFakeAdapter(), logger);
 
             queue.enqueue(deferredShipment());
             await queue.whenIdle();
 
-            expect(logger.error).toHaveBeenCalledWith(expect.stringContaining("disk full"));
+            expect(logger.entriesOf(PACKAGES_LOG_EVENTS.DEFERRED_COMMAND_LOST)).toEqual([
+                {
+                    level: "error",
+                    event: PACKAGES_LOG_EVENTS.DEFERRED_COMMAND_LOST,
+                    fields: { eventName: expect.any(String) },
+                    error: handOverFailure,
+                },
+            ]);
         });
     });
 });

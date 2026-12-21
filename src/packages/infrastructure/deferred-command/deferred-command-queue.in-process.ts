@@ -1,5 +1,6 @@
 import type { CommandBus } from "../../application/command-bus";
 import type { Clock } from "../../application/clock";
+import { PACKAGES_LOG_EVENTS } from "@/packages/application/log-events";
 import type { Logger } from "../../application/logger";
 import type { DeferredCommand, DeferredCommandQueue } from "../../application/deferred-command-queue";
 import type { DeferredCommandFailures } from "../../application/deferred-command-failures";
@@ -50,7 +51,7 @@ export class DeferredCommandQueueInProcess implements DeferredCommandQueue {
     }
 
     private logLost({ deferred }: Attempt, error: unknown): void {
-        this.logger.error(`Lost the deferred command of "${deferred.eventName}": ${this.reasonOf(error)}`);
+        this.logger.error(PACKAGES_LOG_EVENTS.DEFERRED_COMMAND_LOST, { eventName: deferred.eventName }, error);
     }
 
     private reasonOf(error: unknown): string {

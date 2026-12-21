@@ -18,6 +18,8 @@ import {
     HTTP_ROUTE_CATALOG,
     HTTP_SERVER,
     LOGGER,
+    LOG_CONTEXT,
+    LOG_DESTINATION,
     QUERY_BUS,
     QUERY_HANDLER,
     CLOCK,
@@ -27,7 +29,10 @@ import { HttpErrorMapperLoggingDecorator } from "@/packages/infrastructure/http/
 import { HttpServerRouteRecordingDecorator } from "@/packages/infrastructure/http/http-server.route-recording-decorator";
 import { HttpStatus } from "@/packages/infrastructure/http/http-status";
 import { FooNotFoundError } from "@/packages/infrastructure/http/__stubs__/foo.errors";
-import { LoggerConsoleAdapter } from "@/packages/infrastructure/logger/logger.console-adapter";
+import { LoggerPinoAdapter } from "@/packages/external/logging/logger.pino-adapter";
+import { LogContextAlsAdapter } from "@/packages/external/logging/log-context.als-adapter";
+import { Writable } from "node:stream";
+import { PACKAGES_LOG_EVENTS } from "@/packages/application/log-events";
 import { EventBusInMemoryAsync } from "@/packages/external/event-bus/event-bus.in-memory-async";
 import { EventBusInMemorySync } from "@/packages/external/event-bus/event-bus.in-memory-sync";
 import { CommandDispatcherErrorBoundary } from "@/packages/infrastructure/command-bus/command-dispatcher.error-boundary";
@@ -61,6 +66,7 @@ describe.each(ENVIRONMENTS)("PackagesModule in %s", (nodeEnv) => {
                 DATABASE_PATH: IN_MEMORY_DATABASE,
             }),
         );
+        container.rebind(LOG_DESTINATION).toConstantValue(new Writable({ write: (_line, _encoding, done) => done() }));
     });
 
     it("Should bind the validated enviroment", () => {
@@ -74,10 +80,16 @@ describe.each(ENVIRONMENTS)("PackagesModule in %s", (nodeEnv) => {
         });
     });
 
-    it("Should bind the console logger", () => {
+    it("Should bind the Pino logger", () => {
         const logger = container.get(LOGGER);
 
-        expect(logger).toBeInstanceOf(LoggerConsoleAdapter);
+        expect(logger).toBeInstanceOf(LoggerPinoAdapter);
+    });
+
+    it("Should bind the log context kept across awaits", () => {
+        const context = container.get(LOG_CONTEXT);
+
+        expect(context).toBeInstanceOf(LogContextAlsAdapter);
     });
 
     it("Should bind the system clock", () => {
@@ -198,12 +210,12 @@ describe.each(ENVIRONMENTS)("PackagesModule in %s", (nodeEnv) => {
     });
 
     it("Should log server errors with the bound logger", () => {
-        const logSpy = jest.spyOn(container.get(LOGGER), "log").mockImplementation(() => {});
+        const logSpy = jest.spyOn(container.get(LOGGER), "error");
         const error = new TypeError("Cannot read properties of undefined");
 
         container.get(HTTP_ERROR_MAPPER).map(error);
 
-        expect(logSpy).toHaveBeenCalledWith(error.stack);
+        expect(logSpy).toHaveBeenCalledWith(PACKAGES_LOG_EVENTS.API_REQUEST_FAILED, {}, error);
     });
 
     it("Should map errors with every bound http error mapping", () => {

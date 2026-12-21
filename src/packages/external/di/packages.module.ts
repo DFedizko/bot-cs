@@ -10,7 +10,13 @@ import { CommandDispatcherErrorBoundary } from "@/packages/infrastructure/comman
 import type { CommandBus } from "@/packages/application/command-bus";
 import { UnhandledErrorTrapLoggingAdapter } from "@/packages/infrastructure/process/unhandled-error-trap.logging-adapter";
 import type { ProcessEvents } from "@/packages/infrastructure/process/process-events";
-import { LoggerConsoleAdapter } from "@/packages/infrastructure/logger/logger.console-adapter";
+import pino, { type DestinationStream } from "pino";
+import type { LogContext } from "@/packages/application/log-context";
+import { LogContextAlsAdapter } from "../logging/log-context.als-adapter";
+import { LoggerPinoAdapter } from "../logging/logger.pino-adapter";
+import { pinoOptions } from "../logging/pino-options";
+import { logDestinations } from "../logging/log-destinations";
+import { DEFAULT_LOG_DIRECTORY, DEFAULT_LOG_LEVEL, DEFAULT_LOG_RETENTION_DAYS } from "../logging/log-defaults";
 import { EventBusInMemoryAsync } from "../event-bus/event-bus.in-memory-async";
 import { EventBusInMemorySync } from "../event-bus/event-bus.in-memory-sync";
 import { HttpClientFactoryAdapter } from "../http/client/http-client.factory.adapter";
@@ -35,6 +41,8 @@ import {
     HTTP_ROUTE_CATALOG,
     HTTP_SERVER,
     LOGGER,
+    LOG_CONTEXT,
+    LOG_DESTINATION,
     PROCESS_EVENTS,
     QUERY_BUS,
     QUERY_HANDLER,
@@ -51,8 +59,18 @@ export class PackagesModule extends ContainerModule {
 
     private static bindAll({ bind }: ContainerModuleLoadOptions, env: AppEnv): void {
         bind(ENV).toConstantValue(env);
+        bind(LOG_CONTEXT)
+            .toResolvedValue(() => new LogContextAlsAdapter())
+            .inSingletonScope();
+        bind(LOG_DESTINATION)
+            .toResolvedValue(() => PackagesModule.createLogDestination(env))
+            .inSingletonScope();
         bind(LOGGER)
-            .toResolvedValue(() => new LoggerConsoleAdapter())
+            .toResolvedValue(
+                (context: LogContext, destination: DestinationStream) =>
+                    PackagesModule.createLogger(env, context, destination),
+                [LOG_CONTEXT, LOG_DESTINATION],
+            )
             .inSingletonScope();
         bind(CLOCK)
             .toResolvedValue(() => new ClockSystemAdapter())
@@ -104,6 +122,22 @@ export class PackagesModule extends ContainerModule {
             .inSingletonScope();
         bind(HTTP_SERVER).toService(RECORDING_HTTP_SERVER);
         bind(HTTP_ROUTE_CATALOG).toService(RECORDING_HTTP_SERVER);
+    }
+
+    private static createLogDestination(env: AppEnv): DestinationStream {
+        return pino.transport(
+            logDestinations({
+                nodeEnv: env.NODE_ENV,
+                level: env.LOG_LEVEL ?? DEFAULT_LOG_LEVEL,
+                directory: env.LOG_DIRECTORY ?? DEFAULT_LOG_DIRECTORY,
+                retentionDays: env.LOG_RETENTION_DAYS ?? DEFAULT_LOG_RETENTION_DAYS,
+            }),
+        );
+    }
+
+    private static createLogger(env: AppEnv, context: LogContext, destination: DestinationStream): LoggerPinoAdapter {
+        const level = env.LOG_LEVEL ?? DEFAULT_LOG_LEVEL;
+        return new LoggerPinoAdapter(pino(pinoOptions({ level, context }), destination));
     }
 
     private static createErrorMapper(logger: Logger, mappings: HttpErrorMapping[] | undefined): HttpErrorMapper {

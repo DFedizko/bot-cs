@@ -1,14 +1,15 @@
 import { EventEmitter } from "node:events";
-import type { Logger } from "@/packages/application/logger";
+import { LoggerInMemory } from "@/packages/infrastructure/logger/logger.in-memory";
+import { PACKAGES_LOG_EVENTS } from "@/packages/application/log-events";
 import { UnhandledErrorTrapLoggingAdapter } from "@/packages/infrastructure/process/unhandled-error-trap.logging-adapter";
 
 const UNHANDLED_REJECTION = "unhandledRejection";
 const FAILURE = "bid rejected";
 
-const silentLogger = (): Logger => ({ log: jest.fn(), debug: jest.fn(), error: jest.fn() });
+const silentLogger = () => new LoggerInMemory();
 
 describe("UnhandledErrorTrapLoggingAdapter", () => {
-    it("Should log the stack of an unhandled rejection", () => {
+    it("Should log an unhandled rejection at error with its error", () => {
         const events = new EventEmitter();
         const logger = silentLogger();
         const error = new Error(FAILURE);
@@ -16,7 +17,9 @@ describe("UnhandledErrorTrapLoggingAdapter", () => {
 
         events.emit(UNHANDLED_REJECTION, error);
 
-        expect(logger.log).toHaveBeenCalledWith(`Unhandled rejection: ${error.stack}`);
+        expect(logger.entriesOf(PACKAGES_LOG_EVENTS.UNHANDLED_REJECTION)).toEqual([
+            { level: "error", event: PACKAGES_LOG_EVENTS.UNHANDLED_REJECTION, fields: {}, error },
+        ]);
     });
 
     it("Should log an unhandled rejection that is not an error", () => {
@@ -26,7 +29,7 @@ describe("UnhandledErrorTrapLoggingAdapter", () => {
 
         events.emit(UNHANDLED_REJECTION, FAILURE);
 
-        expect(logger.log).toHaveBeenCalledWith(`Unhandled rejection: ${FAILURE}`);
+        expect(logger.entries[0].error).toBe(FAILURE);
     });
 
     it("Should not listen before it is installed", () => {

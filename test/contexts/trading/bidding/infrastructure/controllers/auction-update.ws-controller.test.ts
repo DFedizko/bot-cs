@@ -1,3 +1,4 @@
+import { PACKAGES_LOG_EVENTS } from "@/packages/application/log-events";
 import type { Container } from "inversify";
 import { listenOnAnyPort } from "@/packages/external/http/__builders__/any-port.builder";
 import type { WsServer } from "@/packages/infrastructure/web-socket/ws-server";
@@ -66,15 +67,21 @@ describe("AuctionUpdateWsController", () => {
             .spyOn(container.get(COMMAND_BUS), "dispatch")
             .mockRejectedValueOnce(new Error(FAILURE))
             .mockResolvedValue();
-        const logged = new Promise<string>((resolve) =>
-            jest.spyOn(container.get(LOGGER), "log").mockImplementation(resolve),
+        const logged = new Promise<unknown[]>((resolve) =>
+            jest.spyOn(container.get(LOGGER), "error").mockImplementation((...args) => resolve(args)),
         );
 
         container.get(AUCTION_UPDATE_CONTROLLER);
 
-        expect(await logged).toStartWith(
-            `Command "${TrackAuctionUpdateCommand.COMMAND_NAME}" failed (auctionId=${FAILING_AUCTION!.id}, accountId=${csgWsClient.accountId}): Error: ${FAILURE}`,
-        );
+        expect(await logged).toEqual([
+            PACKAGES_LOG_EVENTS.COMMAND_FAILED,
+            {
+                command: TrackAuctionUpdateCommand.COMMAND_NAME,
+                auctionId: FAILING_AUCTION!.id,
+                accountId: csgWsClient.accountId,
+            },
+            new Error(FAILURE),
+        ]);
         expect(dispatchSpy).toHaveBeenCalledTimes(auctionUpdate.length);
     });
 });
