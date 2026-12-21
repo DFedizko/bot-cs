@@ -4,7 +4,7 @@ import type { Logger } from "@/packages/application/logger";
 import type { Delivery } from "../../domain/delivery/delivery";
 import { OfferVerificationPolicy } from "../../domain/offer-verification/offer-verification-policy";
 import type { OfferVerdict } from "../../domain/offer-verification/offer-verdict";
-import { ReceivedOffer } from "../../domain/offer-verification/received-offer";
+import { ReceivedOffer, type OfferItem } from "../../domain/offer-verification/received-offer";
 import type { DeliveryRepository } from "../delivery.repository";
 import { TradeId } from "../../domain/delivery/trade-id";
 import { ACCEPT_OUTCOME, type AcceptOutcome, type OfferAcceptanceGateway } from "./offer-acceptance.gateway";
@@ -14,6 +14,9 @@ import { DeliveryOfferNotFoundEvent } from "./delivery-offer-not-found.event";
 import { ScamOffersFoundEvent } from "./scam-offers-found.event";
 
 const SINGLE_MATCH = 1;
+const ANY_SELLER = "any seller";
+
+type CheckedOffer = { offer: ReceivedOffer; verdict: OfferVerdict };
 
 export class AcceptDeliveryOfferCommandHandler implements CommandHandler<AcceptDeliveryOfferCommand> {
     constructor(
@@ -34,18 +37,25 @@ export class AcceptDeliveryOfferCommandHandler implements CommandHandler<AcceptD
             return this.logger.log(
                 `Delivery of trade "${command.tradeId}" is ${delivery.getStatus()}, nothing to accept`,
             );
-        const verdicts = await this.verifyReceivedOffers(delivery);
+        const checked = await this.verifyReceivedOffers(delivery);
+        const verdicts = checked.map(({ verdict }) => verdict);
         await this.reportScamOffers(delivery, verdicts);
-        verdicts.filter((verdict) => !verdict.isAccepted()).forEach((verdict) => this.logRejection(delivery, verdict));
+        checked
+            .filter(({ verdict }) => !verdict.isAccepted())
+            .forEach((rejected) => this.logRejection(delivery, rejected));
         const matching = verdicts.filter((verdict) => verdict.isAccepted());
-        if (matching.length !== SINGLE_MATCH) return this.reportNoMatch(delivery, matching.length);
+        if (matching.length !== SINGLE_MATCH) return this.reportNoMatch(delivery, matching.length, checked.length);
         await this.acceptOffer(delivery, matching[0].getOfferId());
     }
 
-    private async verifyReceivedOffers(delivery: Delivery): Promise<OfferVerdict[]> {
-        const offers = await this.receivedOffers.listReceivedActive(delivery.getAccountId());
+    private async verifyReceivedOffers(delivery: Delivery): Promise<CheckedOffer[]> {
+        const offers = await this.receivedOffers.listReceivedActive(delivery.getAccountId(), delivery.getTradeId());
         const policy = OfferVerificationPolicy.forDelivery(delivery);
-        return offers.map((offer) => policy.verify(ReceivedOffer.create(offer)));
+        return offers.map((dto) => this.checkOffer(policy, ReceivedOffer.create(dto)));
+    }
+
+    private checkOffer(policy: OfferVerificationPolicy, offer: ReceivedOffer): CheckedOffer {
+        return { offer, verdict: policy.verify(offer) };
     }
 
     private async reportScamOffers(delivery: Delivery, verdicts: OfferVerdict[]): Promise<void> {
@@ -60,15 +70,30 @@ export class AcceptDeliveryOfferCommandHandler implements CommandHandler<AcceptD
         ]);
     }
 
-    private logRejection(delivery: Delivery, verdict: OfferVerdict): void {
+    private logRejection(delivery: Delivery, { offer, verdict }: CheckedOffer): void {
+        const reasons = verdict.getReasons().join(", ");
+        const received = `from "${offer.getPartnerSteamId()}" giving ${this.listItems(offer.getItemsToReceive())}`;
+        const asked = `for ${this.listItems(offer.getItemsToGive())}`;
         this.logger.log(
-            `Rejected offer "${verdict.getOfferId()}" for trade "${delivery.getTradeId()}": ${verdict.getReasons().join(", ")}`,
+            `Rejected offer "${verdict.getOfferId()}" for trade "${delivery.getTradeId()}": ${reasons} ` +
+                `(${received} ${asked}, expected ${this.describeExpected(delivery)})`,
         );
     }
 
-    private async reportNoMatch(delivery: Delivery, matchingOffers: number): Promise<void> {
+    private listItems(items: readonly OfferItem[]): string {
+        return `[${items.map((item) => `${item.assetId}@${item.appId}`).join(", ")}]`;
+    }
+
+    private describeExpected(delivery: Delivery): string {
+        const seller = delivery.getSellerSteamId();
+        const from = seller === undefined ? ANY_SELLER : `"${seller}"`;
+        return `${this.listItems([delivery.getExpectedItem().toPrimitives()])} from ${from}`;
+    }
+
+    private async reportNoMatch(delivery: Delivery, matchingOffers: number, receivedOffers: number): Promise<void> {
         this.logger.log(
-            `No single matching offer for trade "${delivery.getTradeId()}" (${matchingOffers} matched), accepting nothing`,
+            `No single matching offer for trade "${delivery.getTradeId()}" ` +
+                `(${matchingOffers} matched of ${receivedOffers} received active offers), accepting nothing`,
         );
         await this.eventBus.publish([
             new DeliveryOfferNotFoundEvent({
@@ -80,7 +105,7 @@ export class AcceptDeliveryOfferCommandHandler implements CommandHandler<AcceptD
     }
 
     private async acceptOffer(delivery: Delivery, offerId: string): Promise<void> {
-        const outcome = await this.offerAcceptance.accept(delivery.getAccountId(), offerId);
+        const outcome = await this.offerAcceptance.accept(delivery.getAccountId(), offerId, delivery.getTradeId());
         this.recordOutcome(delivery, offerId, outcome);
         await this.repository.save(delivery);
         await this.eventBus.publish(delivery.pullDomainEvents());

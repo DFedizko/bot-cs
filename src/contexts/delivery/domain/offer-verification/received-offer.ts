@@ -7,7 +7,7 @@ export type ReceivedOfferProps = {
     partnerSteamId: string;
     isActive: boolean;
     isGlitched: boolean;
-    escrowDays: number;
+    isOnHold: boolean;
     itemsToGive: readonly OfferItem[];
     itemsToReceive: readonly OfferItem[];
 };
@@ -37,8 +37,8 @@ export class ReceivedOffer extends ValueObject<ReceivedOfferProps> {
         return this.value.isGlitched;
     }
 
-    getEscrowDays(): number {
-        return this.value.escrowDays;
+    isOnHold(): boolean {
+        return this.value.isOnHold;
     }
 
     getItemsToGive(): readonly OfferItem[] {

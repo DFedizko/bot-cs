@@ -30,7 +30,7 @@ export const steamTradeOffer = (overrides: Partial<SteamTradeOffer> = {}): Steam
     itemsToReceive: [steamEconItem()],
     isOurOffer: false,
     isGlitched: false,
-    escrowDays: 0,
+    escrowEndsAt: null,
     updatedAt: STEAM_OFFER_UPDATED_AT,
     ...overrides,
 });

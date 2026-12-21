@@ -58,6 +58,15 @@ describe("SteamRetry", () => {
 
         await retry().subject.run(action, onRetry);
 
-        expect(onRetry).toHaveBeenCalledWith(expired);
+        expect(onRetry).toHaveBeenCalledWith(expired, BASE_DELAY_MS);
+    });
+
+    it("Should tell the caller how long it backs off before retrying", async () => {
+        const onRetry = jest.fn();
+        const action = jest.fn().mockRejectedValueOnce(RATE_LIMITED).mockResolvedValue("ok");
+
+        await retry().subject.run(action, onRetry);
+
+        expect(onRetry).toHaveBeenCalledWith(RATE_LIMITED, BASE_DELAY_MS);
     });
 });

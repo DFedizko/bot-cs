@@ -5,11 +5,11 @@ export type TradeOfferDTO = {
     partnerSteamId: string;
     isActive: boolean;
     isGlitched: boolean;
-    escrowDays: number;
+    isOnHold: boolean;
     itemsToGive: OfferItemDTO[];
     itemsToReceive: OfferItemDTO[];
 };
 
 export interface ReceivedOffersGateway {
-    listReceivedActive(accountId: number): Promise<TradeOfferDTO[]>;
+    listReceivedActive(accountId: number, tradeId: number): Promise<TradeOfferDTO[]>;
 }

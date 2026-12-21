@@ -12,7 +12,6 @@ import {
 } from "./__mocks__/steam-trade-offer.mock";
 import { OFFER_ID } from "@/contexts/delivery/domain/__builders__/received-offer.builder";
 
-const HOLD_DAYS = 7;
 const CS_APP_ID = 730;
 const CS_CONTEXT_ID = "2";
 const OTHER_APP_ID = 440;
@@ -81,8 +80,8 @@ describe("SteamSessions", () => {
         await expect(session.confirmOffer(OFFER_ID)).rejects.toThrow(SteamTradeError);
     });
 
-    it("Should put an offer with a trade hold into escrow", async () => {
-        const session = new SteamSessionsFakeAdapter([steamTradeOffer({ escrowDays: HOLD_DAYS })]).sessionFor(login());
+    it("Should put an offer steam holds on accept into escrow", async () => {
+        const session = new SteamSessionsFakeAdapter(undefined, { holdOnAccept: true }).sessionFor(login());
 
         const status = await session.acceptOffer(OFFER_ID);
 

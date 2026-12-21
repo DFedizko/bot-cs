@@ -16,13 +16,14 @@ import { STEAM_ACCESS_TOKEN, TRACKED_STEAM_ID } from "../http/csgoempire/__mocks
 export type SteamFakeScenario = {
     confirmationRequired?: boolean;
     acceptTimesOut?: boolean;
+    holdOnAccept?: boolean;
     inventory?: readonly SteamEconItem[];
     sendWithoutConfirmation?: boolean;
     steamId?: string;
     accessTokenUnavailable?: boolean;
 };
 
-const NO_HOLD_DAYS = 0;
+const NO_HOLD = null;
 const NOT_YET_UPDATED = null;
 const TIMED_OUT = "ETIMEDOUT";
 const FIRST_SENT_OFFER_ID = 8_000_000_001;
@@ -79,7 +80,7 @@ export class SteamTradeSessionFakeAdapter implements SteamTradeSession {
     async acceptOffer(offerId: string): Promise<SteamAcceptStatus> {
         const offer = this.findActive(offerId);
         if (this.scenario.acceptTimesOut) return this.acceptThenTimeOut(offer);
-        if (offer.escrowDays > NO_HOLD_DAYS) return this.moveTo(offer, STEAM_OFFER_STATE.IN_ESCROW, "escrow");
+        if (this.scenario.holdOnAccept) return this.moveTo(offer, STEAM_OFFER_STATE.IN_ESCROW, "escrow");
         if (!this.scenario.confirmationRequired) return this.moveTo(offer, STEAM_OFFER_STATE.ACCEPTED, "accepted");
         this.awaitingConfirmation.add(offerId);
         return "pending";
@@ -145,7 +146,7 @@ export class SteamTradeSessionFakeAdapter implements SteamTradeSession {
             itemsToReceive: [],
             isOurOffer: true,
             isGlitched: false,
-            escrowDays: NO_HOLD_DAYS,
+            escrowEndsAt: NO_HOLD,
             updatedAt: NOT_YET_UPDATED,
         };
     }

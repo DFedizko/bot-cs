@@ -11,6 +11,8 @@ import { TradeOfferAcceptedEvent } from "@/contexts/delivery/domain/delivery/eve
 import { DeliveryFailedEvent } from "@/contexts/delivery/domain/delivery/events/delivery-failed.event";
 import {
     ACCOUNT_ID,
+    ASSET_ID,
+    SELLER_STEAM_ID,
     acceptedDelivery,
     TRADE_ID,
     TRADE_OFFER_ID,
@@ -44,7 +46,7 @@ describe("AcceptDeliveryOfferCommandHandler", () => {
 
             await acceptDeliveryOffer(container);
 
-            expect(acceptSpy).toHaveBeenCalledWith(OFFER_ID);
+            expect(acceptSpy).toHaveBeenCalledWith(OFFER_ID, { tradeId: TRADE_ID });
         });
 
         it("Should record the accepted offer on the delivery", async () => {
@@ -150,12 +152,25 @@ describe("AcceptDeliveryOfferCommandHandler", () => {
             await acceptDeliveryOffer(container);
 
             expect(loggerSpy).toHaveBeenCalledWith(
-                `Rejected offer "${OFFER_ID}" for trade "${TRADE_ID}": unexpected_partner`,
+                `Rejected offer "${OFFER_ID}" for trade "${TRADE_ID}": unexpected_partner ` +
+                    `(from "${OTHER_STEAM_ID}" giving [${ASSET_ID}@730] for [], ` +
+                    `expected [${ASSET_ID}@730] from "${SELLER_STEAM_ID}")`,
             );
         });
     });
 
     describe("When no single offer matches", () => {
+        it("Should say how many received offers steam listed", async () => {
+            await givenDelivery(container, { offers: [] });
+            const loggerSpy = jest.spyOn(container.get(LOGGER), "log");
+
+            await acceptDeliveryOffer(container);
+
+            expect(loggerSpy).toHaveBeenCalledWith(
+                `No single matching offer for trade "${TRADE_ID}" (0 matched of 0 received active offers), accepting nothing`,
+            );
+        });
+
         it.each([
             { scenario: "no offer arrived", offers: [], matchingOffers: 0 },
             {
