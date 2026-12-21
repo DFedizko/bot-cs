@@ -7,6 +7,7 @@ import {
     ASYNC_EVENT_BUS,
     ASYNC_EVENT_LISTENER,
     LOGGER,
+    STOPWATCH,
 } from "@/packages/external/di/packages.identifiers";
 import type { CommandBus } from "@/packages/application/command-bus";
 import { CSGOEMPIRE_HTTP_CLIENT } from "@/contexts/trading/shared/external/di/trading-shared.identifiers";
@@ -96,7 +97,7 @@ export class DeliveryModule extends ContainerModule {
         bind(CSG_DELIVERY_HTTP)
             .toResolvedValue((client: HttpClient) => new CsgDeliveryHttpAdapter(client), [CSGOEMPIRE_HTTP_CLIENT])
             .inSingletonScope();
-        bind(STEAM_SESSIONS).toResolvedValue(SteamSessionsFactory.create, [LOGGER]).inSingletonScope();
+        bind(STEAM_SESSIONS).toResolvedValue(SteamSessionsFactory.create, [LOGGER, STOPWATCH]).inSingletonScope();
         bind(STEAM_CREDENTIALS)
             .toResolvedValue((env: AppEnv) => new SteamCredentialsEnvAdapter(env.STEAM_ACCOUNTS), [ENV])
             .inSingletonScope();
