@@ -1,3 +1,4 @@
+import { CATALOG_LOG_EVENTS } from "../catalog.log-events";
 import type { ItemType } from "@/contexts/shared-kernel/domain/item-type";
 import type { Logger } from "@/packages/application/logger";
 import type { Validator } from "@/packages/infrastructure/validation/validator";
@@ -50,6 +51,6 @@ export abstract class CatalogSourceByMykelFile<TEntry> implements CatalogFileSou
 
     private warnAboutRejected(rejected: number): void {
         if (rejected > CatalogSourceByMykelFile.NONE)
-            this.logger.log(`Warning: the catalog source has ${rejected} ${this.type} entries the contract rejects`);
+            this.logger.warn(CATALOG_LOG_EVENTS.ENTRIES_REJECTED, { itemType: this.type, rejected });
     }
 }

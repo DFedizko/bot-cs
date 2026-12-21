@@ -1,6 +1,7 @@
+import { logged } from "@/__builders__/logged.builder";
+import { CATALOG_LOG_EVENTS } from "@/contexts/catalog/infrastructure/catalog.log-events";
 import type { Container } from "inversify";
 import { testContainer } from "@/__builders__/test-container.builder";
-import { LOGGER } from "@/packages/external/di/packages.identifiers";
 import { ItemType } from "@/contexts/shared-kernel/domain/item-type";
 import { CS2StickerRarity } from "@/contexts/shared-kernel/domain/sticker-rarity";
 import { AgentRarity } from "@/contexts/shared-kernel/domain/agent-rarity";
@@ -150,11 +151,10 @@ describe("CatalogSourceByMykelItemsAdapter", () => {
 
     it("Should skip the entries that are not tradable without a warning", async () => {
         sourceServes(container, "getStickers", [stickerNotTradable]);
-        const logSpy = jest.spyOn(container.get(LOGGER), "log");
 
         const rows = await container.get(CATALOG_SOURCE).load();
 
-        expect({ rows, logs: logSpy.mock.calls }).toEqual({ rows: [], logs: [] });
+        expect({ rows, logs: logged(container).entries }).toEqual({ rows: [], logs: [] });
     });
 
     it("Should skip the entries the contract rejects", async () => {
@@ -167,10 +167,11 @@ describe("CatalogSourceByMykelItemsAdapter", () => {
 
     it("Should count the rejected entries of a file in one warning naming its type", async () => {
         sourceServes(container, "getStickers", [...BROKEN_ENTRIES, stickerCrownFoil]);
-        const logSpy = jest.spyOn(container.get(LOGGER), "log");
 
         await container.get(CATALOG_SOURCE).load();
 
-        expect(logSpy.mock.calls).toEqual([["Warning: the catalog source has 4 Sticker entries the contract rejects"]]);
+        expect(logged(container).entriesOf(CATALOG_LOG_EVENTS.ENTRIES_REJECTED)).toEqual([
+            { level: "warn", event: CATALOG_LOG_EVENTS.ENTRIES_REJECTED, fields: { itemType: "Sticker", rejected: 4 } },
+        ]);
     });
 });

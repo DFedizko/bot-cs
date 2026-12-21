@@ -1,6 +1,7 @@
+import { logged } from "@/__builders__/logged.builder";
+import { CATALOG_LOG_EVENTS } from "@/contexts/catalog/infrastructure/catalog.log-events";
 import type { Container } from "inversify";
 import { testContainer } from "@/__builders__/test-container.builder";
-import { LOGGER } from "@/packages/external/di/packages.identifiers";
 import { NotFoundError } from "@/packages/infrastructure/http/errors/not-found.error";
 import { ItemType } from "@/contexts/shared-kernel/domain/item-type";
 import { BYMYKEL_CATALOG_HTTP, CATALOG_SOURCE } from "@/contexts/catalog/external/di/catalog.identifiers";
@@ -63,11 +64,16 @@ describe("CatalogSourceByMykelAdapter", () => {
 
     it("Should log the file that fails", async () => {
         sourceServes(container, ByMykelCatalogHttpFakeAdapter.unpublished("getStickers"));
-        const logSpy = jest.spyOn(container.get(LOGGER), "log");
 
         await container.get(CATALOG_SOURCE).load();
 
-        expect(logSpy.mock.calls).toEqual([[`Could not load the Sticker items of the catalog: ${fileNotFound}`]]);
+        expect(logged(container).entriesOf(CATALOG_LOG_EVENTS.FILE_FAILED)).toEqual([
+            expect.objectContaining({
+                level: "warn",
+                fields: { itemType: "Sticker" },
+                error: expect.objectContaining({ message: fileNotFound }),
+            }),
+        ]);
     });
 
     it("Should fail as the source fails when every file fails", async () => {

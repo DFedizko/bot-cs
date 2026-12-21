@@ -1,3 +1,4 @@
+import { CATALOG_LOG_EVENTS } from "../catalog.log-events";
 import type { Pagination } from "@/packages/building-blocks/pagination";
 import { PaginatorInMemory } from "@/packages/infrastructure/in-memory-query/paginator.in-memory";
 import type { Logger } from "@/packages/application/logger";
@@ -61,9 +62,9 @@ export class CatalogItemsDaoMemoryCache implements CatalogItemsDao, CatalogLooku
         try {
             const rows = await this.source.load();
             this.catalog = this.indexCatalog(rows.map((row) => ({ ...row })));
-            this.logger.log(`Catalog loaded: ${rows.length} items`);
+            this.logger.info(CATALOG_LOG_EVENTS.LOADED, { items: rows.length });
         } catch (error) {
-            this.logger.log(`Could not load the catalog: ${error instanceof Error ? error.message : String(error)}`);
+            this.logger.error(CATALOG_LOG_EVENTS.LOAD_FAILED, {}, error);
         }
     }
 
