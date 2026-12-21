@@ -1,3 +1,5 @@
+import type { DeliveryJournal, JournalVerdict } from "../delivery-journal";
+import { DELIVERY_LOG_EVENTS } from "../delivery.log-events";
 import type { CommandHandler } from "@/packages/building-blocks/command-handler";
 import type { EventBus } from "@/packages/application/event-bus";
 import type { Logger } from "@/packages/application/logger";
@@ -14,7 +16,7 @@ import { DeliveryOfferNotFoundEvent } from "./delivery-offer-not-found.event";
 import { ScamOffersFoundEvent } from "./scam-offers-found.event";
 
 const SINGLE_MATCH = 1;
-const ANY_SELLER = "any seller";
+const ANY_SELLER = "any";
 
 type CheckedOffer = { offer: ReceivedOffer; verdict: OfferVerdict };
 
@@ -25,6 +27,7 @@ export class AcceptDeliveryOfferCommandHandler implements CommandHandler<AcceptD
         private readonly offerAcceptance: OfferAcceptanceGateway,
         private readonly eventBus: EventBus,
         private readonly logger: Logger,
+        private readonly journal: DeliveryJournal,
     ) {}
 
     subscribedTo(): string {
@@ -34,16 +37,26 @@ export class AcceptDeliveryOfferCommandHandler implements CommandHandler<AcceptD
     async handle(command: AcceptDeliveryOfferCommand): Promise<void> {
         const delivery = await this.repository.getByTradeId(new TradeId(command.tradeId));
         if (!delivery.canTakeOffers())
-            return this.logger.log(
-                `Delivery of trade "${command.tradeId}" is ${delivery.getStatus()}, nothing to accept`,
-            );
+            return this.logger.debug(DELIVERY_LOG_EVENTS.NOTHING_TO_ACCEPT, {
+                tradeId: command.tradeId,
+                status: delivery.getStatus(),
+            });
         const checked = await this.verifyReceivedOffers(delivery);
         const verdicts = checked.map(({ verdict }) => verdict);
+        this.journal.checked(
+            delivery.getTradeId(),
+            verdicts.map((verdict) => this.toJournal(verdict)),
+        );
         await this.reportScamOffers(delivery, verdicts);
         checked
             .filter(({ verdict }) => !verdict.isAccepted())
             .forEach((rejected) => this.logRejection(delivery, rejected));
         const matching = verdicts.filter((verdict) => verdict.isAccepted());
+        this.logger.debug(DELIVERY_LOG_EVENTS.OFFERS_CHECKED, {
+            tradeId: delivery.getTradeId(),
+            receivedOffers: checked.length,
+            matchingOffers: matching.length,
+        });
         if (matching.length !== SINGLE_MATCH) return this.reportNoMatch(delivery, matching.length, checked.length);
         await this.acceptOffer(delivery, matching[0].getOfferId());
     }
@@ -70,31 +83,33 @@ export class AcceptDeliveryOfferCommandHandler implements CommandHandler<AcceptD
         ]);
     }
 
+    private toJournal(verdict: OfferVerdict): JournalVerdict {
+        return { offerId: verdict.getOfferId(), accepted: verdict.isAccepted(), reasons: [...verdict.getReasons()] };
+    }
+
     private logRejection(delivery: Delivery, { offer, verdict }: CheckedOffer): void {
-        const reasons = verdict.getReasons().join(", ");
-        const received = `from "${offer.getPartnerSteamId()}" giving ${this.listItems(offer.getItemsToReceive())}`;
-        const asked = `for ${this.listItems(offer.getItemsToGive())}`;
-        this.logger.log(
-            `Rejected offer "${verdict.getOfferId()}" for trade "${delivery.getTradeId()}": ${reasons} ` +
-                `(${received} ${asked}, expected ${this.describeExpected(delivery)})`,
-        );
+        this.logger.info(DELIVERY_LOG_EVENTS.OFFER_REJECTED, {
+            tradeId: delivery.getTradeId(),
+            tradeOfferId: verdict.getOfferId(),
+            reasons: [...verdict.getReasons()],
+            partnerSteamId: offer.getPartnerSteamId(),
+            itemsToReceive: offer.getItemsToReceive().map((item) => this.describeItem(item)),
+            itemsToGive: offer.getItemsToGive().map((item) => this.describeItem(item)),
+            expectedItem: this.describeItem(delivery.getExpectedItem().toPrimitives()),
+            expectedSeller: delivery.getSellerSteamId() ?? ANY_SELLER,
+        });
     }
 
-    private listItems(items: readonly OfferItem[]): string {
-        return `[${items.map((item) => `${item.assetId}@${item.appId}`).join(", ")}]`;
-    }
-
-    private describeExpected(delivery: Delivery): string {
-        const seller = delivery.getSellerSteamId();
-        const from = seller === undefined ? ANY_SELLER : `"${seller}"`;
-        return `${this.listItems([delivery.getExpectedItem().toPrimitives()])} from ${from}`;
+    private describeItem(item: OfferItem): string {
+        return `${item.assetId}@${item.appId}`;
     }
 
     private async reportNoMatch(delivery: Delivery, matchingOffers: number, receivedOffers: number): Promise<void> {
-        this.logger.log(
-            `No single matching offer for trade "${delivery.getTradeId()}" ` +
-                `(${matchingOffers} matched of ${receivedOffers} received active offers), accepting nothing`,
-        );
+        this.logger.info(DELIVERY_LOG_EVENTS.NO_SINGLE_MATCH, {
+            tradeId: delivery.getTradeId(),
+            matchingOffers,
+            receivedOffers,
+        });
         await this.eventBus.publish([
             new DeliveryOfferNotFoundEvent({
                 tradeId: delivery.getTradeId(),
@@ -109,9 +124,13 @@ export class AcceptDeliveryOfferCommandHandler implements CommandHandler<AcceptD
         this.recordOutcome(delivery, offerId, outcome);
         await this.repository.save(delivery);
         await this.eventBus.publish(delivery.pullDomainEvents());
-        this.logger.log(
-            `Accepted offer "${offerId}" for trade "${delivery.getTradeId()}" of account "${delivery.getAccountId()}"`,
-        );
+        this.journal.accepted(delivery.getTradeId(), offerId);
+        this.logger.info(DELIVERY_LOG_EVENTS.OFFER_ACCEPTED, {
+            tradeId: delivery.getTradeId(),
+            accountId: delivery.getAccountId(),
+            tradeOfferId: offerId,
+            outcome,
+        });
     }
 
     private recordOutcome(delivery: Delivery, offerId: string, outcome: AcceptOutcome): void {

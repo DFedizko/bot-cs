@@ -1,3 +1,6 @@
+import type { DeliveryJournal } from "../../application/delivery-journal";
+import type { Clock } from "../../infrastructure/tracking/clock";
+import { DeliveryJournalLoggingAdapter } from "../../infrastructure/observability/delivery-journal.logging-adapter";
 import { ContainerModule, type ContainerModuleLoadOptions, type ResolutionContext } from "inversify";
 import {
     COMMAND_BUS,
@@ -34,6 +37,7 @@ import {
     ACTIVE_WITHDRAWALS_CONTROLLER,
     CSG_DELIVERY_HTTP,
     CLOCK,
+    DELIVERY_JOURNAL,
     CSG_DELIVERY_WS_CLIENT,
     DELIVERY_COMMAND_BUS,
     TRADE_STATUS_CONTROLLER,
@@ -79,6 +83,12 @@ export class DeliveryTrackingModule extends ContainerModule {
         bind(CLOCK)
             .toResolvedValue(() => new ClockSystemAdapter())
             .inSingletonScope();
+        bind(DELIVERY_JOURNAL)
+            .toResolvedValue(
+                (logger: Logger, clock: Clock) => new DeliveryJournalLoggingAdapter(logger, clock),
+                [LOGGER, CLOCK],
+            )
+            .inSingletonScope();
         bind(TRACKING_OPTIONS).toResolvedValue(DeliveryTrackingModule.readOptions, [ENV]).inSingletonScope();
         bind(DELIVERY_TRACKERS).toDynamicValue(DeliveryTrackingModule.createTrackers).inSingletonScope();
     }
@@ -86,16 +96,16 @@ export class DeliveryTrackingModule extends ContainerModule {
     private static bindHandlers({ bind }: ContainerModuleLoadOptions): void {
         bind(TRACK_DELIVERY_HANDLER)
             .toResolvedValue(
-                (repo: DeliveryRepository, trackers: DeliveryTrackers, logger: Logger) =>
-                    new TrackDeliveryCommandHandler(repo, trackers, logger),
-                [DELIVERY_REPOSITORY, DELIVERY_TRACKERS, LOGGER],
+                (repo: DeliveryRepository, trackers: DeliveryTrackers, logger: Logger, journal: DeliveryJournal) =>
+                    new TrackDeliveryCommandHandler(repo, trackers, logger, journal),
+                [DELIVERY_REPOSITORY, DELIVERY_TRACKERS, LOGGER, DELIVERY_JOURNAL],
             )
             .inSingletonScope();
         bind(STOP_TRACKING_HANDLER)
             .toResolvedValue(
-                (trackers: DeliveryTrackers, bus: EventBus, logger: Logger) =>
-                    new StopDeliveryTrackingCommandHandler(trackers, bus, logger),
-                [DELIVERY_TRACKERS, ASYNC_EVENT_BUS, LOGGER],
+                (trackers: DeliveryTrackers, bus: EventBus, logger: Logger, journal: DeliveryJournal) =>
+                    new StopDeliveryTrackingCommandHandler(trackers, bus, logger, journal),
+                [DELIVERY_TRACKERS, ASYNC_EVENT_BUS, LOGGER, DELIVERY_JOURNAL],
             )
             .inSingletonScope();
     }
@@ -150,6 +160,7 @@ export class DeliveryTrackingModule extends ContainerModule {
                 commandBus: context.get(COMMAND_BUS),
                 clock: context.get(CLOCK),
                 logger: context.get(LOGGER),
+                journal: context.get(DELIVERY_JOURNAL),
                 options,
             });
         return new DeliveryTrackersSchedulerAdapter(context.get(SCHEDULER), createTracker, options.checkIntervalMs);

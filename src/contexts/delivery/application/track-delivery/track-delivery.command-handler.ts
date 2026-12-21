@@ -1,3 +1,4 @@
+import type { DeliveryJournal } from "../delivery-journal";
 import { DELIVERY_LOG_EVENTS } from "../delivery.log-events";
 import type { CommandHandler } from "@/packages/building-blocks/command-handler";
 import type { Logger } from "@/packages/application/logger";
@@ -11,6 +12,7 @@ export class TrackDeliveryCommandHandler implements CommandHandler<TrackDelivery
         private readonly repository: DeliveryRepository,
         private readonly trackers: DeliveryTrackers,
         private readonly logger: Logger,
+        private readonly journal: DeliveryJournal,
     ) {}
 
     subscribedTo(): string {
@@ -26,7 +28,8 @@ export class TrackDeliveryCommandHandler implements CommandHandler<TrackDelivery
             });
         const tradeId = delivery.getTradeId();
         const accountId = delivery.getAccountId();
-        if (this.trackers.track({ tradeId, accountId, sentAt: command.sentAt }))
-            this.logger.info(DELIVERY_LOG_EVENTS.TRACKING, { tradeId, accountId });
+        if (!this.trackers.track({ tradeId, accountId, sentAt: command.sentAt })) return;
+        this.journal.started(tradeId);
+        this.logger.info(DELIVERY_LOG_EVENTS.TRACKING, { tradeId, accountId });
     }
 }

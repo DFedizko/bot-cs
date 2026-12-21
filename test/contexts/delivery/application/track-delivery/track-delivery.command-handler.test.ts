@@ -3,7 +3,11 @@ import { DELIVERY_LOG_EVENTS } from "@/contexts/delivery/application/delivery.lo
 import type { Container } from "inversify";
 import { testContainer } from "@/__builders__/test-container.builder";
 import { LOGGER } from "@/packages/external/di/packages.identifiers";
-import { DELIVERY_TRACKERS, TRACK_DELIVERY_HANDLER } from "@/contexts/delivery/external/di/delivery.identifiers";
+import {
+    DELIVERY_JOURNAL,
+    DELIVERY_TRACKERS,
+    TRACK_DELIVERY_HANDLER,
+} from "@/contexts/delivery/external/di/delivery.identifiers";
 import { TrackDeliveryCommand } from "@/contexts/delivery/application/track-delivery/track-delivery.command";
 import { DeliveryNotFoundError } from "@/contexts/delivery/domain/delivery/errors/delivery-not-found.error";
 import { acceptedDelivery, TRADE_ID } from "@/contexts/delivery/domain/__builders__/delivery.builder";
@@ -26,6 +30,15 @@ describe("TrackDeliveryCommandHandler", () => {
         await container.get(TRACK_DELIVERY_HANDLER).handle(new TrackDeliveryCommand(TRADE_ID));
 
         expect(trackSpy).toHaveBeenCalledWith(trackedDelivery());
+    });
+
+    it("Should open the delivery's journal when its tracking starts", async () => {
+        await givenDelivery(container);
+        const startedSpy = jest.spyOn(container.get(DELIVERY_JOURNAL), "started");
+
+        await container.get(TRACK_DELIVERY_HANDLER).handle(new TrackDeliveryCommand(TRADE_ID));
+
+        expect(startedSpy).toHaveBeenCalledWith(TRADE_ID);
     });
 
     it("Should keep one tracker when the same delivery is tracked twice", async () => {

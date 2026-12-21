@@ -1,3 +1,5 @@
+import type { DeliveryJournal } from "../../application/delivery-journal";
+import { DELIVERY_LOG_EVENTS } from "../../application/delivery.log-events";
 import type { CommandBus } from "@/packages/application/command-bus";
 import type { Logger } from "@/packages/application/logger";
 import { AcceptDeliveryOfferCommand } from "../../application/accept-delivery-offer/accept-delivery-offer.command";
@@ -11,6 +13,7 @@ export type DeliveryTrackerDeps = {
     commandBus: CommandBus;
     clock: Clock;
     logger: Logger;
+    journal: DeliveryJournal;
     options: TrackingOptions;
 };
 
@@ -21,6 +24,8 @@ const BACKOFF_FACTOR = 2;
 const NO_RATE_LIMITS = 0;
 const MAX_WAIT_PASSED = "max_wait_passed";
 const MS_IN_SECOND = 1000;
+const STILL_CHECKING = "still_checking";
+const BACKING_OFF = "backing_off";
 
 export class DeliveryTracker {
     private checking = false;
@@ -50,27 +55,20 @@ export class DeliveryTracker {
             await this.check();
             this.rateLimits = NO_RATE_LIMITS;
         } catch (error) {
-            this.onFailedCheck(this.reasonOf(error));
+            this.onFailedCheck(error);
         } finally {
             this.checking = false;
         }
     }
 
     private isSkipped(): boolean {
-        const trade = `trade "${this.delivery.tradeId}"`;
-        if (this.checking)
-            return this.skip(
-                `Still checking the offers of ${trade} (started ${this.secondsTo(this.checkStartedAt)}s ago)`,
-            );
-        if (this.isPaused())
-            return this.skip(
-                `Still backing off ${trade} after a rate limit (${this.secondsTo(this.pausedUntil)}s left)`,
-            );
+        if (this.checking) return this.skip(STILL_CHECKING, this.secondsTo(this.checkStartedAt));
+        if (this.isPaused()) return this.skip(BACKING_OFF, this.secondsTo(this.pausedUntil));
         return false;
     }
 
-    private skip(reason: string): true {
-        this.deps.logger.log(`${reason}, skipping this check`);
+    private skip(reason: string, seconds: number): true {
+        this.deps.logger.debug(DELIVERY_LOG_EVENTS.CHECK_SKIPPED, { tradeId: this.delivery.tradeId, reason, seconds });
         return true;
     }
 
@@ -85,13 +83,11 @@ export class DeliveryTracker {
 
     private async giveUp(): Promise<void> {
         const { tradeId, accountId } = this.delivery;
-        this.deps.logger.log(
-            `Max wait passed for trade "${tradeId}" of account "${accountId}", disputing it if its offer is still missing`,
-        );
+        this.deps.logger.warn(DELIVERY_LOG_EVENTS.MAX_WAIT_PASSED, { tradeId, accountId });
         try {
             await this.deps.commandBus.dispatch(new DisputeDeliveryCommand(tradeId));
         } catch (error) {
-            this.deps.logger.log(`Disputing trade "${tradeId}" failed: ${this.reasonOf(error)}, dispute it by hand`);
+            this.deps.logger.error(DELIVERY_LOG_EVENTS.DISPUTE_FAILED, { tradeId }, error);
         } finally {
             await this.deps.commandBus.dispatch(
                 new StopDeliveryTrackingCommand({ tradeId, accountId, reason: MAX_WAIT_PASSED }),
@@ -103,15 +99,23 @@ export class DeliveryTracker {
         return error instanceof Error ? error.message : String(error);
     }
 
-    private onFailedCheck(reason: string): void {
-        if (!RATE_LIMITED.test(reason))
-            return this.deps.logger.log(`Checking the offers of trade "${this.delivery.tradeId}" failed: ${reason}`);
+    private onFailedCheck(error: unknown): void {
+        const { tradeId } = this.delivery;
+        if (!RATE_LIMITED.test(this.reasonOf(error))) return this.logFailedCheck(error);
         this.rateLimits += 1;
         const backoffMs = this.backoffMs();
         this.pausedUntil = this.deps.clock.now() + backoffMs;
-        this.deps.logger.log(
-            `Rate limited checking trade "${this.delivery.tradeId}", backing off for ${backoffMs / MS_IN_SECOND}s`,
+        this.deps.journal.rateLimited(tradeId);
+        this.deps.logger.warn(
+            DELIVERY_LOG_EVENTS.RATE_LIMITED,
+            { tradeId, backoffMs, rateLimits: this.rateLimits },
+            error,
         );
+    }
+
+    private logFailedCheck(error: unknown): void {
+        this.deps.journal.checkFailed(this.delivery.tradeId);
+        this.deps.logger.warn(DELIVERY_LOG_EVENTS.CHECK_FAILED, { tradeId: this.delivery.tradeId }, error);
     }
 
     private backoffMs(): number {

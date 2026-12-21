@@ -1,3 +1,4 @@
+import type { DeliveryJournal } from "../../application/delivery-journal";
 import { ContainerModule, type ContainerModuleLoadOptions } from "inversify";
 import {
     COMMAND_BUS,
@@ -40,6 +41,7 @@ import {
     CONFIRM_OFFER_HANDLER,
     CSG_DELIVERY_HTTP,
     CSG_TRADES,
+    DELIVERY_JOURNAL,
     DELIVERY_REPOSITORY,
     DELIVERY_COMMAND_BUS,
     DISPUTE_DELIVERY_HANDLER,
@@ -118,6 +120,7 @@ export class DeliveryModule extends ContainerModule {
                 OFFER_ACCEPTANCE_GATEWAY,
                 ASYNC_EVENT_BUS,
                 LOGGER,
+                DELIVERY_JOURNAL,
             ])
             .inSingletonScope();
         bind(DISPUTE_DELIVERY_HANDLER)
@@ -187,7 +190,8 @@ export class DeliveryModule extends ContainerModule {
         acceptance: OfferAcceptanceGateway,
         eventBus: EventBus,
         logger: Logger,
+        journal: DeliveryJournal,
     ): AcceptDeliveryOfferCommandHandler {
-        return new AcceptDeliveryOfferCommandHandler(repository, receivedOffers, acceptance, eventBus, logger);
+        return new AcceptDeliveryOfferCommandHandler(repository, receivedOffers, acceptance, eventBus, logger, journal);
     }
 }
