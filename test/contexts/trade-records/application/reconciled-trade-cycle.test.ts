@@ -97,7 +97,6 @@ const recordWholeCycle = async (captures = mp7CapturedTradeStatuses()) => {
 
 const cycleContainer = async (deposits: ReturnType<typeof mp7ActiveDeposit>[]) => {
     const cycle = depositTestContainer({ deposits });
-    jest.spyOn(cycle.get(LOGGER), "log").mockImplementation(() => {});
     cycle.get(ASYNC_EVENT_BUS).addSubscribers(cycle.getAll(ASYNC_EVENT_LISTENER));
     await cycle
         .get(TRADE_RECORD_SYNC_CURSORS_DAO)

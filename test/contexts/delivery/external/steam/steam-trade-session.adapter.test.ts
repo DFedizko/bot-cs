@@ -1,6 +1,5 @@
 import type { Container } from "inversify";
 import { testContainer } from "@/__builders__/test-container.builder";
-import { LOGGER } from "@/packages/external/di/packages.identifiers";
 import { ACCEPT_OFFER_HANDLER, DELIVERY_REPOSITORY } from "@/contexts/delivery/external/di/delivery.identifiers";
 import { AcceptDeliveryOfferCommand } from "@/contexts/delivery/application/accept-delivery-offer/accept-delivery-offer.command";
 import { DeliveryStatus } from "@/contexts/delivery/domain/delivery/delivery-status";
@@ -25,7 +24,6 @@ let container: Container;
 describe("SteamTradeSessionAdapter", () => {
     beforeEach(() => {
         container = testContainer();
-        jest.spyOn(container.get(LOGGER), "log").mockImplementation(() => {});
     });
 
     describe("Receiving the seller's offer", () => {

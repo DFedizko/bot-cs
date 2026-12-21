@@ -27,7 +27,6 @@ let container: Container;
 describe("EndedStatusHandler", () => {
     beforeEach(() => {
         container = depositTestContainer();
-        jest.spyOn(container.get(LOGGER), "error").mockImplementation(() => {});
     });
 
     it.each(ENDINGS_FROM_DOCS)("Should announce a deposit with status $status ended $ending", async (outcome) => {

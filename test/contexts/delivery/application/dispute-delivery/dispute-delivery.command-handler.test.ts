@@ -2,7 +2,7 @@ import { logged } from "@/__builders__/logged.builder";
 import { DELIVERY_LOG_EVENTS } from "@/contexts/delivery/application/delivery.log-events";
 import type { Container } from "inversify";
 import { testContainer } from "@/__builders__/test-container.builder";
-import { ASYNC_EVENT_BUS, LOGGER } from "@/packages/external/di/packages.identifiers";
+import { ASYNC_EVENT_BUS } from "@/packages/external/di/packages.identifiers";
 import {
     CSG_DELIVERY_HTTP,
     DELIVERY_REPOSITORY,
@@ -20,7 +20,6 @@ let container: Container;
 describe("DisputeDeliveryCommandHandler", () => {
     beforeEach(() => {
         container = testContainer();
-        jest.spyOn(container.get(LOGGER), "log").mockImplementation(() => {});
     });
 
     it("Should dispute the trade on csgoempire", async () => {

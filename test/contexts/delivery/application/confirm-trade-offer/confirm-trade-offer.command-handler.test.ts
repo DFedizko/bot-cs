@@ -1,6 +1,6 @@
 import type { Container } from "inversify";
 import { testContainer } from "@/__builders__/test-container.builder";
-import { ASYNC_EVENT_BUS, LOGGER } from "@/packages/external/di/packages.identifiers";
+import { ASYNC_EVENT_BUS } from "@/packages/external/di/packages.identifiers";
 import { CONFIRM_OFFER_HANDLER } from "@/contexts/delivery/external/di/delivery.identifiers";
 import { ConfirmTradeOfferCommand } from "@/contexts/delivery/application/confirm-trade-offer/confirm-trade-offer.command";
 import { DeliveryStatus } from "@/contexts/delivery/domain/delivery/delivery-status";
@@ -36,7 +36,6 @@ let container: Container;
 describe("ConfirmTradeOfferCommandHandler", () => {
     beforeEach(() => {
         container = testContainer();
-        jest.spyOn(container.get(LOGGER), "log").mockImplementation(() => {});
     });
 
     it("Should confirm the offer with the mobile authenticator when steam asks", async () => {

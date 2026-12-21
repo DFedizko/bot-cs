@@ -80,7 +80,6 @@ describe("TradesReconciler", () => {
     beforeEach(() => {
         container = testContainer();
         jest.spyOn(container.get(CLOCK), "now").mockReturnValue(NOW);
-        jest.spyOn(container.get(LOGGER), "error").mockImplementation(() => {});
     });
 
     describe("Purchases", () => {

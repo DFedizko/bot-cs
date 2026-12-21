@@ -1,5 +1,5 @@
 import type { Container } from "inversify";
-import { COMMAND_BUS, LOGGER } from "@/packages/external/di/packages.identifiers";
+import { COMMAND_BUS } from "@/packages/external/di/packages.identifiers";
 import {
     CSG_DEPOSIT_WS_CLIENT,
     DEPOSITS_WS_CONTROLLER,
@@ -40,8 +40,6 @@ const receive = async (event: string, payload: unknown) => {
 describe("DepositsWsController", () => {
     beforeEach(() => {
         container = depositTestContainer();
-        jest.spyOn(container.get(LOGGER), "log").mockImplementation(() => {});
-        jest.spyOn(container.get(LOGGER), "error").mockImplementation(() => {});
     });
 
     describe("on a deposit trade status", () => {

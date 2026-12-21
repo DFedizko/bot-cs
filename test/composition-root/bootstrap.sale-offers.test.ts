@@ -1,7 +1,7 @@
 import type { Container } from "inversify";
 import { Bootstrap } from "@/composition-root/bootstrap";
 import { testContainer } from "@/__builders__/test-container.builder";
-import { HTTP_SERVER, LOGGER } from "@/packages/external/di/packages.identifiers";
+import { HTTP_SERVER } from "@/packages/external/di/packages.identifiers";
 import { SOCKET_METADATA } from "@/contexts/trading/shared/external/di/trading-shared.identifiers";
 import {
     CSG_DELIVERY_WS_CLIENT,
@@ -17,7 +17,6 @@ let container: Container;
 describe("Bootstrap sale offers", () => {
     beforeEach(() => {
         container = testContainer();
-        jest.spyOn(container.get(LOGGER), "log").mockImplementation(() => {});
     });
 
     afterEach(async () => {

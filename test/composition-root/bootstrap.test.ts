@@ -127,7 +127,6 @@ let container: Container;
 describe("Bootstrap", () => {
     beforeEach(() => {
         container = testContainer(DRY_RUN_ENV);
-        jest.spyOn(container.get(LOGGER), "log").mockImplementation(() => {});
     });
 
     afterEach(async () => {

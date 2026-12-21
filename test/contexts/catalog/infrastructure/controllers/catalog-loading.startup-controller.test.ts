@@ -20,8 +20,6 @@ describe("CatalogLoadingStartupController", () => {
     });
 
     it("Should warm the catalog cache from the source", async () => {
-        jest.spyOn(container.get(LOGGER), "log").mockImplementation(() => {});
-
         await container.get(CATALOG_LOADING_CONTROLLER).start();
 
         expect((await container.get(CATALOG_ITEMS_DAO).search(ASIIMOV_SEARCH, FIRST_PAGE_OF_ONE)).items).toHaveLength(
@@ -39,7 +37,6 @@ describe("CatalogLoadingStartupController", () => {
     });
 
     it("Should leave the catalog unavailable after a failed load", async () => {
-        jest.spyOn(container.get(LOGGER), "log").mockImplementation(() => {});
         jest.spyOn(container.get(CATALOG_SOURCE), "load").mockRejectedValue(SOURCE_DOWN);
         await container.get(CATALOG_LOADING_CONTROLLER).start();
 

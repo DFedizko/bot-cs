@@ -1,5 +1,4 @@
 import type { Container } from "inversify";
-import { LOGGER } from "@/packages/external/di/packages.identifiers";
 import {
     CSG_DEPOSIT_HTTP,
     DEPOSIT_RECONCILER,
@@ -35,7 +34,6 @@ const reconcile = (accountId = DEPOSITOR_ACCOUNT_ID) => container.get(DEPOSIT_RE
 describe("DepositReconciler", () => {
     beforeEach(() => {
         container = depositTestContainer();
-        jest.spyOn(container.get(LOGGER), "log").mockImplementation(() => {});
     });
 
     describe("with no active deposit", () => {
@@ -195,7 +193,6 @@ describe("DepositReconciler", () => {
 
     it("Should go on with the other deposits when a step fails", async () => {
         container = depositTestContainer({ deposits: [activeDeposit({ id: OTHER_DEPOSIT_ID }), activeDeposit()] });
-        jest.spyOn(container.get(LOGGER), "log").mockImplementation(() => {});
         const dispatchSpy = stubBus().mockRejectedValueOnce(new Error("step failed"));
 
         await reconcile();
@@ -205,7 +202,6 @@ describe("DepositReconciler", () => {
 
     it("Should keep passing when CSGOEmpire can't list the deposits", async () => {
         container = depositTestContainer({ failure: "rate-limited" });
-        jest.spyOn(container.get(LOGGER), "log").mockImplementation(() => {});
 
         await reconcile();
 

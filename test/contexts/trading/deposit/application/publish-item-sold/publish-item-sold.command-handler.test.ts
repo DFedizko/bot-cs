@@ -35,8 +35,6 @@ let container: Container;
 
 const quietContainer = (scenario: Parameters<typeof depositTestContainer>[0]) => {
     const quiet = depositTestContainer(scenario);
-    jest.spyOn(quiet.get(LOGGER), "log").mockImplementation(() => {});
-    jest.spyOn(quiet.get(LOGGER), "error").mockImplementation(() => {});
     return quiet;
 };
 
@@ -45,7 +43,6 @@ const publishSpyOf = () => jest.spyOn(container.get(ASYNC_EVENT_BUS), "publish")
 describe("PublishItemSoldCommandHandler", () => {
     beforeEach(() => {
         container = depositTestContainer();
-        jest.spyOn(container.get(LOGGER), "error").mockImplementation(() => {});
     });
 
     it("Should announce the sold item with what delivery needs to send it", async () => {

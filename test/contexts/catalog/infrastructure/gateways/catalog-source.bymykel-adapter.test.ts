@@ -25,7 +25,6 @@ let container: Container;
 describe("CatalogSourceByMykelAdapter", () => {
     beforeEach(() => {
         container = testContainer();
-        jest.spyOn(container.get(LOGGER), "log").mockImplementation(() => {});
     });
 
     it("Should give the tradable items of every file", async () => {

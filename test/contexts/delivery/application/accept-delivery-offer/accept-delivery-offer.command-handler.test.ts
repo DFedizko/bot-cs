@@ -2,7 +2,7 @@ import { logged } from "@/__builders__/logged.builder";
 import { DELIVERY_LOG_EVENTS } from "@/contexts/delivery/application/delivery.log-events";
 import type { Container } from "inversify";
 import { testContainer } from "@/__builders__/test-container.builder";
-import { ASYNC_EVENT_BUS, LOGGER } from "@/packages/external/di/packages.identifiers";
+import { ASYNC_EVENT_BUS } from "@/packages/external/di/packages.identifiers";
 import { ACCEPT_OFFER_HANDLER, DELIVERY_JOURNAL } from "@/contexts/delivery/external/di/delivery.identifiers";
 import { AcceptDeliveryOfferCommand } from "@/contexts/delivery/application/accept-delivery-offer/accept-delivery-offer.command";
 import { DeliveryOfferNotFoundEvent } from "@/contexts/delivery/application/accept-delivery-offer/delivery-offer-not-found.event";
@@ -38,7 +38,6 @@ let container: Container;
 describe("AcceptDeliveryOfferCommandHandler", () => {
     beforeEach(() => {
         container = testContainer();
-        jest.spyOn(container.get(LOGGER), "log").mockImplementation(() => {});
     });
 
     describe("When exactly one offer matches", () => {

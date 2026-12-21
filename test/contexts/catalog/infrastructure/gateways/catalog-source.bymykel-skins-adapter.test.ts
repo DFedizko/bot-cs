@@ -41,7 +41,6 @@ let container: Container;
 describe("CatalogSourceByMykelSkinsAdapter", () => {
     beforeEach(() => {
         container = testContainer();
-        jest.spyOn(container.get(LOGGER), "log").mockImplementation(() => {});
         sourceServes(container, skinsNotGrouped());
     });
 

@@ -24,7 +24,6 @@ const stubStrategy = () => jest.spyOn(container.get(DEPOSIT_STATUS_STRATEGY), "e
 describe("TrackDepositUpdateCommandHandler", () => {
     beforeEach(() => {
         container = depositTestContainer();
-        jest.spyOn(container.get(LOGGER), "log").mockImplementation(() => {});
     });
 
     it("Should run the status strategy for every change", async () => {

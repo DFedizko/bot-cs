@@ -33,7 +33,6 @@ let container: Container;
 describe("DeferredCommandFailuresDaoAdapter", () => {
     beforeEach(() => {
         container = testContainer();
-        jest.spyOn(container.get(LOGGER), "error").mockImplementation(() => {});
     });
 
     it("Should keep the failed fact in the failed events table", async () => {

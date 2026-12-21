@@ -2,7 +2,6 @@ import { logged } from "@/__builders__/logged.builder";
 import { DELIVERY_LOG_EVENTS } from "@/contexts/delivery/application/delivery.log-events";
 import type { Container } from "inversify";
 import { testContainer } from "@/__builders__/test-container.builder";
-import { LOGGER } from "@/packages/external/di/packages.identifiers";
 import {
     DELIVERY_JOURNAL,
     DELIVERY_TRACKERS,
@@ -20,7 +19,6 @@ let container: Container;
 describe("TrackDeliveryCommandHandler", () => {
     beforeEach(() => {
         container = testContainer();
-        jest.spyOn(container.get(LOGGER), "log").mockImplementation(() => {});
     });
 
     it("Should track a delivery awaiting its offer by account and trade", async () => {

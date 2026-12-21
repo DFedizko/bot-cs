@@ -1,6 +1,6 @@
 import type { Container } from "inversify";
 import { testContainer } from "@/__builders__/test-container.builder";
-import { COMMAND_BUS, LOGGER } from "@/packages/external/di/packages.identifiers";
+import { COMMAND_BUS } from "@/packages/external/di/packages.identifiers";
 import {
     CSG_DELIVERY_WS_CLIENT,
     SALE_OFFER_WATCH,
@@ -40,8 +40,6 @@ let container: Container;
 describe("SaleTradeStatusWsController", () => {
     beforeEach(() => {
         container = testContainer();
-        jest.spyOn(container.get(LOGGER), "log").mockImplementation(() => {});
-        jest.spyOn(container.get(LOGGER), "error").mockImplementation(() => {});
     });
 
     it("Should check a followed sale offer at once when its deposit changes", async () => {

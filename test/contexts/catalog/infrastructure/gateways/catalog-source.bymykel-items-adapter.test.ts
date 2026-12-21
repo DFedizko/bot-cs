@@ -63,7 +63,6 @@ let container: Container;
 describe("CatalogSourceByMykelItemsAdapter", () => {
     beforeEach(() => {
         container = testContainer();
-        jest.spyOn(container.get(LOGGER), "log").mockImplementation(() => {});
     });
 
     it.each<[ByMykelFile, () => readonly Entry[], ItemType]>([

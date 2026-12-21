@@ -1,5 +1,5 @@
 import { alertsOf } from "@/__builders__/alerts.builder";
-import { SALE_ALERT, SALE_LOG_EVENTS } from "@/contexts/delivery/application/sale.log-events";
+import { SALE_ALERT } from "@/contexts/delivery/application/sale.log-events";
 import type { Container } from "inversify";
 import { testContainer } from "@/__builders__/test-container.builder";
 import { ASYNC_EVENT_BUS } from "@/packages/external/di/packages.identifiers";

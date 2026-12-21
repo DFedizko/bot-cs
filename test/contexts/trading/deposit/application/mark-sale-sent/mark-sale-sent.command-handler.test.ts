@@ -38,8 +38,6 @@ let container: Container;
 
 const quietContainer = (scenario: Parameters<typeof depositTestContainer>[0]) => {
     const quiet = depositTestContainer(scenario);
-    jest.spyOn(quiet.get(LOGGER), "log").mockImplementation(() => {});
-    jest.spyOn(quiet.get(LOGGER), "error").mockImplementation(() => {});
     return quiet;
 };
 
@@ -48,8 +46,6 @@ const markSpyOf = () => jest.spyOn(container.get(DEPOSIT_ACTIONS_GATEWAY), "mark
 describe("MarkSaleSentCommandHandler", () => {
     beforeEach(() => {
         container = depositTestContainer();
-        jest.spyOn(container.get(LOGGER), "error").mockImplementation(() => {});
-        jest.spyOn(container.get(LOGGER), "log").mockImplementation(() => {});
     });
 
     it("Should mark a deposit whose buyer waits for the item as sent", async () => {

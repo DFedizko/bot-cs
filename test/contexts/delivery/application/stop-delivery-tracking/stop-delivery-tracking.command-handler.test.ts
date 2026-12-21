@@ -1,6 +1,6 @@
 import type { Container } from "inversify";
 import { testContainer } from "@/__builders__/test-container.builder";
-import { ASYNC_EVENT_BUS, LOGGER } from "@/packages/external/di/packages.identifiers";
+import { ASYNC_EVENT_BUS } from "@/packages/external/di/packages.identifiers";
 import { DELIVERY_JOURNAL, STOP_TRACKING_HANDLER } from "@/contexts/delivery/external/di/delivery.identifiers";
 import { StopDeliveryTrackingCommand } from "@/contexts/delivery/application/stop-delivery-tracking/stop-delivery-tracking.command";
 import { DeliveryTrackingStoppedEvent } from "@/contexts/delivery/application/stop-delivery-tracking/delivery-tracking-stopped.event";
@@ -17,7 +17,6 @@ let container: Container;
 describe("StopDeliveryTrackingCommandHandler", () => {
     beforeEach(() => {
         container = testContainer();
-        jest.spyOn(container.get(LOGGER), "log").mockImplementation(() => {});
     });
 
     it("Should stop checking the delivery's offers", async () => {

@@ -4,7 +4,6 @@ import {
     HTTP_CONTROLLER,
     HTTP_ROUTE_CATALOG,
     HTTP_SERVER,
-    LOGGER,
 } from "@/packages/external/di/packages.identifiers";
 import { listenOnAnyPort } from "@/packages/external/http/__builders__/any-port.builder";
 import { ApiDocumentHttpController } from "@/packages/infrastructure/http/docs/api-document.http-controller";
@@ -111,7 +110,6 @@ const answerOf = async (response: Response): Promise<ApiAnswer> => ({
 });
 
 export const startDocumentedApi = async (container: Container): Promise<DocumentedApi> => {
-    jest.spyOn(container.get(LOGGER), "log").mockImplementation(() => {});
     jest.spyOn(await container.getAsync(COMMAND_BUS), "dispatch").mockResolvedValue();
     await container.getAllAsync(HTTP_CONTROLLER);
     const routes = container.get(HTTP_ROUTE_CATALOG).routes();

@@ -25,7 +25,6 @@ const actOnEveryWrite = async (): Promise<void> => {
 describe("DepositActionsGatewayDryRunAdapter", () => {
     beforeEach(() => {
         container = depositTestContainer({}, DEVELOPMENT);
-        jest.spyOn(container.get(LOGGER), "log").mockImplementation(() => {});
     });
 
     it("Should never call CSGOEmpire for a write in development", async () => {

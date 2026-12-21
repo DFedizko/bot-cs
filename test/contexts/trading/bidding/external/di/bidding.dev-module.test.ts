@@ -9,7 +9,6 @@ import {
     CSGOEMPIRE_TRADE_HTTP,
     WITHDRAWAL_GATEWAY,
 } from "@/contexts/trading/bidding/external/di/bidding.identifiers";
-import { LOGGER } from "@/packages/external/di/packages.identifiers";
 import { AuctionGatewayDryRunAdapter } from "@/contexts/trading/bidding/infrastructure/gateways/auction.gateway.dry-run-adapter";
 import { WithdrawalGatewayDryRunAdapter } from "@/contexts/trading/bidding/infrastructure/gateways/withdrawal.gateway.dry-run-adapter";
 import type { CsgoempireAuctionHttp } from "@/contexts/trading/bidding/infrastructure/http/csgoempire/csgoempire-auction.http";
@@ -27,7 +26,6 @@ describe("BiddingDevModule", () => {
     beforeEach(() => {
         container = fakeExternals(biddingContainer("development"));
         placeBidSpy = jest.spyOn(container.get(CSGOEMPIRE_AUCTION_HTTP), "placeBid");
-        jest.spyOn(container.get(LOGGER), "log").mockImplementation(() => {});
     });
 
     it("Should bind the dry-run auction gateway", async () => {

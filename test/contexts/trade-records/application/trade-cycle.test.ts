@@ -98,7 +98,6 @@ let container: Container;
 describe("Recording a trade cycle", () => {
     beforeEach(() => {
         container = testContainer();
-        jest.spyOn(container.get(LOGGER), "error").mockImplementation(() => {});
     });
 
     it("Should credit the trade with its final profit and return", async () => {

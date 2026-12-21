@@ -43,7 +43,6 @@ let container: Container;
 describe("CatalogItemsDaoMemoryCache", () => {
     beforeEach(() => {
         container = testContainer();
-        jest.spyOn(container.get(LOGGER), "log").mockImplementation(() => {});
     });
 
     describe("matching", () => {

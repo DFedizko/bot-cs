@@ -107,7 +107,6 @@ describe("TradeHistoryGatewayCsgAdapter", () => {
         });
 
         it("Should keep the deposit its invoice names when the withdrawal names another item", async () => {
-            jest.spyOn(container.get(LOGGER), "error").mockImplementation(() => {});
             const withdrawal = mp7Withdrawal({ item_id: ANOTHER_ITEM_ID });
             withHistory({
                 transactions: [purchaseTransaction()],

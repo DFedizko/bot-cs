@@ -50,7 +50,6 @@ let container: Container;
 describe("RawCsgEventsCaptureWsController", () => {
     beforeEach(() => {
         container = testContainer(CAPTURE_ENV);
-        jest.spyOn(container.get(LOGGER), "log").mockImplementation(() => {});
     });
 
     describe("when CSG reports one of our trades", () => {
