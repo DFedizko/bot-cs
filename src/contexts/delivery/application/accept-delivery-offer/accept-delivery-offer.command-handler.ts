@@ -43,7 +43,7 @@ export class AcceptDeliveryOfferCommandHandler implements CommandHandler<AcceptD
     }
 
     private async verifyReceivedOffers(delivery: Delivery): Promise<OfferVerdict[]> {
-        const offers = await this.receivedOffers.listReceivedActive(delivery.getAccountId());
+        const offers = await this.receivedOffers.listReceivedActive(delivery.getAccountId(), delivery.getTradeId());
         const policy = OfferVerificationPolicy.forDelivery(delivery);
         return offers.map((offer) => policy.verify(ReceivedOffer.create(offer)));
     }
@@ -80,7 +80,7 @@ export class AcceptDeliveryOfferCommandHandler implements CommandHandler<AcceptD
     }
 
     private async acceptOffer(delivery: Delivery, offerId: string): Promise<void> {
-        const outcome = await this.offerAcceptance.accept(delivery.getAccountId(), offerId);
+        const outcome = await this.offerAcceptance.accept(delivery.getAccountId(), offerId, delivery.getTradeId());
         this.recordOutcome(delivery, offerId, outcome);
         await this.repository.save(delivery);
         await this.eventBus.publish(delivery.pullDomainEvents());

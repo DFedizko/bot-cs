@@ -5,7 +5,7 @@ import { SteamTradeError } from "@/contexts/delivery/infrastructure/steam/errors
 import { SteamCredentialsNotFoundError } from "@/contexts/delivery/external/credentials/errors/steam-credentials-not-found.error";
 import { SteamSessionsFakeAdapter } from "../../external/steam/steam-sessions.fake-adapter";
 import { scamOfferAskingOurItems, steamTradeOffer } from "../../external/steam/__mocks__/steam-trade-offer.mock";
-import { ACCOUNT_ID, ASSET_ID, SELLER_STEAM_ID } from "../../domain/__builders__/delivery.builder";
+import { ACCOUNT_ID, ASSET_ID, SELLER_STEAM_ID, TRADE_ID } from "../../domain/__builders__/delivery.builder";
 import { OFFER_ID } from "../../domain/__builders__/received-offer.builder";
 
 const UNKNOWN_ACCOUNT_ID = 1;
@@ -20,7 +20,7 @@ describe("SteamTradeOffersAdapter", () => {
     });
 
     it("Should list the account's received offers as DTOs", async () => {
-        const offers = await container.get(STEAM_TRADE_OFFERS).listReceivedActive(ACCOUNT_ID);
+        const offers = await container.get(STEAM_TRADE_OFFERS).listReceivedActive(ACCOUNT_ID, TRADE_ID);
 
         expect(offers).toEqual([
             {
@@ -40,7 +40,7 @@ describe("SteamTradeOffersAdapter", () => {
             .rebind(STEAM_SESSIONS)
             .toConstantValue(new SteamSessionsFakeAdapter([steamTradeOffer({ escrowEndsAt: HOLD_ENDS_AT })]));
 
-        const [offer] = await container.get(STEAM_TRADE_OFFERS).listReceivedActive(ACCOUNT_ID);
+        const [offer] = await container.get(STEAM_TRADE_OFFERS).listReceivedActive(ACCOUNT_ID, TRADE_ID);
 
         expect(offer.isOnHold).toBe(true);
     });
@@ -48,19 +48,19 @@ describe("SteamTradeOffersAdapter", () => {
     it("Should log in with the credentials of the account", async () => {
         const sessionSpy = jest.spyOn(container.get(STEAM_SESSIONS), "sessionFor");
 
-        await container.get(STEAM_TRADE_OFFERS).listReceivedActive(ACCOUNT_ID);
+        await container.get(STEAM_TRADE_OFFERS).listReceivedActive(ACCOUNT_ID, TRADE_ID);
 
         expect(sessionSpy).toHaveBeenCalledWith(expect.objectContaining({ accountName: "buyer" }));
     });
 
     it("Should refuse an account without steam credentials", async () => {
-        const offers = container.get(STEAM_TRADE_OFFERS).listReceivedActive(UNKNOWN_ACCOUNT_ID);
+        const offers = container.get(STEAM_TRADE_OFFERS).listReceivedActive(UNKNOWN_ACCOUNT_ID, TRADE_ID);
 
         await expect(offers).rejects.toThrow(SteamCredentialsNotFoundError);
     });
 
     it("Should accept an offer", async () => {
-        const outcome = await container.get(STEAM_TRADE_OFFERS).accept(ACCOUNT_ID, OFFER_ID);
+        const outcome = await container.get(STEAM_TRADE_OFFERS).accept(ACCOUNT_ID, OFFER_ID, TRADE_ID);
 
         expect(outcome).toBe("accepted");
     });
@@ -70,7 +70,7 @@ describe("SteamTradeOffersAdapter", () => {
             .rebind(STEAM_SESSIONS)
             .toConstantValue(new SteamSessionsFakeAdapter(undefined, { confirmationRequired: true }));
 
-        const outcome = await container.get(STEAM_TRADE_OFFERS).accept(ACCOUNT_ID, OFFER_ID);
+        const outcome = await container.get(STEAM_TRADE_OFFERS).accept(ACCOUNT_ID, OFFER_ID, TRADE_ID);
 
         expect(outcome).toBe("needs_confirmation");
     });
@@ -80,7 +80,7 @@ describe("SteamTradeOffersAdapter", () => {
             .rebind(STEAM_SESSIONS)
             .toConstantValue(new SteamSessionsFakeAdapter(undefined, { holdOnAccept: true }));
 
-        const outcome = await container.get(STEAM_TRADE_OFFERS).accept(ACCOUNT_ID, OFFER_ID);
+        const outcome = await container.get(STEAM_TRADE_OFFERS).accept(ACCOUNT_ID, OFFER_ID, TRADE_ID);
 
         expect(outcome).toBe("on_hold");
     });
@@ -90,7 +90,7 @@ describe("SteamTradeOffersAdapter", () => {
             .rebind(STEAM_SESSIONS)
             .toConstantValue(new SteamSessionsFakeAdapter(undefined, { acceptTimesOut: true }));
 
-        const outcome = await container.get(STEAM_TRADE_OFFERS).accept(ACCOUNT_ID, OFFER_ID);
+        const outcome = await container.get(STEAM_TRADE_OFFERS).accept(ACCOUNT_ID, OFFER_ID, TRADE_ID);
 
         expect(outcome).toBe("accepted");
     });
@@ -101,7 +101,7 @@ describe("SteamTradeOffersAdapter", () => {
             .sessionFor({ accountName: "buyer", password: "", sharedSecret: "", identitySecret: "" });
         jest.spyOn(session, "acceptOffer").mockRejectedValue(new SteamTradeError(TIMED_OUT));
 
-        const outcome = container.get(STEAM_TRADE_OFFERS).accept(ACCOUNT_ID, OFFER_ID);
+        const outcome = container.get(STEAM_TRADE_OFFERS).accept(ACCOUNT_ID, OFFER_ID, TRADE_ID);
 
         await expect(outcome).rejects.toThrow(TIMED_OUT);
     });
@@ -111,11 +111,11 @@ describe("SteamTradeOffersAdapter", () => {
             .rebind(STEAM_SESSIONS)
             .toConstantValue(new SteamSessionsFakeAdapter(undefined, { confirmationRequired: true }));
         const gateway = container.get(STEAM_TRADE_OFFERS);
-        await gateway.accept(ACCOUNT_ID, OFFER_ID);
+        await gateway.accept(ACCOUNT_ID, OFFER_ID, TRADE_ID);
 
         await gateway.confirm(ACCOUNT_ID, OFFER_ID);
 
-        expect(await gateway.listReceivedActive(ACCOUNT_ID)).toEqual([]);
+        expect(await gateway.listReceivedActive(ACCOUNT_ID, TRADE_ID)).toEqual([]);
     });
 
     it("Should cancel an offer", async () => {
@@ -125,6 +125,6 @@ describe("SteamTradeOffersAdapter", () => {
 
         await gateway.cancel(ACCOUNT_ID, scam.id);
 
-        expect(await gateway.listReceivedActive(ACCOUNT_ID)).toEqual([]);
+        expect(await gateway.listReceivedActive(ACCOUNT_ID, TRADE_ID)).toEqual([]);
     });
 });

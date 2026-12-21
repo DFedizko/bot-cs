@@ -4,6 +4,7 @@ import { STEAM_SESSIONS } from "@/contexts/delivery/external/di/delivery.identif
 import { SteamSessionsAdapter } from "@/contexts/delivery/external/steam/steam-sessions.adapter";
 import { SteamTradeSessionAdapter } from "@/contexts/delivery/external/steam/steam-trade-session.adapter";
 import { SteamRetry } from "@/contexts/delivery/external/steam/steam-retry";
+import { SteamCall } from "@/contexts/delivery/external/steam/steam-call";
 import { SteamLoginPause } from "@/contexts/delivery/external/steam/steam-login-pause";
 import type { SteamLogin } from "@/contexts/delivery/infrastructure/steam/steam-login";
 import { SteamLibrariesFakeAdapter } from "../steam-libraries.fake-adapter";
@@ -31,10 +32,14 @@ export const realSteamSession = (
         retry: new SteamRetry({ baseDelayMs: RETRY_DELAY_MS, maxAttempts, sleep: async () => {} }),
         pause: new SteamLoginPause({ cooldownMs: LOGIN_COOLDOWN_MS, now: () => NOW }),
         libraries,
-        callTimeoutMs: CALL_TIMEOUT_MS,
+        call: new SteamCall(CALL_TIMEOUT_MS),
     });
 
-export const givenRealSteam = (container: Container, libraries: SteamLibrariesFakeAdapter): void => {
-    const session = realSteamSession(container, libraries);
+export const givenRealSteam = (
+    container: Container,
+    libraries: SteamLibrariesFakeAdapter,
+    maxAttempts = SINGLE_ATTEMPT,
+): void => {
+    const session = realSteamSession(container, libraries, maxAttempts);
     container.rebind(STEAM_SESSIONS).toConstantValue(new SteamSessionsAdapter(() => session));
 };

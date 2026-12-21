@@ -21,8 +21,8 @@ export class SteamTradeOffersDryRunAdapter
         private readonly logger: Logger,
     ) {}
 
-    listReceivedActive(accountId: number): Promise<TradeOfferDTO[]> {
-        return this.gateway.listReceivedActive(accountId);
+    listReceivedActive(accountId: number, tradeId: number): Promise<TradeOfferDTO[]> {
+        return this.gateway.listReceivedActive(accountId, tradeId);
     }
 
     async accept(accountId: number, offerId: string): Promise<AcceptOutcome> {

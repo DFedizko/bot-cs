@@ -7,5 +7,5 @@ export const ACCEPT_OUTCOME = {
 export type AcceptOutcome = (typeof ACCEPT_OUTCOME)[keyof typeof ACCEPT_OUTCOME];
 
 export interface OfferAcceptanceGateway {
-    accept(accountId: number, offerId: string): Promise<AcceptOutcome>;
+    accept(accountId: number, offerId: string, tradeId: number): Promise<AcceptOutcome>;
 }

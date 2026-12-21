@@ -47,18 +47,18 @@ export class SteamTradeOffersAdapter
         private readonly credentials: SteamCredentials,
     ) {}
 
-    async listReceivedActive(accountId: number): Promise<TradeOfferDTO[]> {
+    async listReceivedActive(accountId: number, tradeId: number): Promise<TradeOfferDTO[]> {
         const session: SteamReceivedOffers = await this.sessionOf(accountId);
-        const offers = await session.getReceivedActiveOffers();
+        const offers = await session.getReceivedActiveOffers({ tradeId });
         return offers.map((offer) => this.mapToDto(offer));
     }
 
-    async accept(accountId: number, offerId: string): Promise<AcceptOutcome> {
+    async accept(accountId: number, offerId: string, tradeId: number): Promise<AcceptOutcome> {
         const session: SteamAcceptRoles = await this.sessionOf(accountId);
         try {
-            return ACCEPT_OUTCOMES[await session.acceptOffer(offerId)];
+            return ACCEPT_OUTCOMES[await session.acceptOffer(offerId, { tradeId })];
         } catch (error) {
-            return this.recoverAccept(session, offerId, error);
+            return this.recoverAccept(session, offerId, error, tradeId);
         }
     }
 
@@ -76,8 +76,9 @@ export class SteamTradeOffersAdapter
         session: SteamOfferStateReader,
         offerId: string,
         error: unknown,
+        tradeId: number,
     ): Promise<AcceptOutcome> {
-        const outcome = OUTCOMES_BY_STATE[await session.getOfferState(offerId)];
+        const outcome = OUTCOMES_BY_STATE[await session.getOfferState(offerId, { tradeId })];
         if (!outcome) throw error;
         return outcome;
     }

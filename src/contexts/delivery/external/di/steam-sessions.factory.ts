@@ -8,6 +8,7 @@ import { SteamTradeSessionAdapter } from "../steam/steam-trade-session.adapter";
 import { SteamRetry } from "../steam/steam-retry";
 import { SteamLoginPause } from "../steam/steam-login-pause";
 import type { SteamLibraries } from "../steam/steam-libraries";
+import { SteamCall } from "../steam/steam-call";
 
 const STEAM_BASE_DELAY_MS = 30_000;
 const STEAM_MAX_ATTEMPTS = 4;
@@ -30,7 +31,7 @@ export class SteamSessionsFactory {
                     retry,
                     pause: SteamSessionsFactory.createLoginPause(),
                     libraries: SteamSessionsFactory.createLibraries(),
-                    callTimeoutMs: STEAM_CALL_TIMEOUT_MS,
+                    call: new SteamCall(STEAM_CALL_TIMEOUT_MS),
                 }),
         );
     }

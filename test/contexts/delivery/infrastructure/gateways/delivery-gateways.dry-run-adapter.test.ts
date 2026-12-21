@@ -21,7 +21,7 @@ describe("Delivery dry-run gateways", () => {
     });
 
     it("Should still list the real received offers", async () => {
-        const offers = await container.get(STEAM_TRADE_OFFERS).listReceivedActive(ACCOUNT_ID);
+        const offers = await container.get(STEAM_TRADE_OFFERS).listReceivedActive(ACCOUNT_ID, TRADE_ID);
 
         expect(offers).toHaveLength(1);
     });
@@ -39,7 +39,7 @@ describe("Delivery dry-run gateways", () => {
             jest.spyOn(session, "confirmOffer"),
         ];
 
-        await container.get(STEAM_TRADE_OFFERS)[action](ACCOUNT_ID, OFFER_ID);
+        await container.get(STEAM_TRADE_OFFERS)[action](ACCOUNT_ID, OFFER_ID, TRADE_ID);
 
         spies.forEach((spy) => expect(spy).not.toHaveBeenCalled());
     });
@@ -47,7 +47,7 @@ describe("Delivery dry-run gateways", () => {
     it("Should log the offer it would accept", async () => {
         const loggerSpy = jest.spyOn(container.get(LOGGER), "log").mockImplementation(() => {});
 
-        await container.get(STEAM_TRADE_OFFERS).accept(ACCOUNT_ID, OFFER_ID);
+        await container.get(STEAM_TRADE_OFFERS).accept(ACCOUNT_ID, OFFER_ID, TRADE_ID);
 
         expect(loggerSpy).toHaveBeenCalledWith(
             `[dry-run] Would accept offer "${OFFER_ID}" for account "${ACCOUNT_ID}"`,

@@ -1,5 +1,6 @@
+import type { SteamCallContext } from "./steam-call-context";
 import type { SteamTradeOffer } from "./steam-trade-offer";
 
 export interface SteamReceivedOffers {
-    getReceivedActiveOffers(): Promise<SteamTradeOffer[]>;
+    getReceivedActiveOffers(context?: SteamCallContext): Promise<SteamTradeOffer[]>;
 }

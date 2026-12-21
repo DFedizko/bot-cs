@@ -44,7 +44,7 @@ describe("AcceptDeliveryOfferCommandHandler", () => {
 
             await acceptDeliveryOffer(container);
 
-            expect(acceptSpy).toHaveBeenCalledWith(OFFER_ID);
+            expect(acceptSpy).toHaveBeenCalledWith(OFFER_ID, { tradeId: TRADE_ID });
         });
 
         it("Should record the accepted offer on the delivery", async () => {

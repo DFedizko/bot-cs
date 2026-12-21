@@ -6,7 +6,7 @@ import { AcceptDeliveryOfferCommand } from "@/contexts/delivery/application/acce
 import { DeliveryStatus } from "@/contexts/delivery/domain/delivery/delivery-status";
 import { awaitingDelivery, TRADE_ID } from "@/contexts/delivery/domain/__builders__/delivery.builder";
 import { FakeSteamLibraryOffer, SteamLibrariesFakeAdapter } from "./steam-libraries.fake-adapter";
-import { givenRealSteam } from "./__builders__/steam-trade-session.builder";
+import { givenRealSteam, realSteamSession } from "./__builders__/steam-trade-session.builder";
 
 const HOLD_ENDS = new Date("2026-12-28T00:00:00.000Z");
 
@@ -54,6 +54,26 @@ describe("SteamTradeSessionAdapter", () => {
             await acceptDeliveryOffer(container);
 
             expect(offer.acceptCalls).toBe(0);
+        });
+    });
+
+    describe("A steam call that never answers", () => {
+        it("Should give up on it after the call timeout", async () => {
+            const libraries = new SteamLibrariesFakeAdapter([], { offersNeverAnswer: true });
+
+            const offers = realSteamSession(container, libraries).getReceivedActiveOffers();
+
+            await expect(offers).rejects.toThrow("Steam getOffers timed out");
+        });
+
+        it("Should ask steam again on the next call", async () => {
+            const libraries = new SteamLibrariesFakeAdapter([], { offersNeverAnswer: true });
+            const session = realSteamSession(container, libraries);
+            await session.getReceivedActiveOffers().catch(() => {});
+
+            await session.getReceivedActiveOffers().catch(() => {});
+
+            expect(libraries.manager.getOffersCalls).toBe(2);
         });
     });
 });
