@@ -1,6 +1,10 @@
 import { ContainerModule, type ContainerModuleLoadOptions } from "inversify";
 import type { Command } from "@/packages/building-blocks/command";
 import type { CommandHandler } from "@/packages/building-blocks/command-handler";
+import {
+    CommandBusLogContextDecorator,
+    type LogCorrelation,
+} from "@/packages/infrastructure/command-bus/command-bus.log-context-decorator";
 import { CommandBusInMemory } from "@/packages/infrastructure/command-bus/command-bus.in-memory";
 import type { Query } from "@/packages/building-blocks/query";
 import type { QueryHandler } from "@/packages/building-blocks/query-handler";
@@ -51,13 +55,14 @@ import {
 } from "./packages.identifiers";
 
 const HTTP_CLIENT_PROVIDER = "axios";
+const NO_CORRELATION: LogCorrelation = {};
 
 export class PackagesModule extends ContainerModule {
-    constructor(env: AppEnv) {
-        super((options) => PackagesModule.bindAll(options, env));
+    constructor(env: AppEnv, correlation: LogCorrelation = NO_CORRELATION) {
+        super((options) => PackagesModule.bindAll(options, env, correlation));
     }
 
-    private static bindAll({ bind }: ContainerModuleLoadOptions, env: AppEnv): void {
+    private static bindAll({ bind }: ContainerModuleLoadOptions, env: AppEnv, correlation: LogCorrelation): void {
         bind(ENV).toConstantValue(env);
         bind(LOG_CONTEXT)
             .toResolvedValue(() => new LogContextAlsAdapter())
@@ -92,9 +97,11 @@ export class PackagesModule extends ContainerModule {
             .toResolvedValue(() => new HttpClientFactoryAdapter(HTTP_CLIENT_PROVIDER))
             .inSingletonScope();
         bind(COMMAND_BUS)
-            .toResolvedValue(PackagesModule.createCommandBus, [
-                { serviceIdentifier: COMMAND_HANDLER, isMultiple: true, optional: true },
-            ])
+            .toResolvedValue(
+                (handlers: CommandHandler<Command>[] | undefined, context: LogContext) =>
+                    new CommandBusLogContextDecorator(PackagesModule.createCommandBus(handlers), context, correlation),
+                [{ serviceIdentifier: COMMAND_HANDLER, isMultiple: true, optional: true }, LOG_CONTEXT],
+            )
             .inSingletonScope();
         bind(QUERY_BUS)
             .toResolvedValue(PackagesModule.createQueryBus, [

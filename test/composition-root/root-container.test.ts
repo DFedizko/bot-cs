@@ -1,8 +1,12 @@
 import type { Container } from "inversify";
 import { RootContainer } from "@/composition-root/root-container";
+import { testContainer } from "@/__builders__/test-container.builder";
+import type { LogFields } from "@/packages/application/logger";
+import { evaluateItemCommand } from "@/contexts/trading/bidding/application/evaluate-item/__mocks__/evaluate-item.command.mock";
 import { fakeExternals } from "@/__builders__/externals.builder";
 import {
     COMMAND_BUS,
+    LOG_CONTEXT,
     ENV,
     EVENT_LISTENER,
     HTTP_CONTROLLER,
@@ -21,12 +25,13 @@ import {
     ON_ITEM_WITHDRAWN,
     ON_OUTBID,
     REMOVE_WANTED_ITEM_CONTROLLER,
+    EVALUATE_ITEM_HANDLER,
 } from "@/contexts/trading/bidding/external/di/bidding.identifiers";
 import { AddWantedItemHttpController } from "@/contexts/trading/bidding/infrastructure/controllers/add-wanted-item.http-controller";
 import { EditWantedItemHttpController } from "@/contexts/trading/bidding/infrastructure/controllers/edit-wanted-item.http-controller";
 import { RemoveWantedItemHttpController } from "@/contexts/trading/bidding/infrastructure/controllers/remove-wanted-item.http-controller";
 import { ApiReferenceHttpController } from "@/packages/infrastructure/http/docs/api-reference.http-controller";
-import { CommandBusInMemory } from "@/packages/infrastructure/command-bus/command-bus.in-memory";
+import { CommandBusLogContextDecorator } from "@/packages/infrastructure/command-bus/command-bus.log-context-decorator";
 import { InitCsgSessionWsController } from "@/contexts/trading/shared/infrastructure/controllers/init-csg-session.ws-controller";
 import { NewItemWsController } from "@/contexts/trading/bidding/infrastructure/controllers/new-item.ws-controller";
 import { AuctionGatewayDryRunAdapter } from "@/contexts/trading/bidding/infrastructure/gateways/auction.gateway.dry-run-adapter";
@@ -111,7 +116,7 @@ describe.each([...AUCTION_GATEWAYS])("RootContainer in $nodeEnv", ({ nodeEnv, ga
     it("Should resolve the command bus", async () => {
         const commandBus = await container.getAsync(COMMAND_BUS);
 
-        expect(commandBus).toBeInstanceOf(CommandBusInMemory);
+        expect(commandBus).toBeInstanceOf(CommandBusLogContextDecorator);
     });
 
     it("Should resolve the route-recording http server", async () => {
@@ -197,5 +202,22 @@ describe.each([...API_DOCS_SERVED])("RootContainer api docs in $nodeEnv", ({ nod
         const controllers = await root.getAllAsync(HTTP_CONTROLLER);
 
         expect(controllers.some((controller) => controller instanceof ApiReferenceHttpController)).toBe(served);
+    });
+});
+
+describe("RootContainer log correlation", () => {
+    it("Should keep the account and deposit of a dispatched command in the log context", async () => {
+        const root = testContainer();
+        const seen: LogFields[] = [];
+        jest.spyOn(root.get(EVALUATE_ITEM_HANDLER), "handle").mockImplementation(async () => {
+            seen.push(root.get(LOG_CONTEXT).fields());
+        });
+
+        await root.get(COMMAND_BUS).dispatch(evaluateItemCommand());
+
+        expect(seen[0]).toMatchObject({
+            accountId: evaluateItemCommand().accountId,
+            depositId: evaluateItemCommand().itemId,
+        });
     });
 });

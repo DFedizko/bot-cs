@@ -37,7 +37,7 @@ import { EventBusInMemoryAsync } from "@/packages/external/event-bus/event-bus.i
 import { EventBusInMemorySync } from "@/packages/external/event-bus/event-bus.in-memory-sync";
 import { CommandDispatcherErrorBoundary } from "@/packages/infrastructure/command-bus/command-dispatcher.error-boundary";
 import { UnhandledErrorTrapLoggingAdapter } from "@/packages/infrastructure/process/unhandled-error-trap.logging-adapter";
-import { CommandBusInMemory } from "@/packages/infrastructure/command-bus/command-bus.in-memory";
+import { CommandBusLogContextDecorator } from "@/packages/infrastructure/command-bus/command-bus.log-context-decorator";
 import { HttpClientFactoryAdapter } from "@/packages/external/http/client/http-client.factory.adapter";
 import { CommandNotRegisteredError } from "@/packages/error/command-not-registered.error";
 import { FooQuery } from "@/packages/building-blocks/__mocks__/foo.query";
@@ -149,10 +149,10 @@ describe.each(ENVIRONMENTS)("PackagesModule in %s", (nodeEnv) => {
         expect(fooHandler.handle).toHaveBeenCalled();
     });
 
-    it("Should resolve the command bus as the in-memory adapter", () => {
+    it("Should resolve the command bus that keeps the commands' ids in the log context", () => {
         const commandBus = container.get(COMMAND_BUS);
 
-        expect(commandBus).toBeInstanceOf(CommandBusInMemory);
+        expect(commandBus).toBeInstanceOf(CommandBusLogContextDecorator);
     });
 
     it("Should resolve the query bus as a single in-memory adapter", () => {
