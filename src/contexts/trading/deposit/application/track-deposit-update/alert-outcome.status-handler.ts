@@ -1,3 +1,4 @@
+import { DEPOSIT_LOG_EVENTS } from "../deposit.log-events";
 import type { StrategyHandler } from "@/packages/application/strategy/strategy-handler";
 import type { Logger } from "@/packages/application/logger";
 import type { SaleProgress } from "../sale-progress";
@@ -14,7 +15,12 @@ export class AlertOutcomeStatusHandler implements StrategyHandler<DepositStatusC
 
     async handle({ accountId, depositId, status, statusMessage }: DepositStatusChange): Promise<void> {
         if (!this.progress.claimAlert(`${depositId}:status:${status}`)) return;
-        const shown = statusMessage ?? UNKNOWN_STATUS_MESSAGE;
-        this.logger.error(`${DEPOSIT_ALERT} Deposit "${depositId}" of account ${accountId} is "${shown}"`);
+        this.logger.error(DEPOSIT_LOG_EVENTS.OUTCOME_ALERT, {
+            accountId,
+            depositId,
+            status,
+            statusMessage: statusMessage ?? UNKNOWN_STATUS_MESSAGE,
+            alert: DEPOSIT_ALERT,
+        });
     }
 }

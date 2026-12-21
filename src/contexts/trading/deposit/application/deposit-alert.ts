@@ -1,1 +1,1 @@
-export const DEPOSIT_ALERT = "[DEPOSIT ALERT]";
+export const DEPOSIT_ALERT = "deposit";

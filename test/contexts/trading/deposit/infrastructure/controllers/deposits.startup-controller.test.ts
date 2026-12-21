@@ -1,5 +1,6 @@
+import { logged } from "@/__builders__/logged.builder";
+import { DEPOSIT_LOG_EVENTS } from "@/contexts/trading/deposit/application/deposit.log-events";
 import type { Container } from "inversify";
-import { LOGGER } from "@/packages/external/di/packages.identifiers";
 import {
     DEPOSIT_RECONCILER,
     DEPOSITS_STARTUP_CONTROLLER,
@@ -25,10 +26,10 @@ describe("DepositsStartupController", () => {
     });
 
     it("Should log instead of failing the startup", async () => {
-        const logSpy = jest.spyOn(container.get(LOGGER), "log").mockImplementation(() => {});
-
         await container.get(DEPOSITS_STARTUP_CONTROLLER).resume(OTHER_ACCOUNT_ID);
 
-        expect(logSpy).toHaveBeenCalledWith(expect.stringContaining(String(OTHER_ACCOUNT_ID)));
+        expect(logged(container).entriesOf(DEPOSIT_LOG_EVENTS.RESUME_FAILED)[0]?.fields).toEqual({
+            accountId: OTHER_ACCOUNT_ID,
+        });
     });
 });

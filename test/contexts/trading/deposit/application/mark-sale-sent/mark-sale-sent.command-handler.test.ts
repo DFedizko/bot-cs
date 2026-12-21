@@ -1,5 +1,7 @@
+import { alertsOf } from "@/__builders__/alerts.builder";
+import { DEPOSIT_ALERT } from "@/contexts/trading/deposit/application/deposit-alert";
 import type { Container } from "inversify";
-import { CLOCK, LOGGER } from "@/packages/external/di/packages.identifiers";
+import { CLOCK } from "@/packages/external/di/packages.identifiers";
 import {
     ACTIVE_DEPOSITS_GATEWAY,
     DEPOSIT_ACTIONS_GATEWAY,
@@ -29,7 +31,6 @@ const RESENT_OFFER_ID = "7712345999";
 const MS_IN_SECOND = 1000;
 const DEADLINE_MS = DEPOSIT_EXPIRES_AT * MS_IN_SECOND;
 const SENT = { status: 5, status_message: "Sent" } as const;
-const ALERT_PREFIX = "[DEPOSIT ALERT]";
 const RETRIES = MarkSaleSentCommandHandler.BACKOFF_MS.length;
 const unavailable = () => new CsgUnavailableError("mark", "rate limited");
 const command = (accountId = DEPOSITOR_ACCOUNT_ID) => new MarkSaleSentCommand(accountId, DEPOSIT_ID, TRADE_OFFER_ID);
@@ -141,11 +142,10 @@ describe("MarkSaleSentCommandHandler", () => {
 
         it("Should alert when marking fails for good", async () => {
             markSpyOf().mockRejectedValue(unavailable());
-            const alertSpy = jest.spyOn(container.get(LOGGER), "error");
 
             await container.get(MARK_SALE_SENT_HANDLER).handle(command());
 
-            expect(alertSpy).toHaveBeenCalledWith(expect.stringContaining(ALERT_PREFIX));
+            expect(alertsOf(container, DEPOSIT_ALERT)).toContainEqual(expect.objectContaining({ level: "error" }));
         });
 
         it("Should let a later attempt mark it after failing for good", async () => {
@@ -190,11 +190,10 @@ describe("MarkSaleSentCommandHandler", () => {
 
         it("Should alert that the deadline passed before marking", async () => {
             container.rebind(CLOCK).toConstantValue(new ClockFakeAdapter(DEADLINE_MS));
-            const alertSpy = jest.spyOn(container.get(LOGGER), "error");
 
             await container.get(MARK_SALE_SENT_HANDLER).handle(command());
 
-            expect(alertSpy).toHaveBeenCalledWith(expect.stringContaining(ALERT_PREFIX));
+            expect(alertsOf(container, DEPOSIT_ALERT)).toContainEqual(expect.objectContaining({ level: "error" }));
         });
 
         it("Should stop retrying when the deadline passes during a backoff", async () => {

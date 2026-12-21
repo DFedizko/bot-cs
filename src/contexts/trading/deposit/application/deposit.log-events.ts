@@ -1,0 +1,17 @@
+export const DEPOSIT_LOG_EVENTS = {
+    NOT_MARKED_SENT: "deposit.not_marked_sent",
+    MARKED_SENT: "deposit.marked_sent",
+    MARK_DEADLINE_PASSED: "deposit.mark_deadline_passed",
+    MARK_FAILED: "deposit.mark_failed",
+    UNKNOWN_STATUS: "deposit.unknown_status",
+    OUTCOME_ALERT: "deposit.outcome_alert",
+    UPDATE_FAILED: "deposit.update_failed",
+    RECONCILE_FAILED: "deposit.reconcile_failed",
+    STEP_FAILED: "deposit.step_failed",
+    NOT_DELIVERED: "deposit.not_delivered",
+    FAILED: "deposit.failed",
+    DRY_RUN: "deposit.dry_run",
+    RESUME_FAILED: "deposit.resume_failed",
+    RAW_EVENT: "csgoempire.raw_event",
+    RAW_EVENT_LOST: "csgoempire.raw_event_lost",
+} as const;

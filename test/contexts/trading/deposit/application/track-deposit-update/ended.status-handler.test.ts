@@ -1,5 +1,7 @@
+import { alertsOf } from "@/__builders__/alerts.builder";
+import { DEPOSIT_ALERT } from "@/contexts/trading/deposit/application/deposit-alert";
 import type { Container } from "inversify";
-import { ASYNC_EVENT_BUS, LOGGER } from "@/packages/external/di/packages.identifiers";
+import { ASYNC_EVENT_BUS } from "@/packages/external/di/packages.identifiers";
 import {
     ALERT_OUTCOME_STATUS_HANDLER,
     DEPOSIT_STATUS_STRATEGY,
@@ -18,7 +20,6 @@ const ENDINGS_FROM_DOCS = [
     { status: 14, ending: DepositEnding.REVERSED },
 ];
 const ALERTING_ENDINGS = ENDINGS_FROM_DOCS.filter(({ ending }) => ending !== DepositEnding.CANCELLED);
-const ALERT_PREFIX = "[DEPOSIT ALERT]";
 const DISPUTED = 11;
 const LOG_DOWN = "log down";
 
@@ -49,11 +50,10 @@ describe("EndedStatusHandler", () => {
 
     it.each(ALERTING_ENDINGS)("Should still alert a deposit that ended $ending", async ({ status }) => {
         jest.spyOn(container.get(ASYNC_EVENT_BUS), "publish").mockResolvedValue();
-        const alertSpy = jest.spyOn(container.get(LOGGER), "error");
 
         await container.get(DEPOSIT_STATUS_STRATEGY).execute(statusChange({ status }));
 
-        expect(alertSpy).toHaveBeenCalledWith(expect.stringContaining(ALERT_PREFIX));
+        expect(alertsOf(container, DEPOSIT_ALERT)).toContainEqual(expect.objectContaining({ level: "error" }));
     });
 
     it("Should surface the alert's failure even when the announcement fails too", async () => {

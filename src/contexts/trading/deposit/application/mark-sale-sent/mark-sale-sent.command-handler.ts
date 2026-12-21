@@ -1,3 +1,4 @@
+import { DEPOSIT_LOG_EVENTS } from "../deposit.log-events";
 import type { CommandHandler } from "@/packages/building-blocks/command-handler";
 import type { Clock } from "@/packages/application/clock";
 import type { Logger } from "@/packages/application/logger";
@@ -13,9 +14,10 @@ import type { RetryDelay } from "./retry-delay";
 import { MarkSaleSentCommand } from "./mark-sale-sent.command";
 
 const FIRST_ATTEMPT = 0;
-const UNKNOWN_REASON = "unknown error";
 
 type OfferedDeposit = ActiveDepositDTO & { sentOfferId: string };
+
+const NOT_LISTED = "not_listed";
 
 export class MarkSaleSentCommandHandler implements CommandHandler<MarkSaleSentCommand> {
     static readonly BACKOFF_MS: readonly number[] = [2_000, 5_000, 15_000, 30_000];
@@ -45,15 +47,14 @@ export class MarkSaleSentCommandHandler implements CommandHandler<MarkSaleSentCo
     }
 
     private skip(depositId: number, deposit?: ActiveDepositDTO): void {
-        const state = deposit ? `shows it with status ${deposit.status}` : "no longer lists it";
-        this.logger.log(`Not marking deposit "${depositId}" as sent: CSGOEmpire ${state}`);
+        this.logger.info(DEPOSIT_LOG_EVENTS.NOT_MARKED_SENT, { depositId, status: deposit?.status ?? NOT_LISTED });
     }
 
     private async markBeforeDeadline(deposit: OfferedDeposit, attempt: number): Promise<void> {
         if (this.isPastDeadline(deposit)) return this.alertDeadline(deposit);
         try {
             await this.actions.markAsSent(deposit.depositId);
-            this.logger.log(`Marked deposit "${deposit.depositId}" as sent`);
+            this.logger.info(DEPOSIT_LOG_EVENTS.MARKED_SENT, { depositId: deposit.depositId, attempt });
         } catch (error: unknown) {
             await this.retryOrGiveUp(deposit, attempt, error);
         }
@@ -64,7 +65,11 @@ export class MarkSaleSentCommandHandler implements CommandHandler<MarkSaleSentCo
     }
 
     private alertDeadline(deposit: ActiveDepositDTO): void {
-        this.logger.error(`${DEPOSIT_ALERT} Deposit "${deposit.depositId}" passed its deadline before marked as sent`);
+        this.logger.error(DEPOSIT_LOG_EVENTS.MARK_DEADLINE_PASSED, {
+            depositId: deposit.depositId,
+            deadline: deposit.deadline,
+            alert: DEPOSIT_ALERT,
+        });
     }
 
     private async retryOrGiveUp(deposit: OfferedDeposit, attempt: number, error: unknown): Promise<void> {
@@ -74,8 +79,11 @@ export class MarkSaleSentCommandHandler implements CommandHandler<MarkSaleSentCo
             return this.markBeforeDeadline(deposit, attempt + 1);
         }
         this.progress.releaseMarking(deposit.depositId, deposit.sentOfferId);
-        const reason = error instanceof Error ? error.message : UNKNOWN_REASON;
-        this.logger.error(`${DEPOSIT_ALERT} Couldn't mark deposit "${deposit.depositId}" as sent: ${reason}`);
+        this.logger.error(
+            DEPOSIT_LOG_EVENTS.MARK_FAILED,
+            { depositId: deposit.depositId, attempt, alert: DEPOSIT_ALERT },
+            error,
+        );
     }
 
     private waitFor(error: CsgUnavailableError, backoff: number): number {

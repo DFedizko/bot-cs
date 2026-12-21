@@ -1,6 +1,8 @@
+import { logged } from "@/__builders__/logged.builder";
+import { DEPOSIT_LOG_EVENTS } from "@/contexts/trading/deposit/application/deposit.log-events";
 import type { Container } from "inversify";
 import { testContainer } from "@/__builders__/test-container.builder";
-import { CLOCK, LOGGER } from "@/packages/external/di/packages.identifiers";
+import { CLOCK } from "@/packages/external/di/packages.identifiers";
 import {
     CSG_DEPOSIT_WS_CLIENT,
     RAW_CSG_CAPTURE_CONTROLLER,
@@ -30,7 +32,6 @@ const TRADE_STATUS = "trade_status";
 const DEPOSIT_FAILED = "deposit_failed";
 const AUCTION_UPDATE = "auction_update";
 const DELETED_ITEM = "deleted_item";
-const CAPTURE_PREFIX = "[CSG capture]";
 
 type Capture = { wsClient: CsgDepositWsClientFakeAdapter; sink: RawCsgEventsSinkFakeAdapter };
 
@@ -68,15 +69,18 @@ describe("RawCsgEventsCaptureWsController", () => {
             ]);
         });
 
-        it("Should log the raw trade_status", async () => {
+        it("Should log the raw trade_status at debug", async () => {
             const capture = await startCapture();
-            const logSpy = jest.spyOn(container.get(LOGGER), "log");
 
             await capture.wsClient.receive(TRADE_STATUS, depositTradeStatus());
 
-            expect(logSpy).toHaveBeenCalledWith(
-                `${CAPTURE_PREFIX} ${TRADE_STATUS} for account ${DEPOSITOR_ACCOUNT_ID}: ${JSON.stringify(depositTradeStatus())}`,
-            );
+            expect(logged(container).entriesOf(DEPOSIT_LOG_EVENTS.RAW_EVENT)).toEqual([
+                {
+                    level: "debug",
+                    event: DEPOSIT_LOG_EVENTS.RAW_EVENT,
+                    fields: { accountId: DEPOSITOR_ACCOUNT_ID, wsEvent: TRADE_STATUS, payload: depositTradeStatus() },
+                },
+            ]);
         });
 
         it("Should write a trade_status sent as a single object, not a list", async () => {
@@ -163,11 +167,16 @@ describe("RawCsgEventsCaptureWsController", () => {
     describe("when the capture file can't be written", () => {
         it("Should log the failure instead of throwing", async () => {
             const capture = await startCapture(new RawCsgEventsSinkFakeAdapter(true));
-            const logSpy = jest.spyOn(container.get(LOGGER), "log");
 
             await capture.wsClient.receive(TRADE_STATUS, depositTradeStatus());
 
-            expect(logSpy).toHaveBeenCalledWith(`${CAPTURE_PREFIX} couldn't write ${TRADE_STATUS}: ${SINK_FAILURE}`);
+            expect(logged(container).entriesOf(DEPOSIT_LOG_EVENTS.RAW_EVENT_LOST)).toEqual([
+                expect.objectContaining({
+                    level: "warn",
+                    fields: { wsEvent: TRADE_STATUS },
+                    error: expect.objectContaining({ message: SINK_FAILURE }),
+                }),
+            ]);
         });
     });
 

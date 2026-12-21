@@ -1,5 +1,6 @@
+import { logged } from "@/__builders__/logged.builder";
+import { DEPOSIT_LOG_EVENTS } from "@/contexts/trading/deposit/application/deposit.log-events";
 import type { Container } from "inversify";
-import { LOGGER } from "@/packages/external/di/packages.identifiers";
 import {
     DEPOSIT_RECONCILER,
     DEPOSIT_STATUS_STRATEGY,
@@ -56,21 +57,21 @@ describe("TrackDepositUpdateCommandHandler", () => {
     it("Should log a change that failed", async () => {
         stubReconciler();
         stubStrategy().mockRejectedValueOnce(new Error(FAILURE));
-        const logSpy = jest.spyOn(container.get(LOGGER), "log");
 
         await container.get(TRACK_DEPOSIT_UPDATE_HANDLER).handle(command());
 
-        expect(logSpy).toHaveBeenCalledWith(expect.stringContaining(FAILURE));
+        expect(logged(container).entriesOf(DEPOSIT_LOG_EVENTS.UPDATE_FAILED)[0]?.error).toEqual(new Error(FAILURE));
     });
 
     it("Should keep going when the reconciler fails", async () => {
         stubStrategy();
         stubReconciler().mockRejectedValue(new Error("reconcile failed"));
-        const logSpy = jest.spyOn(container.get(LOGGER), "log");
 
         await container.get(TRACK_DEPOSIT_UPDATE_HANDLER).handle(command());
 
-        expect(logSpy).toHaveBeenCalledWith(expect.stringContaining("reconcile failed"));
+        expect(logged(container).entriesOf(DEPOSIT_LOG_EVENTS.RECONCILE_FAILED)[0]?.error).toEqual(
+            new Error("reconcile failed"),
+        );
     });
 
     it("Should refuse an account the bot doesn't sell for", async () => {

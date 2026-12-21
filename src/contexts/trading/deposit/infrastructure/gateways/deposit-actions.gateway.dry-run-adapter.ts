@@ -1,29 +1,36 @@
+import { DEPOSIT_LOG_EVENTS } from "../../application/deposit.log-events";
 import type { Logger } from "@/packages/application/logger";
 import type { DepositActionsGateway, DepositItemDTO } from "../../application/deposit-actions.gateway";
 
-const DRY_RUN = "Dry run: skipped";
+const DEPOSIT = "deposit";
+const UPDATE_PRICE = "update_price";
+const CANCEL = "cancel";
+const SELL_NOW = "sell_now";
+const MARK_SENT = "mark_sent";
 
 export class DepositActionsGatewayDryRunAdapter implements DepositActionsGateway {
     constructor(private readonly logger: Logger) {}
 
     async deposit(items: DepositItemDTO[]): Promise<void> {
-        const listed = items.map(({ itemId, coinValue }) => `item "${itemId}" for ${coinValue}`).join(", ");
-        this.logger.log(`${DRY_RUN} depositing ${listed}`);
+        this.logger.info(DEPOSIT_LOG_EVENTS.DRY_RUN, {
+            action: DEPOSIT,
+            items: items.map(({ itemId, coinValue }) => ({ itemId, coinValue })),
+        });
     }
 
     async updatePrice(depositId: number, coinValue: number): Promise<void> {
-        this.logger.log(`${DRY_RUN} changing the price of deposit "${depositId}" to ${coinValue}`);
+        this.logger.info(DEPOSIT_LOG_EVENTS.DRY_RUN, { action: UPDATE_PRICE, depositId, coinValue });
     }
 
     async cancel(depositId: number): Promise<void> {
-        this.logger.log(`${DRY_RUN} cancelling deposit "${depositId}"`);
+        this.logger.info(DEPOSIT_LOG_EVENTS.DRY_RUN, { action: CANCEL, depositId });
     }
 
     async sellNow(depositId: number): Promise<void> {
-        this.logger.log(`${DRY_RUN} selling deposit "${depositId}" now`);
+        this.logger.info(DEPOSIT_LOG_EVENTS.DRY_RUN, { action: SELL_NOW, depositId });
     }
 
     async markAsSent(depositId: number): Promise<void> {
-        this.logger.log(`${DRY_RUN} marking deposit "${depositId}" as sent`);
+        this.logger.info(DEPOSIT_LOG_EVENTS.DRY_RUN, { action: MARK_SENT, depositId });
     }
 }
