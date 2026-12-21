@@ -1,6 +1,7 @@
 import type { Container } from "inversify";
 import { testContainer } from "@/__builders__/test-container.builder";
-import { LOGGER } from "@/packages/external/di/packages.identifiers";
+import { logged } from "@/__builders__/logged.builder";
+import { DELIVERY_LOG_EVENTS } from "@/contexts/delivery/application/delivery.log-events";
 import { SALE_OFFERS, STEAM_SESSIONS } from "@/contexts/delivery/external/di/delivery.identifiers";
 import { SteamSessionsFakeAdapter } from "@/contexts/delivery/external/steam/steam-sessions.fake-adapter";
 import { SentOfferStatus } from "@/contexts/delivery/domain/sale-offer-verification/sent-offer-status";
@@ -15,6 +16,8 @@ const EPOCH_MS = 0;
 const REAL_OFFER_ID = "7555000777";
 const offerToSend = () => ({ tradeUrl: BUYER_TRADE_URL, partnerSteamId: BUYER_STEAM_ID, item: soldItem() });
 
+const dryRuns = (container: Container) => logged(container).entriesOf(DELIVERY_LOG_EVENTS.DRY_RUN);
+
 let container: Container;
 
 describe("SteamSaleOffersDryRunAdapter", () => {
@@ -23,7 +26,6 @@ describe("SteamSaleOffersDryRunAdapter", () => {
         container
             .rebind(STEAM_SESSIONS)
             .toConstantValue(new SteamSessionsFakeAdapter([], { inventory: [steamEconItem()] }));
-        jest.spyOn(container.get(LOGGER), "log").mockImplementation(() => {});
     });
 
     it("Should never send or confirm an offer on Steam", async () => {
@@ -37,23 +39,28 @@ describe("SteamSaleOffersDryRunAdapter", () => {
     });
 
     it("Should log the offer it would send without the trade token", async () => {
-        const loggerSpy = jest.spyOn(container.get(LOGGER), "log");
-
         await container.get(SALE_OFFERS).send(ACCOUNT_ID, offerToSend());
 
-        const [[message]] = loggerSpy.mock.calls;
-        expect(message).toContain(BUYER_STEAM_ID);
-        expect(message).not.toContain(TRADE_TOKEN);
+        const [{ fields }] = dryRuns(container);
+        expect(fields).toMatchObject({
+            action: "send_sale_offer",
+            accountId: ACCOUNT_ID,
+            partnerSteamId: BUYER_STEAM_ID,
+        });
+        expect(JSON.stringify(fields)).not.toContain(TRADE_TOKEN);
     });
 
     it("Should log the confirmation it would make", async () => {
-        const loggerSpy = jest.spyOn(container.get(LOGGER), "log");
         const gateway = container.get(SALE_OFFERS);
         const offerId = await gateway.send(ACCOUNT_ID, offerToSend());
 
         await gateway.confirm(ACCOUNT_ID, offerId);
 
-        expect(loggerSpy).toHaveBeenLastCalledWith(expect.stringContaining(offerId));
+        expect(dryRuns(container).at(-1)?.fields).toEqual({
+            action: "confirm_sale_offer",
+            accountId: ACCOUNT_ID,
+            tradeOfferId: offerId,
+        });
     });
 
     it("Should read back the offer it would have sent, waiting for a confirmation", async () => {
@@ -100,11 +107,13 @@ describe("SteamSaleOffersDryRunAdapter", () => {
     });
 
     it("Should log the cancellation it would make", async () => {
-        const loggerSpy = jest.spyOn(container.get(LOGGER), "log");
-
         await container.get(SALE_OFFERS).cancel(ACCOUNT_ID, REAL_OFFER_ID);
 
-        expect(loggerSpy).toHaveBeenLastCalledWith(expect.stringContaining(REAL_OFFER_ID));
+        expect(dryRuns(container).at(-1)?.fields).toEqual({
+            action: "cancel_sale_offer",
+            accountId: ACCOUNT_ID,
+            tradeOfferId: REAL_OFFER_ID,
+        });
     });
 
     it("Should show the would-be offer as cancelled once it would be cancelled", async () => {

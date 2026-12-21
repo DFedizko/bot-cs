@@ -1,5 +1,9 @@
+import { DELIVERY_LOG_EVENTS } from "../../application/delivery.log-events";
 import type { Logger } from "@/packages/application/logger";
 import type { CsgTradesGateway, TradeStatusDTO } from "../../application/csg-trades.gateway";
+
+const MARK_RECEIVED = "mark_received";
+const DISPUTE = "dispute";
 
 export class CsgTradesGatewayDryRunAdapter implements CsgTradesGateway {
     constructor(
@@ -8,11 +12,11 @@ export class CsgTradesGatewayDryRunAdapter implements CsgTradesGateway {
     ) {}
 
     async markAsReceived(tradeOfferId: number): Promise<void> {
-        this.logger.log(`[dry-run] Would mark trade offer "${tradeOfferId}" as received`);
+        this.logger.info(DELIVERY_LOG_EVENTS.DRY_RUN, { action: MARK_RECEIVED, tradeOfferId });
     }
 
     async dispute(tradeOfferId: number): Promise<void> {
-        this.logger.log(`[dry-run] Would dispute trade offer "${tradeOfferId}"`);
+        this.logger.info(DELIVERY_LOG_EVENTS.DRY_RUN, { action: DISPUTE, tradeOfferId });
     }
 
     getTradeStatus(tradeId: number): Promise<TradeStatusDTO> {

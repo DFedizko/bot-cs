@@ -1,6 +1,8 @@
+import { logged } from "@/__builders__/logged.builder";
+import { TRADE_TRACKING_LOG_EVENTS } from "@/contexts/delivery/application/trade-tracking.log-events";
 import type { Container } from "inversify";
 import { testContainer } from "@/__builders__/test-container.builder";
-import { COMMAND_BUS, LOGGER } from "@/packages/external/di/packages.identifiers";
+import { COMMAND_BUS } from "@/packages/external/di/packages.identifiers";
 import { TRACKING_STARTUP } from "@/contexts/delivery/external/di/delivery.identifiers";
 import { RenewTradeTrackingCommand } from "@/contexts/delivery/application/renew-trade-tracking/renew-trade-tracking.command";
 import { ACCOUNT_ID } from "@/contexts/delivery/domain/__builders__/delivery.builder";
@@ -24,12 +26,15 @@ describe("TradeTrackingStartupController", () => {
 
     it("Should log a renewal it could not start instead of stopping the startup", async () => {
         jest.spyOn(container.get(COMMAND_BUS), "dispatch").mockRejectedValue(new Error(DISPATCH_FAILURE));
-        const errorSpy = jest.spyOn(container.get(LOGGER), "error").mockImplementation(() => {});
 
         await container.get(TRACKING_STARTUP).start(ACCOUNT_ID);
 
-        expect(errorSpy).toHaveBeenCalledWith(
-            `Could not start the trade tracking renewal of account "${ACCOUNT_ID}": ${DISPATCH_FAILURE}`,
-        );
+        expect(logged(container).entriesOf(TRADE_TRACKING_LOG_EVENTS.START_FAILED)).toEqual([
+            expect.objectContaining({
+                level: "error",
+                fields: { accountId: ACCOUNT_ID },
+                error: expect.objectContaining({ message: DISPATCH_FAILURE }),
+            }),
+        ]);
     });
 });
