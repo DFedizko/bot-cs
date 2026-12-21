@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { formatSignedMoney } from "@/features/trades/model/format-signed-money";
+import { formatSignedMoney } from "@/shared/model/currency/format-signed-money";
 
 describe("formatSignedMoney", () => {
     it("Should mark a gain with a plus", () => {

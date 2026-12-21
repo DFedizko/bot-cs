@@ -1,4 +1,4 @@
-import type { ValueTone } from "./value-tone";
+import type { ValueTone } from "@/shared/model/tone/value-tone";
 
 export type TonedValue<TValue> = { value: TValue; tone: ValueTone | null };
 

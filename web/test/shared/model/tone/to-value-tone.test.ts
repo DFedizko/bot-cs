@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { toValueTone } from "@/features/trades/model/to-value-tone";
+import { toValueTone } from "@/shared/model/tone/to-value-tone";
 
 describe("toValueTone", () => {
     it.each([

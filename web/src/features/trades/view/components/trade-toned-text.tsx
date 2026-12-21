@@ -1,7 +1,7 @@
 import { cn } from "@/shared/lib/cn";
 import type { TonedText } from "../../model/toned-value";
 import { NoValue } from "./no-value";
-import { TONE_CLASSES } from "./tone-classes";
+import { TONE_CLASSES } from "@/shared/ui/components/tone-classes";
 
 type TradeTonedTextProps = { value: TonedText | null };
 
