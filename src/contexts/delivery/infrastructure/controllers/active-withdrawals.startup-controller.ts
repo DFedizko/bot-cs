@@ -1,3 +1,4 @@
+import { DELIVERY_LOG_EVENTS } from "../../application/delivery.log-events";
 import type { Logger } from "@/packages/application/logger";
 import type { CsgDeliveryHttp } from "../http/csgoempire/csg-delivery.http";
 import type { TradeWithdrawal } from "../http/csgoempire/types/trade-withdrawal";
@@ -15,8 +16,7 @@ export class ActiveWithdrawalsStartupController {
             const { data } = await this.http.getActiveTrades();
             await this.dispatchAll(accountId, data.withdrawals);
         } catch (error) {
-            const reason = error instanceof Error ? error.message : String(error);
-            this.logger.log(`Could not resume the deliveries of account "${accountId}": ${reason}`);
+            this.logger.error(DELIVERY_LOG_EVENTS.RESUME_FAILED, { accountId }, error);
         }
     }
 
