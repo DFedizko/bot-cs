@@ -9,6 +9,7 @@ import type { WantedItemDao } from "../../infrastructure/daos/wanted-item.dao";
 import type { WantedItemRepositoryCached } from "../../infrastructure/repositories/wanted-item.repository.cached";
 import type { AccountStoreInMemory } from "../../infrastructure/stores/account.store.in-memory";
 import type { AccountsDao } from "../../application/list-accounts/accounts.dao";
+import type { AccountBalanceLookup } from "../../application/look-up-account-balance/account-balance-lookup";
 import type { ListAccountsQuery } from "../../application/list-accounts/list-accounts.query";
 import type { ListAccountsResponse } from "../../application/list-accounts/list-accounts.response";
 import type {
@@ -74,6 +75,7 @@ export const ACTIVE_TRADES_GATEWAY = identifier<ActiveTradesGateway>("ActiveTrad
 export const ACCOUNT_STORE = identifier<AccountStoreInMemory>("AccountStore");
 export const ACCOUNT_REPOSITORY = identifier<AccountRepository>("AccountRepository");
 export const ACCOUNTS_DAO = identifier<AccountsDao>("AccountsDao");
+export const ACCOUNT_BALANCE_LOOKUP = identifier<AccountBalanceLookup>("AccountBalanceLookup");
 export const WANTED_ITEM_DAO = identifier<WantedItemDao>("WantedItemDao");
 export const WANTED_ITEM_REPO_DAO_IMPL = identifier<WantedItemRepository>("WantedItemRepositoryDaoImpl");
 export const WANTED_ITEM_CACHE = identifier<WantedItemRepositoryCached>("WantedItemRepositoryCached");
