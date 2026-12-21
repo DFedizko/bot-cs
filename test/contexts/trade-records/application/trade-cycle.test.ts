@@ -13,15 +13,36 @@ import { DeferredCommandListener } from "@/packages/application/deferred-command
 import { TradeRecordStatus } from "@/contexts/trade-records/domain/trade-record/trade-record-status";
 import { ItemReceivedEvent } from "@/contexts/shared-kernel/events/item-received.event";
 import { ItemSoldEvent } from "@/contexts/shared-kernel/events/item-sold.event";
+import { PurchaseConfirmedEvent } from "@/contexts/shared-kernel/events/purchase-confirmed.event";
 import type { TimerFakeAdapter } from "@/packages/external/scheduling/timer.fake-adapter";
 import { tradeCycleFacts } from "./__mocks__/trade-cycle-facts.mock";
-import { ACCOUNT_ID, BOUGHT_AT, CREDITED_AT } from "../domain/trade-record/__builders__/trade-record-history.builder";
+import {
+    ACCOUNT_ID,
+    BOUGHT_AT,
+    CREDITED_AT,
+    MARKET_HASH_NAME,
+    PURCHASE_CENTS,
+    PURCHASE_ID,
+} from "../domain/trade-record/__builders__/trade-record-history.builder";
 
 const PROFIT_CENTS = 150;
 const RETURN_BPS = 1500;
 const UNKNOWN_PURCHASE_ID = 1;
 const SALE_ATTEMPTS = 6;
 const DAILY_RETURN_PPM = 9827;
+const RECOMMENDED_COINS = 3.28;
+const ALERT_PREFIX = "[trade-record-alert]";
+
+const purchaseInCoins = () =>
+    new PurchaseConfirmedEvent({
+        accountId: ACCOUNT_ID,
+        purchaseId: PURCHASE_ID,
+        marketHashName: MARKET_HASH_NAME,
+        priceCents: PURCHASE_CENTS,
+        recommendedPriceCents: RECOMMENDED_COINS,
+        wearFloat: null,
+        reportedAt: BOUGHT_AT,
+    });
 
 const record = async (facts: Event<unknown>[]) => {
     const listeners = container
@@ -93,5 +114,26 @@ describe("Recording a trade cycle", () => {
         const timer = container.get(TRADE_RECORD_TIMER) as TimerFakeAdapter;
         expect(failed).toMatchObject({ eventName: ItemSoldEvent.EVENT_NAME, attempts: SALE_ATTEMPTS });
         expect(timer.delays.filter((delay) => delay > 0)).toHaveLength(SALE_ATTEMPTS - 1);
+    });
+
+    it("Should set aside a purchase whose recommended price is in coins instead of coin cents", async () => {
+        await record([purchaseInCoins()]);
+
+        const [failed] = await container.get(TRADE_RECORD_FAILED_EVENTS_DAO).listUnresolved();
+        expect(failed).toMatchObject({ eventName: PurchaseConfirmedEvent.EVENT_NAME });
+    });
+
+    it("Should alert a purchase whose recommended price is in coins", async () => {
+        const errorSpy = jest.spyOn(container.get(LOGGER), "error").mockImplementation(() => {});
+
+        await record([purchaseInCoins()]);
+
+        expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining(ALERT_PREFIX));
+    });
+
+    it("Should store nothing of a purchase whose recommended price is in coins", async () => {
+        await record([purchaseInCoins()]);
+
+        expect(await container.get(TRADE_RECORD_EVENTS_DAO).readAll()).toEqual([]);
     });
 });
