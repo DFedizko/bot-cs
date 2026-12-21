@@ -15,6 +15,8 @@ import {
     NEW_ITEM_CONTROLLER,
     ON_APPROVED_IN_AUCTION,
     ON_APPROVED_OFF_AUCTION,
+    ON_BID_PLACED,
+    ON_ITEM_WITHDRAWN,
     ON_OUTBID,
     PLACE_BID_HANDLER,
     REMOVE_WANTED_ITEM_HANDLER,
@@ -164,6 +166,8 @@ describe.each(ENVIRONMENTS)("BiddingModule in %s", (nodeEnv) => {
             await container.getAsync(ON_APPROVED_IN_AUCTION),
             await container.getAsync(ON_OUTBID),
             await container.getAsync(ON_APPROVED_OFF_AUCTION),
+            await container.getAsync(ON_BID_PLACED),
+            await container.getAsync(ON_ITEM_WITHDRAWN),
         ]);
     });
 

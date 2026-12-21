@@ -63,6 +63,8 @@ import type {
 } from "../../infrastructure/controllers/list-wanted-items.http-controller";
 import type { Validator } from "@/packages/infrastructure/validation/validator";
 import type { AuctionUpdateWsController } from "../../infrastructure/controllers/auction-update.ws-controller";
+import type { BidPlacedEvent } from "../../application/place-bid/bid-placed.event";
+import type { ItemWithdrawnEvent } from "../../application/withdraw-item/item-withdrawn.event";
 
 export const CSGOEMPIRE_AUCTION_HTTP = identifier<CsgoempireAuctionHttp>("CsgoempireAuctionHttp");
 export const CSGOEMPIRE_TRADE_HTTP = identifier<CsgoempireTradeHttp>("CsgoempireTradeHttp");
@@ -123,6 +125,8 @@ export const ON_APPROVED_OFF_AUCTION = identifier<EventListener<ItemApprovedOffA
     "OnItemApprovedOffAuctionWithdraw",
 );
 export const ON_OUTBID = identifier<EventListener<OutbidEvent>>("OnOutbidCounterBid");
+export const ON_BID_PLACED = identifier<EventListener<BidPlacedEvent>>("OnBidPlacedAnnounceAttempt");
+export const ON_ITEM_WITHDRAWN = identifier<EventListener<ItemWithdrawnEvent>>("OnItemWithdrawnAnnounceAttempt");
 export const ACCOUNT_SNAPSHOT_GATEWAY = identifier<AccountSnapshotGateway>("AccountSnapshotGateway");
 export const ON_DEPOSIT_CREDITED = identifier<EventListener<DepositCreditedEvent>>(
     "OnDepositCreditedSynchronizeAccount",
