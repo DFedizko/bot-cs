@@ -36,11 +36,11 @@ describe("logDestinations", () => {
         });
     });
 
-    it("Should keep the log files for the retention days", () => {
+    it("Should keep the log files for the retention days, counting today's and those of earlier runs", () => {
         const target = targetOf("production", "pino-roll");
 
         expect(target && "options" in target ? target.options : undefined).toMatchObject({
-            limit: { count: RETENTION_DAYS },
+            limit: { count: RETENTION_DAYS, removeOtherLogFiles: true },
         });
     });
 

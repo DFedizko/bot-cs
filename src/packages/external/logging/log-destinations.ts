@@ -33,6 +33,6 @@ const rotatedFileTarget = ({ level, directory, retentionDays }: LogSettings): Tr
         frequency: DAILY,
         dateFormat: DATE_FORMAT,
         mkdir: true,
-        limit: { count: retentionDays },
+        limit: { count: retentionDays, removeOtherLogFiles: true },
     },
 });
