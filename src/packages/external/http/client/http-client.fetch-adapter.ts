@@ -67,15 +67,24 @@ export class HttpClientFetchAdapter extends HttpClient {
             });
             this.storeCookies(response.headers.getSetCookie());
             if (!response.ok)
-                throw new HttpError({ message: response.statusText, status: response.status, code: "UNKNOWN" });
+                throw new HttpError({
+                    message: response.statusText,
+                    status: response.status,
+                    code: "UNKNOWN",
+                    responseBody: await this.readBody(response),
+                });
 
-            const isJson = response.headers.get("Content-Type")?.includes("application/json");
-            return (isJson ? await response.json() : await response.text()) as TResult;
+            return (await this.readBody(response)) as TResult;
         } catch (error: unknown) {
             if (error instanceof HttpError) throw error;
             if (error instanceof Error) throw new HttpError({ message: error.message });
             throw new InternalServerError();
         }
+    }
+
+    private async readBody(response: Response): Promise<unknown> {
+        const isJson = response.headers.get("Content-Type")?.includes("application/json");
+        return isJson ? await response.json() : await response.text();
     }
 
     private resolvePathPrefix(path: string): string {

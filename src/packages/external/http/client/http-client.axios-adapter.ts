@@ -71,7 +71,12 @@ export class HttpClientAxiosAdapter extends HttpClient {
             return response.data;
         } catch (error: unknown) {
             if (error instanceof AxiosError)
-                throw new HttpError({ message: error.message, status: error.status, code: error.code });
+                throw new HttpError({
+                    message: error.message,
+                    status: error.status,
+                    code: error.code,
+                    responseBody: error.response?.data,
+                });
             if (error instanceof HttpError) throw error;
             if (error instanceof Error) throw new HttpError({ message: error.message });
             throw new InternalServerError();

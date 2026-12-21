@@ -26,6 +26,7 @@ import { EventBusInMemorySync } from "../event-bus/event-bus.in-memory-sync";
 import { HttpClientFactoryAdapter } from "../http/client/http-client.factory.adapter";
 import { HttpServerBunAdapter } from "../http/server/http-server.bun-adapter";
 import { ClockSystemAdapter } from "../clock/clock.system-adapter";
+import { StopwatchPerformanceAdapter } from "../clock/stopwatch.performance-adapter";
 import type { HttpErrorMapper, HttpErrorMapping } from "@/packages/infrastructure/http/http-error.mapper";
 import { HttpErrorMapperByErrorClass } from "@/packages/infrastructure/http/http-error.mapper.by-error-class";
 import { HttpServerRouteRecordingDecorator } from "@/packages/infrastructure/http/http-server.route-recording-decorator";
@@ -34,6 +35,7 @@ import type { Logger } from "@/packages/application/logger";
 import {
     ASYNC_EVENT_BUS,
     CLOCK,
+    STOPWATCH,
     COMMAND_BUS,
     COMMAND_DISPATCHER,
     COMMAND_HANDLER,
@@ -76,6 +78,9 @@ export class PackagesModule extends ContainerModule {
                     PackagesModule.createLogger(env, context, destination),
                 [LOG_CONTEXT, LOG_DESTINATION],
             )
+            .inSingletonScope();
+        bind(STOPWATCH)
+            .toResolvedValue(() => new StopwatchPerformanceAdapter())
             .inSingletonScope();
         bind(CLOCK)
             .toResolvedValue(() => new ClockSystemAdapter())

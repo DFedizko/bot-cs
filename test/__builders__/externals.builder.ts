@@ -1,5 +1,6 @@
 import { EventEmitter } from "node:events";
-import { LOG_CONTEXT, LOGGER, PROCESS_EVENTS } from "@/packages/external/di/packages.identifiers";
+import { LOG_CONTEXT, LOGGER, PROCESS_EVENTS, STOPWATCH } from "@/packages/external/di/packages.identifiers";
+import { StopwatchFakeAdapter } from "@/packages/external/clock/stopwatch.fake-adapter";
 import { silentLogs } from "./silent-logs.builder";
 import { LoggerInMemory } from "@/packages/infrastructure/logger/logger.in-memory";
 import type { Container } from "inversify";
@@ -55,6 +56,7 @@ export const fakeExternals = (container: Container): Container => {
     silentLogs(container);
     const clock = new ClockFakeAdapter();
     container.rebind(LOGGER).toConstantValue(new LoggerInMemory(container.get(LOG_CONTEXT)));
+    container.rebind(STOPWATCH).toConstantValue(new StopwatchFakeAdapter());
     container.rebind(SOCKET_METADATA_HTTP).toConstantValue(new SocketMetadataHttpFakeAdapter());
     container.rebind(CSG_WS_CLIENT).toConstantValue(new CsgWsClientFakeAdapter(FAKE_WS_URL, { autoConnect: false }));
     container.rebind(CSGOEMPIRE_AUCTION_HTTP).toConstantValue(new CsgoempireAuctionHttpFakeAdapter());
