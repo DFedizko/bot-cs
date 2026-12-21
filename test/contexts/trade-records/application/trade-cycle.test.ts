@@ -23,6 +23,7 @@ import {
     MARKET_HASH_NAME,
     PURCHASE_CENTS,
     PURCHASE_ID,
+    BOUGHT_DEPOSIT_ID,
 } from "../domain/trade-record/__builders__/trade-record-history.builder";
 
 const PROFIT_CENTS = 150;
@@ -37,6 +38,7 @@ const purchaseInCoins = () =>
     new PurchaseConfirmedEvent({
         accountId: ACCOUNT_ID,
         purchaseId: PURCHASE_ID,
+        depositId: BOUGHT_DEPOSIT_ID,
         marketHashName: MARKET_HASH_NAME,
         priceCents: PURCHASE_CENTS,
         recommendedPriceCents: RECOMMENDED_COINS,

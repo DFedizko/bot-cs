@@ -79,6 +79,7 @@ export class WithdrawalTrackingDispatcher {
             appId: CS_APP_ID,
             sellerSteamId: withdrawal.metadata.partner?.steam_id,
             purchase: {
+                depositId: withdrawal.item_id,
                 priceCents: withdrawal.total_value,
                 recommendedPriceCents: this.recommendedPrice.centsOf(
                     withdrawal.item.suggested_price,

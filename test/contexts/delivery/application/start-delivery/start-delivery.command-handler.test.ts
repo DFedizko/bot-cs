@@ -29,6 +29,7 @@ const startDeliveryCommand = (overrides: Partial<StartDeliveryProps> = {}) =>
         appId: 730,
         sellerSteamId: SELLER_STEAM_ID,
         purchase: {
+            depositId: BOUGHT_DEPOSIT_ID,
             priceCents: PRICE_CENTS,
             recommendedPriceCents: RECOMMENDED_CENTS,
             wearFloat: WEAR_FLOAT,
@@ -38,6 +39,7 @@ const startDeliveryCommand = (overrides: Partial<StartDeliveryProps> = {}) =>
     });
 
 const PRICE_CENTS = 1000;
+const BOUGHT_DEPOSIT_ID = 370997141;
 const RECOMMENDED_CENTS = 1100;
 const WEAR_FLOAT = 0.2154;
 const PURCHASED_AT = Date.parse("2026-12-09T10:00:00.000Z");
@@ -82,6 +84,7 @@ describe("StartDeliveryCommandHandler", () => {
                 payload: {
                     accountId: ACCOUNT_ID,
                     purchaseId: TRADE_ID,
+                    depositId: BOUGHT_DEPOSIT_ID,
                     marketHashName: MARKET_NAME,
                     priceCents: PRICE_CENTS,
                     recommendedPriceCents: RECOMMENDED_CENTS,

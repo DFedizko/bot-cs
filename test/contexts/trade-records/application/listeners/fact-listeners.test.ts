@@ -24,6 +24,8 @@ import { RecordCreditCommand } from "@/contexts/trade-records/application/record
 import { RecordDepositEndingCommand } from "@/contexts/trade-records/application/record-deposit-ending/record-deposit-ending.command";
 import type { Command } from "@/packages/building-blocks/command";
 
+const BOUGHT_DEPOSIT_ID = 370997141;
+
 const ACCOUNT_ID = 303119;
 const PURCHASE_ID = 391827364;
 const DEPOSIT_ID = 370209840;
@@ -43,6 +45,7 @@ const CASES: [string, Event<unknown>, Command][] = [
         new PurchaseConfirmedEvent({
             accountId: ACCOUNT_ID,
             purchaseId: PURCHASE_ID,
+            depositId: BOUGHT_DEPOSIT_ID,
             marketHashName: NAME,
             priceCents: CENTS,
             recommendedPriceCents: null,

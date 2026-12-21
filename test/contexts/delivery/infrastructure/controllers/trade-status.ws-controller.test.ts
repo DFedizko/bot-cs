@@ -21,7 +21,11 @@ import {
     TRADE_OFFER_ID,
 } from "@/contexts/delivery/domain/__builders__/delivery.builder";
 import { CsgDeliveryWsClientFakeAdapter } from "../../external/ws/csgoempire/csg-delivery.ws-client.fake-adapter";
-import { SUGGESTED_CENTS, tradeWithdrawal } from "../../external/http/csgoempire/__mocks__/trade-withdrawal.mock";
+import {
+    DEPOSIT_ID,
+    SUGGESTED_CENTS,
+    tradeWithdrawal,
+} from "../../external/http/csgoempire/__mocks__/trade-withdrawal.mock";
 import { fakeScheduler } from "../../__builders__/tracking.builder";
 import { depositStatus, SENDING, TERMINAL_STATUSES, tradeStatus } from "./__mocks__/trade-status.mock";
 
@@ -101,6 +105,17 @@ describe("TradeStatusWsController", () => {
 
             expect(publishSpy.mock.calls.flatMap(([events]) => events)).toContainEqual(
                 expect.objectContaining({ payload: expect.objectContaining({ recommendedPriceCents: cents }) }),
+            );
+        });
+
+        it("Should confirm the purchase of the deposit csgoempire names as its item", async () => {
+            const wsClient = await listenTo(container);
+            const publishSpy = jest.spyOn(container.get(ASYNC_EVENT_BUS), "publish");
+
+            await wsClient.receive(TRADE_STATUS, tradeStatus());
+
+            expect(publishSpy.mock.calls.flatMap(([events]) => events)).toContainEqual(
+                expect.objectContaining({ payload: expect.objectContaining({ depositId: DEPOSIT_ID }) }),
             );
         });
 

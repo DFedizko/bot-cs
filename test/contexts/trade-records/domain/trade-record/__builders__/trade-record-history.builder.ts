@@ -25,6 +25,7 @@ export const MARKET_HASH_NAME = "AK-47 | Redline (Field-Tested)";
 export const WEAR_FLOAT = 0.2531;
 export const PURCHASE_ID = 391827364;
 export const DEPOSIT_ID = 370209840;
+export const BOUGHT_DEPOSIT_ID = 370997141;
 export const ASSET_ID = "43610773102";
 export const PURCHASE_CENTS = 1000;
 export const RECOMMENDED_CENTS = 1050;

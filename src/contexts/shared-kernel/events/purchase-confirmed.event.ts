@@ -3,6 +3,7 @@ import { IntegrationEvent } from "@/packages/building-blocks/integration-event";
 export type PurchaseConfirmedPayload = {
     accountId: number;
     purchaseId: number;
+    depositId: number;
     marketHashName: string;
     priceCents: number;
     recommendedPriceCents: number | null;
