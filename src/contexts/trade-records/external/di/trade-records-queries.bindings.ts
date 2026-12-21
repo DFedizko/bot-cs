@@ -9,6 +9,7 @@ import type { TradeRecordsDao } from "../../application/list-trade-records/trade
 import type { CatalogDetailsGateway } from "../../application/list-trade-records/catalog-details.gateway";
 import { CurrencyConverter } from "@/contexts/shared-kernel/domain/currency-converter";
 import { TradeRecordAmountsConverter } from "../../application/list-trade-records/trade-record-amounts.converter";
+import { CoinCentsConverter } from "../../application/coin-cents.converter";
 import { CatalogDetailsGatewayAdapter } from "../../infrastructure/gateways/catalog-details.gateway.adapter";
 import { ListTradeRecordsQueryHandler } from "../../application/list-trade-records/list-trade-records.query-handler";
 import { TradeRecordsDaoDrizzle } from "../daos/trade-records.dao.drizzle";
@@ -16,6 +17,7 @@ import type { TradeRecordDetailDao } from "../../application/get-trade-record/tr
 import { GetTradeRecordQueryHandler } from "../../application/get-trade-record/get-trade-record.query-handler";
 import { TradeRecordDetailDaoDrizzle } from "../daos/trade-record-detail.dao.drizzle";
 import {
+    COIN_CENTS_CONVERTER,
     GET_TRADE_RECORD_HANDLER,
     LIST_TRADE_RECORDS_HANDLER,
     TRADE_RECORD_CATALOG,
@@ -33,15 +35,12 @@ export const bindTradeRecordQueries = ({ bind }: ContainerModuleLoadOptions): vo
     bind(TRADE_RECORD_CATALOG)
         .toResolvedValue((lookup: CatalogLookup) => new CatalogDetailsGatewayAdapter(lookup), [CATALOG_LOOKUP])
         .inSingletonScope();
+    bind(COIN_CENTS_CONVERTER).toConstantValue(new CoinCentsConverter(new CurrencyConverter()));
     bind(LIST_TRADE_RECORDS_HANDLER)
         .toResolvedValue(
-            (dao: TradeRecordsDao, catalog: CatalogDetailsGateway) =>
-                new ListTradeRecordsQueryHandler(
-                    dao,
-                    catalog,
-                    new TradeRecordAmountsConverter(new CurrencyConverter()),
-                ),
-            [TRADE_RECORDS_DAO, TRADE_RECORD_CATALOG],
+            (dao: TradeRecordsDao, catalog: CatalogDetailsGateway, coinCents: CoinCentsConverter) =>
+                new ListTradeRecordsQueryHandler(dao, catalog, new TradeRecordAmountsConverter(coinCents)),
+            [TRADE_RECORDS_DAO, TRADE_RECORD_CATALOG, COIN_CENTS_CONVERTER],
         )
         .inSingletonScope();
     bind(TRADE_RECORD_DETAIL_DAO)

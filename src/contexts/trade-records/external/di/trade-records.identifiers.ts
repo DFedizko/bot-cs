@@ -21,6 +21,7 @@ import type { RebuildProjectionCommand } from "../../application/rebuild-project
 import type { QueryHandler } from "@/packages/building-blocks/query-handler";
 import type { TradeRecordsDao } from "../../application/list-trade-records/trade-records.dao";
 import type { CatalogDetailsGateway } from "../../application/list-trade-records/catalog-details.gateway";
+import type { CoinCentsConverter } from "../../application/coin-cents.converter";
 import type { ListTradeRecordsQuery } from "../../application/list-trade-records/list-trade-records.query";
 import type { ListTradeRecordsResponse } from "../../application/list-trade-records/list-trade-records.response";
 import type { TradeRecordDetailDao } from "../../application/get-trade-record/trade-record-detail.dao";
@@ -90,3 +91,4 @@ export const GET_TRADE_RECORD_CONTROLLER = identifier<HttpController>("GetTradeR
 export const SET_TRADE_RECORD_COST_CONTROLLER = identifier<HttpController>("SetTradeRecordCostController");
 export const WRITE_TRADE_RECORD_NOTES_CONTROLLER = identifier<HttpController>("WriteTradeRecordNotesController");
 export const TRADE_RECORD_COMMAND_BUS = identifier<CommandBus>("TradeRecordCommandBus");
+export const COIN_CENTS_CONVERTER = identifier<CoinCentsConverter>("TradeRecordsCoinCentsConverter");
