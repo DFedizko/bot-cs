@@ -1,6 +1,8 @@
+import { alertsOf } from "@/__builders__/alerts.builder";
+import { SALE_ALERT, SALE_LOG_EVENTS } from "@/contexts/delivery/application/sale.log-events";
 import type { Container } from "inversify";
 import { testContainer } from "@/__builders__/test-container.builder";
-import { ASYNC_EVENT_BUS, LOGGER } from "@/packages/external/di/packages.identifiers";
+import { ASYNC_EVENT_BUS } from "@/packages/external/di/packages.identifiers";
 import { SALE_OFFER_WATCH } from "@/contexts/delivery/external/di/delivery.identifiers";
 import { STEAM_OFFER_STATE } from "@/contexts/delivery/infrastructure/steam/steam-trade-offer";
 import type { TradeStatus } from "@/contexts/delivery/infrastructure/http/csgoempire/types/trade-status";
@@ -30,8 +32,6 @@ let container: Container;
 describe("CheckSaleOfferCommandHandler when the trade ends", () => {
     beforeEach(() => {
         container = testContainer();
-        jest.spyOn(container.get(LOGGER), "log").mockImplementation(() => {});
-        jest.spyOn(container.get(LOGGER), "error").mockImplementation(() => {});
     });
 
     describe("When the marketplace no longer lists the trade of an open offer", () => {
@@ -123,14 +123,16 @@ describe("CheckSaleOfferCommandHandler when the trade ends", () => {
 
         it("Should raise an alert and announce the cancel", async () => {
             givenFollowedSale(container, { deposits: [] });
-            const alertSpy = jest.spyOn(container.get(LOGGER), "error");
             const publishSpy = jest.spyOn(container.get(ASYNC_EVENT_BUS), "publish");
             await missOnceAndWait();
 
             await checkSaleOffer(container);
 
-            expect([alertSpy.mock.calls[0]?.[0], publishSpy.mock.calls[0]?.[0]?.[0]?.payload]).toEqual([
-                expect.stringContaining("no longer lists"),
+            expect([
+                alertsOf(container, SALE_ALERT)[0]?.fields.reason,
+                publishSpy.mock.calls[0]?.[0]?.[0]?.payload,
+            ]).toEqual([
+                SaleCancellationReason.TRADE_NO_LONGER_LISTED,
                 { ...watchedSaleOffer(), reason: SaleCancellationReason.TRADE_NO_LONGER_LISTED, reportedAt: null },
             ]);
         });

@@ -1,6 +1,6 @@
 import type { Container } from "inversify";
 import { testContainer } from "@/__builders__/test-container.builder";
-import { COMMAND_BUS, LOGGER } from "@/packages/external/di/packages.identifiers";
+import { COMMAND_BUS } from "@/packages/external/di/packages.identifiers";
 import { STEAM_OFFER_STATE } from "@/contexts/delivery/infrastructure/steam/steam-trade-offer";
 import type { TradeStatus } from "@/contexts/delivery/infrastructure/http/csgoempire/types/trade-status";
 import { SaleResender } from "@/contexts/delivery/application/check-sale-offer/sale-resender";
@@ -17,8 +17,6 @@ let container: Container;
 describe("CheckSaleOfferCommandHandler in development", () => {
     beforeEach(() => {
         container = testContainer(DRY_RUN_ENV);
-        jest.spyOn(container.get(LOGGER), "log").mockImplementation(() => {});
-        jest.spyOn(container.get(LOGGER), "error").mockImplementation(() => {});
     });
 
     it("Should never cancel on Steam an offer whose trade the marketplace cancelled", async () => {

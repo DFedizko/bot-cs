@@ -1,6 +1,8 @@
+import { alertsOf } from "@/__builders__/alerts.builder";
+import { SALE_ALERT, SALE_LOG_EVENTS } from "@/contexts/delivery/application/sale.log-events";
 import type { Container } from "inversify";
 import { testContainer } from "@/__builders__/test-container.builder";
-import { ASYNC_EVENT_BUS, COMMAND_BUS, LOGGER } from "@/packages/external/di/packages.identifiers";
+import { ASYNC_EVENT_BUS, COMMAND_BUS } from "@/packages/external/di/packages.identifiers";
 import {
     CSG_DELIVERY_HTTP,
     SALE_OFFER_WATCH,
@@ -49,17 +51,19 @@ let container: Container;
 describe("SaleOffersStartupController", () => {
     beforeEach(() => {
         container = testContainer();
-        jest.spyOn(container.get(LOGGER), "log").mockImplementation(() => {});
-        jest.spyOn(container.get(LOGGER), "error").mockImplementation(() => {});
     });
 
     it("Should raise an alert for an open sale offer while the marketplace lists no trade at all", async () => {
         await restartWith([], [ourSaleOffer()]);
-        const alertSpy = jest.spyOn(container.get(LOGGER), "error");
 
         await resume();
 
-        expect(alertSpy).toHaveBeenCalledWith(expect.stringContaining(`"${SALE_OFFER_ID}"`));
+        expect(alertsOf(container, SALE_ALERT)).toEqual([
+            expect.objectContaining({
+                event: SALE_LOG_EVENTS.UNKNOWN_OPEN_OFFER,
+                fields: expect.objectContaining({ tradeOfferId: SALE_OFFER_ID }),
+            }),
+        ]);
     });
 
     it("Should follow an offer sent before the restart", async () => {
@@ -143,11 +147,15 @@ describe("SaleOffersStartupController", () => {
         it("Should raise an alert", async () => {
             await restartWith([depositIn(SENT)], [ourSaleOffer()]);
             jest.spyOn(container.get(CSG_DELIVERY_HTTP), "getActiveTrades").mockRejectedValueOnce(new Error(OUTAGE));
-            const alertSpy = jest.spyOn(container.get(LOGGER), "error");
 
             await resume();
 
-            expect(alertSpy).toHaveBeenCalledWith(expect.stringContaining(OUTAGE));
+            expect(alertsOf(container, SALE_ALERT)).toEqual([
+                expect.objectContaining({
+                    event: SALE_LOG_EVENTS.RESUME_FAILED,
+                    error: expect.objectContaining({ message: OUTAGE }),
+                }),
+            ]);
         });
 
         it("Should retry on a schedule until the offers are followed again", async () => {
@@ -163,12 +171,11 @@ describe("SaleOffersStartupController", () => {
         it("Should raise the alert only once while the retries keep failing", async () => {
             await restartWith([depositIn(SENT)], [ourSaleOffer()]);
             jest.spyOn(container.get(CSG_DELIVERY_HTTP), "getActiveTrades").mockRejectedValue(new Error(OUTAGE));
-            const alertSpy = jest.spyOn(container.get(LOGGER), "error");
             await resume();
 
             await fakeScheduler(container).tick();
 
-            expect(alertSpy).toHaveBeenCalledTimes(1);
+            expect(alertsOf(container, SALE_ALERT)).toHaveLength(1);
         });
 
         it("Should stop retrying once the rebuild succeeded", async () => {
@@ -204,11 +211,10 @@ describe("SaleOffersStartupController", () => {
 
     it("Should raise an alert for an open sale offer whose trade the marketplace no longer lists", async () => {
         await restartWith([otherSoldDeposit()], [ourSaleOffer()]);
-        const alertSpy = jest.spyOn(container.get(LOGGER), "error");
 
         await resume();
 
-        expect(alertSpy).toHaveBeenCalledWith(expect.stringContaining(`"${SALE_OFFER_ID}"`));
+        expect(alertsOf(container, SALE_ALERT).map(({ fields }) => fields.tradeOfferId)).toEqual([SALE_OFFER_ID]);
     });
 
     it("Should never cancel an open offer it cannot tie to a marketplace trade", async () => {

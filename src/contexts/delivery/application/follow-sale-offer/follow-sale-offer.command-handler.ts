@@ -1,3 +1,4 @@
+import { SALE_LOG_EVENTS } from "../sale.log-events";
 import type { CommandHandler } from "@/packages/building-blocks/command-handler";
 import type { Logger } from "@/packages/application/logger";
 import type { SaleOfferWatch } from "../sale-offer-watch";
@@ -16,6 +17,6 @@ export class FollowSaleOfferCommandHandler implements CommandHandler<FollowSaleO
     async handle(command: FollowSaleOfferCommand): Promise<void> {
         const { accountId, depositId, tradeOfferId } = command.toIdentity();
         if (this.watch.watch({ accountId, depositId, tradeOfferId }))
-            this.logger.log(`Following sale offer "${tradeOfferId}" of deposit "${depositId}" until it ends`);
+            this.logger.info(SALE_LOG_EVENTS.FOLLOWING, { accountId, depositId, tradeOfferId });
     }
 }
