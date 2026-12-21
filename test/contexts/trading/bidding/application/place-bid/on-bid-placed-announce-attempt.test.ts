@@ -16,7 +16,7 @@ describe("OnBidPlacedAnnounceAttempt", () => {
         container = testContainer();
     });
 
-    it("Should announce that the account tried to buy the deposit it bid on", async () => {
+    it("Should announce the bid the account placed on the deposit", async () => {
         const publishSpy = jest.spyOn(container.get(ASYNC_EVENT_BUS), "publish").mockResolvedValue();
         const bid = new BidPlacedEvent({
             auctionId: DEPOSIT_ID,
@@ -30,7 +30,7 @@ describe("OnBidPlacedAnnounceAttempt", () => {
         expect(publishSpy).toHaveBeenCalledWith([
             expect.objectContaining({
                 name: PurchaseAttemptedEvent.EVENT_NAME,
-                payload: { accountId: ACCOUNT_ID, depositId: DEPOSIT_ID },
+                payload: { accountId: ACCOUNT_ID, depositId: DEPOSIT_ID, bidCents: BID_VALUE },
             }),
         ]);
     });

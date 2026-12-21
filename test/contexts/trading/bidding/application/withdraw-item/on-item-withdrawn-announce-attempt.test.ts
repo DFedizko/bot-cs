@@ -10,6 +10,7 @@ const ACCOUNT_ID = 7170787;
 const PURCHASE_ID = 31356600;
 const TRADE_OFFER_ID = 298883412;
 const VALUE = 4024;
+const NO_BID = null;
 
 let container: Container;
 
@@ -18,7 +19,7 @@ describe("OnItemWithdrawnAnnounceAttempt", () => {
         container = testContainer();
     });
 
-    it("Should announce that the account tried to buy the deposit it withdrew", async () => {
+    it("Should announce the withdrawal as an attempt with no bid", async () => {
         const publishSpy = jest.spyOn(container.get(ASYNC_EVENT_BUS), "publish").mockResolvedValue();
         const withdrawal = new ItemWithdrawnEvent({
             itemId: DEPOSIT_ID,
@@ -33,7 +34,7 @@ describe("OnItemWithdrawnAnnounceAttempt", () => {
         expect(publishSpy).toHaveBeenCalledWith([
             expect.objectContaining({
                 name: PurchaseAttemptedEvent.EVENT_NAME,
-                payload: { accountId: ACCOUNT_ID, depositId: DEPOSIT_ID },
+                payload: { accountId: ACCOUNT_ID, depositId: DEPOSIT_ID, bidCents: NO_BID },
             }),
         ]);
     });

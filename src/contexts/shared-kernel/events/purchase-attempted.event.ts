@@ -3,6 +3,7 @@ import { IntegrationEvent } from "@/packages/building-blocks/integration-event";
 export type PurchaseAttemptedPayload = {
     accountId: number;
     depositId: number;
+    bidCents: number | null;
 };
 
 export class PurchaseAttemptedEvent extends IntegrationEvent<PurchaseAttemptedPayload> {

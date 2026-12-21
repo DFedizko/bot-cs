@@ -9,7 +9,7 @@ export class RecordPurchaseAttemptCommandHandler implements CommandHandler<Recor
         return RecordPurchaseAttemptCommand.COMMAND_NAME;
     }
 
-    handle({ accountId, depositId, at }: RecordPurchaseAttemptCommand): Promise<void> {
-        return this.attempts.remember({ accountId, depositId, attemptedAt: at });
+    handle({ accountId, depositId, bidCents, at }: RecordPurchaseAttemptCommand): Promise<void> {
+        return this.attempts.remember({ accountId, depositId, bidCents, attemptedAt: at });
     }
 }

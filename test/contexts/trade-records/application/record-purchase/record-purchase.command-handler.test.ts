@@ -24,6 +24,8 @@ import { projectionOf } from "../__builders__/saved-trade-record.builder";
 const OTHER_ACCOUNT_ID = 404220;
 const OTHER_DEPOSIT_ID = 370950022;
 const ATTEMPTED_AT = BOUGHT_AT - 1;
+const OUTBID_BOT_CENTS = PURCHASE_CENTS - 50;
+const WITHDRAWAL = null;
 
 const recordPurchase = () =>
     new RecordPurchaseCommand({
@@ -37,10 +39,10 @@ const recordPurchase = () =>
         at: BOUGHT_AT,
     });
 
-const attempted = (accountId = ACCOUNT_ID, depositId = BOUGHT_DEPOSIT_ID) =>
+const attempted = (bidCents: number | null = PURCHASE_CENTS, accountId = ACCOUNT_ID, depositId = BOUGHT_DEPOSIT_ID) =>
     container
         .get(RECORD_PURCHASE_ATTEMPT_HANDLER)
-        .handle(new RecordPurchaseAttemptCommand({ accountId, depositId, at: ATTEMPTED_AT }));
+        .handle(new RecordPurchaseAttemptCommand({ accountId, depositId, bidCents, at: ATTEMPTED_AT }));
 
 const originOfTheRecord = async () => (await projectionOf(container))[0]?.origin;
 
@@ -68,6 +70,31 @@ describe("RecordPurchaseCommandHandler", () => {
         });
     });
 
+    it("Should take a purchase won at one of the bot's bids as the bot's", async () => {
+        await attempted(OUTBID_BOT_CENTS);
+        await attempted(PURCHASE_CENTS);
+
+        await container.get(RECORD_PURCHASE_HANDLER).handle(recordPurchase());
+
+        expect(await originOfTheRecord()).toBe(TradeRecordOrigin.BOT);
+    });
+
+    it("Should take a purchase the person won after outbidding the bot as bought by hand", async () => {
+        await attempted(OUTBID_BOT_CENTS);
+
+        await container.get(RECORD_PURCHASE_HANDLER).handle(recordPurchase());
+
+        expect(await originOfTheRecord()).toBe(TradeRecordOrigin.MANUAL);
+    });
+
+    it("Should take a fixed-price item the bot withdrew as the bot's", async () => {
+        await attempted(WITHDRAWAL);
+
+        await container.get(RECORD_PURCHASE_HANDLER).handle(recordPurchase());
+
+        expect(await originOfTheRecord()).toBe(TradeRecordOrigin.BOT);
+    });
+
     it("Should take a purchase no bot attempt explains as bought by hand", async () => {
         await container.get(RECORD_PURCHASE_HANDLER).handle(recordPurchase());
 
@@ -75,7 +102,7 @@ describe("RecordPurchaseCommandHandler", () => {
     });
 
     it("Should take a purchase of another deposit than the bot tried to buy as bought by hand", async () => {
-        await attempted(ACCOUNT_ID, OTHER_DEPOSIT_ID);
+        await attempted(PURCHASE_CENTS, ACCOUNT_ID, OTHER_DEPOSIT_ID);
 
         await container.get(RECORD_PURCHASE_HANDLER).handle(recordPurchase());
 
@@ -83,7 +110,7 @@ describe("RecordPurchaseCommandHandler", () => {
     });
 
     it("Should take a purchase another account tried to buy as bought by hand", async () => {
-        await attempted(OTHER_ACCOUNT_ID);
+        await attempted(PURCHASE_CENTS, OTHER_ACCOUNT_ID);
 
         await container.get(RECORD_PURCHASE_HANDLER).handle(recordPurchase());
 

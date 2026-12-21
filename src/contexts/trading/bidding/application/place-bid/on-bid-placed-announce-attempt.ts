@@ -11,7 +11,11 @@ export class OnBidPlacedAnnounceAttempt implements EventListener<BidPlacedEvent>
     }
 
     on({ payload }: BidPlacedEvent): Promise<void> {
-        const attempt = new PurchaseAttemptedEvent({ accountId: payload.accountId, depositId: payload.auctionId });
+        const attempt = new PurchaseAttemptedEvent({
+            accountId: payload.accountId,
+            depositId: payload.auctionId,
+            bidCents: payload.bidValue,
+        });
         return this.integrationBus.publish([attempt]);
     }
 }
