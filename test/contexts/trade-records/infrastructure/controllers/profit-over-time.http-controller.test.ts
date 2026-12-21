@@ -7,6 +7,7 @@ import { askDashboard, dashboardPath, PERIOD } from "./__builders__/dashboard-ap
 
 const PROFIT_OVER_TIME = "profit-over-time";
 const DAYS_FROM_THE_1ST_TO_THE_15TH = 15;
+const EUR = "EUR";
 
 let container: Container;
 
@@ -27,6 +28,12 @@ describe("ProfitOverTimeHttpController", () => {
             BucketSize.DAY,
             DAYS_FROM_THE_1ST_TO_THE_15TH,
         ]);
+    });
+
+    it("Should name the currency it was asked to chart the profit in", async () => {
+        const { body } = await askDashboard(container, dashboardPath(PROFIT_OVER_TIME, { ...PERIOD, currency: EUR }));
+
+        expect(body.currency).toBe(EUR);
     });
 
     it("Should answer bad request without a time zone", async () => {

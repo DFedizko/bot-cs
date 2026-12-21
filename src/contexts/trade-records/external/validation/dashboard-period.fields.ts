@@ -3,6 +3,7 @@ import type { Clock } from "@/packages/application/clock";
 import type { TradesPeriod } from "../../application/trades-period";
 import { FORECAST_MONTHS, type ForecastMonths } from "../../application/forecast-capital/forecast-capital.query";
 import { DASHBOARD_PERIOD_EXAMPLE } from "../../infrastructure/docs/dashboard.example";
+import { showInCurrencyField } from "./trade-record.fields";
 
 const PLAIN_DIGITS = /^\d+$/;
 const ACCOUNT_DESCRIPTION = "The CSGOEmpire user id of the account, in plain digits";
@@ -49,6 +50,7 @@ export const periodShape = {
         .string()
         .refine(isTimeZone, UNKNOWN_TIME_ZONE)
         .meta({ description: TIME_ZONE_DESCRIPTION, examples: [DASHBOARD_PERIOD_EXAMPLE.timeZone] }),
+    currency: showInCurrencyField,
 };
 
 const FORECAST_MONTH_NAMES = FORECAST_MONTHS.map(String) as [string, ...string[]];

@@ -1,8 +1,10 @@
 import type { QueryHandler } from "@/packages/building-blocks/query-handler";
 import type { Clock } from "@/packages/application/clock";
+import type { UserCurrency } from "@/contexts/shared-kernel/domain/user-currency";
 import { CapitalForecast, type ForecastBar } from "../../domain/trade-metrics/capital-forecast";
 import { TradesPerformance } from "../../domain/trade-metrics/trades-performance";
 import type { TradesPerformanceDao } from "../trades-performance.dao";
+import type { CoinCentsConverter } from "../coin-cents.converter";
 import { LocalCalendar } from "../local-calendar";
 import { BucketSize, TimeBucket } from "../time-bucket";
 import type { AccountBalanceGateway } from "./account-balance.gateway";
@@ -14,6 +16,7 @@ export class ForecastCapitalQueryHandler implements QueryHandler<ForecastCapital
         private readonly dao: TradesPerformanceDao,
         private readonly balances: AccountBalanceGateway,
         private readonly clock: Clock,
+        private readonly coinCents: CoinCentsConverter,
     ) {}
 
     subscribedTo(): string {
@@ -26,6 +29,7 @@ export class ForecastCapitalQueryHandler implements QueryHandler<ForecastCapital
         to,
         timeZone,
         months = DEFAULT_FORECAST_MONTHS,
+        currency,
     }: ForecastCapitalQuery): Promise<ForecastCapitalResponse> {
         const [freeBalanceCents, open, credited] = await Promise.all([
             this.balances.freeBalanceOf(accountId),
@@ -35,7 +39,7 @@ export class ForecastCapitalQueryHandler implements QueryHandler<ForecastCapital
         const performance = TradesPerformance.of(credited);
         const startingCapitalCents = freeBalanceCents + open.costCents;
         const forecast = CapitalForecast.of({ startingCapitalCents, performance, months }).toPrimitives();
-        return {
+        const capital = {
             freeBalanceCents,
             openTradesCostCents: open.costCents,
             startingCapitalCents,
@@ -44,11 +48,28 @@ export class ForecastCapitalQueryHandler implements QueryHandler<ForecastCapital
             bars: this.namedMonths(forecast.bars, timeZone),
             gap: forecast.gap,
         };
+        return currency ? this.showIn(capital, currency) : capital;
     }
 
     private namedMonths(bars: ForecastBar[], timeZone: string): ForecastMonthDto[] {
         const now = new LocalCalendar(timeZone).timeOf(this.clock.now());
         const months = new TimeBucket(BucketSize.MONTH);
         return bars.map((bar) => ({ month: months.labelOf({ ...now, month: now.month + bar.monthsAhead }), ...bar }));
+    }
+
+    private showIn(capital: ForecastCapitalResponse, currency: UserCurrency): ForecastCapitalResponse {
+        const convert = (coinCents: number) => this.coinCents.showIn(coinCents, currency);
+        return {
+            ...capital,
+            freeBalanceCents: convert(capital.freeBalanceCents),
+            openTradesCostCents: convert(capital.openTradesCostCents),
+            startingCapitalCents: convert(capital.startingCapitalCents),
+            bars: capital.bars.map((bar) => ({
+                ...bar,
+                capitalCents: convert(bar.capitalCents),
+                profitCents: convert(bar.profitCents),
+            })),
+            currency,
+        };
     }
 }

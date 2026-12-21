@@ -5,10 +5,10 @@ import { HttpStatus } from "@/packages/infrastructure/http/http-status";
 import { HttpRequestInput } from "@/packages/infrastructure/http/http-request-input";
 import type { Validator } from "@/packages/infrastructure/validation/validator";
 import type { HttpRouteDoc } from "@/packages/infrastructure/http/docs/http-route.doc";
-import type { AccountPeriod } from "../../application/trades-period";
+import type { DashboardOptions } from "../../application/trades-period";
 import { SummarizeTradesQuery } from "../../application/summarize-trades/summarize-trades.query";
 
-export type TradesSummaryInput = AccountPeriod;
+export type TradesSummaryInput = DashboardOptions;
 
 export class TradesSummaryHttpController implements HttpController {
     static readonly PATH = "/accounts/:accountId/trade-records/summary";

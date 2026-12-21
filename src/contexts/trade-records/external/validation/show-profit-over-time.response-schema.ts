@@ -2,6 +2,7 @@ import z from "zod";
 import { BucketSize } from "../../application/time-bucket";
 import type { ShowProfitOverTimeResponse } from "../../application/show-profit-over-time/show-profit-over-time.response";
 import { PROFIT_OVER_TIME_EXAMPLE as EXAMPLE } from "../../infrastructure/docs/dashboard.example";
+import { shownCurrencyField } from "./trade-record.fields";
 
 const [FIRST_BUCKET] = EXAMPLE.buckets;
 
@@ -16,7 +17,8 @@ const bucketSchema = z
             .number()
             .int()
             .meta({
-                description: "The realized profit credited in the bucket, in coin cents; 0 when none",
+                description:
+                    "The realized profit credited in the bucket, in coin cents, or in the minor units of the asked currency; 0 when none",
                 examples: [FIRST_BUCKET?.profitCents],
             }),
     })
@@ -30,5 +32,6 @@ export const profitOverTimeResponseSchema = z
         }),
         timeZone: z.string().meta({ description: "The time zone the buckets follow", examples: [EXAMPLE.timeZone] }),
         buckets: z.array(bucketSchema).meta({ description: "Every bucket of the period, oldest first, with no gaps" }),
+        currency: shownCurrencyField,
     })
     .meta({ examples: [EXAMPLE] }) satisfies z.ZodType<ShowProfitOverTimeResponse>;
