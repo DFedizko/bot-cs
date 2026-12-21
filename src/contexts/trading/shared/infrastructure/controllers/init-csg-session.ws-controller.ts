@@ -1,8 +1,8 @@
 import type { InitEvent } from "../csgoempire/ws-events/init";
 import type { GetSocketMetadataIO, SocketMetadataHttp } from "../csgoempire/http/socket-metadata.http";
-import { BaseError } from "@/packages/building-blocks/base-error";
 import type { Logger } from "@/packages/application/logger";
 import type { CsgWsClient } from "../csgoempire/csg.ws-client";
+import { CSG_LOG_EVENTS } from "../csgoempire/csg.log-events";
 
 const MS_IN_SECONDS = 1000;
 const FIFTEEN_SECONDS = 15;
@@ -19,7 +19,7 @@ export class InitCsgSessionWsController {
     ) {
         wsClient.on("init", async (data: InitEvent) => {
             if (data && data.authenticated) {
-                this.logger.log(`Successfully authenticated in csgoempire as ${data.name}`);
+                this.logger.info(CSG_LOG_EVENTS.SESSION_AUTHENTICATED, { userName: data.name });
                 wsClient.emit("filters", { price_max: PRICE_MAX_FILTER_VALUE });
                 return;
             }
@@ -39,7 +39,7 @@ export class InitCsgSessionWsController {
             this.userData = await this.socketMetadataGateway.getSocketMetadata();
             this.userDataRefreshedAt = Date.now();
         } catch (error: unknown) {
-            if (error instanceof BaseError) this.logger.log(`Failed to refresh user data: ${error.message}`);
+            this.logger.error(CSG_LOG_EVENTS.SESSION_REFRESH_FAILED, {}, error);
             throw error;
         }
     }

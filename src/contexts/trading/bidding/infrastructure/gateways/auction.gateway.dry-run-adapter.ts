@@ -1,3 +1,4 @@
+import { BIDDING_LOG_EVENTS } from "../../application/bidding.log-events";
 import type { AuctionDTO, AuctionGateway } from "../../application/place-bid/auction.gateway";
 import type { Logger } from "@/packages/application/logger";
 
@@ -24,7 +25,7 @@ export class AuctionGatewayDryRunAdapter implements AuctionGateway {
         const auction = this.dryRunBids.get(auctionId) ?? this.untrackedAuction(auctionId);
         const bidPlaced = this.applyBid(auction, bidValue);
         this.dryRunBids.set(auctionId, bidPlaced);
-        this.logger.log(`Dry run: skipped a bid of ${bidValue} on auction "${auctionId}"`);
+        this.logger.info(BIDDING_LOG_EVENTS.BID_DRY_RUN, { depositId: auctionId, bidValue });
         return bidPlaced;
     }
 

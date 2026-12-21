@@ -90,7 +90,7 @@ export class AuctionJournalLoggingAdapter implements AuctionJournal {
     }
 
     private noteEnd(record: AuctionRecord, endsAt?: number): void {
-        if (endsAt === undefined) return;
+        if (!endsAt) return;
         const endsAtMs = endsAt < SECONDS_EPOCH_LIMIT ? endsAt * MS_PER_SECOND : endsAt;
         if (endsAtMs === record.endsAtMs) return;
         record.endsAtMs = endsAtMs;

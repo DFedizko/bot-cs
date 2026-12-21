@@ -1,7 +1,8 @@
 import type { Container } from "inversify";
 import { CsgoempireAuctionHttpFakeAdapter } from "../../external/http/csgoempire/csgoempire-auction.http.fake-adapter";
 import { testContainer } from "@/__builders__/test-container.builder";
-import { LOGGER } from "@/packages/external/di/packages.identifiers";
+import { logged } from "@/__builders__/logged.builder";
+import { BIDDING_LOG_EVENTS } from "@/contexts/trading/bidding/application/bidding.log-events";
 import {
     ACCOUNT_REPOSITORY,
     CSGOEMPIRE_AUCTION_HTTP,
@@ -9,7 +10,6 @@ import {
 } from "@/contexts/trading/bidding/external/di/bidding.identifiers";
 import { SynchronizeAccountCommand } from "@/contexts/trading/bidding/application/synchronize-account/synchronize-account.command";
 import { AccountId } from "@/contexts/shared-kernel/domain/account-id";
-import { CoinCent } from "@/contexts/trading/shared/domain/coin-cent";
 
 let container: Container;
 
@@ -20,7 +20,6 @@ describe("SynchronizeAccountCommandHandler", () => {
 
     it("Should fetch data and synchronize the account and auction participations", async () => {
         container.rebind(CSGOEMPIRE_AUCTION_HTTP).toConstantValue(new CsgoempireAuctionHttpFakeAdapter(1));
-        const loggerSpy = jest.spyOn(container.get(LOGGER), "log");
         const handler = container.get(SYNC_ACCOUNT_HANDLER);
 
         await handler.handle(new SynchronizeAccountCommand(1, "John Doe", 1000));
@@ -37,14 +36,21 @@ describe("SynchronizeAccountCommandHandler", () => {
         // withdraws
         expect(account?.hasReservationFor(221232898)).toBe(true); // 245
         expect(account?.hasReservationFor(292353222)).toBe(true); // 197
-        expect(loggerSpy).toHaveBeenCalledTimes(1);
-        expect(loggerSpy).toHaveBeenCalledWith(
-            `Account "${account?.getName()}" synchronized successfully with total balance of ${CoinCent(account!.getTotalAmount())}, reserved balance of ${CoinCent(account!.getReservedAmount())}, available balance of ${CoinCent(account!.getAvailableAmount())}`,
-        );
+        expect(logged(container).entriesOf(BIDDING_LOG_EVENTS.ACCOUNT_SYNCHRONIZED)).toEqual([
+            {
+                level: "info",
+                event: BIDDING_LOG_EVENTS.ACCOUNT_SYNCHRONIZED,
+                fields: {
+                    accountName: "John Doe",
+                    totalBalance: 18149,
+                    reservedBalance: 17149,
+                    availableBalance: 1000,
+                },
+            },
+        ]);
     });
     it("Should fetch data and synchronize the account and auction participations one time, even though the command was called tiwce", async () => {
         container.rebind(CSGOEMPIRE_AUCTION_HTTP).toConstantValue(new CsgoempireAuctionHttpFakeAdapter(1));
-        const loggerSpy = jest.spyOn(container.get(LOGGER), "log");
         const handler = container.get(SYNC_ACCOUNT_HANDLER);
 
         await handler.handle(new SynchronizeAccountCommand(1, "John Doe", 1000));
@@ -63,9 +69,6 @@ describe("SynchronizeAccountCommandHandler", () => {
         expect(account?.hasReservationFor(11231)).toBe(true);
         expect(account?.hasReservationFor(221232898)).toBe(true);
         expect(account?.hasReservationFor(292353222)).toBe(true);
-        expect(loggerSpy).toHaveBeenCalledTimes(2);
-        expect(loggerSpy).toHaveBeenCalledWith(
-            `Account "${account?.getName()}" synchronized successfully with total balance of ${CoinCent(account!.getTotalAmount())}, reserved balance of ${CoinCent(account!.getReservedAmount())}, available balance of ${CoinCent(account!.getAvailableAmount())}`,
-        );
+        expect(logged(container).entriesOf(BIDDING_LOG_EVENTS.ACCOUNT_SYNCHRONIZED)).toHaveLength(2);
     });
 });

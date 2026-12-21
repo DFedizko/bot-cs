@@ -9,7 +9,8 @@ import { getSktMetafakeResponse } from "@/contexts/trading/shared/external/csgoe
 import { BaseError } from "@/packages/building-blocks/base-error";
 import { CsgWsClientFakeAdapter } from "../../external/csgoempire/csg-ws-client.fake-adapter";
 import { testContainer } from "@/__builders__/test-container.builder";
-import { LOGGER } from "@/packages/external/di/packages.identifiers";
+import { logged } from "@/__builders__/logged.builder";
+import { CSG_LOG_EVENTS } from "@/contexts/trading/shared/infrastructure/csgoempire/csg.log-events";
 import {
     CSG_WS_CLIENT,
     INIT_CSG_SESSION,
@@ -38,7 +39,6 @@ describe("InitWsController", () => {
         const csgWsClient = container.get(CSG_WS_CLIENT);
         const emitSpy = jest.spyOn(csgWsClient, "emit");
         const getMetadataSpy = jest.spyOn(container.get(SOCKET_METADATA_HTTP), "getSocketMetadata");
-        const logSpy = jest.spyOn(container.get(LOGGER), "log").mockImplementation(() => {});
         container.get(INIT_CSG_SESSION);
         wsServer.on("connection", (socket) => {
             socket.emit("init", initAuthenticatedFake);
@@ -46,8 +46,13 @@ describe("InitWsController", () => {
 
         csgWsClient.on("init", () => {
             expect(getMetadataSpy).not.toHaveBeenCalled();
-            expect(logSpy).toHaveBeenCalledTimes(1);
-            expect(logSpy).toHaveBeenCalledWith("Successfully authenticated in csgoempire as fake_trader");
+            expect(logged(container).entriesOf(CSG_LOG_EVENTS.SESSION_AUTHENTICATED)).toEqual([
+                {
+                    level: "info",
+                    event: CSG_LOG_EVENTS.SESSION_AUTHENTICATED,
+                    fields: { userName: "fake_trader" },
+                },
+            ]);
             expect(emitSpy).toHaveBeenCalledWith("filters", { price_max: 9999999 });
             done();
         });
@@ -56,7 +61,6 @@ describe("InitWsController", () => {
         const csgWsClient = container.get(CSG_WS_CLIENT);
         const emitSpy = jest.spyOn(csgWsClient, "emit");
         const getMetadataSpy = jest.spyOn(container.get(SOCKET_METADATA_HTTP), "getSocketMetadata");
-        jest.spyOn(container.get(LOGGER), "log").mockImplementation(() => {});
         const identified = new Promise<void>((resolve) => emitSpy.mockImplementationOnce(() => resolve()));
         container.get(INIT_CSG_SESSION);
         wsServer.on("connection", (socket) => {
@@ -81,13 +85,19 @@ describe("InitWsController", () => {
         jest.spyOn(container.get(SOCKET_METADATA_HTTP), "getSocketMetadata").mockRejectedValue(
             new BaseError({ message: "Gateway down" }),
         );
-        const logSpy = jest.spyOn(container.get(LOGGER), "log").mockImplementation(() => {});
         container.get(INIT_CSG_SESSION);
         const initHandler = onSpy.mock.calls.find(([event]) => event === "init")![1];
 
         await expect(initHandler(initGuestFake)).rejects.toThrow("Gateway down");
 
         expect(emitSpy).not.toHaveBeenCalled();
-        expect(logSpy).toHaveBeenCalledTimes(1);
+        expect(logged(container).entriesOf(CSG_LOG_EVENTS.SESSION_REFRESH_FAILED)).toEqual([
+            {
+                level: "error",
+                event: CSG_LOG_EVENTS.SESSION_REFRESH_FAILED,
+                fields: {},
+                error: expect.objectContaining({ message: "Gateway down" }),
+            },
+        ]);
     });
 });

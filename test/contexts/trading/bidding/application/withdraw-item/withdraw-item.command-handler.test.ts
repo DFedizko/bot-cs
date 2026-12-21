@@ -1,6 +1,8 @@
 import type { Container } from "inversify";
 import { testContainer } from "@/__builders__/test-container.builder";
-import { EVENT_BUS, LOGGER } from "@/packages/external/di/packages.identifiers";
+import { EVENT_BUS } from "@/packages/external/di/packages.identifiers";
+import { logged } from "@/__builders__/logged.builder";
+import { BIDDING_LOG_EVENTS } from "@/contexts/trading/bidding/application/bidding.log-events";
 import {
     ACCOUNT_REPOSITORY,
     CSGOEMPIRE_TRADE_HTTP,
@@ -44,8 +46,6 @@ const failingWith = (withdrawFailure: WithdrawFailure): void => {
 const findAccount = async (): Promise<Account> =>
     (await container.get(ACCOUNT_REPOSITORY).findById(new AccountId(ACCOUNT_ID))) as Account;
 
-const silenceLogger = () => jest.spyOn(container.get(LOGGER), "log").mockImplementation(() => {});
-
 let container: Container;
 
 describe("WithdrawItemCommandHandler", () => {
@@ -62,18 +62,19 @@ describe("WithdrawItemCommandHandler", () => {
     describe("When the account can't pay the item", () => {
         it("Should log it without withdrawing", async () => {
             await withAccount();
-            const loggerSpy = silenceLogger();
 
             await container.get(WITHDRAW_ITEM_HANDLER).handle(withdrawCommand(ITEM_ID, BALANCE + VALUE));
 
-            expect(loggerSpy).toHaveBeenCalledWith(
-                `Couldn't withdraw item "${ITEM_ID}" because the "${ACCOUNT_NAME}" account has insufficient balance`,
-            );
+            expect(logged(container).entriesOf(BIDDING_LOG_EVENTS.WITHDRAWAL_UNAFFORDABLE)).toEqual([
+                expect.objectContaining({
+                    level: "warn",
+                    fields: { depositId: ITEM_ID, value: BALANCE + VALUE, availableBalance: BALANCE },
+                }),
+            ]);
         });
 
         it("Shouldn't call the gateway", async () => {
             await withAccount();
-            silenceLogger();
             const withdrawSpy = jest.spyOn(container.get(WITHDRAWAL_GATEWAY), "withdraw");
 
             await container.get(WITHDRAW_ITEM_HANDLER).handle(withdrawCommand(ITEM_ID, BALANCE + VALUE));
@@ -83,7 +84,6 @@ describe("WithdrawItemCommandHandler", () => {
 
         it("Shouldn't reserve anything", async () => {
             await withAccount();
-            silenceLogger();
 
             await container.get(WITHDRAW_ITEM_HANDLER).handle(withdrawCommand(ITEM_ID, BALANCE + VALUE));
 
@@ -182,7 +182,6 @@ describe("WithdrawItemCommandHandler", () => {
         it("Should keep the reservation when the item was withdrawn", async () => {
             failingWith("lost-response");
             await withAccount();
-            silenceLogger();
 
             await container.get(WITHDRAW_ITEM_HANDLER).handle(withdrawCommand());
 
@@ -192,7 +191,6 @@ describe("WithdrawItemCommandHandler", () => {
         it("Should publish the item withdrawn event when the item was withdrawn", async () => {
             failingWith("lost-response");
             await withAccount();
-            silenceLogger();
             const publishSpy = jest.spyOn(container.get(EVENT_BUS), "publish");
 
             await container.get(WITHDRAW_ITEM_HANDLER).handle(withdrawCommand());
@@ -204,19 +202,17 @@ describe("WithdrawItemCommandHandler", () => {
         it("Should log that the item was withdrawn", async () => {
             failingWith("lost-response");
             await withAccount();
-            const loggerSpy = silenceLogger();
 
             await container.get(WITHDRAW_ITEM_HANDLER).handle(withdrawCommand());
 
-            expect(loggerSpy).toHaveBeenCalledWith(
-                `The withdrawal of item "${ITEM_ID}" for ${VALUE} was confirmed, keeping its reservation`,
-            );
+            expect(logged(container).entriesOf(BIDDING_LOG_EVENTS.WITHDRAWAL_CONFIRMED)).toEqual([
+                expect.objectContaining({ level: "info", fields: { depositId: ITEM_ID, value: VALUE } }),
+            ]);
         });
 
         it("Should refund the reservation when the item wasn't withdrawn", async () => {
             failingWith("server-error");
             await withAccount();
-            silenceLogger();
 
             const withdrawing = container.get(WITHDRAW_ITEM_HANDLER).handle(withdrawCommand());
 
@@ -227,29 +223,27 @@ describe("WithdrawItemCommandHandler", () => {
         it("Should log the refund when the item wasn't withdrawn", async () => {
             failingWith("server-error");
             await withAccount();
-            const loggerSpy = silenceLogger();
 
             const withdrawing = container.get(WITHDRAW_ITEM_HANDLER).handle(withdrawCommand());
 
             await expect(withdrawing).rejects.toThrow(WithdrawalOutcomeUnknownError);
-            expect(loggerSpy).toHaveBeenCalledWith(
-                `The withdrawal of item "${ITEM_ID}" for ${VALUE} wasn't made, refunding its reservation`,
-            );
+            expect(logged(container).entriesOf(BIDDING_LOG_EVENTS.WITHDRAWAL_NOT_MADE)).toEqual([
+                expect.objectContaining({ level: "warn", fields: { depositId: ITEM_ID, value: VALUE } }),
+            ]);
         });
 
         it("Should keep the reservation and log it when the withdrawal can't be confirmed", async () => {
             failingWith("server-error");
             await withAccount();
-            const loggerSpy = silenceLogger();
             jest.spyOn(container.get(WITHDRAWAL_GATEWAY), "findWithdrawal").mockRejectedValue(new Error());
 
             const withdrawing = container.get(WITHDRAW_ITEM_HANDLER).handle(withdrawCommand());
 
             await expect(withdrawing).rejects.toThrow(WithdrawalOutcomeUnknownError);
             expect((await findAccount()).getReservedAmount()).toBe(VALUE);
-            expect(loggerSpy).toHaveBeenCalledWith(
-                `Couldn't confirm the withdrawal of item "${ITEM_ID}" for ${VALUE}, keeping its reservation`,
-            );
+            expect(logged(container).entriesOf(BIDDING_LOG_EVENTS.WITHDRAWAL_UNCONFIRMED)).toEqual([
+                expect.objectContaining({ level: "error", fields: { depositId: ITEM_ID, value: VALUE } }),
+            ]);
         });
     });
 });
