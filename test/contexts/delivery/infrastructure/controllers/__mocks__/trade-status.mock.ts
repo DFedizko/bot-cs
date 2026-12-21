@@ -1,7 +1,9 @@
 import type {
+    DecimalCoins,
     DepositStatusUpdate,
     SaleTradeStatusEvent,
     TradeStatusEvent,
+    TradeStatusWithdrawal,
 } from "@/contexts/delivery/infrastructure/ws/csgoempire/trade-status";
 import type { TradeStatus } from "@/contexts/delivery/infrastructure/http/csgoempire/types/trade-status";
 import type { TradeWithdrawal } from "@/contexts/delivery/infrastructure/http/csgoempire/types/trade-withdrawal";
@@ -23,11 +25,24 @@ export const TERMINAL_STATUSES: StatusChange[] = [
 
 export const SENDING = { status: 3, status_message: "Sending" } as const;
 
-export const tradeStatus = (overrides: Partial<TradeWithdrawal> = {}): TradeStatusEvent => [
-    { type: "withdrawal", data: tradeWithdrawal(overrides) },
+export const SUGGESTED_COINS = 6.52 as DecimalCoins;
+export const SUGGESTED_CENTS = 652;
+const MARKET_COINS = 7 as DecimalCoins;
+
+export const statusWithdrawal = (overrides: Partial<TradeStatusWithdrawal> = {}): TradeStatusWithdrawal => {
+    const withdrawal = tradeWithdrawal();
+    return {
+        ...withdrawal,
+        item: { ...withdrawal.item, market_value: MARKET_COINS, suggested_price: SUGGESTED_COINS },
+        ...overrides,
+    };
+};
+
+export const tradeStatus = (overrides: Partial<TradeStatusWithdrawal> = {}): TradeStatusEvent => [
+    { type: "withdrawal", data: statusWithdrawal(overrides) },
 ];
 
-export const depositStatus = (): TradeStatusEvent => [{ type: "deposit", data: tradeWithdrawal() }];
+export const depositStatus = (): TradeStatusEvent => [{ type: "deposit", data: statusWithdrawal() }];
 
 export const capturedDepositStatus = (depositId: number, status: TradeStatus): SaleTradeStatusEvent => [
     {
