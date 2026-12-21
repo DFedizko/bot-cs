@@ -22,7 +22,7 @@ export type WantedItemChanges = {
     maxFor?: MaxForPrimitives;
 };
 
-type BidDecision = {
+export type BidDecision = {
     approved: boolean;
     skipped: boolean;
     maxPrice: number;

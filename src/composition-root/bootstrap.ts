@@ -19,6 +19,7 @@ import { INIT_CSG_SESSION, SOCKET_METADATA } from "@/contexts/trading/shared/ext
 import { DATABASE_STARTUP } from "@/packages/external/database/database.identifiers";
 import {
     AUCTION_UPDATE_CONTROLLER,
+    EVALUATION_TALLY,
     NEW_ITEM_CONTROLLER,
     WANTED_ITEM_CACHE,
 } from "@/contexts/trading/bidding/external/di/bidding.identifiers";
@@ -37,9 +38,9 @@ import {
 import { TRADE_RECONCILIATION_STARTUP } from "@/contexts/trade-records/external/di/trade-records.identifiers";
 import { CATALOG_LOADING_CONTROLLER } from "@/contexts/catalog/external/di/catalog.identifiers";
 import { ApiReferenceHttpController } from "@/packages/infrastructure/http/docs/api-reference.http-controller";
+import { APP_LOG_EVENTS } from "./app.log-events";
 import { SynchronizeAccountCommand } from "@/contexts/trading/bidding/application/synchronize-account/synchronize-account.command";
 
-const DOCS_MESSAGE = "Docs available at:";
 const LOCAL_ORIGIN = "http://localhost";
 
 export class Bootstrap {
@@ -63,6 +64,13 @@ export class Bootstrap {
         await this.startDepositTracking(user.id);
         await this.startTradeReconciliation(user.id);
         await this.startRawCsgCapture();
+        this.container.get(EVALUATION_TALLY).start();
+        this.announceStart(user.id);
+    }
+
+    private announceStart(accountId: number): void {
+        const { NODE_ENV: nodeEnv, HTTP_PORT: httpPort } = this.container.get(ENV);
+        this.container.get(LOGGER).info(APP_LOG_EVENTS.STARTED, { accountId, nodeEnv, httpPort });
     }
 
     private async prepareStorage(): Promise<void> {
@@ -115,7 +123,7 @@ export class Bootstrap {
 
     private announceApiDocs(port: number): void {
         if (!this.container.isBound(API_REFERENCE_CONTROLLER)) return;
-        const docsUrl = `${LOCAL_ORIGIN}:${port}${ApiReferenceHttpController.PATH}`;
-        this.container.get(LOGGER).log(`${DOCS_MESSAGE} ${docsUrl}`);
+        const url = `${LOCAL_ORIGIN}:${port}${ApiReferenceHttpController.PATH}`;
+        this.container.get(LOGGER).info(APP_LOG_EVENTS.DOCS_AVAILABLE, { url });
     }
 }

@@ -1,5 +1,8 @@
+import type { EvaluationTally } from "../../application/evaluate-item/evaluation-tally";
+import type { AuctionJournal } from "../../application/auction-journal";
 import { ContainerModule, type ContainerModuleLoadOptions } from "inversify";
 import { bindDepositCredits } from "./bidding-credit.bindings";
+import { bindBiddingObservability } from "./bidding-observability.bindings";
 import { bindCoreListeners } from "./bidding-listeners.bindings";
 import {
     COMMAND_DISPATCHER,
@@ -64,6 +67,8 @@ import {
     CSGOEMPIRE_TRADE_HTTP,
     EDIT_WANTED_ITEM_HANDLER,
     EVALUATE_ITEM_HANDLER,
+    EVALUATION_TALLY,
+    AUCTION_JOURNAL,
     LEAVE_AUCTION_HANDLER,
     NEW_ITEM_CONTROLLER,
     PLACE_BID_HANDLER,
@@ -107,6 +112,7 @@ export class BiddingModule extends ContainerModule {
         bindBiddingQueries(options);
         bindCoreListeners(options);
         bindDepositCredits(options);
+        bindBiddingObservability(options);
         BiddingModule.bindControllers(options);
     }
 
@@ -190,9 +196,14 @@ export class BiddingModule extends ContainerModule {
             .inSingletonScope();
         bind(EVALUATE_ITEM_HANDLER)
             .toResolvedValue(
-                (repo: WantedItemRepository.FindByName, logger: Logger, bus: EventBus) =>
-                    new EvaluateItemCommandHandler(repo, logger, bus),
-                [WANTED_ITEM_REPOSITORY, LOGGER, EVENT_BUS],
+                (
+                    repo: WantedItemRepository.FindByName,
+                    logger: Logger,
+                    bus: EventBus,
+                    tally: EvaluationTally,
+                    journal: AuctionJournal,
+                ) => new EvaluateItemCommandHandler(repo, logger, bus, tally, journal),
+                [WANTED_ITEM_REPOSITORY, LOGGER, EVENT_BUS, EVALUATION_TALLY, AUCTION_JOURNAL],
             )
             .inSingletonScope();
     }

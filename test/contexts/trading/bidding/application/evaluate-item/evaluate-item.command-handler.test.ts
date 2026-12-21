@@ -8,22 +8,33 @@ import { ItemApprovedInAuctionEvent } from "@/contexts/trading/bidding/applicati
 import { MarketHashName } from "@/contexts/shared-kernel/domain/market-hash-name";
 import { AccountId } from "@/contexts/shared-kernel/domain/account-id";
 import { testContainer } from "@/__builders__/test-container.builder";
-import { EVENT_BUS, LOGGER } from "@/packages/external/di/packages.identifiers";
+import { EVENT_BUS } from "@/packages/external/di/packages.identifiers";
+import { logged } from "@/__builders__/logged.builder";
+import { BIDDING_LOG_EVENTS } from "@/contexts/trading/bidding/application/bidding.log-events";
 import { DATABASE } from "@/packages/external/database/database.identifiers";
 import {
+    AUCTION_JOURNAL,
     EVALUATE_ITEM_HANDLER,
+    EVALUATION_TALLY,
     WANTED_ITEM_REPOSITORY,
 } from "@/contexts/trading/bidding/external/di/bidding.identifiers";
 
 const ACCOUNT_ID = evaluateItemCommand().accountId;
 const OTHER_ACCOUNT_ID = ACCOUNT_ID + 1;
 const ITEM_NAME = evaluateItemCommand().itemName;
+const APPROVED_MAX_PRICE = 3647;
+const REJECTION = "AboveRecommendedPercentage(-4.06%)";
 
 const disabledCyberSecurity = (accountId: number) => {
     const wantedItem = buildWantedItem({ accountId, name: ITEM_NAME, maxFor: maxForPercentage("-4.05") });
     wantedItem.disable();
     return wantedItem;
 };
+
+const saveWanted = (container: Container, maxFor: string) =>
+    container
+        .get(WANTED_ITEM_REPOSITORY)
+        .save(buildWantedItem({ accountId: ACCOUNT_ID, name: ITEM_NAME, maxFor: maxForPercentage(maxFor) }));
 
 let container: Container;
 
@@ -107,7 +118,6 @@ describe("EvaluateItemCommandHandler", () => {
             }),
         );
         const wantedItemRepoSpy = jest.spyOn(wantedItemRepo, "findByName");
-        const loggerSpy = jest.spyOn(container.get(LOGGER), "log");
         const publishSpy = jest.spyOn(container.get(EVENT_BUS), "publish");
 
         await container.get(EVALUATE_ITEM_HANDLER).handle(evaluateItemCommand());
@@ -116,8 +126,6 @@ describe("EvaluateItemCommandHandler", () => {
             new AccountId(ACCOUNT_ID),
             new MarketHashName("M4A4 | Cyber Security (Field-Tested)"),
         );
-        expect(loggerSpy).toHaveBeenCalledTimes(1);
-        expect(loggerSpy).toHaveBeenCalledWith("AboveRecommendedPercentage(-4.06%)");
         expect(publishSpy).not.toHaveBeenCalled();
     });
     it("Should ignore the same item wanted by another account", async () => {
@@ -134,10 +142,73 @@ describe("EvaluateItemCommandHandler", () => {
 
         expect(publishSpy).not.toHaveBeenCalled();
     });
+    describe("Logging the verdict", () => {
+        it("Should log an approved item at info with its prices", async () => {
+            await saveWanted(container, "-4.05");
+
+            await container.get(EVALUATE_ITEM_HANDLER).handle(evaluateItemCommand());
+
+            expect(logged(container).entriesOf(BIDDING_LOG_EVENTS.ITEM_APPROVED)).toEqual([
+                {
+                    level: "info",
+                    event: BIDDING_LOG_EVENTS.ITEM_APPROVED,
+                    fields: {
+                        itemName: ITEM_NAME,
+                        price: evaluateItemCommand().price,
+                        referencePrice: evaluateItemCommand().referencePrice,
+                        aboveRecommendedPercentage: evaluateItemCommand().aboveRecommendedPercentage,
+                        maxPrice: APPROVED_MAX_PRICE,
+                        inAuction: true,
+                    },
+                },
+            ]);
+        });
+
+        it("Should log a rejected item at debug with its failures", async () => {
+            await saveWanted(container, "-4.06");
+
+            await container.get(EVALUATE_ITEM_HANDLER).handle(evaluateItemCommand());
+
+            expect(logged(container).entriesOf(BIDDING_LOG_EVENTS.ITEM_REJECTED)[0]).toMatchObject({
+                level: "debug",
+                fields: { itemName: ITEM_NAME, failures: [REJECTION] },
+            });
+        });
+
+        it("Should count each verdict for the summary", async () => {
+            await saveWanted(container, "-4.06");
+            const recordSpy = jest.spyOn(container.get(EVALUATION_TALLY), "record");
+
+            await container.get(EVALUATE_ITEM_HANDLER).handle(evaluateItemCommand());
+
+            expect(recordSpy).toHaveBeenCalledWith("rejected", [REJECTION]);
+        });
+
+        it("Should count an item no account wants", async () => {
+            const recordSpy = jest.spyOn(container.get(EVALUATION_TALLY), "record");
+
+            await container.get(EVALUATE_ITEM_HANDLER).handle(evaluateItemCommand());
+
+            expect(recordSpy).toHaveBeenCalledWith("unwanted");
+        });
+
+        it("Should open the journal of an approved auction", async () => {
+            await saveWanted(container, "-4.05");
+            const approvedSpy = jest.spyOn(container.get(AUCTION_JOURNAL), "approved");
+
+            await container.get(EVALUATE_ITEM_HANDLER).handle(evaluateItemCommand());
+
+            expect(approvedSpy).toHaveBeenCalledWith({
+                auctionId: evaluateItemCommand().itemId,
+                accountId: ACCOUNT_ID,
+                itemName: ITEM_NAME,
+                maxBid: APPROVED_MAX_PRICE,
+            });
+        });
+    });
     describe("With a disabled wanted item", () => {
         it("Should skip it without publishing any event", async () => {
             await container.get(WANTED_ITEM_REPOSITORY).save(disabledCyberSecurity(ACCOUNT_ID));
-            jest.spyOn(container.get(LOGGER), "debug").mockImplementation(() => {});
             const publishSpy = jest.spyOn(container.get(EVENT_BUS), "publish");
 
             await container.get(EVALUATE_ITEM_HANDLER).handle(evaluateItemCommand());
@@ -146,18 +217,20 @@ describe("EvaluateItemCommandHandler", () => {
         });
         it("Should log the skip at debug level", async () => {
             await container.get(WANTED_ITEM_REPOSITORY).save(disabledCyberSecurity(ACCOUNT_ID));
-            const debugSpy = jest.spyOn(container.get(LOGGER), "debug").mockImplementation(() => {});
 
             await container.get(EVALUATE_ITEM_HANDLER).handle(evaluateItemCommand());
 
-            expect(debugSpy).toHaveBeenCalledWith(
-                `Skipped "${ITEM_NAME}" for account ${ACCOUNT_ID}: ${WantedItem.DISABLED_FAILURE}`,
-            );
+            expect(logged(container).entriesOf(BIDDING_LOG_EVENTS.ITEM_SKIPPED)).toEqual([
+                {
+                    level: "debug",
+                    event: BIDDING_LOG_EVENTS.ITEM_SKIPPED,
+                    fields: { itemName: ITEM_NAME, failures: [WantedItem.DISABLED_FAILURE] },
+                },
+            ]);
         });
         it("Should still approve the same item wanted by another account", async () => {
             const repository = container.get(WANTED_ITEM_REPOSITORY);
             await repository.save(disabledCyberSecurity(OTHER_ACCOUNT_ID));
-            jest.spyOn(container.get(LOGGER), "debug").mockImplementation(() => {});
             await repository.save(
                 buildWantedItem({ accountId: ACCOUNT_ID, name: ITEM_NAME, maxFor: maxForPercentage("-4.05") }),
             );
