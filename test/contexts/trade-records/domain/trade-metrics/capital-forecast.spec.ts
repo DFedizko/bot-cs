@@ -16,12 +16,14 @@ const trade = (overrides: Partial<CreditedTrade> = {}): CreditedTrade => ({
     ...overrides,
 });
 
-const forecastOf = (trades: CreditedTrade[], months = THREE_MONTHS) =>
+const forecastFor = (trades: CreditedTrade[], months = THREE_MONTHS) =>
     CapitalForecast.of({
         startingCapitalCents: STARTING_CAPITAL_CENTS,
         performance: TradesPerformance.of(trades),
         months,
-    }).toPrimitives();
+    });
+
+const forecastOf = (trades: CreditedTrade[], months = THREE_MONTHS) => forecastFor(trades, months).toPrimitives();
 
 describe("CapitalForecast", () => {
     it("Should compound the daily return over an average month into the monthly growth", () => {
@@ -73,5 +75,17 @@ describe("CapitalForecast", () => {
         const forecast = forecastOf([trade()]);
 
         expect(forecast.gap).toBeNull();
+    });
+
+    it("Should equal another forecast of the same capital, performance and months", () => {
+        expect(forecastFor([trade()]).equals(forecastFor([trade()]))).toBe(true);
+    });
+
+    it("Should differ from a forecast over other months", () => {
+        expect(forecastFor([trade()]).equals(forecastFor([trade()], 12))).toBe(false);
+    });
+
+    it("Should be immutable", () => {
+        expect(Object.isFrozen(forecastFor([trade()]))).toBe(true);
     });
 });

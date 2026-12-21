@@ -1,3 +1,4 @@
+import { ValueObject } from "@/packages/building-blocks/value-object";
 import type { CycleReturn } from "./cycle-return";
 import type { TradesPerformance } from "./trades-performance";
 
@@ -19,38 +20,44 @@ export type CapitalForecastPrimitives = {
     gap: ForecastGap | null;
 };
 
+type ForecastProps = {
+    startingCapitalCents: number;
+    months: number;
+    monthlyGrowth: number | null;
+    gap: ForecastGap | null;
+};
+
 type CapitalForecastProps = {
     startingCapitalCents: number;
     performance: TradesPerformance;
     months: number;
 };
 
-export class CapitalForecast {
+export class CapitalForecast extends ValueObject<ForecastProps> {
     static readonly MONTH_DAYS = 365 / 12;
     private static readonly PARTS_PER_MILLION = 1_000_000;
     private static readonly WHOLE = 1;
 
-    private constructor(
-        private readonly startingCapitalCents: number,
-        private readonly months: number,
-        private readonly monthlyGrowth: number | undefined,
-        private readonly gap: ForecastGap | null,
-    ) {}
+    private constructor(props: ForecastProps) {
+        super(props);
+    }
 
     static of({ startingCapitalCents, performance, months }: CapitalForecastProps): CapitalForecast {
         const dailyReturn = performance.dailyReturn();
         if (!dailyReturn) {
-            return new CapitalForecast(startingCapitalCents, months, undefined, CapitalForecast.gapOf(performance));
+            const gap = CapitalForecast.gapOf(performance);
+            return new CapitalForecast({ startingCapitalCents, months, monthlyGrowth: null, gap });
         }
-        return new CapitalForecast(startingCapitalCents, months, CapitalForecast.monthlyOf(dailyReturn), null);
+        const monthlyGrowth = CapitalForecast.monthlyOf(dailyReturn);
+        return new CapitalForecast({ startingCapitalCents, months, monthlyGrowth, gap: null });
     }
 
     toPrimitives(): CapitalForecastPrimitives {
         return {
-            startingCapitalCents: this.startingCapitalCents,
+            startingCapitalCents: this.value.startingCapitalCents,
             monthlyGrowthPpm: this.monthlyGrowthPpm(),
             bars: this.bars(),
-            gap: this.gap,
+            gap: this.value.gap,
         };
     }
 
@@ -63,19 +70,21 @@ export class CapitalForecast {
     }
 
     private monthlyGrowthPpm(): number | null {
-        if (this.monthlyGrowth === undefined) return null;
-        return Math.round(this.monthlyGrowth * CapitalForecast.PARTS_PER_MILLION);
+        const { monthlyGrowth } = this.value;
+        if (monthlyGrowth === null) return null;
+        return Math.round(monthlyGrowth * CapitalForecast.PARTS_PER_MILLION);
     }
 
     private bars(): ForecastBar[] {
-        const monthlyGrowth = this.monthlyGrowth;
-        if (monthlyGrowth === undefined) return [];
-        return Array.from({ length: this.months }, (_, index) => this.barAt(index + 1, monthlyGrowth));
+        const { monthlyGrowth, months } = this.value;
+        if (monthlyGrowth === null) return [];
+        return Array.from({ length: months }, (_, index) => this.barAt(index + 1, monthlyGrowth));
     }
 
     private barAt(monthsAhead: number, monthlyGrowth: number): ForecastBar {
+        const { startingCapitalCents } = this.value;
         const growth = (CapitalForecast.WHOLE + monthlyGrowth) ** monthsAhead;
-        const capitalCents = Math.round(this.startingCapitalCents * growth);
-        return { monthsAhead, capitalCents, profitCents: capitalCents - this.startingCapitalCents };
+        const capitalCents = Math.round(startingCapitalCents * growth);
+        return { monthsAhead, capitalCents, profitCents: capitalCents - startingCapitalCents };
     }
 }

@@ -101,4 +101,18 @@ describe("TradesPerformance", () => {
             TradesPerformance.of([trade()]).hasKnownCost(),
         ]).toEqual([false, true]);
     });
+
+    it("Should equal another performance of the same trades", () => {
+        expect(
+            TradesPerformance.of([trade(), UNKNOWN_COST]).equals(TradesPerformance.of([trade(), UNKNOWN_COST])),
+        ).toBe(true);
+    });
+
+    it("Should differ from a performance of other trades", () => {
+        expect(TradesPerformance.of([trade()]).equals(TradesPerformance.of([trade({ profitCents: 1 })]))).toBe(false);
+    });
+
+    it("Should be immutable", () => {
+        expect(Object.isFrozen(TradesPerformance.of([trade()]))).toBe(true);
+    });
 });

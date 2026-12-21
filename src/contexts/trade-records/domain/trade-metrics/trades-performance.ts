@@ -1,3 +1,4 @@
+import { ValueObject } from "@/packages/building-blocks/value-object";
 import { CycleReturn } from "./cycle-return";
 import { CycleTime } from "./cycle-time";
 import { Profit } from "./profit";
@@ -22,23 +23,24 @@ type CostedTrade = { costCents: number; profitCents: number; cycleTimeMs: number
 
 type TimedTrade = CostedTrade & { cycleTimeMs: number };
 
-export class TradesPerformance {
+type PerformanceProps = { creditedTrades: number; costed: readonly CostedTrade[] };
+
+export class TradesPerformance extends ValueObject<PerformanceProps> {
     private static readonly START = 0;
 
-    private constructor(
-        private readonly creditedTrades: number,
-        private readonly costed: readonly CostedTrade[],
-    ) {}
+    private constructor(props: PerformanceProps) {
+        super(props);
+    }
 
     static of(trades: readonly CreditedTrade[]): TradesPerformance {
-        return new TradesPerformance(
-            trades.length,
-            trades.filter((trade): trade is CostedTrade => TradesPerformance.isCosted(trade)),
-        );
+        return new TradesPerformance({
+            creditedTrades: trades.length,
+            costed: trades.filter((trade): trade is CostedTrade => TradesPerformance.isCosted(trade)),
+        });
     }
 
     hasKnownCost(): boolean {
-        return this.costed.length > 0;
+        return this.value.costed.length > 0;
     }
 
     dailyReturn(): CycleReturn | undefined {
@@ -50,10 +52,10 @@ export class TradesPerformance {
 
     toPrimitives(): TradesPerformancePrimitives {
         return {
-            creditedTrades: this.creditedTrades,
-            tradesWithoutCost: this.creditedTrades - this.costed.length,
-            totalProfitCents: this.profitOf(this.costed),
-            averageReturnBps: this.returnOf(this.costed)?.toBasisPoints() ?? null,
+            creditedTrades: this.value.creditedTrades,
+            tradesWithoutCost: this.value.creditedTrades - this.value.costed.length,
+            totalProfitCents: this.profitOf(this.value.costed),
+            averageReturnBps: this.returnOf(this.value.costed)?.toBasisPoints() ?? null,
             averageCycleTimeMs: this.averageCycleTime()?.toMilliseconds() ?? null,
             averageDailyReturnPpm: this.dailyReturn()?.toDailyPartsPerMillion() ?? null,
         };
@@ -75,7 +77,7 @@ export class TradesPerformance {
     }
 
     private timedTrades(): TimedTrade[] {
-        return this.costed.filter((trade): trade is TimedTrade => trade.cycleTimeMs !== null);
+        return this.value.costed.filter((trade): trade is TimedTrade => trade.cycleTimeMs !== null);
     }
 
     private averageCycleTime(): CycleTime | undefined {
