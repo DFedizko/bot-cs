@@ -5,6 +5,7 @@ import { RetryPolicy } from "@/packages/infrastructure/deferred-command/retry-po
 import type { Timer } from "@/packages/infrastructure/deferred-command/timer";
 import type { CsgTradeHistoryHttp } from "../../infrastructure/http/csgoempire/csg-trade-history.http";
 import { CsgTradeHistoryHttpRateLimited } from "../../infrastructure/http/csgoempire/csg-trade-history.http.rate-limited";
+import { RecommendedPriceTranslator } from "../../infrastructure/http/csgoempire/recommended-price.translator";
 import { TradeHistoryGatewayCsgAdapter } from "../../infrastructure/gateways/trade-history.gateway.csg-adapter";
 import { CsgTradeHistoryHttpAdapter } from "../http/csgoempire/csg-trade-history.http.adapter";
 import type { DrizzleDatabase } from "@/packages/external/database/drizzle-database";
@@ -110,6 +111,7 @@ const bindTradeHistory = ({ bind }: ContainerModuleLoadOptions): void => {
             (http: CsgTradeHistoryHttp, backoff: RetryPolicy, timer: Timer, pace: Timer) =>
                 new TradeHistoryGatewayCsgAdapter(
                     new CsgTradeHistoryHttpRateLimited(new CsgTradeHistoryHttpPaced(http, pace), backoff, timer),
+                    new RecommendedPriceTranslator(),
                 ),
             [CSG_TRADE_HISTORY_HTTP, TRADE_HISTORY_BACKOFF, TRADE_RECORD_TIMER, TRADE_HISTORY_PACE_TIMER],
         )

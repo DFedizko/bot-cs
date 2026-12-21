@@ -8,7 +8,7 @@ import {
     DELIVERY_TRACKERS,
     TRADE_STATUS_CONTROLLER,
 } from "@/contexts/delivery/external/di/delivery.identifiers";
-import type { DecimalCoins } from "@/contexts/delivery/infrastructure/ws/csgoempire/trade-status";
+import type { DecimalCoins } from "@/contexts/delivery/infrastructure/http/csgoempire/types/decimal-coins";
 import { DeliveryStatus } from "@/contexts/delivery/domain/delivery/delivery-status";
 import { TradeId } from "@/contexts/delivery/domain/delivery/trade-id";
 import { CS_APP_ID } from "@/contexts/shared-kernel/domain/cs-app-id";
@@ -21,24 +21,18 @@ import {
     TRADE_OFFER_ID,
 } from "@/contexts/delivery/domain/__builders__/delivery.builder";
 import { CsgDeliveryWsClientFakeAdapter } from "../../external/ws/csgoempire/csg-delivery.ws-client.fake-adapter";
-import { tradeWithdrawal } from "../../external/http/csgoempire/__mocks__/trade-withdrawal.mock";
+import { SUGGESTED_CENTS, tradeWithdrawal } from "../../external/http/csgoempire/__mocks__/trade-withdrawal.mock";
 import { fakeScheduler } from "../../__builders__/tracking.builder";
-import {
-    depositStatus,
-    SENDING,
-    statusWithdrawal,
-    SUGGESTED_CENTS,
-    TERMINAL_STATUSES,
-    tradeStatus,
-} from "./__mocks__/trade-status.mock";
+import { depositStatus, SENDING, TERMINAL_STATUSES, tradeStatus } from "./__mocks__/trade-status.mock";
 
 const TRADE_STATUS = "trade_status";
 const SENT_AT = "2026-11-21 10:15:30";
 const SENT_AT_UTC = "2026-11-21T10:15:30Z";
 const PURCHASED_AT_UTC = "2025-02-25T01:01:01Z";
 const PRODUCTION_PRICES = [
-    { coins: 3.28 as DecimalCoins, cents: 328 },
-    { coins: 44.3 as DecimalCoins, cents: 4430 },
+    { coins: 3.28 as DecimalCoins, paidCents: 327, cents: 328 },
+    { coins: 44.3 as DecimalCoins, paidCents: 4024, cents: 4430 },
+    { coins: 1325 as DecimalCoins, paidCents: 1236, cents: null },
 ];
 
 const listenTo = async (container: Container): Promise<CsgDeliveryWsClientFakeAdapter> => {
@@ -94,12 +88,16 @@ describe("TradeStatusWsController", () => {
             );
         });
 
-        it.each(PRODUCTION_PRICES)("Should record $coins coins as $cents coin cents", async ({ coins, cents }) => {
+        it.each(PRODUCTION_PRICES)("Should translate $coins coins for an item paid $paidCents cents", async (price) => {
             const wsClient = await listenTo(container);
             const publishSpy = jest.spyOn(container.get(ASYNC_EVENT_BUS), "publish");
-            const { item } = statusWithdrawal();
+            const { item } = tradeWithdrawal();
+            const { coins, paidCents, cents } = price;
 
-            await wsClient.receive(TRADE_STATUS, tradeStatus({ item: { ...item, suggested_price: coins } }));
+            await wsClient.receive(
+                TRADE_STATUS,
+                tradeStatus({ total_value: paidCents, item: { ...item, suggested_price: coins } }),
+            );
 
             expect(publishSpy.mock.calls.flatMap(([events]) => events)).toContainEqual(
                 expect.objectContaining({ payload: expect.objectContaining({ recommendedPriceCents: cents }) }),
@@ -135,7 +133,7 @@ describe("TradeStatusWsController", () => {
 
         it("Should not expect a seller when csgoempire names no partner", async () => {
             const wsClient = await listenTo(container);
-            const { metadata } = statusWithdrawal();
+            const { metadata } = tradeWithdrawal();
 
             await wsClient.receive(TRADE_STATUS, tradeStatus({ metadata: { ...metadata, partner: undefined } }));
 
@@ -144,7 +142,7 @@ describe("TradeStatusWsController", () => {
 
         it("Should not track a withdrawal whose asset is unknown, so nothing is accepted blindly", async () => {
             const wsClient = await listenTo(container);
-            const { item } = statusWithdrawal();
+            const { item } = tradeWithdrawal();
 
             await wsClient.receive(TRADE_STATUS, tradeStatus({ item: { ...item, asset_id: undefined } }));
 

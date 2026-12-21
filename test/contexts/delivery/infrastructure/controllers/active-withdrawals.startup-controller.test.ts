@@ -1,6 +1,6 @@
 import type { Container } from "inversify";
 import { testContainer } from "@/__builders__/test-container.builder";
-import { LOGGER } from "@/packages/external/di/packages.identifiers";
+import { ASYNC_EVENT_BUS, LOGGER } from "@/packages/external/di/packages.identifiers";
 import {
     ACTIVE_WITHDRAWALS_CONTROLLER,
     CSG_DELIVERY_HTTP,
@@ -10,7 +10,7 @@ import { DeliveryStatus } from "@/contexts/delivery/domain/delivery/delivery-sta
 import { TradeId } from "@/contexts/delivery/domain/delivery/trade-id";
 import { ACCOUNT_ID, TRADE_ID } from "@/contexts/delivery/domain/__builders__/delivery.builder";
 import { CsgDeliveryHttpFakeAdapter } from "../../external/http/csgoempire/csg-delivery.http.fake-adapter";
-import { tradeWithdrawal } from "../../external/http/csgoempire/__mocks__/trade-withdrawal.mock";
+import { SUGGESTED_CENTS, tradeWithdrawal } from "../../external/http/csgoempire/__mocks__/trade-withdrawal.mock";
 import { fakeScheduler } from "../../__builders__/tracking.builder";
 import { SENDING } from "./__mocks__/trade-status.mock";
 
@@ -35,6 +35,17 @@ describe("ActiveWithdrawalsStartupController", () => {
 
         const delivery = await container.get(DELIVERY_REPOSITORY).findByTradeId(new TradeId(TRADE_ID));
         expect(delivery?.getStatus()).toBe(DeliveryStatus.AWAITING_OFFER);
+    });
+
+    it("Should confirm the purchase at the recommended price converted from coins to coin cents", async () => {
+        givenActiveWithdrawals(container);
+        const publishSpy = jest.spyOn(container.get(ASYNC_EVENT_BUS), "publish");
+
+        await container.get(ACTIVE_WITHDRAWALS_CONTROLLER).resume(ACCOUNT_ID);
+
+        expect(publishSpy.mock.calls.flatMap(([events]) => events)).toContainEqual(
+            expect.objectContaining({ payload: expect.objectContaining({ recommendedPriceCents: SUGGESTED_CENTS }) }),
+        );
     });
 
     it("Should resume tracking its offer", async () => {

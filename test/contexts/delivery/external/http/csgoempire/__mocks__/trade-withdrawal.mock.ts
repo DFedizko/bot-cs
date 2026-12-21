@@ -1,4 +1,5 @@
 import type { TradeWithdrawal } from "@/contexts/delivery/infrastructure/http/csgoempire/types/trade-withdrawal";
+import type { DecimalCoins } from "@/contexts/delivery/infrastructure/http/csgoempire/types/decimal-coins";
 import type {
     GetActiveTrades,
     GetActiveTradesDeposit,
@@ -11,10 +12,14 @@ import {
     TRADE_OFFER_ID,
 } from "@/contexts/delivery/domain/__builders__/delivery.builder";
 
+export const SUGGESTED_COINS = 6.52 as DecimalCoins;
+export const SUGGESTED_CENTS = 652;
+export const DEPOSIT_ID = 4209852853;
+
 export const tradeWithdrawal = (overrides: Partial<TradeWithdrawal> = {}): TradeWithdrawal => ({
     id: TRADE_ID,
     total_value: 700,
-    item_id: 4209852853,
+    item_id: DEPOSIT_ID,
     item: {
         asset_id: Number(ASSET_ID),
         blue_percentage: null,
@@ -29,7 +34,7 @@ export const tradeWithdrawal = (overrides: Partial<TradeWithdrawal> = {}): Trade
         preview_id: "44f1edad452a",
         price_is_unreliable: false,
         stickers: [],
-        suggested_price: 652,
+        suggested_price: SUGGESTED_COINS,
         type: "Classified Rifle",
         wear: 0.271,
         marketplace_privacy_protection_level: "base",

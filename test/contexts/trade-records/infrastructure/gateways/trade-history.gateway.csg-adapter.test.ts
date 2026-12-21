@@ -44,6 +44,7 @@ const PAGE_SIZE = 20;
 const RATE_LIMITED_TWICE = 2;
 const ALWAYS_RATE_LIMITED = 100;
 const PENDING_AT = MP7_CREDITED_AT - 1;
+const SUGGESTED_IN_CENTS_BY_MISTAKE = 44;
 
 const withHistory = (scenario: CsgTradeHistoryScenario) => {
     const fake = new CsgTradeHistoryHttpFakeAdapter(scenario);
@@ -75,6 +76,16 @@ describe("TradeHistoryGatewayCsgAdapter", () => {
                     receivedAt: MP7_RECEIVED_AT,
                 },
             ]);
+        });
+
+        it("Should leave unknown a recommended price implausible next to the price paid", async () => {
+            const withdrawal = mp7Withdrawal();
+            const item = { ...withdrawal.item, suggested_price: SUGGESTED_IN_CENTS_BY_MISTAKE };
+            withHistory({ transactions: [purchaseTransaction()], withdrawals: [mp7Withdrawal({ item })] });
+
+            const { purchases } = await container.get(TRADE_HISTORY_GATEWAY).readSince(LONG_AGO);
+
+            expect(purchases).toEqual([expect.objectContaining({ recommendedCents: null })]);
         });
 
         it("Should ignore outbid bids, tips and purchases CSGOEmpire no longer finds", async () => {

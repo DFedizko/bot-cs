@@ -1,4 +1,5 @@
 import type { TradeStatus, TradeStatusMessage } from "./trade-status";
+import type { DecimalCoins } from "./decimal-coins";
 
 export interface TradeWithdrawalSticker {
     wear: number | null;
@@ -14,7 +15,7 @@ export interface TradeWithdrawalItem {
     is_commodity: boolean;
     name_color: string;
     price_is_unreliable: boolean;
-    suggested_price: number;
+    suggested_price: DecimalCoins;
     asset_id?: number;
     blue_percentage?: number | null;
     fade_percentage?: number | null;

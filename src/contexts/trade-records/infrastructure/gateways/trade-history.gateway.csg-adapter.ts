@@ -6,6 +6,7 @@ import type {
     TradeHistoryGateway,
 } from "../../application/reconcile-trades/trade-history.gateway";
 import type { CsgTradeHistoryHttp } from "../http/csgoempire/csg-trade-history.http";
+import type { RecommendedPriceTranslator } from "../http/csgoempire/recommended-price.translator";
 import type { GetTrade, Trade } from "../http/csgoempire/get-trade";
 import type {
     DepositInvoiceTransaction,
@@ -18,13 +19,15 @@ export class TradeHistoryGatewayCsgAdapter implements TradeHistoryGateway {
     private static readonly COMPLETE = 300;
     private static readonly DECLINED = 301;
     private static readonly TRADE_COMPLETED = 6;
-    private static readonly CENTS_PER_COIN = 100;
     private static readonly MS_PER_SECOND = 1000;
     private static readonly DEPOSIT_INVOICES = "deposit_invoices";
     private static readonly WITHDRAWAL_INVOICES = "withdrawal_invoices";
     private static readonly WITHDRAWAL_TYPE = "P2P Withdrawal";
 
-    constructor(private readonly http: CsgTradeHistoryHttp) {}
+    constructor(
+        private readonly http: CsgTradeHistoryHttp,
+        private readonly recommendedPrice: RecommendedPriceTranslator,
+    ) {}
 
     async readSince(since: number): Promise<TradeHistory> {
         const transactions = await this.readPagesFrom(TradeHistoryGatewayCsgAdapter.FIRST_PAGE, since);
@@ -84,7 +87,7 @@ export class TradeHistoryGatewayCsgAdapter implements TradeHistoryGateway {
             marketHashName: trade.item.market_name,
             wearFloat: trade.item.wear,
             purchaseCents: trade.total_value,
-            recommendedCents: Math.round(trade.item.suggested_price * TradeHistoryGatewayCsgAdapter.CENTS_PER_COIN),
+            recommendedCents: this.recommendedPrice.centsOf(trade.item.suggested_price, trade.total_value),
             boughtAt: invoice.timestamp_raw,
             receivedAt: this.receivedAtOf(trade),
         };
