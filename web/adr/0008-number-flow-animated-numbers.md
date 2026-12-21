@@ -6,7 +6,7 @@
 
 ## Context
 
-The dashboard's cards (average return, cycle time, realized profit, average daily return, money in open trades, credited trades) must animate their numbers when the period changes. A hand-written count-up animates through every intermediate value, re-renders on each frame, and has to handle locale formatting, signs, prefixes and reduced motion itself. The `pick-ui-library` skill names NumberFlow for animated numbers. It animates each digit, formats with `Intl.NumberFormat` and respects `prefers-reduced-motion`.
+The dashboard's cards (average return, cycle time, realized profit, average daily return, money in open trades, credited trades) must animate their numbers when the period changes. A hand-written count-up animates through every intermediate value, re-renders on each frame, and has to handle locale formatting, signs, prefixes and reduced motion itself. The `pick-ui-library` skill names NumberFlow for animated numbers. It animates each digit, formats with `Intl.NumberFormat` in the locale it is given and respects `prefers-reduced-motion`.
 
 ## Decision
 
@@ -16,7 +16,7 @@ The dashboard's cards (average return, cycle time, realized profit, average dail
 
 ## Consequences
 
-- Numbers animate digit by digit, in the user's locale, and stay still under reduced motion.
+- Numbers animate digit by digit and stay still under reduced motion. They are formatted in `en-US`, like every other amount in the app.
 - Each animated figure is rendered twice (animated and as text); the model keeps both in step.
 - NumberFlow accepts only the `standard` and `compact` notations, so the model's format type narrows `notation` to those.
 - Revisit if the custom element causes trouble with SSR or another renderer.
