@@ -153,6 +153,12 @@ The domain layer exists to model rules we own. When a bounded context has no com
 | Repository     | port in `application/`                   | Loads and saves whole aggregates; collection-like interface                                                                                                                                                                                                                                                                                                         | `WantedItemRepository`                           |
 | Domain event   | `DomainEvent<TPayload>`                  | Something that happened inside an aggregate, carrying the `aggregateId`                                                                                                                                                                                                                                                                                             | —                                                |
 
+Every domain object **must extend its building block** from `src/packages/building-blocks/`: `ValueObject`, `Entity`, `AggregateRoot` or `EventSourcedAggregateRoot`, `DomainEvent`, `DomainError`, `Specification`.
+
+- An immutable object with no identity is a value object even when it is computed rather than validated (metrics, forecasts, performance summaries), so it extends `ValueObject` (`TradesPerformance`, `CapitalForecast`).
+- A class that holds no state and only computes is a domain service.
+- Never hand-roll an immutable class with a private constructor instead.
+
 ### Design patterns in use
 
 | Pattern                         | Source       | Where                                                                                                                                                                                                                                             |
