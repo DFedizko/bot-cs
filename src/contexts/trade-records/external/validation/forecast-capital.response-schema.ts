@@ -5,7 +5,7 @@ import { CAPITAL_FORECAST_EXAMPLE as EXAMPLE } from "../../infrastructure/docs/d
 
 const [FIRST_BAR] = EXAMPLE.bars;
 
-const cents = (description: string, example: number | null | undefined) =>
+const wholeNumber = (description: string, example: number | null | undefined) =>
     z
         .number()
         .int()
@@ -21,27 +21,33 @@ const barSchema = z
             .int()
             .positive()
             .meta({ description: "How many months from now", examples: [FIRST_BAR?.monthsAhead] }),
-        capitalCents: cents("The expected capital at the end of the month, in coin cents", FIRST_BAR?.capitalCents),
-        profitCents: cents("The expected capital over the starting capital, in coin cents", FIRST_BAR?.profitCents),
+        capitalCents: wholeNumber(
+            "The expected capital at the end of the month, in coin cents",
+            FIRST_BAR?.capitalCents,
+        ),
+        profitCents: wholeNumber(
+            "The expected capital over the starting capital, in coin cents",
+            FIRST_BAR?.profitCents,
+        ),
     })
     .meta({ examples: [FIRST_BAR] });
 
 export const forecastCapitalResponseSchema = z
     .object({
-        freeBalanceCents: cents(
-            "The account's CSGOEmpire balance free to spend: the total less the money reserved for bids and pending withdrawals, which open trades already hold",
+        freeBalanceCents: wholeNumber(
+            "The account's CSGOEmpire balance free to spend: the total less the money reserved for pending withdrawals, which open trades already hold, and for leading bids, which are left out until won",
             EXAMPLE.freeBalanceCents,
         ),
-        openTradesCostCents: cents("The cost of the account's open trades", EXAMPLE.openTradesCostCents),
-        startingCapitalCents: cents(
+        openTradesCostCents: wholeNumber("The cost of the account's open trades", EXAMPLE.openTradesCostCents),
+        startingCapitalCents: wholeNumber(
             "The free balance plus the open trades: what the forecast compounds",
             EXAMPLE.startingCapitalCents,
         ),
-        dailyReturnPpm: cents(
+        dailyReturnPpm: wholeNumber(
             "The period's average daily return, in parts per million",
             EXAMPLE.dailyReturnPpm,
         ).nullable(),
-        monthlyGrowthPpm: cents(
+        monthlyGrowthPpm: wholeNumber(
             "The daily return compounded over an average month (365/12 days), in parts per million",
             EXAMPLE.monthlyGrowthPpm,
         ).nullable(),
