@@ -118,9 +118,8 @@ export class AuctionJournalLoggingAdapter implements AuctionJournal {
             ...(leftReason && { leftReason }),
             bids: this.summarizeBids(record.bids),
             bidLatenciesMs: record.bids.map((bid) => bid.latencyMs),
-            racesLost: this.countBids(record.bids, "rejected"),
             rivalBids: record.rivalBids,
-            finalPrice: record.highestBid,
+            highestBid: record.highestBid,
             durationMs: this.clock.now() - record.startedAt,
         });
     }

@@ -69,7 +69,7 @@ describe("AuctionJournalLoggingAdapter", () => {
         expect(finished(container)).toHaveLength(1);
     });
 
-    it("Should tell the auction, its item, our bids, the rival bids and the final price", () => {
+    it("Should tell the auction, its item, our bids, the rival bids and the highest bid", () => {
         joinAndCounterBid(container);
 
         endTheAuction(container);
@@ -83,9 +83,8 @@ describe("AuctionJournalLoggingAdapter", () => {
                 maxBid: MAX_BID,
                 bids: { count: 2, values: [FIRST_BID, COUNTER_BID], placed: 1, rejected: 1, failed: 0 },
                 bidLatenciesMs: [LATENCY_MS, COUNTER_LATENCY_MS],
-                racesLost: 1,
                 rivalBids: [{ value: RIVAL_BID, bidderId: RIVAL_ID, at: new Date(START_OF_TEST_MS).toISOString() }],
-                finalPrice: RIVAL_BID,
+                highestBid: RIVAL_BID,
                 durationMs: AFTER_THE_END_MS,
             },
         });
@@ -105,7 +104,7 @@ describe("AuctionJournalLoggingAdapter", () => {
 
         endTheAuction(container);
 
-        expect(finished(container)[0].fields).toMatchObject({ outcome: "won", finalPrice: COUNTER_BID });
+        expect(finished(container)[0].fields).toMatchObject({ outcome: "won", highestBid: COUNTER_BID });
     });
 
     it("Should count a bid whose outcome was unknown as placed once it is confirmed", () => {
@@ -119,7 +118,7 @@ describe("AuctionJournalLoggingAdapter", () => {
         expect(finished(container)[0]?.fields).toMatchObject({
             outcome: "won",
             bids: { count: 1, placed: 1, failed: 0 },
-            finalPrice: FIRST_BID,
+            highestBid: FIRST_BID,
         });
     });
 
