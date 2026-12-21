@@ -3,6 +3,7 @@ import { pinoLines } from "./__builders__/pino-lines.builder";
 const EVENT = "csgoempire.call_failed";
 const SECRET = "real-secret-value";
 const CENSOR = "[REDACTED]";
+const DEEPER_THAN_WALKED = 12;
 
 describe("LogRedactor", () => {
     it.each([
@@ -14,6 +15,12 @@ describe("LogRedactor", () => {
         ["a cookie", { response: { headers: { ["set-cookie"]: SECRET } } }],
         ["an access token", { body: { data: { access_token: SECRET } } }],
         ["a trade URL", { sale: { tradeUrl: SECRET } }],
+        ["a Steam API key", { responseBody: { user: { steam_api_key: SECRET } } }],
+        ["a user hash", { responseBody: { user: { user_hash: SECRET } } }],
+        ["an extra credential", { responseBody: { user: { extra_cred: { value: SECRET } } } }],
+        ["a marketplace session", { responseBody: { user: { session: SECRET } } }],
+        ["a registration IP", { responseBody: { user: { registration_ip: SECRET } } }],
+        ["a Steam two-factor code", { logOn: { twoFactorCode: SECRET } }],
         ["a trade URL deep in a raw marketplace payload", { payload: [{ data: { metadata: { trade_url: SECRET } } }] }],
     ])("Should never write %s", (_name, fields) => {
         const { logger, lines } = pinoLines();
@@ -61,6 +68,33 @@ describe("LogRedactor", () => {
         const cause = Object.assign(new Error("refused"), { request: { headers: { cookie: SECRET } } });
 
         logger.error(EVENT, {}, new Error("bid failed", { cause }));
+
+        expect(JSON.stringify(lines()[0])).not.toContain(SECRET);
+    });
+
+    it("Should hide the token of a trade URL logged under any name", () => {
+        const { logger, lines } = pinoLines();
+
+        logger.info(EVENT, { link: `https://steamcommunity.com/tradeoffer/new/?partner=1&token=${SECRET}` });
+
+        expect(lines()[0].link).toBe("https://steamcommunity.com/tradeoffer/new/?partner=1&token=[REDACTED]");
+    });
+
+    it("Should cut what is nested deeper than it walks instead of writing it unchecked", () => {
+        const { logger, lines } = pinoLines();
+        const deep = Array.from({ length: DEEPER_THAN_WALKED }).reduce<object>((inner) => ({ inner }), {
+            password: SECRET,
+        });
+
+        logger.info(EVENT, { deep });
+
+        expect(JSON.stringify(lines()[0])).not.toContain(SECRET);
+    });
+
+    it("Should never write a secret bound to a child logger", () => {
+        const { logger, lines } = pinoLines();
+
+        logger.child({ apiKey: SECRET }).info(EVENT);
 
         expect(JSON.stringify(lines()[0])).not.toContain(SECRET);
     });

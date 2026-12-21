@@ -5,12 +5,27 @@ import { HttpStatus } from "@/packages/infrastructure/http/http-status";
 import { HttpMethod } from "@/packages/infrastructure/http/http-method";
 import { FAKE_ELAPSED_MS, StopwatchFakeAdapter } from "@/packages/external/clock/stopwatch.fake-adapter";
 import { FooHttpClient } from "./__stubs__/foo.http-client";
+import { pinoLines } from "@/packages/external/logging/__builders__/pino-lines.builder";
 
 const EVENTS = { call: "foo.call", callFailed: "foo.call_failed" };
 const PATH = "/trading/deposit/9001/bid";
 const REQUEST_BODY = { bid_value: 1250 };
 const RESPONSE_BODY = { success: true, auction_data: { id: 9001 } };
 const REFUSAL_BODY = { success: false, message: "Bid too low", data: { next_bid: 1263 } };
+const SENTINEL = "sentinel-secret";
+const SESSION_METADATA = {
+    socket_token: SENTINEL,
+    socket_signature: SENTINEL,
+    user: {
+        id: 12345678,
+        steam_api_key: SENTINEL,
+        user_hash: SENTINEL,
+        registration_ip: SENTINEL,
+        extra_cred: { value: SENTINEL },
+        session: { id: SENTINEL },
+        steam_trade_url: `https://steamcommunity.com/tradeoffer/new/?partner=1&token=${SENTINEL}`,
+    },
+};
 const refusal = (status: HttpStatus) => new HttpError({ status, responseBody: REFUSAL_BODY });
 
 const decorate = (answer: () => Promise<unknown>) => {
@@ -107,5 +122,19 @@ describe("HttpClientLoggingDecorator", () => {
         const calling = client.patch(PATH);
 
         await expect(calling).rejects.toBe(error);
+    });
+
+    it("Should write none of the marketplace session's secrets through the real log options", async () => {
+        const { logger, lines } = pinoLines();
+        const client = new HttpClientLoggingDecorator(
+            new FooHttpClient(async () => SESSION_METADATA),
+            logger,
+            new StopwatchFakeAdapter(),
+            EVENTS,
+        );
+
+        await client.get(PATH);
+
+        expect(JSON.stringify(lines())).not.toContain(SENTINEL);
     });
 });

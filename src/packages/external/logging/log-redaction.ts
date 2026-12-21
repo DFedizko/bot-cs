@@ -1,6 +1,17 @@
 type Plain = Record<string, unknown>;
 
+const URL_TOKEN = /token=[^&"\s]+/g;
+const URL_TOKEN_MARK = "token=";
+const CENSORED_TOKEN = "token=[REDACTED]";
+
 const SECRET_KEYS = new Set([
+    "steam_api_key",
+    "steamapikey",
+    "user_hash",
+    "extra_cred",
+    "session",
+    "registration_ip",
+    "twofactorcode",
     "apikey",
     "api_key",
     "api_token",
@@ -28,11 +39,13 @@ const SECRET_KEYS = new Set([
     "trade_offer_token",
     "tradeurl",
     "trade_url",
+    "steam_trade_url",
     "tradelink",
 ]);
 
 export class LogRedactor {
     static readonly CENSOR = "[REDACTED]";
+    static readonly TRUNCATED = "[TRUNCATED]";
     private static readonly MAX_DEPTH = 10;
     private readonly walkedPrototypes: ReadonlySet<object | null>;
 
@@ -41,10 +54,15 @@ export class LogRedactor {
     }
 
     redact(value: unknown, depth = 0): unknown {
-        if (depth > LogRedactor.MAX_DEPTH) return value;
+        if (depth > LogRedactor.MAX_DEPTH) return LogRedactor.TRUNCATED;
+        if (typeof value === "string") return this.redactUrlToken(value);
         if (Array.isArray(value)) return value.map((item) => this.redact(item, depth + 1));
         if (!this.isPlain(value)) return value;
         return Object.fromEntries(Object.entries(value).map(([key, field]) => this.redactEntry(key, field, depth)));
+    }
+
+    private redactUrlToken(text: string): string {
+        return text.includes(URL_TOKEN_MARK) ? text.replace(URL_TOKEN, CENSORED_TOKEN) : text;
     }
 
     private isPlain(value: unknown): value is Plain {
