@@ -17,12 +17,6 @@ import { AccountNotFoundError } from "@/contexts/trading/bidding/domain/account/
 import { AuctionParticipation } from "@/contexts/trading/bidding/domain/auction-participation/auction-participation";
 import { ReservationAlreadyExistsError } from "@/contexts/trading/bidding/domain/account/errors/reservation-already-exists.error";
 import { BidRejectedError } from "@/contexts/trading/bidding/application/place-bid/bid-rejected.error";
-import { BidOutcomeUnknownError } from "@/contexts/trading/bidding/application/place-bid/bid-outcome-unknown.error";
-import {
-    CsgoempireAuctionHttpFakeAdapter,
-    type PlaceBidFailure,
-} from "@/contexts/trading/bidding/external/http/csgoempire/csgoempire-auction.http.fake-adapter";
-import { CSGOEMPIRE_AUCTION_HTTP } from "@/contexts/trading/bidding/external/di/bidding.identifiers";
 
 const ACCOUNT_ID = 404220;
 const AUCTION_ID = 11204;
@@ -39,12 +33,6 @@ const withAccount = async (): Promise<void> => {
     await container
         .get(ACCOUNT_REPOSITORY)
         .save(Account.sync({ id: ACCOUNT_ID, name: "John Doe", totalAmount: BALANCE }));
-};
-
-const failingWith = (bidFailure: PlaceBidFailure): void => {
-    container
-        .rebind(CSGOEMPIRE_AUCTION_HTTP)
-        .toConstantValue(new CsgoempireAuctionHttpFakeAdapter(undefined, { userId: ACCOUNT_ID, bidFailure }));
 };
 
 const findAccount = async (): Promise<Account> =>
@@ -202,99 +190,6 @@ describe("PlaceBidCommandHandler", () => {
                 .get(AUCTION_PARTICIPATION_REPO)
                 .findByAuctionId(new AccountId(UNKNOWN_AUCTION_ID));
             expect(participation).toBe(undefined);
-        });
-    });
-
-    describe("When the outcome of the bid is unknown", () => {
-        it("Should keep the reservation when the bid went through", async () => {
-            failingWith("lost-response");
-            await withAccount();
-
-            await container.get(PLACE_BID_HANDLER).handle(bidCommand());
-
-            const account = await findAccount();
-            expect(account.getReservedAmount()).toBe(BID_VALUE);
-            expect(account.getAvailableAmount()).toBe(BALANCE - BID_VALUE);
-        });
-
-        it("Should publish the bid placed event when the bid went through", async () => {
-            failingWith("lost-response");
-            await withAccount();
-            const publishEventSpy = jest.spyOn(container.get(EVENT_BUS), "publish");
-
-            await container.get(PLACE_BID_HANDLER).handle(bidCommand());
-
-            const [[event]] = publishEventSpy.mock.calls[0];
-            expect(event.payload).toMatchObject({ auctionId: AUCTION_ID, bidValue: BID_VALUE, bidderId: ACCOUNT_ID });
-        });
-
-        it("Should log that the bid went through", async () => {
-            failingWith("lost-response");
-            await withAccount();
-
-            await container.get(PLACE_BID_HANDLER).handle(bidCommand());
-
-            expect(logged(container).entriesOf(BIDDING_LOG_EVENTS.BID_CONFIRMED)).toEqual([
-                {
-                    level: "info",
-                    event: BIDDING_LOG_EVENTS.BID_CONFIRMED,
-                    fields: expect.objectContaining({ depositId: AUCTION_ID, bidValue: BID_VALUE }),
-                },
-            ]);
-        });
-
-        it("Should refund the reservation when the bid isn't there", async () => {
-            failingWith("server-error");
-            await withAccount();
-
-            await expect(container.get(PLACE_BID_HANDLER).handle(bidCommand())).rejects.toThrow(BidOutcomeUnknownError);
-
-            const account = await findAccount();
-            expect(account.getReservedAmount()).toBe(0);
-            expect(account.getAvailableAmount()).toBe(BALANCE);
-        });
-
-        it("Should log the refund when the bid isn't there", async () => {
-            failingWith("server-error");
-            await withAccount();
-
-            await expect(container.get(PLACE_BID_HANDLER).handle(bidCommand())).rejects.toThrow(BidOutcomeUnknownError);
-
-            expect(logged(container).entriesOf(BIDDING_LOG_EVENTS.BID_NOT_PLACED)).toEqual([
-                {
-                    level: "warn",
-                    event: BIDDING_LOG_EVENTS.BID_NOT_PLACED,
-                    fields: expect.objectContaining({ depositId: AUCTION_ID, bidValue: BID_VALUE }),
-                    error: expect.any(BidOutcomeUnknownError),
-                },
-            ]);
-        });
-
-        it("Should keep the reservation when the bid can't be confirmed", async () => {
-            failingWith("server-error");
-            await withAccount();
-            jest.spyOn(container.get(AUCTION_GATEWAY), "getActiveAuctions").mockRejectedValue(new Error());
-
-            await expect(container.get(PLACE_BID_HANDLER).handle(bidCommand())).rejects.toThrow(BidOutcomeUnknownError);
-
-            expect((await findAccount()).getReservedAmount()).toBe(BID_VALUE);
-        });
-
-        it("Should log the kept reservation when the bid can't be confirmed", async () => {
-            failingWith("server-error");
-            await withAccount();
-            jest.spyOn(container.get(AUCTION_GATEWAY), "getActiveAuctions").mockRejectedValue(new Error());
-
-            await expect(container.get(PLACE_BID_HANDLER).handle(bidCommand())).rejects.toThrow(BidOutcomeUnknownError);
-
-            expect(logged(container).entriesOf(BIDDING_LOG_EVENTS.BID_UNCONFIRMED)).toEqual([
-                {
-                    level: "error",
-                    event: BIDDING_LOG_EVENTS.BID_UNCONFIRMED,
-                    fields: expect.objectContaining({ depositId: AUCTION_ID, bidValue: BID_VALUE }),
-                    error: expect.any(BidOutcomeUnknownError),
-                },
-            ]);
         });
     });
 

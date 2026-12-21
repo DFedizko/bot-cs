@@ -3,11 +3,15 @@ import { Bootstrap } from "@/composition-root/bootstrap";
 import { testContainer } from "@/__builders__/test-container.builder";
 import { logged } from "@/__builders__/logged.builder";
 import { APP_LOG_EVENTS } from "@/composition-root/app.log-events";
-import { ENV, HTTP_SERVER, LOGGER } from "@/packages/external/di/packages.identifiers";
+import { ENV, HTTP_SERVER, LOGGER, PROCESS_EVENTS } from "@/packages/external/di/packages.identifiers";
+import type { EventEmitter } from "node:events";
+import { PACKAGES_LOG_EVENTS } from "@/packages/application/log-events";
 import { EVALUATION_TALLY } from "@/contexts/trading/bidding/external/di/bidding.identifiers";
 import { getSktMetafakeResponse } from "@/contexts/trading/shared/external/csgoempire/http/socket-metadata.http.fake-adapter";
 
 const SIGNAL = "SIGTERM";
+const UNHANDLED_REJECTION = "unhandledRejection";
+const STRAY_FAILURE = "stray failure";
 
 let container: Container;
 
@@ -41,6 +45,16 @@ describe("Bootstrap logging", () => {
                     httpPort: container.get(ENV).HTTP_PORT,
                 },
             },
+        ]);
+    });
+
+    it("Should log an unhandled rejection that slipped past the entry points", async () => {
+        await new Bootstrap(container).run();
+
+        (container.get(PROCESS_EVENTS) as EventEmitter).emit(UNHANDLED_REJECTION, STRAY_FAILURE);
+
+        expect(logged(container).entriesOf(PACKAGES_LOG_EVENTS.UNHANDLED_REJECTION)).toEqual([
+            { level: "error", event: PACKAGES_LOG_EVENTS.UNHANDLED_REJECTION, fields: {}, error: STRAY_FAILURE },
         ]);
     });
 
