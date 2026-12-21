@@ -1,5 +1,5 @@
 import type { Container } from "inversify";
-import { CLOCK, HTTP_SERVER, LOGGER } from "@/packages/external/di/packages.identifiers";
+import { CLOCK, HTTP_SERVER } from "@/packages/external/di/packages.identifiers";
 import { listenOnAnyPort } from "@/packages/external/http/__builders__/any-port.builder";
 import { ClockFakeAdapter } from "@/packages/external/clock/clock.fake-adapter";
 import {
@@ -21,7 +21,6 @@ export const dashboardPath = (route: string, query: Record<string, string>, acco
 
 export const askDashboard = async (container: Container, path: string): Promise<DashboardResponse> => {
     container.rebind(CLOCK).toConstantValue(new ClockFakeAdapter(DASHBOARD_NOW));
-    jest.spyOn(container.get(LOGGER), "log").mockImplementation(() => {});
     await Promise.all(DASHBOARD_CONTROLLERS.map((id) => container.getAsync(id)));
     const port = listenOnAnyPort(container.get(HTTP_SERVER));
     const response = await fetch(`http://localhost:${port}${path}`);

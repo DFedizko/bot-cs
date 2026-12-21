@@ -1,3 +1,4 @@
+import { TRADE_RECORD_ALERT, TRADE_RECORD_LOG_EVENTS } from "../trade-record.log-events";
 import type { Command } from "@/packages/building-blocks/command";
 import type { Logger } from "@/packages/application/logger";
 import { TradeRecordStatus } from "../../domain/trade-record/trade-record-status";
@@ -38,9 +39,11 @@ export class MissingSaleFacts {
     private alertUnknown({ assetId, marketHashName }: HistoricalCredit): Command[] {
         if (this.alertedAssetIds.has(assetId)) return [];
         this.alertedAssetIds.add(assetId);
-        this.logger.error(
-            `[trade-record-alert] CSGOEmpire credited "${marketHashName}" (asset ${assetId}) but no trade record holds it`,
-        );
+        this.logger.error(TRADE_RECORD_LOG_EVENTS.UNKNOWN_CREDIT, {
+            assetId,
+            marketHashName,
+            alert: TRADE_RECORD_ALERT,
+        });
         return [];
     }
 

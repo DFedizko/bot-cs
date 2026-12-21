@@ -1,7 +1,12 @@
+import { alertsOf } from "@/__builders__/alerts.builder";
+import {
+    TRADE_RECORD_ALERT,
+    TRADE_RECORD_LOG_EVENTS,
+} from "@/contexts/trade-records/application/trade-record.log-events";
 import { BotAttemptKind } from "@/contexts/trade-records/domain/trade-record/bot-attempt";
 import type { Container } from "inversify";
 import { testContainer } from "@/__builders__/test-container.builder";
-import { CLOCK, LOGGER } from "@/packages/external/di/packages.identifiers";
+import { CLOCK } from "@/packages/external/di/packages.identifiers";
 import {
     TRADE_RECORD_EVENTS_DAO,
     TRADE_RECORD_FAILED_EVENTS_DAO,
@@ -189,11 +194,12 @@ describe("TradesReconciler", () => {
         it("Should alert about a credit of an item no trade record holds", async () => {
             withHistory(container, { transactions: [creditTransaction()], deposits: [mp7Deposit()] });
             await stoppedAt(LONG_AGO);
-            const errorSpy = jest.spyOn(container.get(LOGGER), "error");
 
             await reconcile();
 
-            expect(errorSpy).toHaveBeenCalledWith(expect.stringMatching(/^\[trade-record-alert\]/));
+            expect(alertsOf(container, TRADE_RECORD_ALERT)).toEqual([
+                expect.objectContaining({ level: "error", event: TRADE_RECORD_LOG_EVENTS.UNKNOWN_CREDIT }),
+            ]);
         });
 
         it("Should alert about the same unknown credit only once", async () => {
@@ -202,12 +208,11 @@ describe("TradesReconciler", () => {
                 deposits: [mp7Deposit()],
             });
             await stoppedAt(LONG_AGO);
-            const errorSpy = jest.spyOn(container.get(LOGGER), "error");
             await reconcile();
 
             await reconcile();
 
-            expect(errorSpy).toHaveBeenCalledTimes(1);
+            expect(alertsOf(container, TRADE_RECORD_ALERT)).toHaveLength(1);
         });
     });
 

@@ -1,6 +1,11 @@
+import { alertsOf } from "@/__builders__/alerts.builder";
+import {
+    TRADE_RECORD_ALERT,
+    TRADE_RECORD_LOG_EVENTS,
+} from "@/contexts/trade-records/application/trade-record.log-events";
 import type { Container } from "inversify";
 import { testContainer } from "@/__builders__/test-container.builder";
-import { ASYNC_EVENT_LISTENER, LOGGER } from "@/packages/external/di/packages.identifiers";
+import { ASYNC_EVENT_LISTENER } from "@/packages/external/di/packages.identifiers";
 import type { Event } from "@/packages/building-blocks/event";
 import {
     TRADE_RECORD_EVENTS_DAO,
@@ -35,7 +40,6 @@ const UNKNOWN_PURCHASE_ID = 1;
 const SALE_ATTEMPTS = 6;
 const DAILY_RETURN_PPM = 9827;
 const RECOMMENDED_COINS = 3.28;
-const ALERT_PREFIX = "[trade-record-alert]";
 const PRODUCTION_ACCOUNT_ID = 7170787;
 const BOT_PURCHASE = { purchaseId: 31359478, depositId: 370997141 };
 const MANUAL_PURCHASE = { purchaseId: 31356600, depositId: 370950022 };
@@ -157,11 +161,11 @@ describe("Recording a trade cycle", () => {
     });
 
     it("Should alert a purchase whose recommended price is in coins", async () => {
-        const errorSpy = jest.spyOn(container.get(LOGGER), "error").mockImplementation(() => {});
-
         await record([purchaseInCoins()]);
 
-        expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining(ALERT_PREFIX));
+        expect(alertsOf(container, TRADE_RECORD_ALERT).map(({ event }) => event)).toContain(
+            TRADE_RECORD_LOG_EVENTS.FACT_FAILED,
+        );
     });
 
     it("Should store nothing of a purchase whose recommended price is in coins", async () => {

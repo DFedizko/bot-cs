@@ -1,7 +1,9 @@
+import { logged } from "@/__builders__/logged.builder";
+import { BIDDING_LOG_EVENTS } from "@/contexts/trading/bidding/application/bidding.log-events";
 import type { Container } from "inversify";
 import { Bootstrap } from "@/composition-root/bootstrap";
 import { testContainer } from "@/__builders__/test-container.builder";
-import { COMMAND_BUS, COMMAND_DISPATCHER, HTTP_SERVER, LOGGER } from "@/packages/external/di/packages.identifiers";
+import { COMMAND_BUS, COMMAND_DISPATCHER, HTTP_SERVER } from "@/packages/external/di/packages.identifiers";
 import { CSG_WS_CLIENT } from "@/contexts/trading/shared/external/di/trading-shared.identifiers";
 import {
     ACCOUNT_REPOSITORY,
@@ -78,7 +80,6 @@ let container: Container;
 describe("Bootstrap counter-bid", () => {
     beforeEach(() => {
         container = testContainer();
-        jest.spyOn(container.get(LOGGER), "log").mockImplementation(() => {});
     });
 
     afterEach(async () => {
@@ -105,5 +106,27 @@ describe("Bootstrap counter-bid", () => {
 
         const account = await container.get(ACCOUNT_REPOSITORY).findById(new AccountId(accountId));
         expect(account?.getReservedAmount()).toBe(NOTHING_RESERVED);
+    });
+
+    it("Should log the outbid and the counter-bid it answers with", async () => {
+        await receiveOutbid(container, OUTBID_WITHIN_MAX);
+
+        expect([
+            logged(container).entriesOf(BIDDING_LOG_EVENTS.AUCTION_OUTBID)[0]?.fields,
+            logged(container).entriesOf(BIDDING_LOG_EVENTS.AUCTION_COUNTER_BID)[0]?.fields,
+        ]).toEqual([
+            expect.objectContaining({ depositId: itemId, rivalBid: OUTBID_WITHIN_MAX, bidderId: OTHER_BIDDER_ID }),
+            expect.objectContaining({ depositId: itemId, rivalBid: OUTBID_WITHIN_MAX }),
+        ]);
+    });
+
+    it("Should finish the auction's wide event as left, with the rival bid that drove it out", async () => {
+        await receiveOutbid(container, OUTBID_ABOVE_MAX);
+
+        expect(logged(container).entriesOf(BIDDING_LOG_EVENTS.AUCTION_FINISHED)[0]?.fields).toMatchObject({
+            depositId: itemId,
+            outcome: "left",
+            rivalBids: [expect.objectContaining({ value: OUTBID_ABOVE_MAX, bidderId: OTHER_BIDDER_ID })],
+        });
     });
 });

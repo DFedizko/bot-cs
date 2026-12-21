@@ -1,3 +1,4 @@
+import { TRADE_RECORD_ALERT, TRADE_RECORD_LOG_EVENTS } from "../../application/trade-record.log-events";
 import type {
     HistoricalCredit,
     HistoricalPurchase,
@@ -98,9 +99,12 @@ export class TradeHistoryGatewayCsgAdapter implements TradeHistoryGateway {
 
     private alertUnlikeDeposit(trade: Trade, depositId: number): void {
         if (trade.item_id === depositId) return;
-        this.logger.error(
-            `[trade-record-alert] Purchase ${trade.id} names item ${trade.item_id}, but its invoice names deposit ${depositId}`,
-        );
+        this.logger.error(TRADE_RECORD_LOG_EVENTS.INVOICE_MISMATCH, {
+            purchaseId: trade.id,
+            itemId: trade.item_id,
+            depositId,
+            alert: TRADE_RECORD_ALERT,
+        });
     }
 
     private tradeOf(response: GetTrade.Response | GetTrade.NotFoundResponse): Trade | undefined {

@@ -1,6 +1,10 @@
+import { alertsOf } from "@/__builders__/alerts.builder";
+import {
+    TRADE_RECORD_ALERT,
+    TRADE_RECORD_LOG_EVENTS,
+} from "@/contexts/trade-records/application/trade-record.log-events";
 import type { Container } from "inversify";
 import { testContainer } from "@/__builders__/test-container.builder";
-import { LOGGER } from "@/packages/external/di/packages.identifiers";
 import {
     TRADE_RECONCILIATION_STARTUP,
     TRADE_RECONCILIATION_TIMER,
@@ -43,12 +47,18 @@ describe("TradeReconciliationStartup", () => {
 
     it("Should alert and keep the schedule when a reconciliation fails", async () => {
         jest.spyOn(container.get(TRADES_RECONCILER), "reconcile").mockRejectedValue(new Error("CSGOEmpire down"));
-        const errorSpy = jest.spyOn(container.get(LOGGER), "error").mockImplementation(() => {});
 
         await container.get(TRADE_RECONCILIATION_STARTUP).start(ACCOUNT_ID);
 
-        expect({ alert: errorSpy.mock.calls[0]?.[0], delays: timer().delays }).toEqual({
-            alert: `[trade-record-alert] Could not reconcile the trades of account ${ACCOUNT_ID}: CSGOEmpire down`,
+        expect({ alerts: alertsOf(container, TRADE_RECORD_ALERT), delays: timer().delays }).toEqual({
+            alerts: [
+                {
+                    level: "error",
+                    event: TRADE_RECORD_LOG_EVENTS.RECONCILE_FAILED,
+                    fields: { accountId: ACCOUNT_ID, alert: TRADE_RECORD_ALERT },
+                    error: new Error("CSGOEmpire down"),
+                },
+            ],
             delays: [TradeReconciliationStartup.INTERVAL_MS],
         });
     });

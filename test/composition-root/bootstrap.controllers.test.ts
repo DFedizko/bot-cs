@@ -63,7 +63,6 @@ describe("Bootstrap controllers", () => {
 
     it.each(ENVIRONMENTS)("Should start every bound self-starting controller in %s", async (environment) => {
         container = testContainer(environment);
-        jest.spyOn(container.get(LOGGER), "log").mockImplementation(() => {});
 
         const missing = await notStartedBy(container);
 
