@@ -20,10 +20,6 @@ export class LoggerPinoAdapter implements Logger {
         this.pino.error({ event, ...fields, err: error });
     }
 
-    log(message: string): void {
-        this.pino.info({ event: message });
-    }
-
     child(fields: LogFields): Logger {
         return new LoggerPinoAdapter(this.pino.child(fields));
     }

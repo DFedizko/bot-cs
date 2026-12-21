@@ -36,10 +36,6 @@ export class LoggerInMemory implements Logger {
         this.record("error", event, fields, error);
     }
 
-    log(message: string): void {
-        this.record("info", message);
-    }
-
     child(fields: LogFields): Logger {
         return new LoggerInMemory(this.context, { ...this.bindings, ...fields }, this.entries);
     }
