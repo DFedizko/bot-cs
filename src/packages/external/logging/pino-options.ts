@@ -10,8 +10,7 @@ export const pinoOptions = ({ level, context }: PinoOptionsInput): LoggerOptions
     level,
     base: { service: SERVICE_NAME },
     timestamp: pino.stdTimeFunctions.isoTime,
-    formatters: { level: (label) => ({ level: label }) },
     serializers: { err: pino.stdSerializers.errWithCause },
-    mixin: () => ({ ...context.fields() }),
+    mixin: (_fields, level) => ({ ...context.fields(), severity: pino.levels.labels[level] }),
     redact: LOG_REDACTION,
 });

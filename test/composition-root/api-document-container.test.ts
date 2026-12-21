@@ -1,3 +1,4 @@
+import { silentLogs } from "@/__builders__/silent-logs.builder";
 import { ApiDocumentContainer } from "@/composition-root/api-document-container";
 import { COMMAND_HANDLER } from "@/packages/external/di/packages.identifiers";
 import { CSG_WS_CLIENT, SOCKET_METADATA_HTTP } from "@/contexts/trading/shared/external/di/trading-shared.identifiers";
@@ -15,7 +16,7 @@ const OUTSIDE_WORLD = [
 
 describe("ApiDocumentContainer", () => {
     it("Should wire nothing that reaches csgoempire or steam, nor any command handler", () => {
-        const container = new ApiDocumentContainer();
+        const container = silentLogs(new ApiDocumentContainer());
 
         const bound = OUTSIDE_WORLD.filter((identifier) => container.isBound(identifier));
 

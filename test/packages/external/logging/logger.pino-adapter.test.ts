@@ -5,6 +5,7 @@ import { HttpStatus } from "@/packages/infrastructure/http/http-status";
 import { pinoLines } from "./__builders__/pino-lines.builder";
 
 const EVENT = "bid.placed";
+const WARN_LEVEL = 40;
 const DEPOSIT_ID = 9001;
 const ACCOUNT_ID = 303119;
 const BID_VALUE = 1250;
@@ -21,12 +22,20 @@ describe("LoggerPinoAdapter", () => {
         expect(lines()[0]).toMatchObject({ event: EVENT, bidValue: BID_VALUE });
     });
 
-    it("Should name the level of each line", () => {
+    it("Should name the severity of each line", () => {
         const { logger, lines } = pinoLines();
 
         logger.warn(EVENT);
 
-        expect(lines()[0].level).toBe("warn");
+        expect(lines()[0].severity).toBe("warn");
+    });
+
+    it("Should keep the numeric level the transports route by", () => {
+        const { logger, lines } = pinoLines();
+
+        logger.warn(EVENT);
+
+        expect(lines()[0].level).toBe(WARN_LEVEL);
     });
 
     it("Should write the time of each line in ISO 8601", () => {

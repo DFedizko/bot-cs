@@ -1,3 +1,4 @@
+import { silentLogs } from "@/__builders__/silent-logs.builder";
 import type { Container } from "inversify";
 import { TradeRecordsRebuildContainer } from "@/composition-root/trade-records-rebuild-container";
 import { TradeRecordsRebuild } from "@/composition-root/trade-records-rebuild";
@@ -19,7 +20,7 @@ let container: Container;
 
 describe("TradeRecordsRebuildContainer", () => {
     beforeEach(() => {
-        container = new TradeRecordsRebuildContainer(PRODUCTION_ENV);
+        container = silentLogs(new TradeRecordsRebuildContainer(PRODUCTION_ENV));
         container.get(DATABASE_MIGRATOR).migrate();
     });
 

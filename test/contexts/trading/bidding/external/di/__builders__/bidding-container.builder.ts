@@ -1,3 +1,4 @@
+import { silentLogs } from "@/__builders__/silent-logs.builder";
 import { Container, type ContainerModule } from "inversify";
 import { PackagesModule } from "@/packages/external/di/packages.module";
 import { TradingSharedModule } from "@/contexts/trading/shared/external/di/trading-shared.module";
@@ -35,5 +36,5 @@ export const biddingContainer = (nodeEnv: BiddingEnv): Container => {
         BIDDING_ENV_MODULES[nodeEnv](),
         new CatalogModule(),
     );
-    return container;
+    return silentLogs(container);
 };

@@ -1,3 +1,4 @@
+import { silentLogs } from "@/__builders__/silent-logs.builder";
 import { Container } from "inversify";
 import { PackagesModule } from "@/packages/external/di/packages.module";
 import { TradingSharedModule } from "@/contexts/trading/shared/external/di/trading-shared.module";
@@ -37,6 +38,7 @@ describe.each(ENVIRONMENTS)("TradingSharedModule in %s", (nodeEnv) => {
             }),
             new TradingSharedModule(),
         );
+        silentLogs(container);
     });
 
     it("Should bind the csgoempire http client", () => {

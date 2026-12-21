@@ -1,5 +1,6 @@
 import { EventEmitter } from "node:events";
 import { LOG_CONTEXT, LOGGER, PROCESS_EVENTS } from "@/packages/external/di/packages.identifiers";
+import { silentLogs } from "./silent-logs.builder";
 import { LoggerInMemory } from "@/packages/infrastructure/logger/logger.in-memory";
 import type { Container } from "inversify";
 import { CSG_WS_CLIENT, SOCKET_METADATA_HTTP } from "@/contexts/trading/shared/external/di/trading-shared.identifiers";
@@ -51,6 +52,7 @@ import { TimerFakeAdapter } from "@/contexts/trading/deposit/external/scheduling
 const FAKE_WS_URL = "ws://localhost";
 
 export const fakeExternals = (container: Container): Container => {
+    silentLogs(container);
     const clock = new ClockFakeAdapter();
     container.rebind(LOGGER).toConstantValue(new LoggerInMemory(container.get(LOG_CONTEXT)));
     container.rebind(SOCKET_METADATA_HTTP).toConstantValue(new SocketMetadataHttpFakeAdapter());
