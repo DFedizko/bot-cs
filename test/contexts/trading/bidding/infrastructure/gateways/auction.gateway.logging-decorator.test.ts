@@ -14,11 +14,13 @@ import { FAKE_ELAPSED_MS } from "@/packages/external/clock/stopwatch.fake-adapte
 import { HttpStatus } from "@/packages/infrastructure/http/http-status";
 import { BidRejectedError } from "@/contexts/trading/bidding/application/place-bid/bid-rejected.error";
 import { BidOutcomeUnknownError } from "@/contexts/trading/bidding/application/place-bid/bid-outcome-unknown.error";
+import type { AuctionGatewayLoggingDecorator } from "@/contexts/trading/bidding/infrastructure/gateways/auction.gateway.logging-decorator";
 import type { PlaceBidFailure } from "@/contexts/trading/bidding/external/http/csgoempire/csgoempire-auction.http.fake-adapter";
 
 const AUCTION_ID = auctions.active_auctions[0].id;
 const UNKNOWN_AUCTION_ID = 1;
 const BID_VALUE = 1250;
+const UNREADABLE_DATE = new Date(Number.NaN);
 
 const withBidFailure = (container: Container, bidFailure: PlaceBidFailure) =>
     container
@@ -50,6 +52,16 @@ describe("AuctionGatewayLoggingDecorator", () => {
                 },
             },
         ]);
+    });
+
+    it("Should return a placed bid even when its end time can't be read", async () => {
+        const decorator = container.get(AUCTION_GATEWAY) as AuctionGatewayLoggingDecorator;
+        const [auction] = await decorator.getActiveAuctions();
+        jest.spyOn(decorator.gateway, "placeBid").mockResolvedValue({ ...auction!, endsAt: UNREADABLE_DATE });
+
+        const placed = await decorator.placeBid(AUCTION_ID, BID_VALUE);
+
+        expect([placed.id, logged(container).entriesOf(BIDDING_LOG_EVENTS.BID_FAILED)]).toEqual([AUCTION_ID, []]);
     });
 
     it("Should log a refused bid at warn with CSGOEmpire's status and exact response body", async () => {

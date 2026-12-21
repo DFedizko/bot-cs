@@ -7,6 +7,8 @@ import { BidOutcomeUnknownError } from "../../application/place-bid/bid-outcome-
 import { HttpError } from "@/packages/infrastructure/http/errors/http.error";
 import { HttpStatus } from "@/packages/infrastructure/http/http-status";
 
+const MS_PER_SECOND = 1000;
+
 const UNKNOWN_REASON = "unknown error";
 const BID_REFUSAL_STATUSES: readonly HttpStatus[] = [HttpStatus.BAD_REQUEST, HttpStatus.TOO_MANY_REQUESTS];
 
@@ -57,7 +59,7 @@ export class AuctionGatewayCsgoempireAdapter implements AuctionGateway {
             id: auction.id,
             bidderId: auction.auction_highest_bidder,
             aboveRecommendedPercentage: String(auction.above_recommended_price),
-            endsAt: new Date(auction.auction_ends_at),
+            endsAt: new Date(auction.auction_ends_at * MS_PER_SECOND),
             highestBid: auction.auction_highest_bid,
             numberOfBids: auction.auction_number_of_bids,
         }));
