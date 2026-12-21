@@ -224,6 +224,7 @@ export class BiddingModule extends ContainerModule {
                 LOGGER,
                 AUCTION_GATEWAY,
                 EVENT_BUS,
+                AUCTION_JOURNAL,
             ])
             .inSingletonScope();
         bind(WITHDRAW_ITEM_HANDLER)
@@ -278,13 +279,9 @@ export class BiddingModule extends ContainerModule {
     }
 
     private static createPlaceBid(
-        accountRepository: AccountRepository,
-        participationRepository: AuctionParticipationRepository,
-        logger: Logger,
-        auctionGateway: AuctionGateway,
-        eventBus: EventBus,
+        ...deps: ConstructorParameters<typeof PlaceBidCommandHandler>
     ): PlaceBidCommandHandler {
-        return new PlaceBidCommandHandler(accountRepository, participationRepository, logger, auctionGateway, eventBus);
+        return new PlaceBidCommandHandler(...deps);
     }
 
     private static createWithdrawItem(

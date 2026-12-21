@@ -108,6 +108,21 @@ describe("AuctionJournalLoggingAdapter", () => {
         expect(finished(container)[0].fields).toMatchObject({ outcome: "won", finalPrice: COUNTER_BID });
     });
 
+    it("Should count a bid whose outcome was unknown as placed once it is confirmed", () => {
+        const journal = container.get(AUCTION_JOURNAL);
+        journal.approved({ auctionId: AUCTION_ID, accountId: ACCOUNT_ID, itemName: ITEM_NAME, maxBid: MAX_BID });
+        journal.bid({ auctionId: AUCTION_ID, value: FIRST_BID, latencyMs: LATENCY_MS, outcome: "failed" });
+        journal.confirmed({ auctionId: AUCTION_ID, value: FIRST_BID, bidderId: ACCOUNT_ID, endsAt: ENDS_AT_MS });
+
+        endTheAuction(container);
+
+        expect(finished(container)[0]?.fields).toMatchObject({
+            outcome: "won",
+            bids: { count: 1, placed: 1, failed: 0 },
+            finalPrice: FIRST_BID,
+        });
+    });
+
     it("Should not finish before the auction ends", () => {
         joinAndCounterBid(container);
 

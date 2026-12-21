@@ -1,3 +1,4 @@
+import type { AuctionJournal } from "../auction-journal";
 import type { CommandHandler } from "@/packages/building-blocks/command-handler";
 import { PlaceBidCommand } from "./place-bid.command";
 import type { AuctionDTO, AuctionGateway } from "./auction.gateway";
@@ -21,6 +22,7 @@ export class PlaceBidCommandHandler implements CommandHandler<PlaceBidCommand> {
         private readonly logger: Logger,
         private readonly auctionGateway: AuctionGateway,
         private readonly eventBus: EventBus,
+        private readonly journal: AuctionJournal,
     ) {}
 
     subscribedTo(): string {
@@ -73,13 +75,17 @@ export class PlaceBidCommandHandler implements CommandHandler<PlaceBidCommand> {
     private async confirmBid(account: Account, command: PlaceBidCommand, bidError: unknown): Promise<AuctionDTO> {
         const auctions = await this.findActiveAuctions(command, bidError);
         const placedBid = auctions.find((auction) => this.isOurBid(auction, account, command));
-        if (placedBid) {
-            this.logger.info(BIDDING_LOG_EVENTS.BID_CONFIRMED, this.describeBid(command));
-            return placedBid;
-        }
+        if (placedBid) return this.confirm(command, placedBid);
         this.logger.warn(BIDDING_LOG_EVENTS.BID_NOT_PLACED, this.describeBid(command), bidError);
         await this.refund(account, command);
         throw bidError;
+    }
+
+    private confirm(command: PlaceBidCommand, placedBid: AuctionDTO): AuctionDTO {
+        this.logger.info(BIDDING_LOG_EVENTS.BID_CONFIRMED, this.describeBid(command));
+        const { auctionId, bidValue: value } = command;
+        this.journal.confirmed({ auctionId, value, bidderId: placedBid.bidderId, endsAt: placedBid.endsAt.getTime() });
+        return placedBid;
     }
 
     private async findActiveAuctions(command: PlaceBidCommand, bidError: unknown): Promise<AuctionDTO[]> {

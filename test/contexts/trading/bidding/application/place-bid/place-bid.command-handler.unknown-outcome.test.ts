@@ -8,6 +8,7 @@ import {
     ACCOUNT_REPOSITORY,
     AUCTION_GATEWAY,
     PLACE_BID_HANDLER,
+    AUCTION_JOURNAL,
 } from "@/contexts/trading/bidding/external/di/bidding.identifiers";
 import { Account } from "@/contexts/trading/bidding/domain/account/account";
 import { AccountId } from "@/contexts/shared-kernel/domain/account-id";
@@ -70,6 +71,18 @@ describe("PlaceBidCommandHandler", () => {
 
             const [[event]] = publishEventSpy.mock.calls[0];
             expect(event.payload).toMatchObject({ auctionId: AUCTION_ID, bidValue: BID_VALUE, bidderId: ACCOUNT_ID });
+        });
+
+        it("Should tell the auction journal that the bid went through", async () => {
+            await withAccount();
+            failingWith("lost-response");
+            const confirmedSpy = jest.spyOn(container.get(AUCTION_JOURNAL), "confirmed");
+
+            await container.get(PLACE_BID_HANDLER).handle(bidCommand());
+
+            expect(confirmedSpy).toHaveBeenCalledWith(
+                expect.objectContaining({ auctionId: AUCTION_ID, value: BID_VALUE, bidderId: ACCOUNT_ID }),
+            );
         });
 
         it("Should log that the bid went through", async () => {

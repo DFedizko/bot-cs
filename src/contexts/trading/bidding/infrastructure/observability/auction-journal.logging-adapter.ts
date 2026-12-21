@@ -4,6 +4,7 @@ import type { Timer } from "@/packages/infrastructure/deferred-command/timer";
 import type {
     ApprovedAuction,
     AuctionChange,
+    ConfirmedBid,
     AuctionJournal,
     BidOutcome,
     JournalBid,
@@ -48,6 +49,15 @@ export class AuctionJournalLoggingAdapter implements AuctionJournal {
         if (!record) return;
         record.bids.push(bid);
         if (bid.outcome === "placed") this.noteHighest(record, bid.highestBid, bid.bidderId);
+        this.noteEnd(record, bid.endsAt);
+    }
+
+    confirmed(bid: ConfirmedBid): void {
+        const record = this.records.get(bid.auctionId);
+        if (!record) return;
+        const unknown = record.bids.findLast((noted) => noted.value === bid.value && noted.outcome === "failed");
+        if (unknown) unknown.outcome = "placed";
+        this.noteHighest(record, bid.value, bid.bidderId);
         this.noteEnd(record, bid.endsAt);
     }
 
