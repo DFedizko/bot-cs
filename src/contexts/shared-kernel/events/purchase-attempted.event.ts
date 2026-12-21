@@ -1,9 +1,11 @@
 import { IntegrationEvent } from "@/packages/building-blocks/integration-event";
+import type { PurchaseAttemptKind } from "./purchase-attempt-kind";
 
 export type PurchaseAttemptedPayload = {
     accountId: number;
     depositId: number;
-    bidCents: number | null;
+    kind: PurchaseAttemptKind;
+    valueCents: number;
 };
 
 export class PurchaseAttemptedEvent extends IntegrationEvent<PurchaseAttemptedPayload> {

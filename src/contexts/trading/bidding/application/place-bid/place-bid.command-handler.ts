@@ -51,7 +51,7 @@ export class PlaceBidCommandHandler implements CommandHandler<PlaceBidCommand> {
             new BidPlacedEvent({
                 auctionId: bidPlaced.id,
                 accountId: command.accountId,
-                bidValue: bidPlaced.highestBid,
+                bidValue: command.bidValue,
                 bidderId: bidPlaced.bidderId,
             }),
         ]);

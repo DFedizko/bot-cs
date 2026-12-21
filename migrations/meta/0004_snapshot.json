@@ -1,7 +1,7 @@
 {
     "version": "6",
     "dialect": "sqlite",
-    "id": "027f482f-d5ea-4870-b999-2e205a1b5f7e",
+    "id": "03091e78-b942-4638-9f54-9895120a0293",
     "prevId": "136e672c-bfc6-44cd-87d6-8dba6229bde8",
     "tables": {
         "trade_record_events": {
@@ -178,8 +178,15 @@
                     "notNull": true,
                     "autoincrement": false
                 },
-                "bid_cents": {
-                    "name": "bid_cents",
+                "kind": {
+                    "name": "kind",
+                    "type": "text",
+                    "primaryKey": false,
+                    "notNull": true,
+                    "autoincrement": false
+                },
+                "value_cents": {
+                    "name": "value_cents",
                     "type": "integer",
                     "primaryKey": false,
                     "notNull": false,
@@ -194,9 +201,9 @@
                 }
             },
             "indexes": {
-                "trade_record_purchase_attempts_bid_unique": {
-                    "name": "trade_record_purchase_attempts_bid_unique",
-                    "columns": ["account_id", "deposit_id", "bid_cents"],
+                "trade_record_purchase_attempts_unique": {
+                    "name": "trade_record_purchase_attempts_unique",
+                    "columns": ["account_id", "deposit_id", "kind", "value_cents"],
                     "isUnique": true
                 }
             },

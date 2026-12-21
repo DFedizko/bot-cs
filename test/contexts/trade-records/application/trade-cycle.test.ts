@@ -14,6 +14,7 @@ import { TradeRecordStatus } from "@/contexts/trade-records/domain/trade-record/
 import { ItemReceivedEvent } from "@/contexts/shared-kernel/events/item-received.event";
 import { ItemSoldEvent } from "@/contexts/shared-kernel/events/item-sold.event";
 import { PurchaseConfirmedEvent } from "@/contexts/shared-kernel/events/purchase-confirmed.event";
+import { PurchaseAttemptKind } from "@/contexts/shared-kernel/events/purchase-attempt-kind";
 import { PurchaseAttemptedEvent } from "@/contexts/shared-kernel/events/purchase-attempted.event";
 import { TradeRecordOrigin } from "@/contexts/trade-records/domain/trade-record/trade-record-origin";
 import type { TimerFakeAdapter } from "@/packages/external/scheduling/timer.fake-adapter";
@@ -41,7 +42,12 @@ const MANUAL_PURCHASE = { purchaseId: 31356600, depositId: 370950022 };
 const OUTBID_GAP_CENTS = 50;
 
 const botBid = (depositId: number, bidCents: number) =>
-    new PurchaseAttemptedEvent({ accountId: PRODUCTION_ACCOUNT_ID, depositId, bidCents });
+    new PurchaseAttemptedEvent({
+        accountId: PRODUCTION_ACCOUNT_ID,
+        depositId,
+        kind: PurchaseAttemptKind.BID,
+        valueCents: bidCents,
+    });
 
 const confirmed = ({ purchaseId, depositId }: typeof BOT_PURCHASE) =>
     new PurchaseConfirmedEvent({

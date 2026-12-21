@@ -28,6 +28,7 @@ const UNKNOWN_AUCTION_ID = 999999;
 const BALANCE = 500;
 const BID_VALUE = 230;
 const MAX_BID = 250;
+const LATER_HIGHEST_BID = 240;
 
 const bidCommand = (auctionId = AUCTION_ID) =>
     new PlaceBidCommand({ auctionId, accountId: ACCOUNT_ID, bidValue: BID_VALUE, maxBid: MAX_BID });
@@ -87,6 +88,18 @@ describe("PlaceBidCommandHandler", () => {
         expect(event.name).toBe(BidPlacedEvent.EVENT_NAME);
         expect(event.payload).toMatchObject({ auctionId: 11204, accountId: 1, bidValue: 227, bidderId: 303119 });
     });
+    it("Should announce the bid it sent, whatever the auction's highest bid reads", async () => {
+        await withAccount();
+        const gateway = container.get(AUCTION_GATEWAY);
+        const [auction] = await gateway.getActiveAuctions();
+        jest.spyOn(gateway, "placeBid").mockResolvedValue({ ...auction!, highestBid: LATER_HIGHEST_BID });
+        const publishEventSpy = jest.spyOn(container.get(EVENT_BUS), "publish");
+
+        await container.get(PLACE_BID_HANDLER).handle(bidCommand());
+
+        expect(publishEventSpy.mock.calls[0]?.[0][0]?.payload).toMatchObject({ bidValue: BID_VALUE });
+    });
+
     it("Shouldn't create another auction participation when placing a bid, and it's already there", async () => {
         const auctionParticipationRepo = container.get(AUCTION_PARTICIPATION_REPO);
         const auctionParticipationSaveSpy = jest.spyOn(auctionParticipationRepo, "save");

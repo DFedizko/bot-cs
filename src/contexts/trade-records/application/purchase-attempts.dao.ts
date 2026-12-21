@@ -1,4 +1,10 @@
-export type PurchaseAttempt = { accountId: number; depositId: number; bidCents: number | null; attemptedAt: number };
+export type PurchaseAttempt = {
+    accountId: number;
+    depositId: number;
+    kind: string;
+    valueCents: number | null;
+    attemptedAt: number;
+};
 
 export interface PurchaseAttemptsDao extends PurchaseAttemptsDao.Remember, PurchaseAttemptsDao.FindAll {}
 

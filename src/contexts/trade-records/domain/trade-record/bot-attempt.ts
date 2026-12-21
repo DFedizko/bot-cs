@@ -1,27 +1,41 @@
 import { ValueObject } from "@/packages/building-blocks/value-object";
 
-type BidCents = number | null;
+export enum BotAttemptKind {
+    BID = "bid",
+    WITHDRAWAL = "withdrawal",
+    UNKNOWN = "unknown",
+}
 
-export class BotAttempt extends ValueObject<BidCents> {
-    private static readonly NO_BID = null;
+type Attempt = { kind: BotAttemptKind; cents: number | null };
 
-    private constructor(bidCents: BidCents) {
-        super(bidCents);
+export class BotAttempt extends ValueObject<Attempt> {
+    private static readonly NO_CENTS = null;
+
+    private constructor(attempt: Attempt) {
+        super(attempt);
     }
 
     static bid(cents: number): BotAttempt {
-        return new BotAttempt(cents);
+        return new BotAttempt({ kind: BotAttemptKind.BID, cents });
     }
 
-    static withdrawal(): BotAttempt {
-        return new BotAttempt(BotAttempt.NO_BID);
+    static withdrawal(cents: number): BotAttempt {
+        return new BotAttempt({ kind: BotAttemptKind.WITHDRAWAL, cents });
     }
 
-    static of(bidCents: BidCents): BotAttempt {
-        return new BotAttempt(bidCents);
+    static unknown(): BotAttempt {
+        return new BotAttempt({ kind: BotAttemptKind.UNKNOWN, cents: BotAttempt.NO_CENTS });
+    }
+
+    static of(kind: string, cents: number | null): BotAttempt {
+        if (cents === null) return BotAttempt.unknown();
+        if (kind === BotAttemptKind.WITHDRAWAL) return BotAttempt.withdrawal(cents);
+        if (kind === BotAttemptKind.BID) return BotAttempt.bid(cents);
+        return BotAttempt.unknown();
     }
 
     wins(purchaseCents: number): boolean {
-        return this.value === BotAttempt.NO_BID || this.value === purchaseCents;
+        if (this.value.kind === BotAttemptKind.WITHDRAWAL) return true;
+        return this.value.kind === BotAttemptKind.BID && this.value.cents === purchaseCents;
     }
 }

@@ -8,8 +8,8 @@ export class OnPurchaseAttemptedRecord extends DeferredCommandListener<PurchaseA
     }
 
     protected toCommand({ payload }: PurchaseAttemptedEvent, at: number): RecordPurchaseAttemptCommand {
-        const { accountId, depositId, bidCents } = payload;
-        return new RecordPurchaseAttemptCommand({ accountId, depositId, bidCents, at });
+        const { accountId, depositId, kind, valueCents } = payload;
+        return new RecordPurchaseAttemptCommand({ accountId, depositId, kind, valueCents, at });
     }
 
     protected happenedAtOf(): number | null {

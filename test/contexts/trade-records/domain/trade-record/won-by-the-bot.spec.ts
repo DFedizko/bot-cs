@@ -25,8 +25,14 @@ describe("WonByTheBot", () => {
         expect(rule.isSatisfiedBy(PERSON_WINNING_BID)).toBe(false);
     });
 
+    it("Should not hold a purchase explained only by an attempt whose bid is unknown", () => {
+        const rule = new WonByTheBot([BotAttempt.unknown()]);
+
+        expect(rule.isSatisfiedBy(PERSON_WINNING_BID)).toBe(false);
+    });
+
     it("Should hold a fixed-price item the bot withdrew", () => {
-        const rule = new WonByTheBot([BotAttempt.withdrawal()]);
+        const rule = new WonByTheBot([BotAttempt.withdrawal(FIXED_PRICE)]);
 
         expect(rule.isSatisfiedBy(FIXED_PRICE)).toBe(true);
     });

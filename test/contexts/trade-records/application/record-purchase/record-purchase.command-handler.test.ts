@@ -1,3 +1,4 @@
+import { PurchaseAttemptKind } from "@/contexts/shared-kernel/events/purchase-attempt-kind";
 import type { Container } from "inversify";
 import { testContainer } from "@/__builders__/test-container.builder";
 import {
@@ -24,8 +25,9 @@ import { projectionOf } from "../__builders__/saved-trade-record.builder";
 const OTHER_ACCOUNT_ID = 404220;
 const OTHER_DEPOSIT_ID = 370950022;
 const ATTEMPTED_AT = BOUGHT_AT - 1;
-const OUTBID_BOT_CENTS = PURCHASE_CENTS - 50;
-const WITHDRAWAL = null;
+const OUTBID_GAP_CENTS = 50;
+const OUTBID_BOT_CENTS = PURCHASE_CENTS - OUTBID_GAP_CENTS;
+const FIXED_PRICE_CENTS = PURCHASE_CENTS;
 
 const recordPurchase = () =>
     new RecordPurchaseCommand({
@@ -39,10 +41,15 @@ const recordPurchase = () =>
         at: BOUGHT_AT,
     });
 
-const attempted = (bidCents: number | null = PURCHASE_CENTS, accountId = ACCOUNT_ID, depositId = BOUGHT_DEPOSIT_ID) =>
+const attempted = (
+    valueCents = PURCHASE_CENTS,
+    accountId = ACCOUNT_ID,
+    depositId = BOUGHT_DEPOSIT_ID,
+    kind = PurchaseAttemptKind.BID,
+) =>
     container
         .get(RECORD_PURCHASE_ATTEMPT_HANDLER)
-        .handle(new RecordPurchaseAttemptCommand({ accountId, depositId, bidCents, at: ATTEMPTED_AT }));
+        .handle(new RecordPurchaseAttemptCommand({ accountId, depositId, kind, valueCents, at: ATTEMPTED_AT }));
 
 const originOfTheRecord = async () => (await projectionOf(container))[0]?.origin;
 
@@ -88,7 +95,7 @@ describe("RecordPurchaseCommandHandler", () => {
     });
 
     it("Should take a fixed-price item the bot withdrew as the bot's", async () => {
-        await attempted(WITHDRAWAL);
+        await attempted(FIXED_PRICE_CENTS, ACCOUNT_ID, BOUGHT_DEPOSIT_ID, PurchaseAttemptKind.WITHDRAWAL);
 
         await container.get(RECORD_PURCHASE_HANDLER).handle(recordPurchase());
 

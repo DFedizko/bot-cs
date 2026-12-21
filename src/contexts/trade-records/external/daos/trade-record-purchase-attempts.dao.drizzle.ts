@@ -15,7 +15,8 @@ export class TradeRecordPurchaseAttemptsDaoDrizzle implements PurchaseAttemptsDa
             .select({
                 accountId: attempts.accountId,
                 depositId: attempts.depositId,
-                bidCents: attempts.bidCents,
+                kind: attempts.kind,
+                valueCents: attempts.valueCents,
                 attemptedAt: attempts.attemptedAt,
             })
             .from(attempts)

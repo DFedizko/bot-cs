@@ -1,3 +1,4 @@
+import { PurchaseAttemptKind } from "@/contexts/shared-kernel/events/purchase-attempt-kind";
 import type { Container } from "inversify";
 import { testContainer } from "@/__builders__/test-container.builder";
 import { CLOCK, LOGGER } from "@/packages/external/di/packages.identifiers";
@@ -43,9 +44,13 @@ const FIRST_LOOKBACK_DAYS = 30;
 const NOW = MP7_CREDITED_AT + DAY_MS;
 const OUTBID_GAP_CENTS = 50;
 const botBid = (bidCents: number) =>
-    container
-        .get(PURCHASE_ATTEMPTS_DAO)
-        .remember({ accountId: ACCOUNT_ID, depositId: MP7_ITEM_ID_WHEN_BOUGHT, bidCents, attemptedAt: LONG_AGO });
+    container.get(PURCHASE_ATTEMPTS_DAO).remember({
+        accountId: ACCOUNT_ID,
+        depositId: MP7_ITEM_ID_WHEN_BOUGHT,
+        kind: PurchaseAttemptKind.BID,
+        valueCents: bidCents,
+        attemptedAt: LONG_AGO,
+    });
 const stoppedAt = (at: number) =>
     container.get(TRADE_RECORD_SYNC_CURSORS_DAO).save({ accountId: ACCOUNT_ID, lastSyncedAt: at, updatedAt: at });
 

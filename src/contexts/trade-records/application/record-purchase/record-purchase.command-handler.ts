@@ -45,7 +45,7 @@ export class RecordPurchaseCommandHandler implements CommandHandler<RecordPurcha
 
     private async isWonByTheBot({ accountId, depositId, purchaseCents }: RecordPurchaseCommand): Promise<boolean> {
         const attempts = await this.attempts.findAll(accountId, depositId);
-        const botAttempts = attempts.map(({ bidCents }) => BotAttempt.of(bidCents));
+        const botAttempts = attempts.map(({ kind, valueCents }) => BotAttempt.of(kind, valueCents));
         return new WonByTheBot(botAttempts).isSatisfiedBy(purchaseCents);
     }
 

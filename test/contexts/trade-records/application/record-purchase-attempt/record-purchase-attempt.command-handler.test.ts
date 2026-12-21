@@ -5,6 +5,7 @@ import {
     RECORD_PURCHASE_ATTEMPT_HANDLER,
 } from "@/contexts/trade-records/external/di/trade-records.identifiers";
 import { RecordPurchaseAttemptCommand } from "@/contexts/trade-records/application/record-purchase-attempt/record-purchase-attempt.command";
+import { PurchaseAttemptKind } from "@/contexts/shared-kernel/events/purchase-attempt-kind";
 import {
     ACCOUNT_ID,
     BOUGHT_AT,
@@ -13,12 +14,24 @@ import {
 
 const FIRST_BID_CENTS = 3647;
 const COUNTER_BID_CENTS = 3684;
+const FIXED_PRICE_CENTS = 4024;
 
-const recordAttempt = (bidCents: number | null = FIRST_BID_CENTS) =>
-    new RecordPurchaseAttemptCommand({ accountId: ACCOUNT_ID, depositId: BOUGHT_DEPOSIT_ID, bidCents, at: BOUGHT_AT });
+const recordAttempt = (valueCents = FIRST_BID_CENTS, kind = PurchaseAttemptKind.BID) =>
+    new RecordPurchaseAttemptCommand({
+        accountId: ACCOUNT_ID,
+        depositId: BOUGHT_DEPOSIT_ID,
+        kind,
+        valueCents,
+        at: BOUGHT_AT,
+    });
 
-const bidsKept = async () =>
-    (await container.get(PURCHASE_ATTEMPTS_DAO).findAll(ACCOUNT_ID, BOUGHT_DEPOSIT_ID)).map(({ bidCents }) => bidCents);
+const withdrawal = () => recordAttempt(FIXED_PRICE_CENTS, PurchaseAttemptKind.WITHDRAWAL);
+
+const attemptsKept = async () =>
+    (await container.get(PURCHASE_ATTEMPTS_DAO).findAll(ACCOUNT_ID, BOUGHT_DEPOSIT_ID)).map(({ kind, valueCents }) => ({
+        kind,
+        valueCents,
+    }));
 
 let container: Container;
 
@@ -30,7 +43,7 @@ describe("RecordPurchaseAttemptCommandHandler", () => {
     it("Should remember the bid the account placed on the deposit", async () => {
         await container.get(RECORD_PURCHASE_ATTEMPT_HANDLER).handle(recordAttempt());
 
-        expect(await bidsKept()).toEqual([FIRST_BID_CENTS]);
+        expect(await attemptsKept()).toEqual([{ kind: PurchaseAttemptKind.BID, valueCents: FIRST_BID_CENTS }]);
     });
 
     it("Should remember every bid the account placed on the deposit", async () => {
@@ -39,7 +52,10 @@ describe("RecordPurchaseAttemptCommandHandler", () => {
 
         await handler.handle(recordAttempt(COUNTER_BID_CENTS));
 
-        expect(await bidsKept()).toEqual([FIRST_BID_CENTS, COUNTER_BID_CENTS]);
+        expect(await attemptsKept()).toEqual([
+            { kind: PurchaseAttemptKind.BID, valueCents: FIRST_BID_CENTS },
+            { kind: PurchaseAttemptKind.BID, valueCents: COUNTER_BID_CENTS },
+        ]);
     });
 
     it("Should remember the same bid only once", async () => {
@@ -48,12 +64,21 @@ describe("RecordPurchaseAttemptCommandHandler", () => {
 
         await handler.handle(recordAttempt());
 
-        expect(await bidsKept()).toEqual([FIRST_BID_CENTS]);
+        expect(await attemptsKept()).toHaveLength(1);
     });
 
-    it("Should remember a withdrawal at the fixed price as no bid", async () => {
-        await container.get(RECORD_PURCHASE_ATTEMPT_HANDLER).handle(recordAttempt(null));
+    it("Should remember a withdrawal at its fixed price", async () => {
+        await container.get(RECORD_PURCHASE_ATTEMPT_HANDLER).handle(withdrawal());
 
-        expect(await bidsKept()).toEqual([null]);
+        expect(await attemptsKept()).toEqual([{ kind: PurchaseAttemptKind.WITHDRAWAL, valueCents: FIXED_PRICE_CENTS }]);
+    });
+
+    it("Should remember the same withdrawal only once", async () => {
+        const handler = container.get(RECORD_PURCHASE_ATTEMPT_HANDLER);
+        await handler.handle(withdrawal());
+
+        await handler.handle(withdrawal());
+
+        expect(await attemptsKept()).toHaveLength(1);
     });
 });

@@ -1,11 +1,10 @@
 import type { EventListener } from "@/packages/application/event-listener";
 import type { EventBus } from "@/packages/application/event-bus";
 import { PurchaseAttemptedEvent } from "@/contexts/shared-kernel/events/purchase-attempted.event";
+import { PurchaseAttemptKind } from "@/contexts/shared-kernel/events/purchase-attempt-kind";
 import { ItemWithdrawnEvent } from "./item-withdrawn.event";
 
 export class OnItemWithdrawnAnnounceAttempt implements EventListener<ItemWithdrawnEvent> {
-    private static readonly NO_BID = null;
-
     constructor(private readonly integrationBus: EventBus) {}
 
     subscribedTo(): string {
@@ -16,7 +15,8 @@ export class OnItemWithdrawnAnnounceAttempt implements EventListener<ItemWithdra
         const attempt = new PurchaseAttemptedEvent({
             accountId: payload.accountId,
             depositId: payload.itemId,
-            bidCents: OnItemWithdrawnAnnounceAttempt.NO_BID,
+            kind: PurchaseAttemptKind.WITHDRAWAL,
+            valueCents: payload.value,
         });
         return this.integrationBus.publish([attempt]);
     }
