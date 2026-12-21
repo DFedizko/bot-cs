@@ -20,6 +20,8 @@ import { LogContextAlsAdapter } from "../logging/log-context.als-adapter";
 import { LoggerPinoAdapter } from "../logging/logger.pino-adapter";
 import { pinoOptions } from "../logging/pino-options";
 import { logDestinations } from "../logging/log-destinations";
+import { LogDestinationFallbackDecorator } from "../logging/log-destination.fallback-decorator";
+import { PACKAGES_LOG_EVENTS } from "@/packages/application/log-events";
 import { DEFAULT_LOG_DIRECTORY, DEFAULT_LOG_LEVEL, DEFAULT_LOG_RETENTION_DAYS } from "../logging/log-defaults";
 import { EventBusInMemoryAsync } from "../event-bus/event-bus.in-memory-async";
 import { EventBusInMemorySync } from "../event-bus/event-bus.in-memory-sync";
@@ -58,6 +60,7 @@ import {
 
 const HTTP_CLIENT_PROVIDER = "axios";
 const NO_CORRELATION: LogCorrelation = {};
+const STDOUT = 1;
 
 export class PackagesModule extends ContainerModule {
     constructor(env: AppEnv, correlation: LogCorrelation = NO_CORRELATION) {
@@ -137,7 +140,7 @@ export class PackagesModule extends ContainerModule {
     }
 
     private static createLogDestination(env: AppEnv): DestinationStream {
-        return pino.transport(
+        const transport = pino.transport(
             logDestinations({
                 nodeEnv: env.NODE_ENV,
                 level: env.LOG_LEVEL ?? DEFAULT_LOG_LEVEL,
@@ -145,6 +148,16 @@ export class PackagesModule extends ContainerModule {
                 retentionDays: env.LOG_RETENTION_DAYS ?? DEFAULT_LOG_RETENTION_DAYS,
             }),
         );
+        return new LogDestinationFallbackDecorator(
+            transport,
+            () => pino.destination({ dest: STDOUT, sync: true }),
+            (error) => PackagesModule.reportLogFailure(error),
+        );
+    }
+
+    private static reportLogFailure(error: unknown): void {
+        const message = error instanceof Error ? error.message : String(error);
+        process.stderr.write(`${JSON.stringify({ event: PACKAGES_LOG_EVENTS.LOG_DESTINATION_FAILED, message })}\n`);
     }
 
     private static createLogger(env: AppEnv, context: LogContext, destination: DestinationStream): LoggerPinoAdapter {
