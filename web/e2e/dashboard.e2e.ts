@@ -26,6 +26,7 @@ SCREENS.forEach(({ width, height }) => {
         await page.setViewportSize({ width, height });
         await page.emulateMedia({ reducedMotion: "reduce" });
         await page.goto(DASHBOARD_PATH);
+        await expect(page.getByRole("figure", { name: /Realized profit per/ })).toBeVisible();
         await expect(page.getByRole("figure", { name: "Expected capital per month" })).toBeVisible();
 
         await page.screenshot({ path: testInfo.outputPath(`dashboard-${width}x${height}.png`) });

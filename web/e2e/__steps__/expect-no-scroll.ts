@@ -2,6 +2,7 @@ import { expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
 const MIN_CHART_HEIGHT = 160;
+const CHART_COUNT = 2;
 
 const findClippedBoxes = (page: Page) =>
     page.evaluate(() => {
@@ -20,5 +21,7 @@ const chartHeights = (page: Page) =>
 
 export async function expectNoScroll(page: Page) {
     expect(await findClippedBoxes(page)).toEqual([]);
-    expect((await chartHeights(page)).every((height) => height >= MIN_CHART_HEIGHT)).toBe(true);
+    const heights = await chartHeights(page);
+    expect(heights).toHaveLength(CHART_COUNT);
+    expect(heights.every((height) => height >= MIN_CHART_HEIGHT)).toBe(true);
 }
