@@ -14,6 +14,7 @@ describe("LOG_REDACTION", () => {
         ["a cookie", { response: { headers: { ["set-cookie"]: SECRET } } }],
         ["an access token", { body: { data: { access_token: SECRET } } }],
         ["a trade URL", { sale: { tradeUrl: SECRET } }],
+        ["a trade URL deep in a raw marketplace payload", { payload: [{ data: { metadata: { trade_url: SECRET } } }] }],
     ])("Should never write %s", (_name, fields) => {
         const { logger, lines } = pinoLines();
 

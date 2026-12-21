@@ -1,5 +1,6 @@
 const CENSOR = "[REDACTED]";
-const NESTING_PREFIXES = ["", "*.", "*.*.", "*.*.*."];
+const MAX_NESTING = 6;
+const NESTING_PREFIXES = Array.from({ length: MAX_NESTING + 1 }, (_, depth) => "*.".repeat(depth));
 const SECRET_KEYS = [
     "apiKey",
     "api_key",
