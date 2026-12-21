@@ -1,7 +1,7 @@
 import { Bar, BarChart, CartesianGrid, Cell, ReferenceLine, Tooltip, XAxis, YAxis } from "recharts";
 import { Chart } from "@/shared/ui/components/chart";
 import type { CapitalForecastViewModel } from "../../view-model/hooks/useCapitalForecast";
-import { formatAxisValue } from "./chart-axis-ticks";
+import { formatAxisValue } from "./format-axis-value";
 import { CHART_COLORS } from "./chart-colors";
 import { CHART_MOTION } from "./chart-motion";
 import { ChartDataTable } from "./chart-data-table";

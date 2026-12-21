@@ -43,4 +43,13 @@ describe("resolvePeriod", () => {
 
         expect(resolvePeriod(searchOf("custom", range), NOW, SUNDAY).to).toEqual(NOW);
     });
+
+    it("Should fall back to this month for a custom period that starts in the future", () => {
+        const range = { from: "2027-01-01T03:00:00.000Z", to: "2027-01-05T03:00:00.000Z" };
+
+        expect(isoOf(resolvePeriod(searchOf("custom", range), NOW, SUNDAY))).toEqual([
+            "2026-12-01T03:00:00.000Z",
+            "2026-12-21T18:30:00.000Z",
+        ]);
+    });
 });

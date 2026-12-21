@@ -1,7 +1,8 @@
-import { describe, expect, it } from "bun:test";
-import { screen } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "bun:test";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderApp } from "@/__builders__/render-app";
+import { FAKE_NOW } from "@/__fakes__/create-fake-user-calendar";
 import { mockBotApiMock } from "@/__mocks__/mock-bot-api.mock";
 import { mswServer } from "@/__setup__/msw-server";
 import { tradesSummaryPendingMock } from "@/features/dashboard/__mocks__/trades-summary-pending.mock";
@@ -11,12 +12,20 @@ import {
     profitOverTimeFailureMock,
     tradesSummaryFailureMock,
 } from "@/features/dashboard/__mocks__/dashboard-failure.mock";
+import { captureDashboardQueries } from "./__builders__/capture-dashboard-queries";
 import { DASHBOARD_PATH, renderDashboard } from "./__builders__/render-dashboard";
+
+const LATER = "2026-12-21T16:05:00-03:00";
+const LATER_ISO = "2026-12-21T19:05:00.000Z";
 
 const NO_TRADES = { creditedTrades: 0, totalProfitCents: 0, averageReturnBps: null, averageCycleTimeMs: null };
 const NO_FORECAST = { bars: [], dailyReturnPpm: null, monthlyGrowthPpm: null };
 
 describe("DashboardPage states", () => {
+    afterEach(() => {
+        mswServer.events.removeAllListeners();
+    });
+
     it("Should keep the layout with skeletons while the dashboard loads", async () => {
         mswServer.use(tradesSummaryPendingMock(), ...dashboardMock(), ...mockBotApiMock());
 
@@ -60,6 +69,29 @@ describe("DashboardPage states", () => {
         renderApp(DASHBOARD_PATH);
 
         expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't load the summary");
+    });
+
+    it("Should still chart the profit when the summary doesn't load", async () => {
+        mswServer.use(tradesSummaryFailureMock(), ...dashboardMock(), ...mockBotApiMock());
+
+        renderApp(DASHBOARD_PATH);
+
+        expect(await screen.findByRole("figure", { name: "Realized profit per day" })).toBeInTheDocument();
+    });
+
+    it("Should ask for the period up to the time of the new request when trying again", async () => {
+        const user = userEvent.setup();
+        const clock = { now: FAKE_NOW };
+        mswServer.use(profitOverTimeFailureMock(), ...dashboardMock(), ...mockBotApiMock());
+        renderApp(DASHBOARD_PATH, { calendar: { now: () => clock.now } });
+        await screen.findByText(/Couldn't load the profit/);
+        mswServer.resetHandlers(...dashboardMock(), ...mockBotApiMock());
+        const queries = captureDashboardQueries("profit-over-time");
+        clock.now = LATER;
+
+        await user.click(screen.getByRole("button", { name: "Try again" }));
+
+        await waitFor(() => expect(queries.map((query) => query.get("to"))).toEqual([LATER_ISO]));
     });
 
     it("Should load the chart again when asked to try again", async () => {

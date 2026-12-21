@@ -103,4 +103,12 @@ describe("DashboardPage custom period", () => {
 
         expect(router.state.location.search).toEqual({});
     });
+
+    it("Should ask for this month for a custom link that starts in the future", async () => {
+        const queries = captureDashboardQueries("summary");
+
+        await renderDashboard({ search: "?period=custom&from=2027-01-01T03:00:00.000Z&to=2027-01-05T03:00:00.000Z" });
+
+        expect(queries.map((query) => query.get("from"))).toEqual(["2026-12-01T03:00:00.000Z"]);
+    });
 });

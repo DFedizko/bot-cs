@@ -1,6 +1,7 @@
 import type { DashboardSearch } from "./dashboard-search";
 import type { Period } from "./period";
 import type { PeriodPreset } from "./period-preset";
+import { startOfDay } from "./start-of-day";
 import type { WeekDay } from "./week-day";
 
 const DAY_MS = 86_400_000;
@@ -11,8 +12,6 @@ const ONE_MS = 1;
 const ONE_YEAR = 1;
 
 type PeriodResolver = (now: Date, weekStartsOn: WeekDay) => Period;
-
-const startOfDay = (instant: Date) => new Date(instant.getFullYear(), instant.getMonth(), instant.getDate());
 
 const startOfYear = (year: number) => new Date(year, JANUARY, FIRST_DAY);
 
@@ -35,10 +34,13 @@ const RESOLVERS: Readonly<Record<Exclude<PeriodPreset, "custom">, PeriodResolver
 
 const earlierOf = (instant: Date, now: Date) => (instant.getTime() > now.getTime() ? now : instant);
 
+const FALLBACK_PRESET = "this-month";
+
+const startsInFuture = (from: string, now: Date) => new Date(from).getTime() > now.getTime();
+
 export function resolvePeriod(search: DashboardSearch, now: Date, weekStartsOn: WeekDay): Period {
-    if (search.period !== "custom" || !search.from || !search.to) {
-        const preset = search.period === "custom" ? "this-month" : search.period;
-        return RESOLVERS[preset](now, weekStartsOn);
-    }
+    if (search.period !== "custom") return RESOLVERS[search.period](now, weekStartsOn);
+    if (!search.from || !search.to || startsInFuture(search.from, now))
+        return RESOLVERS[FALLBACK_PRESET](now, weekStartsOn);
     return { from: new Date(search.from), to: earlierOf(new Date(search.to), now) };
 }

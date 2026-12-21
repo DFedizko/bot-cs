@@ -38,4 +38,13 @@ describe("checkCustomPeriod", () => {
 
         expect([period, error]).toEqual([null, "Pick a start and an end day"]);
     });
+
+    it("Should ask for both times before it can be applied", () => {
+        const { period, error } = checkCustomPeriod(
+            { fromDay: day(5), fromTime: "", toDay: day(10), toTime: "09:00" },
+            NOW,
+        );
+
+        expect([period, error]).toEqual([null, "Pick a start and an end time"]);
+    });
 });

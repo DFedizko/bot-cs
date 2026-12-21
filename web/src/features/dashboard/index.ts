@@ -9,4 +9,4 @@ export type { WeekDay } from "./model/week-day";
 export { validateDashboardSearch } from "./model/validate-dashboard-search";
 export type { RawDashboardSearch } from "./model/validate-dashboard-search";
 export { DEFAULT_DASHBOARD_SEARCH } from "./model/default-dashboard-search";
-export type { DashboardSearch, SearchChangeOptions } from "./model/dashboard-search";
+export type { DashboardSearch } from "./model/dashboard-search";

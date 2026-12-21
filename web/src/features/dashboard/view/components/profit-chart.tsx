@@ -2,7 +2,7 @@ import { useId } from "react";
 import { Area, AreaChart, CartesianGrid, ReferenceLine, Tooltip, XAxis, YAxis } from "recharts";
 import { Chart } from "@/shared/ui/components/chart";
 import type { ProfitChartViewModel } from "../../view-model/hooks/useProfitChart";
-import { formatAxisValue } from "./chart-axis-ticks";
+import { formatAxisValue } from "./format-axis-value";
 import { CHART_COLORS } from "./chart-colors";
 import { CHART_MOTION } from "./chart-motion";
 import { ChartDataTable } from "./chart-data-table";
@@ -19,12 +19,13 @@ const TICK_GAP = 24;
 const MARGIN = { top: 8, right: 8, bottom: 0, left: 0 };
 const DASHES = "3 3";
 
-type ProfitChartProps = Pick<ProfitChartViewModel, "points" | "bucketLabel" | "zeroOffset">;
+type ProfitChartProps = Pick<ProfitChartViewModel, "points" | "bucketLabel" | "zeroOffset" | "isFlat">;
 
-export function ProfitChart({ points, bucketLabel, zeroOffset }: ProfitChartProps) {
+export function ProfitChart({ points, bucketLabel, zeroOffset, isFlat }: ProfitChartProps) {
     const id = useId();
     const strokeId = `${id}-stroke`;
     const fillId = `${id}-fill`;
+    const flatColor = points[0]?.tone === "negative" ? CHART_COLORS.negative : CHART_COLORS.positive;
     return (
         <figure
             aria-label={`Realized profit per ${bucketLabel.toLowerCase()}`}
@@ -55,7 +56,7 @@ export function ProfitChart({ points, bucketLabel, zeroOffset }: ProfitChartProp
                     <Area
                         type="monotone"
                         dataKey="value"
-                        stroke={`url(#${strokeId})`}
+                        stroke={isFlat ? flatColor : `url(#${strokeId})`}
                         strokeWidth={STROKE_WIDTH}
                         fill={`url(#${fillId})`}
                         activeDot={{ r: ACTIVE_DOT_RADIUS, stroke: CHART_COLORS.surface, fill: CHART_COLORS.accent }}
