@@ -28,7 +28,7 @@ import {
     WITHDRAW_ITEM_HANDLER,
 } from "@/contexts/trading/bidding/external/di/bidding.identifiers";
 import type { WantedItemRepository } from "@/contexts/trading/bidding/application/wanted-item.repository";
-import { COMMAND_BUS, COMMAND_HANDLER } from "@/packages/external/di/packages.identifiers";
+import { COMMAND_BUS, COMMAND_HANDLER, EVENT_LISTENER } from "@/packages/external/di/packages.identifiers";
 import { CsgoempireAuctionHttpAdapter } from "@/contexts/trading/bidding/external/http/csgoempire/csgoempire-auction.http.adapter";
 import { CsgoempireTradeHttpAdapter } from "@/contexts/trading/bidding/external/http/csgoempire/csgoempire-trade.http.adapter";
 import { ActiveTradesGatewayCsgAdapter } from "@/contexts/trading/bidding/infrastructure/gateways/active-trades.gateway.csg-adapter";
@@ -155,6 +155,16 @@ describe.each(ENVIRONMENTS)("BiddingModule in %s", (nodeEnv) => {
         const listener = await fakeExternals(container).getAsync(identifier);
 
         expect(listener).toBeInstanceOf(implementation);
+    });
+
+    it("Should subscribe the bidding event listeners to the core event bus", async () => {
+        const listeners = await fakeExternals(container).getAllAsync(EVENT_LISTENER);
+
+        expect(listeners).toEqual([
+            await container.getAsync(ON_APPROVED_IN_AUCTION),
+            await container.getAsync(ON_OUTBID),
+            await container.getAsync(ON_APPROVED_OFF_AUCTION),
+        ]);
     });
 
     it("Should register the bidding command handlers on the command bus", async () => {
