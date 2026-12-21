@@ -1,6 +1,7 @@
 import type { ContainerModuleLoadOptions } from "inversify";
 import { ASYNC_EVENT_LISTENER } from "@/packages/external/di/packages.identifiers";
 import type { DeferredCommandQueue } from "@/packages/application/deferred-command-queue";
+import { OnPurchaseAttemptedRecord } from "../../application/record-purchase-attempt/on-purchase-attempted-record";
 import { OnPurchaseConfirmedRecord } from "../../application/record-purchase/on-purchase-confirmed-record";
 import { OnItemReceivedRecord } from "../../application/record-receipt/on-item-received-record";
 import { OnItemDepositedRecord } from "../../application/record-listing/on-item-deposited-record";
@@ -13,6 +14,7 @@ import { OnSaleOfferCancelledRecord } from "../../application/record-deposit-end
 import { TRADE_RECORD_COMMAND_QUEUE } from "./trade-records.identifiers";
 
 const FACT_LISTENERS = [
+    OnPurchaseAttemptedRecord,
     OnPurchaseConfirmedRecord,
     OnItemReceivedRecord,
     OnItemDepositedRecord,

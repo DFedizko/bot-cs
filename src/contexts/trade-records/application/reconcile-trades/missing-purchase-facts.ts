@@ -1,7 +1,7 @@
 import type { Command } from "@/packages/building-blocks/command";
 import { TradeRecordStatus } from "../../domain/trade-record/trade-record-status";
 import type { TradeRecord } from "../../domain/trade-record/trade-record";
-import { RecordManualPurchaseCommand } from "../record-manual-purchase/record-manual-purchase.command";
+import { RecordPurchaseCommand } from "../record-purchase/record-purchase.command";
 import { RecordReceiptCommand } from "../record-receipt/record-receipt.command";
 import type { TradeRecordRepository } from "../trade-record.repository";
 import type { FailedPurchasesDao } from "./failed-purchases.dao";
@@ -20,15 +20,16 @@ export class MissingPurchaseFacts {
         const record = await this.records.findByPurchaseId(purchase.purchaseId);
         if (!record && (await this.failedPurchases.holds(purchase.purchaseId))) return [];
         return [
-            ...(record ? [] : [this.manualPurchaseOf(accountId, purchase)]),
+            ...(record ? [] : [this.purchaseOf(accountId, purchase)]),
             ...(this.awaitsReceipt(record) ? this.receiptOf(purchase) : []),
         ];
     }
 
-    private manualPurchaseOf(accountId: number, purchase: HistoricalPurchase): Command {
-        return new RecordManualPurchaseCommand({
+    private purchaseOf(accountId: number, purchase: HistoricalPurchase): Command {
+        return new RecordPurchaseCommand({
             accountId,
             purchaseId: purchase.purchaseId,
+            depositId: purchase.depositId,
             marketHashName: purchase.marketHashName,
             purchaseCents: purchase.purchaseCents,
             recommendedCents: purchase.recommendedCents,

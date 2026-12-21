@@ -1,15 +1,18 @@
 import type { Container } from "inversify";
 import { testContainer } from "@/__builders__/test-container.builder";
 import {
+    RECORD_PURCHASE_ATTEMPT_HANDLER,
     RECORD_PURCHASE_HANDLER,
     TRADE_RECORD_EVENTS_DAO,
 } from "@/contexts/trade-records/external/di/trade-records.identifiers";
 import { RecordPurchaseCommand } from "@/contexts/trade-records/application/record-purchase/record-purchase.command";
+import { RecordPurchaseAttemptCommand } from "@/contexts/trade-records/application/record-purchase-attempt/record-purchase-attempt.command";
 import { TradeRecordStatus } from "@/contexts/trade-records/domain/trade-record/trade-record-status";
 import { TradeRecordOrigin } from "@/contexts/trade-records/domain/trade-record/trade-record-origin";
 import {
     ACCOUNT_ID,
     BOUGHT_AT,
+    BOUGHT_DEPOSIT_ID,
     MARKET_HASH_NAME,
     PURCHASE_CENTS,
     PURCHASE_ID,
@@ -18,16 +21,28 @@ import {
 } from "../../domain/trade-record/__builders__/trade-record-history.builder";
 import { projectionOf } from "../__builders__/saved-trade-record.builder";
 
+const OTHER_ACCOUNT_ID = 404220;
+const OTHER_DEPOSIT_ID = 370950022;
+const ATTEMPTED_AT = BOUGHT_AT - 1;
+
 const recordPurchase = () =>
     new RecordPurchaseCommand({
         accountId: ACCOUNT_ID,
         purchaseId: PURCHASE_ID,
+        depositId: BOUGHT_DEPOSIT_ID,
         marketHashName: MARKET_HASH_NAME,
         purchaseCents: PURCHASE_CENTS,
         recommendedCents: RECOMMENDED_CENTS,
         wearFloat: WEAR_FLOAT,
         at: BOUGHT_AT,
     });
+
+const attempted = (accountId = ACCOUNT_ID, depositId = BOUGHT_DEPOSIT_ID) =>
+    container
+        .get(RECORD_PURCHASE_ATTEMPT_HANDLER)
+        .handle(new RecordPurchaseAttemptCommand({ accountId, depositId, at: ATTEMPTED_AT }));
+
+const originOfTheRecord = async () => (await projectionOf(container))[0]?.origin;
 
 let container: Container;
 
@@ -37,6 +52,8 @@ describe("RecordPurchaseCommandHandler", () => {
     });
 
     it("Should open a trade record of the bot's purchase, on its way to us", async () => {
+        await attempted();
+
         await container.get(RECORD_PURCHASE_HANDLER).handle(recordPurchase());
 
         const [row] = await projectionOf(container);
@@ -49,6 +66,28 @@ describe("RecordPurchaseCommandHandler", () => {
             wearFloat: WEAR_FLOAT,
             boughtAt: BOUGHT_AT,
         });
+    });
+
+    it("Should take a purchase no bot attempt explains as bought by hand", async () => {
+        await container.get(RECORD_PURCHASE_HANDLER).handle(recordPurchase());
+
+        expect(await originOfTheRecord()).toBe(TradeRecordOrigin.MANUAL);
+    });
+
+    it("Should take a purchase of another deposit than the bot tried to buy as bought by hand", async () => {
+        await attempted(ACCOUNT_ID, OTHER_DEPOSIT_ID);
+
+        await container.get(RECORD_PURCHASE_HANDLER).handle(recordPurchase());
+
+        expect(await originOfTheRecord()).toBe(TradeRecordOrigin.MANUAL);
+    });
+
+    it("Should take a purchase another account tried to buy as bought by hand", async () => {
+        await attempted(OTHER_ACCOUNT_ID);
+
+        await container.get(RECORD_PURCHASE_HANDLER).handle(recordPurchase());
+
+        expect(await originOfTheRecord()).toBe(TradeRecordOrigin.MANUAL);
     });
 
     it("Should record nothing when the same purchase is confirmed again", async () => {

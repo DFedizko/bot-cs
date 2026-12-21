@@ -55,6 +55,7 @@ const CASES: [string, Event<unknown>, Command][] = [
         new RecordPurchaseCommand({
             accountId: ACCOUNT_ID,
             purchaseId: PURCHASE_ID,
+            depositId: BOUGHT_DEPOSIT_ID,
             marketHashName: NAME,
             purchaseCents: CENTS,
             recommendedCents: null,

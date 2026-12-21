@@ -6,6 +6,7 @@ import type {
     TradeHistoryGateway,
 } from "../../application/reconcile-trades/trade-history.gateway";
 import type { CsgTradeHistoryHttp } from "../http/csgoempire/csg-trade-history.http";
+import type { Logger } from "@/packages/application/logger";
 import type { RecommendedPriceTranslator } from "../http/csgoempire/recommended-price.translator";
 import type { GetTrade, Trade } from "../http/csgoempire/get-trade";
 import type {
@@ -27,6 +28,7 @@ export class TradeHistoryGatewayCsgAdapter implements TradeHistoryGateway {
     constructor(
         private readonly http: CsgTradeHistoryHttp,
         private readonly recommendedPrice: RecommendedPriceTranslator,
+        private readonly logger: Logger,
     ) {}
 
     async readSince(since: number): Promise<TradeHistory> {
@@ -82,8 +84,10 @@ export class TradeHistoryGatewayCsgAdapter implements TradeHistoryGateway {
         const request = { id: invoice.data.metadata.deposit_id, type: "withdrawal" } as const;
         const trade = this.tradeOf(await this.http.getTrade(request));
         if (!trade) return undefined;
+        this.alertUnlikeDeposit(trade, request.id);
         return {
             purchaseId: trade.id,
+            depositId: invoice.data.metadata.deposit_id,
             marketHashName: trade.item.market_name,
             wearFloat: trade.item.wear,
             purchaseCents: trade.total_value,
@@ -91,6 +95,13 @@ export class TradeHistoryGatewayCsgAdapter implements TradeHistoryGateway {
             boughtAt: invoice.timestamp_raw,
             receivedAt: this.receivedAtOf(trade),
         };
+    }
+
+    private alertUnlikeDeposit(trade: Trade, depositId: number): void {
+        if (trade.item_id === depositId) return;
+        this.logger.error(
+            `[trade-record-alert] Purchase ${trade.id} names item ${trade.item_id}, but its invoice names deposit ${depositId}`,
+        );
     }
 
     private tradeOf(response: GetTrade.Response | GetTrade.NotFoundResponse): Trade | undefined {

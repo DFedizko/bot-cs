@@ -8,7 +8,8 @@ import type { RecordDeliveryCommand } from "../../application/record-delivery/re
 import type { RecordReversalWindowCommand } from "../../application/record-reversal-window/record-reversal-window.command";
 import type { RecordCreditCommand } from "../../application/record-credit/record-credit.command";
 import type { RecordDepositEndingCommand } from "../../application/record-deposit-ending/record-deposit-ending.command";
-import type { RecordManualPurchaseCommand } from "../../application/record-manual-purchase/record-manual-purchase.command";
+import type { RecordPurchaseAttemptCommand } from "../../application/record-purchase-attempt/record-purchase-attempt.command";
+import type { PurchaseAttemptsDao } from "../../application/purchase-attempts.dao";
 import type { SetCostCommand } from "../../application/set-cost/set-cost.command";
 import type { WriteNotesCommand } from "../../application/write-notes/write-notes.command";
 import type { CsgTradeHistoryHttp } from "../../infrastructure/http/csgoempire/csg-trade-history.http";
@@ -61,8 +62,9 @@ export const RECORD_REVERSAL_WINDOW_HANDLER =
 export const RECORD_CREDIT_HANDLER = identifier<CommandHandler<RecordCreditCommand>>("RecordCreditHandler");
 export const RECORD_DEPOSIT_ENDING_HANDLER =
     identifier<CommandHandler<RecordDepositEndingCommand>>("RecordDepositEndingHandler");
-export const RECORD_MANUAL_PURCHASE_HANDLER =
-    identifier<CommandHandler<RecordManualPurchaseCommand>>("RecordManualPurchaseHandler");
+export const RECORD_PURCHASE_ATTEMPT_HANDLER =
+    identifier<CommandHandler<RecordPurchaseAttemptCommand>>("RecordPurchaseAttemptHandler");
+export const PURCHASE_ATTEMPTS_DAO = identifier<PurchaseAttemptsDao>("TradeRecordPurchaseAttemptsDao");
 export const SET_COST_HANDLER = identifier<CommandHandler<SetCostCommand>>("SetCostHandler");
 export const WRITE_NOTES_HANDLER = identifier<CommandHandler<WriteNotesCommand>>("WriteNotesHandler");
 export const CSG_TRADE_HISTORY_HTTP = identifier<CsgTradeHistoryHttp>("CsgTradeHistoryHttp");

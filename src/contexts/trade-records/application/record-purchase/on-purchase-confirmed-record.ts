@@ -11,6 +11,7 @@ export class OnPurchaseConfirmedRecord extends DeferredCommandListener<PurchaseC
         return new RecordPurchaseCommand({
             accountId: payload.accountId,
             purchaseId: payload.purchaseId,
+            depositId: payload.depositId,
             marketHashName: payload.marketHashName,
             purchaseCents: payload.priceCents,
             recommendedCents: payload.recommendedPriceCents,

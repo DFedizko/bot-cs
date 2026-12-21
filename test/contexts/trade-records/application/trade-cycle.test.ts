@@ -14,6 +14,8 @@ import { TradeRecordStatus } from "@/contexts/trade-records/domain/trade-record/
 import { ItemReceivedEvent } from "@/contexts/shared-kernel/events/item-received.event";
 import { ItemSoldEvent } from "@/contexts/shared-kernel/events/item-sold.event";
 import { PurchaseConfirmedEvent } from "@/contexts/shared-kernel/events/purchase-confirmed.event";
+import { PurchaseAttemptedEvent } from "@/contexts/shared-kernel/events/purchase-attempted.event";
+import { TradeRecordOrigin } from "@/contexts/trade-records/domain/trade-record/trade-record-origin";
 import type { TimerFakeAdapter } from "@/packages/external/scheduling/timer.fake-adapter";
 import { tradeCycleFacts } from "./__mocks__/trade-cycle-facts.mock";
 import {
@@ -33,6 +35,26 @@ const SALE_ATTEMPTS = 6;
 const DAILY_RETURN_PPM = 9827;
 const RECOMMENDED_COINS = 3.28;
 const ALERT_PREFIX = "[trade-record-alert]";
+const PRODUCTION_ACCOUNT_ID = 7170787;
+const BOT_PURCHASE = { purchaseId: 31359478, depositId: 370997141 };
+const MANUAL_PURCHASE = { purchaseId: 31356600, depositId: 370950022 };
+
+const confirmed = ({ purchaseId, depositId }: typeof BOT_PURCHASE) =>
+    new PurchaseConfirmedEvent({
+        accountId: PRODUCTION_ACCOUNT_ID,
+        purchaseId,
+        depositId,
+        marketHashName: MARKET_HASH_NAME,
+        priceCents: PURCHASE_CENTS,
+        recommendedPriceCents: null,
+        wearFloat: null,
+        reportedAt: BOUGHT_AT,
+    });
+
+const originsByPurchase = async () =>
+    Object.fromEntries(
+        (await container.get(TRADE_RECORDS_PROJECTION_DAO).readAll()).map((row) => [row.purchaseId, row.origin]),
+    );
 
 const purchaseInCoins = () =>
     new PurchaseConfirmedEvent({
@@ -137,5 +159,19 @@ describe("Recording a trade cycle", () => {
         await record([purchaseInCoins()]);
 
         expect(await container.get(TRADE_RECORD_EVENTS_DAO).readAll()).toEqual([]);
+    });
+
+    it("Should record as the bot's only the purchase of a deposit the bot tried to buy", async () => {
+        const attempt = new PurchaseAttemptedEvent({
+            accountId: PRODUCTION_ACCOUNT_ID,
+            depositId: BOT_PURCHASE.depositId,
+        });
+
+        await recordInOrder([attempt, confirmed(BOT_PURCHASE), confirmed(MANUAL_PURCHASE)]);
+
+        expect(await originsByPurchase()).toEqual({
+            [BOT_PURCHASE.purchaseId]: TradeRecordOrigin.BOT,
+            [MANUAL_PURCHASE.purchaseId]: TradeRecordOrigin.MANUAL,
+        });
     });
 });

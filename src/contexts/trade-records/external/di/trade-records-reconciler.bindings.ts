@@ -108,12 +108,13 @@ const bindTradeHistory = ({ bind }: ContainerModuleLoadOptions): void => {
         .inSingletonScope();
     bind(TRADE_HISTORY_GATEWAY)
         .toResolvedValue(
-            (http: CsgTradeHistoryHttp, backoff: RetryPolicy, timer: Timer, pace: Timer) =>
+            (http: CsgTradeHistoryHttp, backoff: RetryPolicy, timer: Timer, pace: Timer, logger: Logger) =>
                 new TradeHistoryGatewayCsgAdapter(
                     new CsgTradeHistoryHttpRateLimited(new CsgTradeHistoryHttpPaced(http, pace), backoff, timer),
                     new RecommendedPriceTranslator(),
+                    logger,
                 ),
-            [CSG_TRADE_HISTORY_HTTP, TRADE_HISTORY_BACKOFF, TRADE_RECORD_TIMER, TRADE_HISTORY_PACE_TIMER],
+            [CSG_TRADE_HISTORY_HTTP, TRADE_HISTORY_BACKOFF, TRADE_RECORD_TIMER, TRADE_HISTORY_PACE_TIMER, LOGGER],
         )
         .inSingletonScope();
 };

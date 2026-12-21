@@ -15,6 +15,7 @@ export type CsgTradeHistoryScenario = {
     transactions?: Transaction[];
     withdrawals?: Trade[];
     deposits?: Trade[];
+    withdrawalsUnderDeposit?: [number, Trade][];
     rateLimitedCalls?: number;
 };
 
@@ -28,7 +29,10 @@ export class CsgTradeHistoryHttpFakeAdapter implements CsgTradeHistoryHttp {
     constructor(scenario: CsgTradeHistoryScenario = {}) {
         this.transactions = [];
         this.append(...(scenario.transactions ?? []));
-        this.withdrawals = new Map((scenario.withdrawals ?? []).map((trade) => [trade.item_id, trade]));
+        this.withdrawals = new Map([
+            ...(scenario.withdrawals ?? []).map((trade): [number, Trade] => [trade.item_id, trade]),
+            ...(scenario.withdrawalsUnderDeposit ?? []),
+        ]);
         this.deposits = new Map((scenario.deposits ?? []).map((trade) => [trade.id, trade]));
         this.rateLimitedCalls = scenario.rateLimitedCalls ?? 0;
     }
