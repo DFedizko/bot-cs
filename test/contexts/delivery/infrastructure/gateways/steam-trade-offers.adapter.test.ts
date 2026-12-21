@@ -9,7 +9,7 @@ import { ACCOUNT_ID, ASSET_ID, SELLER_STEAM_ID } from "../../domain/__builders__
 import { OFFER_ID } from "../../domain/__builders__/received-offer.builder";
 
 const UNKNOWN_ACCOUNT_ID = 1;
-const HOLD_DAYS = 7;
+const HOLD_ENDS_AT = Date.parse("2026-12-28T00:00:00.000Z");
 const TIMED_OUT = "ETIMEDOUT";
 
 let container: Container;
@@ -28,11 +28,21 @@ describe("SteamTradeOffersAdapter", () => {
                 partnerSteamId: SELLER_STEAM_ID,
                 isActive: true,
                 isGlitched: false,
-                escrowDays: 0,
+                isOnHold: false,
                 itemsToGive: [],
                 itemsToReceive: [{ assetId: ASSET_ID, appId: 730 }],
             },
         ]);
+    });
+
+    it("Should tell an offer steam holds in escrow", async () => {
+        container
+            .rebind(STEAM_SESSIONS)
+            .toConstantValue(new SteamSessionsFakeAdapter([steamTradeOffer({ escrowEndsAt: HOLD_ENDS_AT })]));
+
+        const [offer] = await container.get(STEAM_TRADE_OFFERS).listReceivedActive(ACCOUNT_ID);
+
+        expect(offer.isOnHold).toBe(true);
     });
 
     it("Should log in with the credentials of the account", async () => {
@@ -68,7 +78,7 @@ describe("SteamTradeOffersAdapter", () => {
     it("Should say when the accepted offer went on hold", async () => {
         container
             .rebind(STEAM_SESSIONS)
-            .toConstantValue(new SteamSessionsFakeAdapter([steamTradeOffer({ escrowDays: HOLD_DAYS })]));
+            .toConstantValue(new SteamSessionsFakeAdapter(undefined, { holdOnAccept: true }));
 
         const outcome = await container.get(STEAM_TRADE_OFFERS).accept(ACCOUNT_ID, OFFER_ID);
 

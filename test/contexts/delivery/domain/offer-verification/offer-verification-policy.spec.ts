@@ -11,7 +11,6 @@ import {
 } from "../__builders__/received-offer.builder";
 
 const OTHER_APP_ID = 440;
-const HOLD_DAYS = 15;
 
 const policy = (sellerKnown = true): OfferVerificationPolicy =>
     OfferVerificationPolicy.forDelivery(delivery(sellerKnown ? {} : { sellerSteamId: undefined }));
@@ -81,7 +80,7 @@ describe("OfferVerificationPolicy", () => {
     });
 
     it("Should reject an offer with a trade hold", () => {
-        const verdict = policy().verify(receivedOffer({ escrowDays: HOLD_DAYS }));
+        const verdict = policy().verify(receivedOffer({ isOnHold: true }));
 
         expect(verdict.getReasons()).toEqual([OfferRejectionReason.TRADE_HOLD]);
     });

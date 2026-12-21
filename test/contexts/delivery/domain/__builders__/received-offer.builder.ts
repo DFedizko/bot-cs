@@ -14,7 +14,7 @@ export const receivedOffer = (overrides: Partial<ReceivedOfferProps> = {}): Rece
         partnerSteamId: SELLER_STEAM_ID,
         isActive: true,
         isGlitched: false,
-        escrowDays: 0,
+        isOnHold: false,
         itemsToGive: [],
         itemsToReceive: [expectedOfferItem],
         ...overrides,

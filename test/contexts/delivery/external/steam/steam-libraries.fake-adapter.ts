@@ -1,0 +1,162 @@
+import { EventEmitter } from "node:events";
+import SteamID from "steamid";
+import type {
+    SteamLibraries,
+    SteamLibraryAcceptStatus,
+    SteamLibraryClient,
+    SteamLibraryCommunity,
+    SteamLibraryError,
+    SteamLibraryItem,
+    SteamLibraryManager,
+    SteamLibraryOffer,
+    SteamLibraryPartner,
+    SteamLibrarySendStatus,
+    SteamOffersCallback,
+} from "@/contexts/delivery/external/steam/steam-libraries";
+import { STEAM_OFFER_STATE } from "@/contexts/delivery/infrastructure/steam/steam-trade-offer";
+import { SELLER_STEAM_ID } from "@/contexts/delivery/domain/__builders__/delivery.builder";
+import { OFFER_ID } from "@/contexts/delivery/domain/__builders__/received-offer.builder";
+import { steamEconItem } from "./__mocks__/steam-trade-offer.mock";
+
+export const RATE_LIMITED_ERROR = "HTTP error 429";
+
+const BOT_STEAM_ID = "76561198000000042";
+const SESSION_ID = "session";
+const WEB_COOKIES = ["sessionid=session"];
+
+export type SteamLibraryScenario = {
+    offersNeverAnswer?: boolean;
+    offersFailWith?: string;
+};
+
+export type FakeOfferProps = { id?: string; escrowEnds?: Date | null; state?: number };
+
+export class FakeSteamLibraryOffer implements SteamLibraryOffer {
+    readonly id: string;
+    readonly partner: SteamLibraryPartner = { getSteamID64: () => SELLER_STEAM_ID };
+    readonly message = "";
+    readonly itemsToGive: SteamLibraryItem[] = [];
+    readonly itemsToReceive: SteamLibraryItem[] = [steamEconItem()];
+    readonly isOurOffer = false;
+    readonly updated = null;
+    readonly escrowEnds: Date | null;
+    state: number;
+    acceptCalls = 0;
+    userDetailsCalls = 0;
+
+    constructor(props: FakeOfferProps = {}) {
+        this.id = props.id ?? OFFER_ID;
+        this.escrowEnds = props.escrowEnds ?? null;
+        this.state = props.state ?? STEAM_OFFER_STATE.ACTIVE;
+    }
+
+    isGlitched(): boolean {
+        return false;
+    }
+
+    addMyItem(): boolean {
+        return false;
+    }
+
+    send(callback: (error: SteamLibraryError, status: SteamLibrarySendStatus) => void): void {
+        callback(new Error("not sent"), "pending");
+    }
+
+    accept(_skip: boolean, callback: (error: SteamLibraryError, status: SteamLibraryAcceptStatus) => void): void {
+        this.acceptCalls += 1;
+        this.state = STEAM_OFFER_STATE.ACCEPTED;
+        callback(null, "accepted");
+    }
+
+    decline(callback: (error: SteamLibraryError) => void): void {
+        this.state = STEAM_OFFER_STATE.DECLINED;
+        callback(null);
+    }
+
+    getUserDetails(callback: (error: SteamLibraryError) => void): void {
+        this.userDetailsCalls += 1;
+        callback(new Error(RATE_LIMITED_ERROR));
+    }
+}
+
+class FakeSteamClient extends EventEmitter implements SteamLibraryClient {
+    steamID: SteamID | null = null;
+
+    logOn(): void {
+        this.steamID = new SteamID(BOT_STEAM_ID);
+        this.webLogOn();
+    }
+
+    logOff(): void {}
+
+    webLogOn(): void {
+        queueMicrotask(() => this.emit("webSession", SESSION_ID, WEB_COOKIES));
+    }
+}
+
+class FakeSteamCommunity implements SteamLibraryCommunity {
+    setCookies(): void {}
+
+    acceptConfirmationForObject(_secret: string, _id: string, callback: (error: SteamLibraryError) => void): void {
+        callback(null);
+    }
+}
+
+class FakeSteamManager extends EventEmitter implements SteamLibraryManager {
+    getOffersCalls = 0;
+
+    constructor(
+        private readonly offers: FakeSteamLibraryOffer[],
+        private readonly scenario: SteamLibraryScenario,
+    ) {
+        super();
+    }
+
+    setCookies(_cookies: string[], callback: (error: SteamLibraryError) => void): void {
+        callback(null);
+    }
+
+    getOffers(_filter: number, ...rest: [SteamOffersCallback] | [Date | null, SteamOffersCallback]): void {
+        this.getOffersCalls += 1;
+        if (this.scenario.offersNeverAnswer) return;
+        const callback = rest[rest.length - 1] as SteamOffersCallback;
+        if (this.scenario.offersFailWith) return callback(new Error(this.scenario.offersFailWith), [], []);
+        callback(null, [], this.activeOffers());
+    }
+
+    getOffer(id: string, callback: (error: SteamLibraryError, offer: SteamLibraryOffer) => void): void {
+        const offer = this.offers.find((candidate) => candidate.id === id);
+        if (!offer) return callback(new Error(`No offer #${id}`), new FakeSteamLibraryOffer());
+        callback(null, offer);
+    }
+
+    getInventoryContents(
+        _appid: number,
+        _contextid: number,
+        _tradableOnly: boolean,
+        callback: (error: SteamLibraryError, inventory: SteamLibraryItem[]) => void,
+    ): void {
+        callback(null, []);
+    }
+
+    createOffer(): SteamLibraryOffer {
+        return new FakeSteamLibraryOffer();
+    }
+
+    private activeOffers(): FakeSteamLibraryOffer[] {
+        return this.offers.filter((offer) => offer.state === STEAM_OFFER_STATE.ACTIVE);
+    }
+}
+
+export class SteamLibrariesFakeAdapter implements SteamLibraries {
+    readonly client = new FakeSteamClient();
+    readonly community = new FakeSteamCommunity();
+    readonly manager: FakeSteamManager;
+
+    constructor(
+        readonly offers: FakeSteamLibraryOffer[] = [new FakeSteamLibraryOffer()],
+        scenario: SteamLibraryScenario = {},
+    ) {
+        this.manager = new FakeSteamManager(offers, scenario);
+    }
+}

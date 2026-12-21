@@ -5,7 +5,7 @@ export type TradeOfferDTO = {
     partnerSteamId: string;
     isActive: boolean;
     isGlitched: boolean;
-    escrowDays: number;
+    isOnHold: boolean;
     itemsToGive: OfferItemDTO[];
     itemsToReceive: OfferItemDTO[];
 };

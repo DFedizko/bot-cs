@@ -36,6 +36,6 @@ export interface SteamTradeOffer {
     itemsToReceive: SteamEconItem[];
     isOurOffer: boolean;
     isGlitched: boolean;
-    escrowDays: number;
+    escrowEndsAt: number | null;
     updatedAt: number | null;
 }

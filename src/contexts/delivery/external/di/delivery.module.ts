@@ -30,14 +30,10 @@ import { OnTradeOfferAcceptedConfirm } from "../../application/confirm-trade-off
 import { OnDeliveryConfirmedMarkReceived } from "../../application/mark-delivery-received/on-delivery-confirmed-mark-received";
 import { DeliverySaleBindings } from "./delivery-sale.bindings";
 import { DeliveryTradeTrackingBindings } from "./delivery-trade-tracking.bindings";
+import { SteamSessionsFactory } from "./steam-sessions.factory";
 import { DeliveryRepositoryInMemory } from "../../infrastructure/repositories/delivery.repository.in-memory";
 import { CsgDeliveryHttpAdapter } from "../http/csgoempire/csg-delivery.http.adapter";
 import { SteamCredentialsEnvAdapter } from "../credentials/steam-credentials.env-adapter";
-import { SteamSessionsAdapter } from "../steam/steam-sessions.adapter";
-import { SteamTradeSessionAdapter } from "../steam/steam-trade-session.adapter";
-import { SteamRetry } from "../steam/steam-retry";
-import { SteamLoginPause } from "../steam/steam-login-pause";
-import type { SteamLogin } from "../../infrastructure/steam/steam-login";
 import {
     ACCEPT_OFFER_HANDLER,
     CANCEL_OFFER_HANDLER,
@@ -76,9 +72,6 @@ const STEAM_OFFER_PORTS = [
     OFFER_CANCELLATION_GATEWAY,
 ];
 const EVENT_LISTENERS = [ON_SCAM_OFFERS_FOUND, ON_OFFER_ACCEPTED, ON_DELIVERY_CONFIRMED];
-const STEAM_BASE_DELAY_MS = 30_000;
-const STEAM_MAX_ATTEMPTS = 4;
-const STEAM_LOGIN_COOLDOWN_MS = 15 * 60_000;
 
 export class DeliveryModule extends ContainerModule {
     constructor() {
@@ -101,7 +94,7 @@ export class DeliveryModule extends ContainerModule {
         bind(CSG_DELIVERY_HTTP)
             .toResolvedValue((client: HttpClient) => new CsgDeliveryHttpAdapter(client), [CSGOEMPIRE_HTTP_CLIENT])
             .inSingletonScope();
-        bind(STEAM_SESSIONS).toResolvedValue(DeliveryModule.createSteamSessions, [LOGGER]).inSingletonScope();
+        bind(STEAM_SESSIONS).toResolvedValue(SteamSessionsFactory.create, [LOGGER]).inSingletonScope();
         bind(STEAM_CREDENTIALS)
             .toResolvedValue((env: AppEnv) => new SteamCredentialsEnvAdapter(env.STEAM_ACCOUNTS), [ENV])
             .inSingletonScope();
@@ -196,21 +189,5 @@ export class DeliveryModule extends ContainerModule {
         logger: Logger,
     ): AcceptDeliveryOfferCommandHandler {
         return new AcceptDeliveryOfferCommandHandler(repository, receivedOffers, acceptance, eventBus, logger);
-    }
-
-    private static createSteamSessions(logger: Logger): SteamSessionsAdapter {
-        const retry = new SteamRetry({
-            baseDelayMs: STEAM_BASE_DELAY_MS,
-            maxAttempts: STEAM_MAX_ATTEMPTS,
-            sleep: (ms) => Bun.sleep(ms),
-        });
-        return new SteamSessionsAdapter(
-            (login: SteamLogin) =>
-                new SteamTradeSessionAdapter(login, logger, retry, DeliveryModule.createLoginPause()),
-        );
-    }
-
-    private static createLoginPause(): SteamLoginPause {
-        return new SteamLoginPause({ cooldownMs: STEAM_LOGIN_COOLDOWN_MS, now: () => Date.now() });
     }
 }
