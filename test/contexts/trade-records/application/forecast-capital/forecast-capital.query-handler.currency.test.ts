@@ -19,7 +19,7 @@ const BALANCE_CENTS = 100_000;
 const OPEN_COST = 5_000;
 const COST_CENTS = 10_000;
 const ONE_PERCENT_DAILY_FOR_2_DAYS = 10_201;
-const ONE_MONTH = 3;
+const THREE_MONTHS = 3;
 const OPEN_PURCHASE_ID = 2;
 
 const withPendingWithdrawal = () =>
@@ -51,7 +51,7 @@ const forecastIn = (currency?: UserCurrency) =>
             from: FROM,
             to: NOW,
             timeZone: UTC,
-            months: ONE_MONTH,
+            months: THREE_MONTHS,
             currency,
         }),
     );
