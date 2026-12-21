@@ -10,16 +10,18 @@ export class SteamCall {
     run<T>(step: string, call: SteamCallback<T>): Promise<T> {
         return new Promise<T>((resolve, reject) => {
             const timer = setTimeout(() => reject(this.timedOut(step)), this.timeoutMs);
-            call(
-                (value) => {
+            const fail = (error: Error) => {
+                clearTimeout(timer);
+                reject(error);
+            };
+            try {
+                call((value) => {
                     clearTimeout(timer);
                     resolve(value);
-                },
-                (error) => {
-                    clearTimeout(timer);
-                    reject(error);
-                },
-            );
+                }, fail);
+            } catch (error) {
+                fail(error instanceof Error ? error : new Error(String(error)));
+            }
         });
     }
 

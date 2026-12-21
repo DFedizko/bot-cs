@@ -1,6 +1,7 @@
 import type { Container } from "inversify";
 import { testContainer } from "@/__builders__/test-container.builder";
 import { STEAM_SESSIONS, STEAM_TRADE_OFFERS } from "@/contexts/delivery/external/di/delivery.identifiers";
+import { STEAM_OFFER_STATE } from "@/contexts/delivery/infrastructure/steam/steam-trade-offer";
 import { SteamTradeError } from "@/contexts/delivery/infrastructure/steam/errors/steam-trade.error";
 import { SteamCredentialsNotFoundError } from "@/contexts/delivery/external/credentials/errors/steam-credentials-not-found.error";
 import { SteamSessionsFakeAdapter } from "../../external/steam/steam-sessions.fake-adapter";
@@ -39,6 +40,19 @@ describe("SteamTradeOffersAdapter", () => {
         container
             .rebind(STEAM_SESSIONS)
             .toConstantValue(new SteamSessionsFakeAdapter([steamTradeOffer({ escrowEndsAt: HOLD_ENDS_AT })]));
+
+        const [offer] = await container.get(STEAM_TRADE_OFFERS).listReceivedActive(ACCOUNT_ID, TRADE_ID);
+
+        expect(offer.isOnHold).toBe(true);
+    });
+
+    it("Should tell an offer steam already put in escrow", async () => {
+        const session = container
+            .get(STEAM_SESSIONS)
+            .sessionFor({ accountName: "buyer", password: "", sharedSecret: "", identitySecret: "" });
+        jest.spyOn(session, "getReceivedActiveOffers").mockResolvedValue([
+            steamTradeOffer({ state: STEAM_OFFER_STATE.IN_ESCROW }),
+        ]);
 
         const [offer] = await container.get(STEAM_TRADE_OFFERS).listReceivedActive(ACCOUNT_ID, TRADE_ID);
 

@@ -94,7 +94,7 @@ export class SteamTradeOffersAdapter
             partnerSteamId: offer.partner,
             isActive: offer.state === STEAM_OFFER_STATE.ACTIVE,
             isGlitched: offer.isGlitched,
-            isOnHold: offer.escrowEndsAt !== null,
+            isOnHold: offer.state === STEAM_OFFER_STATE.IN_ESCROW || offer.escrowEndsAt !== null,
             itemsToGive: offer.itemsToGive.map((item) => this.mapItem(item)),
             itemsToReceive: offer.itemsToReceive.map((item) => this.mapItem(item)),
         };

@@ -51,10 +51,11 @@ export class AcceptDeliveryOfferCommandHandler implements CommandHandler<AcceptD
     private async verifyReceivedOffers(delivery: Delivery): Promise<CheckedOffer[]> {
         const offers = await this.receivedOffers.listReceivedActive(delivery.getAccountId(), delivery.getTradeId());
         const policy = OfferVerificationPolicy.forDelivery(delivery);
-        return offers.map((dto) => {
-            const offer = ReceivedOffer.create(dto);
-            return { offer, verdict: policy.verify(offer) };
-        });
+        return offers.map((dto) => this.checkOffer(policy, ReceivedOffer.create(dto)));
+    }
+
+    private checkOffer(policy: OfferVerificationPolicy, offer: ReceivedOffer): CheckedOffer {
+        return { offer, verdict: policy.verify(offer) };
     }
 
     private async reportScamOffers(delivery: Delivery, verdicts: OfferVerdict[]): Promise<void> {
