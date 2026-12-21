@@ -6,7 +6,7 @@ import { TrackDeliveryCommand } from "../../application/track-delivery/track-del
 import { StopDeliveryTrackingCommand } from "../../application/stop-delivery-tracking/stop-delivery-tracking.command";
 import type { TradeStatusMessage } from "../http/csgoempire/types/trade-status";
 import type { TradeWithdrawal } from "../http/csgoempire/types/trade-withdrawal";
-import type { RecommendedPriceTranslator } from "../http/csgoempire/recommended-price.translator";
+import { RecommendedPrice } from "@/contexts/shared-kernel/domain/recommended-price";
 
 const SENT: TradeStatusMessage = "Sent";
 const TERMINAL_STATUSES: readonly TradeStatusMessage[] = [
@@ -28,7 +28,6 @@ export class WithdrawalTrackingDispatcher {
     constructor(
         private readonly commandBus: CommandBus,
         private readonly logger: Logger,
-        private readonly recommendedPrice: RecommendedPriceTranslator,
     ) {}
 
     async dispatchFor(accountId: number, withdrawal: TradeWithdrawal): Promise<void> {
@@ -81,7 +80,7 @@ export class WithdrawalTrackingDispatcher {
             purchase: {
                 depositId: withdrawal.item_id,
                 priceCents: withdrawal.total_value,
-                recommendedPriceCents: this.recommendedPrice.centsOf(
+                recommendedPriceCents: RecommendedPrice.centsFromCoins(
                     withdrawal.item.suggested_price,
                     withdrawal.total_value,
                 ),

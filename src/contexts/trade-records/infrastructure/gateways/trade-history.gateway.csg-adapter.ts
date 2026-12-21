@@ -7,7 +7,7 @@ import type {
 } from "../../application/reconcile-trades/trade-history.gateway";
 import type { CsgTradeHistoryHttp } from "../http/csgoempire/csg-trade-history.http";
 import type { Logger } from "@/packages/application/logger";
-import type { RecommendedPriceTranslator } from "../http/csgoempire/recommended-price.translator";
+import { RecommendedPrice } from "@/contexts/shared-kernel/domain/recommended-price";
 import type { GetTrade, Trade } from "../http/csgoempire/get-trade";
 import type {
     DepositInvoiceTransaction,
@@ -27,7 +27,6 @@ export class TradeHistoryGatewayCsgAdapter implements TradeHistoryGateway {
 
     constructor(
         private readonly http: CsgTradeHistoryHttp,
-        private readonly recommendedPrice: RecommendedPriceTranslator,
         private readonly logger: Logger,
     ) {}
 
@@ -91,7 +90,7 @@ export class TradeHistoryGatewayCsgAdapter implements TradeHistoryGateway {
             marketHashName: trade.item.market_name,
             wearFloat: trade.item.wear,
             purchaseCents: trade.total_value,
-            recommendedCents: this.recommendedPrice.centsOf(trade.item.suggested_price, trade.total_value),
+            recommendedCents: RecommendedPrice.centsFromCoins(trade.item.suggested_price, trade.total_value),
             boughtAt: invoice.timestamp_raw,
             receivedAt: this.receivedAtOf(trade),
         };

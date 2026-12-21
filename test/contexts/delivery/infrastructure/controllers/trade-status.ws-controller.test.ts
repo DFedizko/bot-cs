@@ -119,6 +119,16 @@ describe("TradeStatusWsController", () => {
             );
         });
 
+        it("Should start the delivery even when csgoempire sends no recommended price", async () => {
+            const wsClient = await listenTo(container);
+            const { item } = tradeWithdrawal();
+            const missing = { ...item, suggested_price: null as unknown as DecimalCoins };
+
+            await wsClient.receive(TRADE_STATUS, tradeStatus({ item: missing }));
+
+            expect((await findDelivery(container))?.getStatus()).toBe(DeliveryStatus.AWAITING_OFFER);
+        });
+
         it("Should start tracking its offer", async () => {
             const wsClient = await listenTo(container);
 

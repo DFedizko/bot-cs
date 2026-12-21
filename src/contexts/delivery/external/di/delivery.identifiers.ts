@@ -51,7 +51,6 @@ import type { RenewTradeTrackingCommand } from "../../application/renew-trade-tr
 import type { RenewalTimer } from "../../infrastructure/trade-tracking/renewal-timer";
 import type { TradeTrackingStartupController } from "../../infrastructure/controllers/trade-tracking.startup-controller";
 import type { ActiveWithdrawalsStartupController } from "../../infrastructure/controllers/active-withdrawals.startup-controller";
-import type { RecommendedPriceTranslator } from "../../infrastructure/http/csgoempire/recommended-price.translator";
 
 export const CSG_DELIVERY_HTTP = identifier<CsgDeliveryHttp>("CsgDeliveryHttp");
 export const CSG_TRADE_TRACKING_HTTP = identifier<CsgTradeTrackingHttp>("CsgTradeTrackingHttp");
@@ -121,4 +120,3 @@ export const RENEWAL_TIMER = identifier<RenewalTimer>("RenewalTimer");
 export const RENEW_TRACKING_HANDLER =
     identifier<CommandHandler<RenewTradeTrackingCommand>>("RenewTradeTrackingHandler");
 export const TRACKING_STARTUP = identifier<TradeTrackingStartupController>("TradeTrackingStartupController");
-export const RECOMMENDED_PRICE = identifier<RecommendedPriceTranslator>("RecommendedPriceTranslator");

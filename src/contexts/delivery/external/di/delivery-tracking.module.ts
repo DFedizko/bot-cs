@@ -25,7 +25,6 @@ import type { TrackingOptions } from "../../infrastructure/tracking/tracking-opt
 import { SchedulerTimersAdapter } from "../scheduling/scheduler.timers-adapter";
 import { ClockSystemAdapter } from "../scheduling/clock.system-adapter";
 import { CSG_WS_CLIENT } from "@/contexts/trading/shared/external/di/trading-shared.identifiers";
-import { RecommendedPriceTranslator } from "../../infrastructure/http/csgoempire/recommended-price.translator";
 import { WithdrawalTrackingDispatcher } from "../../infrastructure/controllers/withdrawal-tracking.dispatcher";
 import { TradeStatusWsController } from "../../infrastructure/controllers/trade-status.ws-controller";
 import type { CsgDeliveryWsClient } from "../../infrastructure/ws/csgoempire/csg-delivery.ws-client";
@@ -39,7 +38,6 @@ import {
     DELIVERY_COMMAND_BUS,
     TRADE_STATUS_CONTROLLER,
     WITHDRAWAL_DISPATCHER,
-    RECOMMENDED_PRICE,
     DELIVERY_REPOSITORY,
     DELIVERY_TRACKERS,
     SCHEDULER,
@@ -115,14 +113,10 @@ export class DeliveryTrackingModule extends ContainerModule {
 
     private static bindControllers({ bind }: ContainerModuleLoadOptions): void {
         bind(CSG_DELIVERY_WS_CLIENT).toService(CSG_WS_CLIENT);
-        bind(RECOMMENDED_PRICE)
-            .toResolvedValue(() => new RecommendedPriceTranslator())
-            .inSingletonScope();
         bind(WITHDRAWAL_DISPATCHER)
             .toResolvedValue(
-                (commandBus: CommandBus, logger: Logger, recommendedPrice: RecommendedPriceTranslator) =>
-                    new WithdrawalTrackingDispatcher(commandBus, logger, recommendedPrice),
-                [COMMAND_BUS, LOGGER, RECOMMENDED_PRICE],
+                (commandBus: CommandBus, logger: Logger) => new WithdrawalTrackingDispatcher(commandBus, logger),
+                [COMMAND_BUS, LOGGER],
             )
             .inSingletonScope();
         bind(TRADE_STATUS_CONTROLLER)
