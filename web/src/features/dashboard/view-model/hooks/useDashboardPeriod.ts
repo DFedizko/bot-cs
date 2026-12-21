@@ -2,7 +2,6 @@ import { useState } from "react";
 import { checkCustomPeriod } from "../../model/check-custom-period";
 import type { CustomPeriodDraft } from "../../model/custom-period-draft";
 import type { DashboardSearch } from "../../model/dashboard-search";
-import { formatPeriodRange } from "../../model/format-period-range";
 import type { Period } from "../../model/period";
 import { PERIOD_CHOICES } from "../../model/period-choices";
 import type { PeriodPreset } from "../../model/period-preset";
@@ -10,6 +9,7 @@ import type { PeriodRequest } from "../../model/period-request";
 import { pickRangeDay } from "../../model/pick-range-day";
 import { resolvePeriod } from "../../model/resolve-period";
 import { toCustomDraft } from "../../model/to-custom-draft";
+import { toShownPreset } from "../../model/to-shown-preset";
 import { useUserCalendar } from "../ports/user-calendar";
 
 const CUSTOM: PeriodPreset = "custom";
@@ -34,9 +34,10 @@ export function useDashboardPeriod(search: DashboardSearch, onSearchChange: (sea
     };
     return {
         request,
-        preset: search.period,
+        range,
+        now,
+        preset: toShownPreset(search, now),
         choices: PERIOD_CHOICES,
-        rangeText: formatPeriodRange(range, now),
         selectPreset: (preset: PeriodPreset) =>
             preset === CUSTOM ? openPicker() : onSearchChange({ period: preset, months: search.months }),
         picker: {

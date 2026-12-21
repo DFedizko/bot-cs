@@ -19,13 +19,12 @@ const TICK_GAP = 24;
 const MARGIN = { top: 8, right: 8, bottom: 0, left: 0 };
 const DASHES = "3 3";
 
-type ProfitChartProps = Pick<ProfitChartViewModel, "points" | "bucketLabel" | "zeroOffset" | "isFlat">;
+type ProfitChartProps = Pick<ProfitChartViewModel, "points" | "bucketLabel" | "zeroOffset" | "lineTone">;
 
-export function ProfitChart({ points, bucketLabel, zeroOffset, isFlat }: ProfitChartProps) {
+export function ProfitChart({ points, bucketLabel, zeroOffset, lineTone }: ProfitChartProps) {
     const id = useId();
     const strokeId = `${id}-stroke`;
     const fillId = `${id}-fill`;
-    const flatColor = points[0]?.tone === "negative" ? CHART_COLORS.negative : CHART_COLORS.positive;
     return (
         <figure
             aria-label={`Realized profit per ${bucketLabel.toLowerCase()}`}
@@ -56,7 +55,7 @@ export function ProfitChart({ points, bucketLabel, zeroOffset, isFlat }: ProfitC
                     <Area
                         type="monotone"
                         dataKey="value"
-                        stroke={isFlat ? flatColor : `url(#${strokeId})`}
+                        stroke={lineTone ? CHART_COLORS[lineTone] : `url(#${strokeId})`}
                         strokeWidth={STROKE_WIDTH}
                         fill={`url(#${fillId})`}
                         activeDot={{ r: ACTIVE_DOT_RADIUS, stroke: CHART_COLORS.surface, fill: CHART_COLORS.accent }}

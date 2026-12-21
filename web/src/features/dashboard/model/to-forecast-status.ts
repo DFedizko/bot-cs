@@ -7,11 +7,18 @@ export type ForecastQueryState = {
     isPending: boolean;
     errorStatus: number | null;
     forecast: CapitalForecast | undefined;
+    isPlaceholder: boolean;
 };
 
-export function toForecastStatus({ isPending, errorStatus, forecast }: ForecastQueryState): ForecastStatus {
+export function toForecastStatus({
+    isPending,
+    errorStatus,
+    forecast,
+    isPlaceholder,
+}: ForecastQueryState): ForecastStatus {
     if (errorStatus === NOT_FOUND) return "balance-unknown";
     if (errorStatus !== null) return "error";
     if (isPending || !forecast) return "loading";
-    return forecast.gap ? "no-forecast" : "ready";
+    if (!forecast.gap) return "ready";
+    return isPlaceholder ? "loading" : "no-forecast";
 }

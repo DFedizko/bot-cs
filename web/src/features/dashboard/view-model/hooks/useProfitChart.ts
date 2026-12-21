@@ -1,10 +1,10 @@
 import type { Currency } from "@/shared/model/currency/currency";
 import { BUCKET_SIZE_LABELS } from "../../model/bucket-size-labels";
 import { findZeroOffset } from "../../model/find-zero-offset";
-import { isFlatLine } from "../../model/is-flat-line";
 import type { PeriodRequest } from "../../model/period-request";
 import type { SectionStatus } from "../../model/section-status";
 import { toProfitPoints } from "../../model/to-profit-points";
+import { toLineTone } from "../../model/to-line-tone";
 import { toProfitStatus } from "../../model/to-profit-status";
 import type { DashboardService } from "../ports/dashboard.service";
 import { useProfitOverTimeQuery } from "../queries/useProfitOverTimeQuery";
@@ -16,11 +16,16 @@ type ProfitChartOptions = {
     accountId: string;
     request: PeriodRequest;
     currency: Currency;
-    summary: { status: SectionStatus; creditedTrades: number | undefined };
+    summary: { status: SectionStatus; creditedTrades: number | undefined; isPlaceholder: boolean };
 };
 
 export function useProfitChart({ service, accountId, request, currency, summary }: ProfitChartOptions) {
-    const { data, isPending, isError, refetch } = useProfitOverTimeQuery(service, accountId, request, currency);
+    const { data, isPending, isError, isPlaceholderData, refetch } = useProfitOverTimeQuery(
+        service,
+        accountId,
+        request,
+        currency,
+    );
     const points = data ? toProfitPoints(data) : [];
     const values = points.map(({ value }) => value);
     return {
@@ -28,11 +33,12 @@ export function useProfitChart({ service, accountId, request, currency, summary 
             profit: { isPending, isError },
             summary: summary.status,
             creditedTrades: summary.creditedTrades,
+            isPlaceholder: isPlaceholderData || summary.isPlaceholder,
         }),
         points,
         bucketLabel: BUCKET_SIZE_LABELS[data?.bucketSize ?? DEFAULT_BUCKET],
         zeroOffset: findZeroOffset(values),
-        isFlat: isFlatLine(values),
+        lineTone: toLineTone(values),
         retry: () => void refetch(),
     };
 }

@@ -8,10 +8,12 @@ export type ProfitQueryState = {
     profit: QueryState;
     summary: SectionStatus;
     creditedTrades: number | undefined;
+    isPlaceholder: boolean;
 };
 
-export function toProfitStatus({ profit, summary, creditedTrades }: ProfitQueryState): ProfitStatus {
+export function toProfitStatus({ profit, summary, creditedTrades, isPlaceholder }: ProfitQueryState): ProfitStatus {
     if (profit.isError) return "error";
     if (profit.isPending || summary === "loading") return "loading";
-    return creditedTrades === NO_TRADES ? "empty" : "ready";
+    if (creditedTrades !== NO_TRADES) return "ready";
+    return isPlaceholder ? "loading" : "empty";
 }

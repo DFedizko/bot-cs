@@ -11,12 +11,19 @@ export function useSummaryCards(
     request: PeriodRequest,
     currency: Currency,
 ) {
-    const { data, isPending, isError, refetch } = useTradesSummaryQuery(service, accountId, request, currency);
+    const { data, isPending, isError, isPlaceholderData, refetch } = useTradesSummaryQuery(
+        service,
+        accountId,
+        request,
+        currency,
+    );
     return {
-        creditedTrades: data?.creditedTrades,
+        creditedTrades: data?.summary.creditedTrades,
+        requestedPeriod: data?.period,
+        isPlaceholder: isPlaceholderData,
         cards: {
             status: toSectionStatus({ isPending, isError }),
-            items: data ? toSummaryCards(data) : [],
+            items: data ? toSummaryCards(data.summary) : [],
             retry: () => void refetch(),
         },
     };

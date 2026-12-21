@@ -30,9 +30,20 @@ const statusOf = (error: Error | null) => {
 };
 
 export function useCapitalForecast({ service, accountId, request, months, currency, onMonthsChange }: ForecastOptions) {
-    const { data, isPending, error, refetch } = useCapitalForecastQuery(service, accountId, request, months, currency);
+    const { data, isPending, isPlaceholderData, error, refetch } = useCapitalForecastQuery(
+        service,
+        accountId,
+        request,
+        months,
+        currency,
+    );
     return {
-        status: toForecastStatus({ isPending, errorStatus: statusOf(error), forecast: data }),
+        status: toForecastStatus({
+            isPending,
+            errorStatus: statusOf(error),
+            forecast: data,
+            isPlaceholder: isPlaceholderData,
+        }),
         bars: data ? toForecastBars(data) : [],
         startingCapital: data ? formatMoney(data.startingCapitalCents, data.currency) : null,
         growth: toGrowthFigure(data?.monthlyGrowthPpm ?? null),

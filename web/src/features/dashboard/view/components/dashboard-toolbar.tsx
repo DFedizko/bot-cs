@@ -6,7 +6,9 @@ import type { PeriodPreset } from "../../model/period-preset";
 import type { DashboardPeriodViewModel } from "../../view-model/hooks/useDashboardPeriod";
 import { CustomPeriodPicker } from "./custom-period-picker";
 
-export function DashboardToolbar({ preset, choices, rangeText, selectPreset, picker }: DashboardPeriodViewModel) {
+type DashboardToolbarProps = DashboardPeriodViewModel & { rangeText: string };
+
+export function DashboardToolbar({ preset, choices, rangeText, selectPreset, picker }: DashboardToolbarProps) {
     return (
         <header className="flex shrink-0 flex-wrap items-center gap-3">
             <Select<PeriodPreset>

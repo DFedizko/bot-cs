@@ -17,6 +17,7 @@ import { DASHBOARD_PATH, renderDashboard } from "./__builders__/render-dashboard
 
 const LATER = "2026-12-21T16:05:00-03:00";
 const LATER_ISO = "2026-12-21T19:05:00.000Z";
+const RANGE_ASKED = "Dec 1, 00:00 – Dec 21, 15:30";
 
 const NO_TRADES = { creditedTrades: 0, totalProfitCents: 0, averageReturnBps: null, averageCycleTimeMs: null };
 const NO_FORECAST = { bars: [], dailyReturnPpm: null, monthlyGrowthPpm: null };
@@ -92,6 +93,29 @@ describe("DashboardPage states", () => {
         await user.click(screen.getByRole("button", { name: "Try again" }));
 
         await waitFor(() => expect(queries.map((query) => query.get("to"))).toEqual([LATER_ISO]));
+    });
+
+    it("Should show the range of the period it asked for, even when the time moves on", async () => {
+        const user = userEvent.setup();
+        const clock = { now: FAKE_NOW };
+        await renderDashboard({ calendar: { now: () => clock.now } });
+        clock.now = LATER;
+
+        await user.click(screen.getByRole("button", { name: RANGE_ASKED }));
+
+        expect(screen.getByRole("button", { name: RANGE_ASKED })).toBeInTheDocument();
+    });
+
+    it("Should not say a new period is empty while it loads", async () => {
+        const user = userEvent.setup();
+        await renderDashboard({ search: "?period=today", bodies: { summary: NO_TRADES } });
+        await screen.findByText("No trades credited in this period");
+        mswServer.use(tradesSummaryPendingMock());
+
+        await user.click(screen.getByRole("combobox", { name: "Period" }));
+        await user.click(await screen.findByRole("option", { name: "This month" }));
+
+        expect(await screen.findByLabelText("Loading the profit")).toBeInTheDocument();
     });
 
     it("Should load the chart again when asked to try again", async () => {

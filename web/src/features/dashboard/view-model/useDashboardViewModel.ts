@@ -1,6 +1,7 @@
 import { useCurrencyPreferenceStore } from "@/shared/lib/store/currency-preference.store";
 import type { DashboardSearch } from "../model/dashboard-search";
 import type { ForecastMonths } from "../model/forecast-months";
+import { formatPeriodRange } from "../model/format-period-range";
 import { useCapitalForecast } from "./hooks/useCapitalForecast";
 import { useDashboardPeriod } from "./hooks/useDashboardPeriod";
 import { useProfitChart } from "./hooks/useProfitChart";
@@ -17,16 +18,20 @@ export function useDashboardViewModel({ accountId, search, onSearchChange }: Das
     const service = useDashboardService();
     const currency = useCurrencyPreferenceStore((state) => state.currency);
     const period = useDashboardPeriod(search, onSearchChange);
-    const { creditedTrades, cards } = useSummaryCards(service, accountId, period.request, currency);
+    const summary = useSummaryCards(service, accountId, period.request, currency);
     return {
-        period,
-        cards,
+        period: { ...period, rangeText: formatPeriodRange(summary.requestedPeriod ?? period.range, period.now) },
+        cards: summary.cards,
         profit: useProfitChart({
             service,
             accountId,
             request: period.request,
             currency,
-            summary: { status: cards.status, creditedTrades },
+            summary: {
+                status: summary.cards.status,
+                creditedTrades: summary.creditedTrades,
+                isPlaceholder: summary.isPlaceholder,
+            },
         }),
         forecast: useCapitalForecast({
             service,
