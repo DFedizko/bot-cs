@@ -1,5 +1,6 @@
 import { EventEmitter } from "node:events";
-import { PROCESS_EVENTS } from "@/packages/external/di/packages.identifiers";
+import { LOG_CONTEXT, LOGGER, PROCESS_EVENTS } from "@/packages/external/di/packages.identifiers";
+import { LoggerInMemory } from "@/packages/infrastructure/logger/logger.in-memory";
 import type { Container } from "inversify";
 import { CSG_WS_CLIENT, SOCKET_METADATA_HTTP } from "@/contexts/trading/shared/external/di/trading-shared.identifiers";
 import {
@@ -51,6 +52,7 @@ const FAKE_WS_URL = "ws://localhost";
 
 export const fakeExternals = (container: Container): Container => {
     const clock = new ClockFakeAdapter();
+    container.rebind(LOGGER).toConstantValue(new LoggerInMemory(container.get(LOG_CONTEXT)));
     container.rebind(SOCKET_METADATA_HTTP).toConstantValue(new SocketMetadataHttpFakeAdapter());
     container.rebind(CSG_WS_CLIENT).toConstantValue(new CsgWsClientFakeAdapter(FAKE_WS_URL, { autoConnect: false }));
     container.rebind(CSGOEMPIRE_AUCTION_HTTP).toConstantValue(new CsgoempireAuctionHttpFakeAdapter());

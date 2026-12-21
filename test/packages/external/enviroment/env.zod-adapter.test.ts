@@ -9,6 +9,12 @@ const MAX_WAIT_MINUTES = "90";
 const TOO_SHORT_INTERVAL = "5";
 const DEFAULT_DATABASE_PATH = "data/bot.sqlite";
 const DATABASE_PATH = "/var/bot/bot.sqlite";
+const DEFAULT_LOG_LEVEL = "info";
+const DEBUG_LEVEL = "debug";
+const UNKNOWN_LEVEL = "verbose";
+const DEFAULT_RETENTION_DAYS = 14;
+const RETENTION_DAYS = "30";
+const DEFAULT_LOG_DIRECTORY = "logs";
 const RUNTIME_ENV = { NODE_ENV: "production", CSGOEMPIRE_API_KEY: API_KEY, HTTP_PORT };
 
 let env: Env;
@@ -89,6 +95,42 @@ describe("Env", () => {
             CSGOEMPIRE_API_KEY: API_KEY,
             HTTP_PORT: Number(HTTP_PORT),
             DATABASE_PATH: DEFAULT_DATABASE_PATH,
+            LOG_LEVEL: DEFAULT_LOG_LEVEL,
+            LOG_DIRECTORY: DEFAULT_LOG_DIRECTORY,
+            LOG_RETENTION_DAYS: DEFAULT_RETENTION_DAYS,
+        });
+    });
+
+    describe("Logging", () => {
+        it("Should log at info level by default", () => {
+            const result = env.parse(RUNTIME_ENV);
+
+            expect(result.LOG_LEVEL).toBe(DEFAULT_LOG_LEVEL);
+        });
+        it("Should parse the log level", () => {
+            const result = env.parse({ ...RUNTIME_ENV, LOG_LEVEL: DEBUG_LEVEL });
+
+            expect(result.LOG_LEVEL).toBe(DEBUG_LEVEL);
+        });
+        it("Should reject an unknown log level", () => {
+            const parse = () => env.parse({ ...RUNTIME_ENV, LOG_LEVEL: UNKNOWN_LEVEL });
+
+            expect(parse).toThrow(new InternalServerError('Missing value(s) to enviroment key(s): "LOG_LEVEL"'));
+        });
+        it("Should keep the log files for 14 days by default", () => {
+            const result = env.parse(RUNTIME_ENV);
+
+            expect(result.LOG_RETENTION_DAYS).toBe(DEFAULT_RETENTION_DAYS);
+        });
+        it("Should parse the log retention days as a number", () => {
+            const result = env.parse({ ...RUNTIME_ENV, LOG_RETENTION_DAYS: RETENTION_DAYS });
+
+            expect(result.LOG_RETENTION_DAYS).toBe(Number(RETENTION_DAYS));
+        });
+        it("Should write the log files to the logs folder by default", () => {
+            const result = env.parse(RUNTIME_ENV);
+
+            expect(result.LOG_DIRECTORY).toBe(DEFAULT_LOG_DIRECTORY);
         });
     });
 });

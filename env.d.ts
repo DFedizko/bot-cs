@@ -7,6 +7,9 @@ declare global {
         DELIVERY_CHECK_INTERVAL_SECONDS?: number;
         DELIVERY_MAX_WAIT_MINUTES?: number;
         DATABASE_PATH: string;
+        LOG_LEVEL?: "debug" | "info" | "warn" | "error";
+        LOG_DIRECTORY?: string;
+        LOG_RETENTION_DAYS?: number;
     }
     namespace NodeJS {
         interface ProcessEnv extends Partial<Record<keyof AppEnv, string>> {}
