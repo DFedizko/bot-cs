@@ -1,41 +1,59 @@
-const CENSOR = "[REDACTED]";
-const MAX_NESTING = 6;
-const NESTING_PREFIXES = Array.from({ length: MAX_NESTING + 1 }, (_, depth) => "*.".repeat(depth));
-const SECRET_KEYS = [
-    "apiKey",
+type Plain = Record<string, unknown>;
+
+const SECRET_KEYS = new Set([
+    "apikey",
     "api_key",
     "api_token",
-    "CSGOEMPIRE_API_KEY",
-    "STEAM_ACCOUNTS",
+    "csgoempire_api_key",
+    "steam_accounts",
     "authorization",
-    "Authorization",
     "cookie",
-    "Cookie",
-    '["set-cookie"]',
+    "set-cookie",
     "password",
-    "sharedSecret",
+    "sharedsecret",
     "shared_secret",
-    "identitySecret",
+    "identitysecret",
     "identity_secret",
     "secret",
     "token",
-    "accessToken",
+    "accesstoken",
     "access_token",
-    "refreshToken",
+    "refreshtoken",
     "refresh_token",
-    "sessionToken",
+    "sessiontoken",
     "sessionid",
-    "sessionId",
-    "steamLoginSecure",
+    "steamloginsecure",
     "socket_token",
     "socket_signature",
     "trade_offer_token",
-    "tradeUrl",
+    "tradeurl",
     "trade_url",
     "tradelink",
-];
+]);
 
-export const LOG_REDACTION = {
-    paths: NESTING_PREFIXES.flatMap((prefix) => SECRET_KEYS.map((key) => `${prefix}${key}`)),
-    censor: CENSOR,
-};
+export class LogRedactor {
+    static readonly CENSOR = "[REDACTED]";
+    private static readonly MAX_DEPTH = 10;
+    private readonly walkedPrototypes: ReadonlySet<object | null>;
+
+    constructor(serializedPrototypes: readonly object[] = []) {
+        this.walkedPrototypes = new Set([Object.prototype, null, ...serializedPrototypes]);
+    }
+
+    redact(value: unknown, depth = 0): unknown {
+        if (depth > LogRedactor.MAX_DEPTH) return value;
+        if (Array.isArray(value)) return value.map((item) => this.redact(item, depth + 1));
+        if (!this.isPlain(value)) return value;
+        return Object.fromEntries(Object.entries(value).map(([key, field]) => this.redactEntry(key, field, depth)));
+    }
+
+    private isPlain(value: unknown): value is Plain {
+        if (typeof value !== "object" || value === null) return false;
+        return this.walkedPrototypes.has(Object.getPrototypeOf(value));
+    }
+
+    private redactEntry(key: string, field: unknown, depth: number): [string, unknown] {
+        if (SECRET_KEYS.has(key.toLowerCase())) return [key, LogRedactor.CENSOR];
+        return [key, this.redact(field, depth + 1)];
+    }
+}
