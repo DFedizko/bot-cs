@@ -1,7 +1,13 @@
 import type { Container } from "inversify";
 import { RootContainer } from "@/composition-root/root-container";
 import { fakeExternals } from "@/__builders__/externals.builder";
-import { COMMAND_BUS, ENV, HTTP_CONTROLLER, HTTP_SERVER } from "@/packages/external/di/packages.identifiers";
+import {
+    COMMAND_BUS,
+    ENV,
+    EVENT_LISTENER,
+    HTTP_CONTROLLER,
+    HTTP_SERVER,
+} from "@/packages/external/di/packages.identifiers";
 import { HttpServerRouteRecordingDecorator } from "@/packages/infrastructure/http/http-server.route-recording-decorator";
 import { INIT_CSG_SESSION, SOCKET_METADATA } from "@/contexts/trading/shared/external/di/trading-shared.identifiers";
 import {
@@ -9,6 +15,11 @@ import {
     AUCTION_GATEWAY,
     EDIT_WANTED_ITEM_CONTROLLER,
     NEW_ITEM_CONTROLLER,
+    ON_APPROVED_IN_AUCTION,
+    ON_APPROVED_OFF_AUCTION,
+    ON_BID_PLACED,
+    ON_ITEM_WITHDRAWN,
+    ON_OUTBID,
     REMOVE_WANTED_ITEM_CONTROLLER,
 } from "@/contexts/trading/bidding/external/di/bidding.identifiers";
 import { AddWantedItemHttpController } from "@/contexts/trading/bidding/infrastructure/controllers/add-wanted-item.http-controller";
@@ -137,6 +148,20 @@ describe.each([...AUCTION_GATEWAYS])("RootContainer in $nodeEnv", ({ nodeEnv, ga
         const auctionGateway = await container.getAsync(AUCTION_GATEWAY);
 
         expect(auctionGateway).toBeInstanceOf(gateway);
+    });
+
+    it("Should subscribe the bidding chain to the core event bus", async () => {
+        const listeners = await container.getAllAsync(EVENT_LISTENER, { optional: true });
+
+        expect(listeners).toEqual(
+            expect.arrayContaining([
+                await container.getAsync(ON_APPROVED_IN_AUCTION),
+                await container.getAsync(ON_OUTBID),
+                await container.getAsync(ON_APPROVED_OFF_AUCTION),
+                await container.getAsync(ON_BID_PLACED),
+                await container.getAsync(ON_ITEM_WITHDRAWN),
+            ]),
+        );
     });
 
     it("Should resolve the delivery offer handler", async () => {

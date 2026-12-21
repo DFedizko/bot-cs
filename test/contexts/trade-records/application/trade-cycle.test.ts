@@ -13,15 +13,60 @@ import { DeferredCommandListener } from "@/packages/application/deferred-command
 import { TradeRecordStatus } from "@/contexts/trade-records/domain/trade-record/trade-record-status";
 import { ItemReceivedEvent } from "@/contexts/shared-kernel/events/item-received.event";
 import { ItemSoldEvent } from "@/contexts/shared-kernel/events/item-sold.event";
+import { PurchaseConfirmedEvent } from "@/contexts/shared-kernel/events/purchase-confirmed.event";
+import { PurchaseAttemptedEvent } from "@/contexts/shared-kernel/events/purchase-attempted.event";
+import { TradeRecordOrigin } from "@/contexts/trade-records/domain/trade-record/trade-record-origin";
 import type { TimerFakeAdapter } from "@/packages/external/scheduling/timer.fake-adapter";
 import { tradeCycleFacts } from "./__mocks__/trade-cycle-facts.mock";
-import { ACCOUNT_ID, BOUGHT_AT, CREDITED_AT } from "../domain/trade-record/__builders__/trade-record-history.builder";
+import {
+    ACCOUNT_ID,
+    BOUGHT_AT,
+    CREDITED_AT,
+    MARKET_HASH_NAME,
+    PURCHASE_CENTS,
+    PURCHASE_ID,
+    BOUGHT_DEPOSIT_ID,
+} from "../domain/trade-record/__builders__/trade-record-history.builder";
 
 const PROFIT_CENTS = 150;
 const RETURN_BPS = 1500;
 const UNKNOWN_PURCHASE_ID = 1;
 const SALE_ATTEMPTS = 6;
 const DAILY_RETURN_PPM = 9827;
+const RECOMMENDED_COINS = 3.28;
+const ALERT_PREFIX = "[trade-record-alert]";
+const PRODUCTION_ACCOUNT_ID = 7170787;
+const BOT_PURCHASE = { purchaseId: 31359478, depositId: 370997141 };
+const MANUAL_PURCHASE = { purchaseId: 31356600, depositId: 370950022 };
+
+const confirmed = ({ purchaseId, depositId }: typeof BOT_PURCHASE) =>
+    new PurchaseConfirmedEvent({
+        accountId: PRODUCTION_ACCOUNT_ID,
+        purchaseId,
+        depositId,
+        marketHashName: MARKET_HASH_NAME,
+        priceCents: PURCHASE_CENTS,
+        recommendedPriceCents: null,
+        wearFloat: null,
+        reportedAt: BOUGHT_AT,
+    });
+
+const originsByPurchase = async () =>
+    Object.fromEntries(
+        (await container.get(TRADE_RECORDS_PROJECTION_DAO).readAll()).map((row) => [row.purchaseId, row.origin]),
+    );
+
+const purchaseInCoins = () =>
+    new PurchaseConfirmedEvent({
+        accountId: ACCOUNT_ID,
+        purchaseId: PURCHASE_ID,
+        depositId: BOUGHT_DEPOSIT_ID,
+        marketHashName: MARKET_HASH_NAME,
+        priceCents: PURCHASE_CENTS,
+        recommendedPriceCents: RECOMMENDED_COINS,
+        wearFloat: null,
+        reportedAt: BOUGHT_AT,
+    });
 
 const record = async (facts: Event<unknown>[]) => {
     const listeners = container
@@ -93,5 +138,40 @@ describe("Recording a trade cycle", () => {
         const timer = container.get(TRADE_RECORD_TIMER) as TimerFakeAdapter;
         expect(failed).toMatchObject({ eventName: ItemSoldEvent.EVENT_NAME, attempts: SALE_ATTEMPTS });
         expect(timer.delays.filter((delay) => delay > 0)).toHaveLength(SALE_ATTEMPTS - 1);
+    });
+
+    it("Should set aside a purchase whose recommended price is in coins instead of coin cents", async () => {
+        await record([purchaseInCoins()]);
+
+        const [failed] = await container.get(TRADE_RECORD_FAILED_EVENTS_DAO).listUnresolved();
+        expect(failed).toMatchObject({ eventName: PurchaseConfirmedEvent.EVENT_NAME });
+    });
+
+    it("Should alert a purchase whose recommended price is in coins", async () => {
+        const errorSpy = jest.spyOn(container.get(LOGGER), "error").mockImplementation(() => {});
+
+        await record([purchaseInCoins()]);
+
+        expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining(ALERT_PREFIX));
+    });
+
+    it("Should store nothing of a purchase whose recommended price is in coins", async () => {
+        await record([purchaseInCoins()]);
+
+        expect(await container.get(TRADE_RECORD_EVENTS_DAO).readAll()).toEqual([]);
+    });
+
+    it("Should record as the bot's only the purchase of a deposit the bot tried to buy", async () => {
+        const attempt = new PurchaseAttemptedEvent({
+            accountId: PRODUCTION_ACCOUNT_ID,
+            depositId: BOT_PURCHASE.depositId,
+        });
+
+        await recordInOrder([attempt, confirmed(BOT_PURCHASE), confirmed(MANUAL_PURCHASE)]);
+
+        expect(await originsByPurchase()).toEqual({
+            [BOT_PURCHASE.purchaseId]: TradeRecordOrigin.BOT,
+            [MANUAL_PURCHASE.purchaseId]: TradeRecordOrigin.MANUAL,
+        });
     });
 });

@@ -18,14 +18,15 @@ import {
     WEAR_FLOAT,
 } from "./__builders__/trade-record-history.builder";
 
-const purchase = (purchaseCents = PURCHASE_CENTS) => ({
+const purchase = (purchaseCents = PURCHASE_CENTS, recommendedCents: number | null = RECOMMENDED_CENTS) => ({
     accountId: ACCOUNT_ID,
     marketHashName: MARKET_HASH_NAME,
     wearFloat: WEAR_FLOAT,
     purchaseId: PURCHASE_ID,
     purchaseCents,
-    recommendedCents: RECOMMENDED_CENTS,
+    recommendedCents,
 });
+const COINS_NOT_CENTS = 3.28;
 const item = { accountId: ACCOUNT_ID, marketHashName: MARKET_HASH_NAME, wearFloat: null };
 const NEGATIVE_CENTS = -1;
 const FRACTIONAL_CENTS = 10.5;
@@ -57,6 +58,16 @@ describe("TradeRecord opening", () => {
         it.each([NEGATIVE_CENTS, FRACTIONAL_CENTS])("Should refuse a purchase cost of %p coin cents", (cents) => {
             expect(() => TradeRecord.open(purchase(cents), fact("opened"))).toThrow(NegativeCentsError);
         });
+
+        it.each([NEGATIVE_CENTS, COINS_NOT_CENTS])("Should refuse a recommended price of %p coin cents", (cents) => {
+            expect(() => TradeRecord.open(purchase(PURCHASE_CENTS, cents), fact("opened"))).toThrow(NegativeCentsError);
+        });
+
+        it("Should open a trade record whose recommended price is unknown", () => {
+            const record = TradeRecord.open(purchase(PURCHASE_CENTS, null), fact("opened"));
+
+            expect(record.toPrimitives()).toMatchObject({ recommendedCents: null });
+        });
     });
 
     describe("openByHand", () => {
@@ -73,6 +84,12 @@ describe("TradeRecord opening", () => {
 
         it("Should refuse a negative purchase cost", () => {
             expect(() => TradeRecord.openByHand(purchase(NEGATIVE_CENTS), fact("opened"))).toThrow(NegativeCentsError);
+        });
+
+        it("Should refuse a recommended price in coins instead of coin cents", () => {
+            const opening = () => TradeRecord.openByHand(purchase(PURCHASE_CENTS, COINS_NOT_CENTS), fact("opened"));
+
+            expect(opening).toThrow(NegativeCentsError);
         });
     });
 

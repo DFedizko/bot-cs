@@ -56,13 +56,18 @@ export class TradeRecord extends EventSourcedAggregateRoot<TradeRecordId, TradeR
     }
 
     static open(purchase: PurchaseProps, fact: Fact): TradeRecord {
-        TradeRecord.requireCents("purchase cost", purchase.purchaseCents);
+        TradeRecord.requirePurchaseCents(purchase);
         return TradeRecord.begin(fact, { ...purchase, origin: TradeRecordOrigin.BOT });
     }
 
     static openByHand(purchase: PurchaseProps, fact: Fact): TradeRecord {
-        TradeRecord.requireCents("purchase cost", purchase.purchaseCents);
+        TradeRecord.requirePurchaseCents(purchase);
         return TradeRecord.begin(fact, { ...purchase, origin: TradeRecordOrigin.MANUAL });
+    }
+
+    private static requirePurchaseCents({ purchaseCents, recommendedCents }: PurchaseProps): void {
+        TradeRecord.requireCents("purchase cost", purchaseCents);
+        if (recommendedCents !== null) TradeRecord.requireCents("recommended price", recommendedCents);
     }
 
     static discover(item: ItemProps, fact: Fact): TradeRecord {

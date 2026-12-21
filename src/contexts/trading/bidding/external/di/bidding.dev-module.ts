@@ -1,5 +1,5 @@
 import { ContainerModule } from "inversify";
-import { EVENT_LISTENER, LOGGER } from "@/packages/external/di/packages.identifiers";
+import { LOGGER } from "@/packages/external/di/packages.identifiers";
 import { SOCKET_METADATA } from "@/contexts/trading/shared/external/di/trading-shared.identifiers";
 import type { GetSocketMetadataIO } from "@/contexts/trading/shared/infrastructure/csgoempire/http/socket-metadata.http";
 import type { Logger } from "@/packages/application/logger";
@@ -15,13 +15,8 @@ import {
     AUCTION_GATEWAY,
     CSGOEMPIRE_AUCTION_HTTP,
     CSGOEMPIRE_TRADE_HTTP,
-    ON_APPROVED_IN_AUCTION,
-    ON_APPROVED_OFF_AUCTION,
-    ON_OUTBID,
     WITHDRAWAL_GATEWAY,
 } from "./bidding.identifiers";
-
-const CORE_EVENT_LISTENERS = [ON_APPROVED_IN_AUCTION, ON_OUTBID, ON_APPROVED_OFF_AUCTION];
 
 export class BiddingDevModule extends ContainerModule {
     constructor() {
@@ -36,7 +31,6 @@ export class BiddingDevModule extends ContainerModule {
             bind(WITHDRAWAL_GATEWAY)
                 .toResolvedValue(BiddingDevModule.createDryRunWithdrawal, [CSGOEMPIRE_TRADE_HTTP, LOGGER])
                 .inSingletonScope();
-            CORE_EVENT_LISTENERS.forEach((listener) => bind(EVENT_LISTENER).toService(listener));
         });
     }
 

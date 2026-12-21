@@ -1,7 +1,9 @@
 import type { CommandHandler } from "@/packages/building-blocks/command-handler";
-import { TradeRecord } from "../../domain/trade-record/trade-record";
+import { TradeRecord, type PurchaseProps } from "../../domain/trade-record/trade-record";
+import type { Fact } from "@/packages/building-blocks/fact";
 import { FactKeys } from "../fact-keys";
 import type { TradeRecordRepository } from "../trade-record.repository";
+import type { PurchaseAttemptsDao } from "../purchase-attempts.dao";
 import { RecordPurchaseCommand } from "./record-purchase.command";
 
 type Records = TradeRecordRepository.FindByPurchaseId & TradeRecordRepository.Save;
@@ -10,7 +12,10 @@ export class RecordPurchaseCommandHandler implements CommandHandler<RecordPurcha
     private static readonly OPENED = "opened";
     private static readonly RECEIVING = "receiving";
 
-    constructor(private readonly repository: Records) {}
+    constructor(
+        private readonly repository: Records,
+        private readonly attempts: PurchaseAttemptsDao.Holds,
+    ) {}
 
     subscribedTo(): string {
         return RecordPurchaseCommand.COMMAND_NAME;
@@ -23,19 +28,27 @@ export class RecordPurchaseCommandHandler implements CommandHandler<RecordPurcha
         await this.repository.save(record);
     }
 
-    private async findOrOpen({ at, ...purchase }: RecordPurchaseCommand): Promise<TradeRecord> {
-        const known = await this.repository.findByPurchaseId(purchase.purchaseId);
+    private async findOrOpen(command: RecordPurchaseCommand): Promise<TradeRecord> {
+        const known = await this.repository.findByPurchaseId(command.purchaseId);
         if (known) return known;
-        return TradeRecord.open(
-            {
-                accountId: purchase.accountId,
-                marketHashName: purchase.marketHashName,
-                wearFloat: purchase.wearFloat,
-                purchaseId: purchase.purchaseId,
-                purchaseCents: purchase.purchaseCents,
-                recommendedCents: purchase.recommendedCents,
-            },
-            FactKeys.ofPurchase(purchase.purchaseId, RecordPurchaseCommandHandler.OPENED, at),
-        );
+        const opened = FactKeys.ofPurchase(command.purchaseId, RecordPurchaseCommandHandler.OPENED, command.at);
+        return this.open(command, opened);
+    }
+
+    private async open(command: RecordPurchaseCommand, opened: Fact): Promise<TradeRecord> {
+        const purchase = this.purchaseOf(command);
+        const triedByTheBot = await this.attempts.holds(command.accountId, command.depositId);
+        return triedByTheBot ? TradeRecord.open(purchase, opened) : TradeRecord.openByHand(purchase, opened);
+    }
+
+    private purchaseOf(command: RecordPurchaseCommand): PurchaseProps {
+        return {
+            accountId: command.accountId,
+            marketHashName: command.marketHashName,
+            wearFloat: command.wearFloat,
+            purchaseId: command.purchaseId,
+            purchaseCents: command.purchaseCents,
+            recommendedCents: command.recommendedCents,
+        };
     }
 }

@@ -1,7 +1,7 @@
 import { ContainerModule, type ContainerModuleLoadOptions } from "inversify";
 import { bindDepositCredits } from "./bidding-credit.bindings";
+import { bindCoreListeners } from "./bidding-listeners.bindings";
 import {
-    COMMAND_BUS,
     COMMAND_DISPATCHER,
     COMMAND_HANDLER,
     EVENT_BUS,
@@ -15,7 +15,6 @@ import {
     CSGOEMPIRE_HTTP_CLIENT,
 } from "@/contexts/trading/shared/external/di/trading-shared.identifiers";
 import type { CsgWsClient } from "@/contexts/trading/shared/infrastructure/csgoempire/csg.ws-client";
-import type { CommandBus } from "@/packages/application/command-bus";
 import type { EventBus } from "@/packages/application/event-bus";
 import type { Logger } from "@/packages/application/logger";
 import type { HttpClient } from "@/packages/infrastructure/http/http-client";
@@ -36,9 +35,6 @@ import { PlaceBidCommandHandler } from "../../application/place-bid/place-bid.co
 import { WithdrawItemCommandHandler } from "../../application/withdraw-item/withdraw-item.command-handler";
 import { LeaveAuctionCommandHandler } from "../../application/leave-auction/leave-auction.command-handler";
 import { TrackAuctionUpdateCommandHandler } from "../../application/track-auction-update/track-auction-update.command-handler";
-import { OnItemApprovedInAuctionPlaceBid } from "../../application/place-bid/on-item-approved-in-auction-place-bid";
-import { OnItemApprovedOffAuctionWithdraw } from "../../application/withdraw-item/on-item-approved-off-auction-withdraw";
-import { OnOutbidCounterBid } from "../../application/place-bid/on-outbid-counter-bid";
 import { ActiveTradesGatewayCsgAdapter } from "../../infrastructure/gateways/active-trades.gateway.csg-adapter";
 import { AccountRepositoryInMemory } from "../../infrastructure/repositories/account.repository.in-memory";
 import { AuctionParticipationRepositoryInMemory } from "../../infrastructure/repositories/auction-participation.repository.in-memory";
@@ -70,9 +66,6 @@ import {
     EVALUATE_ITEM_HANDLER,
     LEAVE_AUCTION_HANDLER,
     NEW_ITEM_CONTROLLER,
-    ON_APPROVED_IN_AUCTION,
-    ON_APPROVED_OFF_AUCTION,
-    ON_OUTBID,
     PLACE_BID_HANDLER,
     REMOVE_WANTED_ITEM_HANDLER,
     SYNC_ACCOUNT_HANDLER,
@@ -112,7 +105,7 @@ export class BiddingModule extends ContainerModule {
         BiddingModule.bindAuctionHandlers(options);
         BiddingModule.registerCommandHandlers(options);
         bindBiddingQueries(options);
-        BiddingModule.bindEventListeners(options);
+        bindCoreListeners(options);
         bindDepositCredits(options);
         BiddingModule.bindControllers(options);
     }
@@ -246,22 +239,6 @@ export class BiddingModule extends ContainerModule {
 
     private static registerCommandHandlers({ bind }: ContainerModuleLoadOptions): void {
         COMMAND_HANDLERS.forEach((handler) => bind(COMMAND_HANDLER).toService(handler));
-    }
-
-    private static bindEventListeners({ bind }: ContainerModuleLoadOptions): void {
-        bind(ON_APPROVED_IN_AUCTION)
-            .toResolvedValue((bus: CommandBus) => new OnItemApprovedInAuctionPlaceBid(bus), [COMMAND_BUS])
-            .inSingletonScope();
-        bind(ON_APPROVED_OFF_AUCTION)
-            .toResolvedValue((bus: CommandBus) => new OnItemApprovedOffAuctionWithdraw(bus), [COMMAND_BUS])
-            .inSingletonScope();
-        bind(ON_OUTBID)
-            .toResolvedValue(
-                (repo: AuctionParticipationRepository, logger: Logger, bus: CommandBus) =>
-                    new OnOutbidCounterBid(repo, logger, bus),
-                [AUCTION_PARTICIPATION_REPO, LOGGER, COMMAND_BUS],
-            )
-            .inSingletonScope();
     }
 
     private static bindControllers({ bind }: ContainerModuleLoadOptions): void {

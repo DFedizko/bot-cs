@@ -6,12 +6,9 @@ import {
     AUCTION_GATEWAY,
     CSGOEMPIRE_AUCTION_HTTP,
     CSGOEMPIRE_TRADE_HTTP,
-    ON_APPROVED_IN_AUCTION,
-    ON_APPROVED_OFF_AUCTION,
-    ON_OUTBID,
     WITHDRAWAL_GATEWAY,
 } from "@/contexts/trading/bidding/external/di/bidding.identifiers";
-import { EVENT_LISTENER, LOGGER } from "@/packages/external/di/packages.identifiers";
+import { LOGGER } from "@/packages/external/di/packages.identifiers";
 import { AuctionGatewayDryRunAdapter } from "@/contexts/trading/bidding/infrastructure/gateways/auction.gateway.dry-run-adapter";
 import { WithdrawalGatewayDryRunAdapter } from "@/contexts/trading/bidding/infrastructure/gateways/withdrawal.gateway.dry-run-adapter";
 import type { CsgoempireAuctionHttp } from "@/contexts/trading/bidding/infrastructure/http/csgoempire/csgoempire-auction.http";
@@ -67,15 +64,5 @@ describe("BiddingDevModule", () => {
         await withdrawalGateway.withdraw(ITEM_ID, COIN_VALUE);
 
         expect(withdrawSpy).not.toHaveBeenCalled();
-    });
-
-    it("Should subscribe the bidding event listeners to the core event bus", async () => {
-        const listeners = await container.getAllAsync(EVENT_LISTENER);
-
-        expect(listeners).toEqual([
-            await container.getAsync(ON_APPROVED_IN_AUCTION),
-            await container.getAsync(ON_OUTBID),
-            await container.getAsync(ON_APPROVED_OFF_AUCTION),
-        ]);
     });
 });

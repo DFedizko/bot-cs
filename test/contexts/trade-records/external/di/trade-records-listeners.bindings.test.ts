@@ -9,6 +9,8 @@ import {
 import { TimerTimeoutAdapter } from "@/packages/external/scheduling/timer.timeout-adapter";
 import { PurchaseConfirmedEvent } from "@/contexts/shared-kernel/events/purchase-confirmed.event";
 
+const BOUGHT_DEPOSIT_ID = 370997141;
+
 const PURCHASES = 1000;
 const FIRST_PURCHASE_ID = 391827364;
 const NEVER = new Promise<void>(() => {});
@@ -17,6 +19,7 @@ const purchaseConfirmed = (index: number) =>
     new PurchaseConfirmedEvent({
         accountId: 303119,
         purchaseId: FIRST_PURCHASE_ID + index,
+        depositId: BOUGHT_DEPOSIT_ID,
         marketHashName: "AK-47 | Redline (Field-Tested)",
         priceCents: 1000,
         recommendedPriceCents: 1100,

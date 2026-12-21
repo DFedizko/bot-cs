@@ -3,6 +3,7 @@ import { Command } from "@/packages/building-blocks/command";
 export type RecordPurchaseProps = {
     accountId: number;
     purchaseId: number;
+    depositId: number;
     marketHashName: string;
     purchaseCents: number;
     recommendedCents: number | null;
@@ -14,6 +15,7 @@ export class RecordPurchaseCommand extends Command {
     static readonly COMMAND_NAME = "record_purchase";
     readonly accountId: number;
     readonly purchaseId: number;
+    readonly depositId: number;
     readonly marketHashName: string;
     readonly purchaseCents: number;
     readonly recommendedCents: number | null;
@@ -24,6 +26,7 @@ export class RecordPurchaseCommand extends Command {
         super();
         this.accountId = props.accountId;
         this.purchaseId = props.purchaseId;
+        this.depositId = props.depositId;
         this.marketHashName = props.marketHashName;
         this.purchaseCents = props.purchaseCents;
         this.recommendedCents = props.recommendedCents;

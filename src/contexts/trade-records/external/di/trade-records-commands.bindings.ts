@@ -10,7 +10,11 @@ import { RecordDeliveryCommandHandler } from "../../application/record-delivery/
 import { RecordReversalWindowCommandHandler } from "../../application/record-reversal-window/record-reversal-window.command-handler";
 import { RecordCreditCommandHandler } from "../../application/record-credit/record-credit.command-handler";
 import { RecordDepositEndingCommandHandler } from "../../application/record-deposit-ending/record-deposit-ending.command-handler";
-import { RecordManualPurchaseCommandHandler } from "../../application/record-manual-purchase/record-manual-purchase.command-handler";
+import { RecordPurchaseAttemptCommandHandler } from "../../application/record-purchase-attempt/record-purchase-attempt.command-handler";
+import type { PurchaseAttemptsDao } from "../../application/purchase-attempts.dao";
+import { TradeRecordPurchaseAttemptsDaoDrizzle } from "../daos/trade-record-purchase-attempts.dao.drizzle";
+import type { DrizzleDatabase } from "@/packages/external/database/drizzle-database";
+import { DATABASE } from "@/packages/external/database/database.identifiers";
 import { SetCostCommandHandler } from "../../application/set-cost/set-cost.command-handler";
 import { WriteNotesCommandHandler } from "../../application/write-notes/write-notes.command-handler";
 import type { ProjectionRebuilder } from "../../application/rebuild-projection/projection.rebuilder";
@@ -18,7 +22,8 @@ import { RebuildProjectionCommandHandler } from "../../application/rebuild-proje
 import {
     REBUILD_PROJECTION_HANDLER,
     TRADE_RECORDS_REBUILDER,
-    RECORD_MANUAL_PURCHASE_HANDLER,
+    PURCHASE_ATTEMPTS_DAO,
+    RECORD_PURCHASE_ATTEMPT_HANDLER,
     SET_COST_HANDLER,
     WRITE_NOTES_HANDLER,
     RECORD_CREDIT_HANDLER,
@@ -35,7 +40,6 @@ import {
 type RecordingHandler = new (repository: TradeRecordRepository) => object;
 
 const RECORDING_HANDLERS: [symbol, RecordingHandler][] = [
-    [RECORD_PURCHASE_HANDLER, RecordPurchaseCommandHandler],
     [RECORD_LISTING_HANDLER, RecordListingCommandHandler],
     [RECORD_RECEIPT_HANDLER, RecordReceiptCommandHandler],
     [RECORD_SALE_HANDLER, RecordSaleCommandHandler],
@@ -43,7 +47,6 @@ const RECORDING_HANDLERS: [symbol, RecordingHandler][] = [
     [RECORD_REVERSAL_WINDOW_HANDLER, RecordReversalWindowCommandHandler],
     [RECORD_CREDIT_HANDLER, RecordCreditCommandHandler],
     [RECORD_DEPOSIT_ENDING_HANDLER, RecordDepositEndingCommandHandler],
-    [RECORD_MANUAL_PURCHASE_HANDLER, RecordManualPurchaseCommandHandler],
 ];
 
 type EditingHandler = new (repository: TradeRecordRepository, clock: Clock) => object;
@@ -53,7 +56,30 @@ const EDITING_HANDLERS: [symbol, EditingHandler][] = [
     [WRITE_NOTES_HANDLER, WriteNotesCommandHandler],
 ];
 
-export const bindTradeRecordCommands = ({ bind }: ContainerModuleLoadOptions): void => {
+const bindPurchaseOrigins = ({ bind }: ContainerModuleLoadOptions): void => {
+    bind(PURCHASE_ATTEMPTS_DAO)
+        .toResolvedValue((database: DrizzleDatabase) => new TradeRecordPurchaseAttemptsDaoDrizzle(database), [DATABASE])
+        .inSingletonScope();
+    bind(RECORD_PURCHASE_ATTEMPT_HANDLER)
+        .toResolvedValue(
+            (attempts: PurchaseAttemptsDao) => new RecordPurchaseAttemptCommandHandler(attempts),
+            [PURCHASE_ATTEMPTS_DAO],
+        )
+        .inSingletonScope();
+    bind(RECORD_PURCHASE_HANDLER)
+        .toResolvedValue(
+            (repository: TradeRecordRepository, attempts: PurchaseAttemptsDao) =>
+                new RecordPurchaseCommandHandler(repository, attempts),
+            [TRADE_RECORD_REPOSITORY, PURCHASE_ATTEMPTS_DAO],
+        )
+        .inSingletonScope();
+    bind(COMMAND_HANDLER).toService(RECORD_PURCHASE_ATTEMPT_HANDLER);
+    bind(COMMAND_HANDLER).toService(RECORD_PURCHASE_HANDLER);
+};
+
+export const bindTradeRecordCommands = (options: ContainerModuleLoadOptions): void => {
+    const { bind } = options;
+    bindPurchaseOrigins(options);
     bind(REBUILD_PROJECTION_HANDLER)
         .toResolvedValue(
             (rebuilder: ProjectionRebuilder) => new RebuildProjectionCommandHandler(rebuilder),

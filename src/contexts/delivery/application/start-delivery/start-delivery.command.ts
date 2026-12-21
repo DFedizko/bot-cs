@@ -1,6 +1,7 @@
 import { Command } from "@/packages/building-blocks/command";
 
 export type ConfirmedPurchase = {
+    depositId: number;
     priceCents: number;
     recommendedPriceCents: number | null;
     wearFloat: number | null;

@@ -6,6 +6,7 @@ import {
     TRADE_RECORD_FAILED_EVENTS_DAO,
     TRADE_RECORD_SYNC_CURSORS_DAO,
     TRADES_RECONCILER,
+    PURCHASE_ATTEMPTS_DAO,
 } from "@/contexts/trade-records/external/di/trade-records.identifiers";
 import { RecordPurchaseCommand } from "@/contexts/trade-records/application/record-purchase/record-purchase.command";
 import { TradeRecordOrigin } from "@/contexts/trade-records/domain/trade-record/trade-record-origin";
@@ -27,6 +28,7 @@ import {
     MP7_BOUGHT_AT,
     MP7_CREDITED_AT,
     MP7_EXPECTED_PRICE,
+    MP7_ITEM_ID_WHEN_BOUGHT,
     MP7_NAME,
     MP7_PURCHASE_CENTS,
     purchaseTransaction,
@@ -48,6 +50,7 @@ const failedBotPurchase = () => ({
         new RecordPurchaseCommand({
             accountId: ACCOUNT_ID,
             purchaseId: MP7_PURCHASE_ID,
+            depositId: MP7_ITEM_ID_WHEN_BOUGHT,
             marketHashName: MP7_NAME,
             purchaseCents: MP7_PURCHASE_CENTS,
             recommendedCents: null,
@@ -86,6 +89,19 @@ describe("TradesReconciler", () => {
                 boughtAt: MP7_BOUGHT_AT,
                 receivedAt: MP7_RECEIVED_AT,
             });
+        });
+
+        it("Should record a purchase the bot tried to buy as the bot's, even when it missed its event", async () => {
+            withHistory(container, { transactions: [purchaseTransaction()], withdrawals: [mp7Withdrawal()] });
+            await stoppedAt(LONG_AGO);
+            await container
+                .get(PURCHASE_ATTEMPTS_DAO)
+                .remember({ accountId: ACCOUNT_ID, depositId: MP7_ITEM_ID_WHEN_BOUGHT, attemptedAt: LONG_AGO });
+
+            await reconcile();
+
+            const [row] = await projectionOf(container);
+            expect(row).toMatchObject({ origin: TradeRecordOrigin.BOT, purchaseId: MP7_PURCHASE_ID });
         });
 
         it("Should leave a purchase whose bot fact failed to that fact, never calling it manual", async () => {

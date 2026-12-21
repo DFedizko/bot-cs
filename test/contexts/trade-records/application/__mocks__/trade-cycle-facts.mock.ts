@@ -26,6 +26,7 @@ import {
     SALE_CENTS,
     SOLD_AT,
     WEAR_FLOAT,
+    BOUGHT_DEPOSIT_ID,
 } from "../../domain/trade-record/__builders__/trade-record-history.builder";
 
 const CS_APP_ID = 730;
@@ -39,6 +40,7 @@ export const tradeCycleFacts = (): Event<unknown>[] => [
         new PurchaseConfirmedEvent({
             accountId: ACCOUNT_ID,
             purchaseId: PURCHASE_ID,
+            depositId: BOUGHT_DEPOSIT_ID,
             marketHashName: MARKET_HASH_NAME,
             priceCents: PURCHASE_CENTS,
             recommendedPriceCents: RECOMMENDED_CENTS,

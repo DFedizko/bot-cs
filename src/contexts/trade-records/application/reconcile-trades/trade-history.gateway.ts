@@ -1,5 +1,6 @@
 export type HistoricalPurchase = {
     purchaseId: number;
+    depositId: number;
     marketHashName: string;
     wearFloat: number | null;
     purchaseCents: number;

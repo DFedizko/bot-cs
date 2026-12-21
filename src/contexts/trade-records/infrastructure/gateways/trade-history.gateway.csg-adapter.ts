@@ -6,6 +6,8 @@ import type {
     TradeHistoryGateway,
 } from "../../application/reconcile-trades/trade-history.gateway";
 import type { CsgTradeHistoryHttp } from "../http/csgoempire/csg-trade-history.http";
+import type { Logger } from "@/packages/application/logger";
+import { RecommendedPrice } from "@/contexts/shared-kernel/domain/recommended-price";
 import type { GetTrade, Trade } from "../http/csgoempire/get-trade";
 import type {
     DepositInvoiceTransaction,
@@ -18,13 +20,15 @@ export class TradeHistoryGatewayCsgAdapter implements TradeHistoryGateway {
     private static readonly COMPLETE = 300;
     private static readonly DECLINED = 301;
     private static readonly TRADE_COMPLETED = 6;
-    private static readonly CENTS_PER_COIN = 100;
     private static readonly MS_PER_SECOND = 1000;
     private static readonly DEPOSIT_INVOICES = "deposit_invoices";
     private static readonly WITHDRAWAL_INVOICES = "withdrawal_invoices";
     private static readonly WITHDRAWAL_TYPE = "P2P Withdrawal";
 
-    constructor(private readonly http: CsgTradeHistoryHttp) {}
+    constructor(
+        private readonly http: CsgTradeHistoryHttp,
+        private readonly logger: Logger,
+    ) {}
 
     async readSince(since: number): Promise<TradeHistory> {
         const transactions = await this.readPagesFrom(TradeHistoryGatewayCsgAdapter.FIRST_PAGE, since);
@@ -79,15 +83,24 @@ export class TradeHistoryGatewayCsgAdapter implements TradeHistoryGateway {
         const request = { id: invoice.data.metadata.deposit_id, type: "withdrawal" } as const;
         const trade = this.tradeOf(await this.http.getTrade(request));
         if (!trade) return undefined;
+        this.alertUnlikeDeposit(trade, request.id);
         return {
             purchaseId: trade.id,
+            depositId: invoice.data.metadata.deposit_id,
             marketHashName: trade.item.market_name,
             wearFloat: trade.item.wear,
             purchaseCents: trade.total_value,
-            recommendedCents: Math.round(trade.item.suggested_price * TradeHistoryGatewayCsgAdapter.CENTS_PER_COIN),
+            recommendedCents: RecommendedPrice.centsFromCoins(trade.item.suggested_price, trade.total_value),
             boughtAt: invoice.timestamp_raw,
             receivedAt: this.receivedAtOf(trade),
         };
+    }
+
+    private alertUnlikeDeposit(trade: Trade, depositId: number): void {
+        if (trade.item_id === depositId) return;
+        this.logger.error(
+            `[trade-record-alert] Purchase ${trade.id} names item ${trade.item_id}, but its invoice names deposit ${depositId}`,
+        );
     }
 
     private tradeOf(response: GetTrade.Response | GetTrade.NotFoundResponse): Trade | undefined {

@@ -1,0 +1,24 @@
+import { PurchaseAttemptedEvent } from "@/contexts/shared-kernel/events/purchase-attempted.event";
+import { IntegrationEvent } from "@/packages/building-blocks/integration-event";
+
+const PAYLOAD = { accountId: 7170787, depositId: 370997141 };
+
+describe("PurchaseAttemptedEvent", () => {
+    it("Should be named purchase_attempted", () => {
+        const event = new PurchaseAttemptedEvent({ ...PAYLOAD });
+
+        expect(event.name).toBe("purchase_attempted");
+    });
+
+    it("Should carry its payload", () => {
+        const event = new PurchaseAttemptedEvent({ ...PAYLOAD });
+
+        expect(event.payload).toEqual(PAYLOAD);
+    });
+
+    it("Should be an integration event", () => {
+        const event = new PurchaseAttemptedEvent({ ...PAYLOAD });
+
+        expect(event).toBeInstanceOf(IntegrationEvent);
+    });
+});

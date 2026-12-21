@@ -8,6 +8,7 @@ import {
     DELIVERY_TRACKERS,
     TRADE_STATUS_CONTROLLER,
 } from "@/contexts/delivery/external/di/delivery.identifiers";
+import type { DecimalCoins } from "@/contexts/delivery/infrastructure/http/csgoempire/types/decimal-coins";
 import { DeliveryStatus } from "@/contexts/delivery/domain/delivery/delivery-status";
 import { TradeId } from "@/contexts/delivery/domain/delivery/trade-id";
 import { CS_APP_ID } from "@/contexts/shared-kernel/domain/cs-app-id";
@@ -20,7 +21,11 @@ import {
     TRADE_OFFER_ID,
 } from "@/contexts/delivery/domain/__builders__/delivery.builder";
 import { CsgDeliveryWsClientFakeAdapter } from "../../external/ws/csgoempire/csg-delivery.ws-client.fake-adapter";
-import { tradeWithdrawal } from "../../external/http/csgoempire/__mocks__/trade-withdrawal.mock";
+import {
+    DEPOSIT_ID,
+    SUGGESTED_CENTS,
+    tradeWithdrawal,
+} from "../../external/http/csgoempire/__mocks__/trade-withdrawal.mock";
 import { fakeScheduler } from "../../__builders__/tracking.builder";
 import { depositStatus, SENDING, TERMINAL_STATUSES, tradeStatus } from "./__mocks__/trade-status.mock";
 
@@ -28,6 +33,11 @@ const TRADE_STATUS = "trade_status";
 const SENT_AT = "2026-11-21 10:15:30";
 const SENT_AT_UTC = "2026-11-21T10:15:30Z";
 const PURCHASED_AT_UTC = "2025-02-25T01:01:01Z";
+const PRODUCTION_PRICES = [
+    { coins: 3.28 as DecimalCoins, paidCents: 327, cents: 328 },
+    { coins: 44.3 as DecimalCoins, paidCents: 4024, cents: 4430 },
+    { coins: 1325 as DecimalCoins, paidCents: 1236, cents: null },
+];
 
 const listenTo = async (container: Container): Promise<CsgDeliveryWsClientFakeAdapter> => {
     const wsClient = new CsgDeliveryWsClientFakeAdapter();
@@ -62,7 +72,7 @@ describe("TradeStatusWsController", () => {
             });
         });
 
-        it("Should confirm the purchase at the price paid, the recommended price and the wear reported", async () => {
+        it("Should confirm the purchase at the recommended price converted from coins to coin cents", async () => {
             const wsClient = await listenTo(container);
             const publishSpy = jest.spyOn(container.get(ASYNC_EVENT_BUS), "publish");
 
@@ -74,12 +84,49 @@ describe("TradeStatusWsController", () => {
                     name: PurchaseConfirmedEvent.EVENT_NAME,
                     payload: expect.objectContaining({
                         priceCents: withdrawal.total_value,
-                        recommendedPriceCents: withdrawal.item.suggested_price,
+                        recommendedPriceCents: SUGGESTED_CENTS,
                         wearFloat: withdrawal.item.wear,
                         reportedAt: Date.parse(PURCHASED_AT_UTC),
                     }),
                 }),
             );
+        });
+
+        it.each(PRODUCTION_PRICES)("Should translate $coins coins for an item paid $paidCents cents", async (price) => {
+            const wsClient = await listenTo(container);
+            const publishSpy = jest.spyOn(container.get(ASYNC_EVENT_BUS), "publish");
+            const { item } = tradeWithdrawal();
+            const { coins, paidCents, cents } = price;
+
+            await wsClient.receive(
+                TRADE_STATUS,
+                tradeStatus({ total_value: paidCents, item: { ...item, suggested_price: coins } }),
+            );
+
+            expect(publishSpy.mock.calls.flatMap(([events]) => events)).toContainEqual(
+                expect.objectContaining({ payload: expect.objectContaining({ recommendedPriceCents: cents }) }),
+            );
+        });
+
+        it("Should confirm the purchase of the deposit csgoempire names as its item", async () => {
+            const wsClient = await listenTo(container);
+            const publishSpy = jest.spyOn(container.get(ASYNC_EVENT_BUS), "publish");
+
+            await wsClient.receive(TRADE_STATUS, tradeStatus());
+
+            expect(publishSpy.mock.calls.flatMap(([events]) => events)).toContainEqual(
+                expect.objectContaining({ payload: expect.objectContaining({ depositId: DEPOSIT_ID }) }),
+            );
+        });
+
+        it("Should start the delivery even when csgoempire sends no recommended price", async () => {
+            const wsClient = await listenTo(container);
+            const { item } = tradeWithdrawal();
+            const missing = { ...item, suggested_price: null as unknown as DecimalCoins };
+
+            await wsClient.receive(TRADE_STATUS, tradeStatus({ item: missing }));
+
+            expect((await findDelivery(container))?.getStatus()).toBe(DeliveryStatus.AWAITING_OFFER);
         });
 
         it("Should start tracking its offer", async () => {

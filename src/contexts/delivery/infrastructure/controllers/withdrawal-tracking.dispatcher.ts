@@ -6,6 +6,7 @@ import { TrackDeliveryCommand } from "../../application/track-delivery/track-del
 import { StopDeliveryTrackingCommand } from "../../application/stop-delivery-tracking/stop-delivery-tracking.command";
 import type { TradeStatusMessage } from "../http/csgoempire/types/trade-status";
 import type { TradeWithdrawal } from "../http/csgoempire/types/trade-withdrawal";
+import { RecommendedPrice } from "@/contexts/shared-kernel/domain/recommended-price";
 
 const SENT: TradeStatusMessage = "Sent";
 const TERMINAL_STATUSES: readonly TradeStatusMessage[] = [
@@ -77,8 +78,12 @@ export class WithdrawalTrackingDispatcher {
             appId: CS_APP_ID,
             sellerSteamId: withdrawal.metadata.partner?.steam_id,
             purchase: {
+                depositId: withdrawal.item_id,
                 priceCents: withdrawal.total_value,
-                recommendedPriceCents: withdrawal.item.suggested_price,
+                recommendedPriceCents: RecommendedPrice.centsFromCoins(
+                    withdrawal.item.suggested_price,
+                    withdrawal.total_value,
+                ),
                 wearFloat: withdrawal.item.wear ?? null,
                 reportedAt: this.timeOf(withdrawal.created_at) ?? null,
             },
