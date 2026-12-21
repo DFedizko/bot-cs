@@ -16,6 +16,7 @@ import { CS_APP_ID } from "@/contexts/shared-kernel/domain/cs-app-id";
 import { STEAM_OFFER_STATE } from "@/contexts/delivery/infrastructure/steam/steam-trade-offer";
 import { steamEconItem, steamTradeOffer } from "../../external/steam/__mocks__/steam-trade-offer.mock";
 import {
+    flushChecks,
     fakeScheduler,
     SECOND_ACCOUNT_ID,
     SECOND_ASSET_ID,
@@ -42,11 +43,13 @@ const givenTwoAccounts = async (container: Container): Promise<void> => {
         expectedItem: { assetId: SECOND_ASSET_ID, marketName: steamEconItem().market_hash_name, appId: CS_APP_ID },
     });
     await container.get(DELIVERY_REPOSITORY).save(second);
-    startTracking(container);
-    startTracking(container, trackedDelivery({ tradeId: SECOND_TRADE_ID, accountId: SECOND_ACCOUNT_ID }));
+    await startTracking(container);
+    await startTracking(container, trackedDelivery({ tradeId: SECOND_TRADE_ID, accountId: SECOND_ACCOUNT_ID }));
 };
 
 const CONCURRENT_TICKS = 3;
+const ONLY_THE_FIRST_CHECK = 1;
+const FIRST_CHECK_AND_TWO_TICKS = 3;
 
 let container: Container;
 
@@ -56,24 +59,43 @@ describe("DeliveryTrackersSchedulerAdapter", () => {
         jest.spyOn(container.get(LOGGER), "log").mockImplementation(() => {});
     });
 
-    it("Should check the offers every configured interval", () => {
-        startTracking(container);
+    it("Should check the offers every configured interval", async () => {
+        await startTracking(container);
 
         expect(fakeScheduler(container).activeIntervals()).toEqual([container.get(TRACKING_OPTIONS).checkIntervalMs]);
     });
 
-    it("Should not check before the first tick", async () => {
+    it("Should check the offers as soon as tracking starts", async () => {
         await givenDelivery(container);
         const listSpy = jest.spyOn(container.get(RECEIVED_OFFERS_GATEWAY), "listReceivedActive");
 
-        startTracking(container);
+        await startTracking(container);
 
-        expect(listSpy).not.toHaveBeenCalled();
+        expect(listSpy).toHaveBeenCalledTimes(1);
+    });
+
+    it("Should accept the right offer without waiting for the first tick", async () => {
+        await givenDelivery(container);
+        container.get(DELIVERY_TRACKERS).track(trackedDelivery());
+
+        await flushChecks();
+
+        expect(await deliveryStatus(container)).not.toBe(DeliveryStatus.AWAITING_OFFER);
+    });
+
+    it("Should never overlap the first check with a tick", async () => {
+        await givenDelivery(container);
+        const acceptSpy = jest.spyOn(container.get(OFFER_ACCEPTANCE_GATEWAY), "accept");
+        container.get(DELIVERY_TRACKERS).track(trackedDelivery());
+
+        await Promise.all([fakeScheduler(container).tick(), flushChecks()]);
+
+        expect(acceptSpy).toHaveBeenCalledTimes(1);
     });
 
     it("Should accept the right offer on a tick", async () => {
         await givenDelivery(container);
-        startTracking(container);
+        await startTracking(container);
 
         await fakeScheduler(container).tick();
 
@@ -83,24 +105,24 @@ describe("DeliveryTrackersSchedulerAdapter", () => {
     it("Should keep checking while the offer has not arrived", async () => {
         await givenDelivery(container, { offers: [] });
         const listSpy = jest.spyOn(container.get(RECEIVED_OFFERS_GATEWAY), "listReceivedActive");
-        startTracking(container);
+        await startTracking(container);
         await fakeScheduler(container).tick();
 
         await fakeScheduler(container).tick();
 
-        expect(listSpy).toHaveBeenCalledTimes(2);
+        expect(listSpy).toHaveBeenCalledTimes(FIRST_CHECK_AND_TWO_TICKS);
     });
 
-    it("Should track a delivery only once", () => {
-        startTracking(container);
+    it("Should track a delivery only once", async () => {
+        await startTracking(container);
 
-        const trackedAgain = startTracking(container);
+        const trackedAgain = await startTracking(container);
 
         expect([trackedAgain, fakeScheduler(container).activeIntervals().length]).toEqual([false, 1]);
     });
 
-    it("Should stop checking an untracked delivery", () => {
-        startTracking(container);
+    it("Should stop checking an untracked delivery", async () => {
+        await startTracking(container);
 
         const untracked = container.get(DELIVERY_TRACKERS).untrack(trackedDelivery());
 
@@ -116,21 +138,21 @@ describe("DeliveryTrackersSchedulerAdapter", () => {
     it("Should not check a delivery untracked before its tick ran", async () => {
         await givenDelivery(container);
         const listSpy = jest.spyOn(container.get(RECEIVED_OFFERS_GATEWAY), "listReceivedActive");
-        startTracking(container);
+        await startTracking(container);
         const capturedTick = fakeScheduler(container).captureTick();
         container.get(DELIVERY_TRACKERS).untrack(trackedDelivery());
 
         await capturedTick();
 
-        expect(listSpy).not.toHaveBeenCalled();
+        expect(listSpy).toHaveBeenCalledTimes(ONLY_THE_FIRST_CHECK);
     });
 
     it("Should never accept twice under concurrent ticks", async () => {
         await givenDelivery(container);
         const acceptSpy = jest.spyOn(container.get(OFFER_ACCEPTANCE_GATEWAY), "accept");
-        startTracking(container);
+        container.get(DELIVERY_TRACKERS).track(trackedDelivery());
 
-        await fakeScheduler(container).tick(CONCURRENT_TICKS);
+        await Promise.all([fakeScheduler(container).tick(CONCURRENT_TICKS), flushChecks()]);
 
         expect(acceptSpy).toHaveBeenCalledTimes(1);
     });

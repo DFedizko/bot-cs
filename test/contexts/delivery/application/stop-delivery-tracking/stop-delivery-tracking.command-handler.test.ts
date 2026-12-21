@@ -21,7 +21,7 @@ describe("StopDeliveryTrackingCommandHandler", () => {
     });
 
     it("Should stop checking the delivery's offers", async () => {
-        startTracking(container);
+        await startTracking(container);
 
         await container.get(STOP_TRACKING_HANDLER).handle(stopCommand());
 
@@ -29,7 +29,7 @@ describe("StopDeliveryTrackingCommandHandler", () => {
     });
 
     it("Should publish that the tracking stopped", async () => {
-        startTracking(container);
+        await startTracking(container);
         const publishSpy = jest.spyOn(container.get(ASYNC_EVENT_BUS), "publish");
 
         await container.get(STOP_TRACKING_HANDLER).handle(stopCommand());
@@ -51,7 +51,7 @@ describe("StopDeliveryTrackingCommandHandler", () => {
     });
 
     it("Should leave the tracker of another account running", async () => {
-        startTracking(container, trackedDelivery({ accountId: SECOND_ACCOUNT_ID }));
+        await startTracking(container, trackedDelivery({ accountId: SECOND_ACCOUNT_ID }));
 
         await container.get(STOP_TRACKING_HANDLER).handle(stopCommand());
 

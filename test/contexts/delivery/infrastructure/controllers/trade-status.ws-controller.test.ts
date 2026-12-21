@@ -26,7 +26,7 @@ import {
     SUGGESTED_CENTS,
     tradeWithdrawal,
 } from "../../external/http/csgoempire/__mocks__/trade-withdrawal.mock";
-import { fakeScheduler } from "../../__builders__/tracking.builder";
+import { fakeScheduler, flushChecks } from "../../__builders__/tracking.builder";
 import { depositStatus, SENDING, TERMINAL_STATUSES, tradeStatus } from "./__mocks__/trade-status.mock";
 
 const TRADE_STATUS = "trade_status";
@@ -149,6 +149,7 @@ describe("TradeStatusWsController", () => {
         it("Should start one delivery and one tracker when the status arrives twice", async () => {
             const wsClient = await listenTo(container);
             await wsClient.receive(TRADE_STATUS, tradeStatus());
+            await flushChecks();
             const saveSpy = jest.spyOn(container.get(DELIVERY_REPOSITORY), "save");
 
             await wsClient.receive(TRADE_STATUS, tradeStatus());

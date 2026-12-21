@@ -1,3 +1,4 @@
+import { BotAttemptKind } from "@/contexts/trade-records/domain/trade-record/bot-attempt";
 import type { Container } from "inversify";
 import { testContainer } from "@/__builders__/test-container.builder";
 import { CLOCK, LOGGER } from "@/packages/external/di/packages.identifiers";
@@ -41,6 +42,15 @@ const FAILED_ATTEMPTS = 6;
 const DAY_MS = 86_400_000;
 const FIRST_LOOKBACK_DAYS = 30;
 const NOW = MP7_CREDITED_AT + DAY_MS;
+const OUTBID_GAP_CENTS = 50;
+const botBid = (bidCents: number) =>
+    container.get(PURCHASE_ATTEMPTS_DAO).remember({
+        accountId: ACCOUNT_ID,
+        depositId: MP7_ITEM_ID_WHEN_BOUGHT,
+        kind: BotAttemptKind.BID,
+        valueCents: bidCents,
+        attemptedAt: LONG_AGO,
+    });
 const stoppedAt = (at: number) =>
     container.get(TRADE_RECORD_SYNC_CURSORS_DAO).save({ accountId: ACCOUNT_ID, lastSyncedAt: at, updatedAt: at });
 
@@ -91,17 +101,26 @@ describe("TradesReconciler", () => {
             });
         });
 
-        it("Should record a purchase the bot tried to buy as the bot's, even when it missed its event", async () => {
+        it("Should record a purchase won at the bot's bid as the bot's, even when it missed its event", async () => {
             withHistory(container, { transactions: [purchaseTransaction()], withdrawals: [mp7Withdrawal()] });
             await stoppedAt(LONG_AGO);
-            await container
-                .get(PURCHASE_ATTEMPTS_DAO)
-                .remember({ accountId: ACCOUNT_ID, depositId: MP7_ITEM_ID_WHEN_BOUGHT, attemptedAt: LONG_AGO });
+            await botBid(MP7_PURCHASE_CENTS);
 
             await reconcile();
 
             const [row] = await projectionOf(container);
             expect(row).toMatchObject({ origin: TradeRecordOrigin.BOT, purchaseId: MP7_PURCHASE_ID });
+        });
+
+        it("Should record a purchase the person won over the bot's bid as manual", async () => {
+            withHistory(container, { transactions: [purchaseTransaction()], withdrawals: [mp7Withdrawal()] });
+            await stoppedAt(LONG_AGO);
+            await botBid(MP7_PURCHASE_CENTS - OUTBID_GAP_CENTS);
+
+            await reconcile();
+
+            const [row] = await projectionOf(container);
+            expect(row).toMatchObject({ origin: TradeRecordOrigin.MANUAL, purchaseId: MP7_PURCHASE_ID });
         });
 
         it("Should leave a purchase whose bot fact failed to that fact, never calling it manual", async () => {

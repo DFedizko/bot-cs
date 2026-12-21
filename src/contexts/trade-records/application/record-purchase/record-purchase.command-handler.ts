@@ -5,6 +5,8 @@ import { FactKeys } from "../fact-keys";
 import type { TradeRecordRepository } from "../trade-record.repository";
 import type { PurchaseAttemptsDao } from "../purchase-attempts.dao";
 import { RecordPurchaseCommand } from "./record-purchase.command";
+import { BotAttempt } from "../../domain/trade-record/bot-attempt";
+import { WonByTheBot } from "../../domain/trade-record/won-by-the-bot";
 
 type Records = TradeRecordRepository.FindByPurchaseId & TradeRecordRepository.Save;
 
@@ -14,7 +16,7 @@ export class RecordPurchaseCommandHandler implements CommandHandler<RecordPurcha
 
     constructor(
         private readonly repository: Records,
-        private readonly attempts: PurchaseAttemptsDao.Holds,
+        private readonly attempts: PurchaseAttemptsDao.FindAll,
     ) {}
 
     subscribedTo(): string {
@@ -37,8 +39,14 @@ export class RecordPurchaseCommandHandler implements CommandHandler<RecordPurcha
 
     private async open(command: RecordPurchaseCommand, opened: Fact): Promise<TradeRecord> {
         const purchase = this.purchaseOf(command);
-        const triedByTheBot = await this.attempts.holds(command.accountId, command.depositId);
-        return triedByTheBot ? TradeRecord.open(purchase, opened) : TradeRecord.openByHand(purchase, opened);
+        const wonByTheBot = await this.isWonByTheBot(command);
+        return wonByTheBot ? TradeRecord.open(purchase, opened) : TradeRecord.openByHand(purchase, opened);
+    }
+
+    private async isWonByTheBot({ accountId, depositId, purchaseCents }: RecordPurchaseCommand): Promise<boolean> {
+        const attempts = await this.attempts.findAll(accountId, depositId);
+        const botAttempts = attempts.map(({ kind, valueCents }) => BotAttempt.of(kind, valueCents));
+        return new WonByTheBot(botAttempts).isSatisfiedBy(purchaseCents);
     }
 
     private purchaseOf(command: RecordPurchaseCommand): PurchaseProps {

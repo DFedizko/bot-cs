@@ -34,7 +34,7 @@ describe("DeliveryTracker", () => {
     describe("when the max wait passes", () => {
         it("Should dispute the delivery", async () => {
             await givenDelivery(container, { offers: [] });
-            startTracking(container);
+            await startTracking(container);
             fakeClock(container).advance(container.get(TRACKING_OPTIONS).maxWaitMs);
 
             await fakeScheduler(container).tick();
@@ -44,7 +44,7 @@ describe("DeliveryTracker", () => {
 
         it("Should stop tracking the delivery", async () => {
             await givenDelivery(container, { offers: [] });
-            startTracking(container);
+            await startTracking(container);
             fakeClock(container).advance(container.get(TRACKING_OPTIONS).maxWaitMs);
 
             await fakeScheduler(container).tick();
@@ -55,7 +55,7 @@ describe("DeliveryTracker", () => {
         it("Should stop tracking even when the dispute fails, so it is never retried forever", async () => {
             await givenDelivery(container, { offers: [] });
             jest.spyOn(container.get(CSG_DELIVERY_HTTP), "disputeTrade").mockRejectedValue(DISPUTE_REFUSED);
-            startTracking(container);
+            await startTracking(container);
             fakeClock(container).advance(container.get(TRACKING_OPTIONS).maxWaitMs);
 
             await fakeScheduler(container).tick();
@@ -67,7 +67,7 @@ describe("DeliveryTracker", () => {
             await givenDelivery(container, { offers: [] });
             jest.spyOn(container.get(CSG_DELIVERY_HTTP), "disputeTrade").mockRejectedValue(DISPUTE_REFUSED);
             const loggerSpy = jest.spyOn(container.get(LOGGER), "log");
-            startTracking(container);
+            await startTracking(container);
             fakeClock(container).advance(container.get(TRACKING_OPTIONS).maxWaitMs);
 
             await fakeScheduler(container).tick();
@@ -80,7 +80,7 @@ describe("DeliveryTracker", () => {
         it("Should count the max wait from when csgoempire sent the trade", async () => {
             await givenDelivery(container, { offers: [] });
             const { maxWaitMs } = container.get(TRACKING_OPTIONS);
-            startTracking(container, trackedDelivery({ sentAt: fakeClock(container).now() - maxWaitMs }));
+            await startTracking(container, trackedDelivery({ sentAt: fakeClock(container).now() - maxWaitMs }));
 
             await fakeScheduler(container).tick();
 
@@ -90,7 +90,7 @@ describe("DeliveryTracker", () => {
         it("Should accept a right offer that is already there instead of disputing", async () => {
             await givenDelivery(container);
             const { maxWaitMs } = container.get(TRACKING_OPTIONS);
-            startTracking(container, trackedDelivery({ sentAt: fakeClock(container).now() - maxWaitMs }));
+            await startTracking(container, trackedDelivery({ sentAt: fakeClock(container).now() - maxWaitMs }));
 
             await fakeScheduler(container).tick();
 
@@ -100,7 +100,7 @@ describe("DeliveryTracker", () => {
         it("Should not dispute while the last check of the offers fails", async () => {
             await givenDelivery(container);
             jest.spyOn(container.get(RECEIVED_OFFERS_GATEWAY), "listReceivedActive").mockRejectedValue(STEAM_DOWN);
-            startTracking(container);
+            await startTracking(container);
             fakeClock(container).advance(container.get(TRACKING_OPTIONS).maxWaitMs);
 
             await fakeScheduler(container).tick();
@@ -114,7 +114,7 @@ describe("DeliveryTracker", () => {
         it("Should not wait longer when the sent time lies in the future", async () => {
             await givenDelivery(container, { offers: [] });
             const { maxWaitMs } = container.get(TRACKING_OPTIONS);
-            startTracking(container, trackedDelivery({ sentAt: fakeClock(container).now() + maxWaitMs }));
+            await startTracking(container, trackedDelivery({ sentAt: fakeClock(container).now() + maxWaitMs }));
             fakeClock(container).advance(maxWaitMs);
 
             await fakeScheduler(container).tick();
@@ -124,7 +124,7 @@ describe("DeliveryTracker", () => {
 
         it("Should not dispute before the max wait", async () => {
             await givenDelivery(container, { offers: [] });
-            startTracking(container);
+            await startTracking(container);
             fakeClock(container).advance(container.get(TRACKING_OPTIONS).maxWaitMs - ONE_MS);
 
             await fakeScheduler(container).tick();
@@ -139,7 +139,7 @@ describe("DeliveryTracker", () => {
             const listSpy = jest
                 .spyOn(container.get(RECEIVED_OFFERS_GATEWAY), "listReceivedActive")
                 .mockRejectedValue(RATE_LIMITED);
-            startTracking(container);
+            await startTracking(container);
             await fakeScheduler(container).tick();
             fakeClock(container).advance(container.get(TRACKING_OPTIONS).checkIntervalMs);
 
@@ -153,7 +153,7 @@ describe("DeliveryTracker", () => {
             const listSpy = jest
                 .spyOn(container.get(RECEIVED_OFFERS_GATEWAY), "listReceivedActive")
                 .mockRejectedValue(RATE_LIMITED);
-            startTracking(container);
+            await startTracking(container);
             await fakeScheduler(container).tick();
             fakeClock(container).advance(container.get(TRACKING_OPTIONS).maxBackoffMs);
 
@@ -168,7 +168,7 @@ describe("DeliveryTracker", () => {
             const listSpy = jest
                 .spyOn(container.get(RECEIVED_OFFERS_GATEWAY), "listReceivedActive")
                 .mockRejectedValue(RATE_LIMITED);
-            startTracking(container);
+            await startTracking(container);
             await fakeScheduler(container).tick();
             fakeClock(container).advance(checkIntervalMs * 2);
             await fakeScheduler(container).tick();
@@ -183,7 +183,7 @@ describe("DeliveryTracker", () => {
             await givenDelivery(container);
             jest.spyOn(container.get(RECEIVED_OFFERS_GATEWAY), "listReceivedActive").mockRejectedValue(RATE_LIMITED);
             const loggerSpy = jest.spyOn(container.get(LOGGER), "log");
-            startTracking(container);
+            await startTracking(container);
 
             await fakeScheduler(container).tick();
 
@@ -196,7 +196,7 @@ describe("DeliveryTracker", () => {
             await givenDelivery(container);
             jest.spyOn(container.get(RECEIVED_OFFERS_GATEWAY), "listReceivedActive").mockRejectedValue(RATE_LIMITED);
             const loggerSpy = jest.spyOn(container.get(LOGGER), "log");
-            startTracking(container);
+            await startTracking(container);
             await fakeScheduler(container).tick();
             fakeClock(container).advance(container.get(TRACKING_OPTIONS).checkIntervalMs);
 
@@ -212,7 +212,7 @@ describe("DeliveryTracker", () => {
         await givenDelivery(container);
         jest.spyOn(container.get(RECEIVED_OFFERS_GATEWAY), "listReceivedActive").mockRejectedValue(new Error("boom"));
         const loggerSpy = jest.spyOn(container.get(LOGGER), "log");
-        startTracking(container);
+        await startTracking(container);
 
         await fakeScheduler(container).tick();
 
@@ -225,7 +225,7 @@ describe("DeliveryTracker", () => {
     it("Should log a check it skips because the last one is still running", async () => {
         await givenDelivery(container);
         const loggerSpy = jest.spyOn(container.get(LOGGER), "log");
-        startTracking(container);
+        await startTracking(container);
 
         await fakeScheduler(container).tick(CONCURRENT_TICKS);
 

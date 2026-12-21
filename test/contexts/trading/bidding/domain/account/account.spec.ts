@@ -51,6 +51,29 @@ describe("Account", () => {
         expect(account.getReservedAmount()).toBe(0);
         expect(account.getAvailableAmount()).toBe(100);
     });
+    it("Should refund a bid's reservation while it still holds that bid", () => {
+        const account = Account.sync({ id: 1, name: "John Doe", totalAmount: 100 });
+        account.reserveFor(1, 40);
+
+        account.refundBid(1, 40);
+
+        expect(account.getReservedAmount()).toBe(0);
+    });
+    it("Should keep a reservation that a newer bid replaced", () => {
+        const account = Account.sync({ id: 1, name: "John Doe", totalAmount: 100 });
+        account.reserveFor(1, 50);
+
+        account.refundBid(1, 40);
+
+        expect(account.getReservedAmount()).toBe(50);
+    });
+    it("Should refund nothing for a bid whose reservation is already gone", () => {
+        const account = Account.sync({ id: 1, name: "John Doe", totalAmount: 100 });
+
+        account.refundBid(1, 40);
+
+        expect(account.getAvailableAmount()).toBe(100);
+    });
     it("Should credit some amount", () => {
         const account = Account.sync({ id: 1, name: "John Doe", totalAmount: 10000 });
         account.credit(1200);

@@ -17,7 +17,11 @@ import type { EventListener } from "@/packages/application/event-listener";
 import type { Identifier } from "@/packages/external/di/identifier";
 import { INIT_CSG_SESSION, SOCKET_METADATA } from "@/contexts/trading/shared/external/di/trading-shared.identifiers";
 import { DATABASE_STARTUP } from "@/packages/external/database/database.identifiers";
-import { NEW_ITEM_CONTROLLER, WANTED_ITEM_CACHE } from "@/contexts/trading/bidding/external/di/bidding.identifiers";
+import {
+    AUCTION_UPDATE_CONTROLLER,
+    NEW_ITEM_CONTROLLER,
+    WANTED_ITEM_CACHE,
+} from "@/contexts/trading/bidding/external/di/bidding.identifiers";
 import {
     ACTIVE_WITHDRAWALS_CONTROLLER,
     TRACKING_STARTUP,
@@ -53,6 +57,7 @@ export class Bootstrap {
         await this.container.getAsync(INIT_CSG_SESSION);
         await commandBus.dispatch(new SynchronizeAccountCommand(user.id, user.steam_name, user.balance));
         await this.container.getAsync(NEW_ITEM_CONTROLLER);
+        await this.container.getAsync(AUCTION_UPDATE_CONTROLLER);
         await this.startDeliveryTracking(user.id);
         await this.startTradeTracking(user.id);
         await this.startDepositTracking(user.id);
