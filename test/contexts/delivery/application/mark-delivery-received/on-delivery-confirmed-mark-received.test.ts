@@ -1,3 +1,5 @@
+import { logged } from "@/__builders__/logged.builder";
+import { DELIVERY_LOG_EVENTS } from "@/contexts/delivery/application/delivery.log-events";
 import type { Container } from "inversify";
 import { testContainer } from "@/__builders__/test-container.builder";
 import { COMMAND_BUS, ASYNC_EVENT_BUS, LOGGER } from "@/packages/external/di/packages.identifiers";
@@ -28,11 +30,12 @@ describe("OnDeliveryConfirmedMarkReceived", () => {
 
     it("Should log a failed step instead of crashing the event bus", async () => {
         jest.spyOn(await container.getAsync(COMMAND_BUS), "dispatch").mockRejectedValue(new Error(DISPATCH_FAILED));
-        const loggerSpy = jest.spyOn(container.get(LOGGER), "log").mockImplementation(() => {});
 
         await container.get(ON_DELIVERY_CONFIRMED).on(deliveryConfirmedEvent());
 
-        expect(loggerSpy).toHaveBeenCalledWith(expect.stringContaining(DISPATCH_FAILED));
+        expect(logged(container).entriesOf(DELIVERY_LOG_EVENTS.STEP_FAILED)).toEqual([
+            expect.objectContaining({ level: "warn", fields: expect.objectContaining({ reason: DISPATCH_FAILED }) }),
+        ]);
     });
 
     it("Should report the failed step so it can be retried", async () => {

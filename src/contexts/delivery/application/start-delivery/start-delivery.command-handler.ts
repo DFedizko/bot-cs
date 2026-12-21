@@ -1,3 +1,4 @@
+import { DELIVERY_LOG_EVENTS } from "../delivery.log-events";
 import type { CommandHandler } from "@/packages/building-blocks/command-handler";
 import type { EventBus } from "@/packages/application/event-bus";
 import type { Logger } from "@/packages/application/logger";
@@ -21,11 +22,15 @@ export class StartDeliveryCommandHandler implements CommandHandler<StartDelivery
 
     async handle(command: StartDeliveryCommand): Promise<void> {
         if (await this.repository.findByTradeId(new TradeId(command.tradeId)))
-            return this.logger.log(`Delivery of trade "${command.tradeId}" is already tracked`);
+            return this.logger.info(DELIVERY_LOG_EVENTS.ALREADY_STARTED, { tradeId: command.tradeId });
         const delivery = this.startDelivery(command);
         await this.repository.save(delivery);
         await this.eventBus.publish([...delivery.pullDomainEvents(), ...this.confirmPurchase(command)]);
-        this.logger.log(`Awaiting the offer of trade "${command.tradeId}" for account "${command.accountId}"`);
+        this.logger.info(DELIVERY_LOG_EVENTS.STARTED, {
+            tradeId: command.tradeId,
+            accountId: command.accountId,
+            itemName: command.marketName,
+        });
     }
 
     private confirmPurchase({ accountId, tradeId, marketName, purchase }: StartDeliveryCommand): Event<unknown>[] {

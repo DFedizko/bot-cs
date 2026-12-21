@@ -1,3 +1,4 @@
+import { DELIVERY_LOG_EVENTS } from "../../application/delivery.log-events";
 import type { CommandBus } from "@/packages/application/command-bus";
 import type { EventBus } from "@/packages/application/event-bus";
 import type { Logger } from "@/packages/application/logger";
@@ -22,12 +23,13 @@ export class CommandBusStepFailureDecorator implements CommandBus {
             await this.commandBus.dispatch(command);
         } catch (error) {
             if (!(command instanceof DeliveryStepCommand)) throw error;
-            await this.reportFailure(command, this.reasonOf(error));
+            await this.reportFailure(command, error);
         }
     }
 
-    private async reportFailure(step: DeliveryStepCommand, reason: string): Promise<void> {
-        this.logger.log(`Delivery step "${step.name}" of trade "${step.tradeId}" failed: ${reason}`);
+    private async reportFailure(step: DeliveryStepCommand, error: unknown): Promise<void> {
+        const reason = this.reasonOf(error);
+        this.logger.warn(DELIVERY_LOG_EVENTS.STEP_FAILED, { tradeId: step.tradeId, step: step.name, reason }, error);
         await this.eventBus.publish([new DeliveryStepFailedEvent({ tradeId: step.tradeId, step: step.name, reason })]);
     }
 

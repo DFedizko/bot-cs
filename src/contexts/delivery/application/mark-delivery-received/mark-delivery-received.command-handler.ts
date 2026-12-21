@@ -1,3 +1,4 @@
+import { DELIVERY_LOG_EVENTS } from "../delivery.log-events";
 import { ItemReceivedEvent } from "@/contexts/shared-kernel/events/item-received.event";
 import type { CommandHandler } from "@/packages/building-blocks/command-handler";
 import type { EventBus } from "@/packages/application/event-bus";
@@ -25,12 +26,15 @@ export class MarkDeliveryReceivedCommandHandler implements CommandHandler<MarkDe
     async handle(command: MarkDeliveryReceivedCommand): Promise<void> {
         const delivery = await this.repository.getByTradeId(new TradeId(command.tradeId));
         if (!delivery.canBeMarkedReceived())
-            return this.logger.log(`Delivery of trade "${command.tradeId}" is ${delivery.getStatus()}, not marking it`);
+            return this.logger.info(DELIVERY_LOG_EVENTS.NOT_MARKED, {
+                tradeId: command.tradeId,
+                status: delivery.getStatus(),
+            });
         await this.csgTrades.markAsReceived(delivery.getTradeOfferId());
         delivery.markReceived();
         await this.repository.save(delivery);
         await this.eventBus.publish([...delivery.pullDomainEvents(), this.itemReceived(delivery)]);
-        this.logger.log(`Marked trade "${delivery.getTradeId()}" as received`);
+        this.logger.info(DELIVERY_LOG_EVENTS.RECEIVED, { tradeId: delivery.getTradeId() });
     }
 
     private itemReceived(delivery: Delivery): ItemReceivedEvent {

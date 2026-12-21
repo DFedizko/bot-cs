@@ -1,3 +1,5 @@
+import { logged } from "@/__builders__/logged.builder";
+import { DELIVERY_LOG_EVENTS } from "@/contexts/delivery/application/delivery.log-events";
 import type { Container } from "inversify";
 import { testContainer } from "@/__builders__/test-container.builder";
 import { LOGGER } from "@/packages/external/di/packages.identifiers";
@@ -46,11 +48,12 @@ describe("TrackDeliveryCommandHandler", () => {
 
     it("Should log that the delivery is tracked", async () => {
         await givenDelivery(container);
-        const loggerSpy = jest.spyOn(container.get(LOGGER), "log");
 
         await container.get(TRACK_DELIVERY_HANDLER).handle(new TrackDeliveryCommand(TRADE_ID));
 
-        expect(loggerSpy).toHaveBeenCalledWith(expect.stringContaining(`Tracking the offer of trade "${TRADE_ID}"`));
+        expect(logged(container).entriesOf(DELIVERY_LOG_EVENTS.TRACKING)).toEqual([
+            expect.objectContaining({ level: "info", fields: expect.objectContaining({ tradeId: TRADE_ID }) }),
+        ]);
     });
 
     it("Should refuse to track an unknown delivery", async () => {

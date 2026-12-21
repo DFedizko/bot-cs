@@ -1,3 +1,5 @@
+import { logged } from "@/__builders__/logged.builder";
+import { DELIVERY_LOG_EVENTS } from "@/contexts/delivery/application/delivery.log-events";
 import type { Container } from "inversify";
 import { testContainer } from "@/__builders__/test-container.builder";
 import { ASYNC_EVENT_BUS, LOGGER } from "@/packages/external/di/packages.identifiers";
@@ -73,11 +75,12 @@ describe("MarkDeliveryReceivedCommandHandler", () => {
 
     it("Should log the received delivery", async () => {
         await givenDelivery(container, { tracked: confirmedDelivery(OFFER_ID) });
-        const loggerSpy = jest.spyOn(container.get(LOGGER), "log");
 
         await markDeliveryReceived(container);
 
-        expect(loggerSpy).toHaveBeenCalledWith(`Marked trade "${TRADE_ID}" as received`);
+        expect(logged(container).entriesOf(DELIVERY_LOG_EVENTS.RECEIVED)).toEqual([
+            { level: "info", event: DELIVERY_LOG_EVENTS.RECEIVED, fields: { tradeId: TRADE_ID } },
+        ]);
     });
 
     it("Should mark as received on a second run after a failed one", async () => {
