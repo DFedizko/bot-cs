@@ -3,6 +3,13 @@ import type { QueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import type { ReactNode } from "react";
 import { AccountsHttpService, AccountsServiceProvider } from "@/features/accounts";
+import {
+    BrowserUserCalendar,
+    DashboardHttpService,
+    DashboardServiceProvider,
+    UserCalendarProvider,
+} from "@/features/dashboard";
+import type { UserCalendar } from "@/features/dashboard";
 import { TradesHttpService, TradesServiceProvider } from "@/features/trades";
 import {
     AddWantedItemStoreProvider,
@@ -36,6 +43,7 @@ export type AppDependencies = {
     queryClient: QueryClient;
     httpClient: HttpClient;
     shortcutPlatform?: ShortcutPlatform;
+    userCalendar?: UserCalendar;
 };
 
 type AppProvidersProps = AppDependencies & { children: ReactNode };
@@ -43,17 +51,20 @@ type AppProvidersProps = AppDependencies & { children: ReactNode };
 const sidebarPreference = { readOpen: () => readSidebarCookie() };
 const browserShortcutPlatform: ShortcutPlatform = { readModifier: () => readShortcutModifier() };
 const keyboardShortcuts = createWindowKeyboardShortcuts();
+const browserUserCalendar = new BrowserUserCalendar();
 
 export function AppProviders({
     queryClient,
     httpClient,
     shortcutPlatform = browserShortcutPlatform,
+    userCalendar = browserUserCalendar,
     children,
 }: AppProvidersProps) {
     const [accountsService] = useState(() => new AccountsHttpService(httpClient));
     const [wantedItemsService] = useState(() => new WantedItemsHttpService(httpClient));
     const [catalogService] = useState(() => new CatalogHttpService(httpClient));
     const [tradesService] = useState(() => new TradesHttpService(httpClient));
+    const [dashboardService] = useState(() => new DashboardHttpService(httpClient));
     return (
         <QueryClientProvider client={queryClient}>
             <HttpClientProvider value={httpClient}>
@@ -70,7 +81,11 @@ export function AppProviders({
                                                         <RemoveWantedItemStoreProvider value={useRemoveWantedItemStore}>
                                                             <EditWantedItemStoreProvider value={useEditWantedItemStore}>
                                                                 <TradesServiceProvider value={tradesService}>
-                                                                    {children}
+                                                                    <DashboardServiceProvider value={dashboardService}>
+                                                                        <UserCalendarProvider value={userCalendar}>
+                                                                            {children}
+                                                                        </UserCalendarProvider>
+                                                                    </DashboardServiceProvider>
                                                                 </TradesServiceProvider>
                                                             </EditWantedItemStoreProvider>
                                                         </RemoveWantedItemStoreProvider>

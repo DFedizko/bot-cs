@@ -7,20 +7,26 @@ import { NAV_ICON_STROKE } from "./nav-icon-stroke";
 
 type AppSidebarNavigationProps = { accountId: string };
 
+const DASHBOARD_ROUTE = "/accounts/$accountId/dashboard";
 const WANTED_ITEMS_ROUTE = "/accounts/$accountId/wanted-items";
 const TRADES_ROUTE = "/accounts/$accountId/trades";
 
 export function AppSidebarNavigation({ accountId }: AppSidebarNavigationProps) {
     const matchRoute = useMatchRoute();
-    const isCurrent = (to: typeof WANTED_ITEMS_ROUTE | typeof TRADES_ROUTE) => Boolean(matchRoute({ to }));
+    const isCurrent = (to: typeof DASHBOARD_ROUTE | typeof WANTED_ITEMS_ROUTE | typeof TRADES_ROUTE) =>
+        Boolean(matchRoute({ to }));
     return (
         <SidebarContent>
             <SidebarGroup className="p-0">
                 <SidebarGroupLabel className="h-auto px-3 pb-3 text-label text-faint">Bot</SidebarGroupLabel>
                 <SidebarMenu aria-label="Bot" className="gap-px">
-                    <AppSidebarItem label="Dashboard">
+                    <AppSidebarLink
+                        label="Dashboard"
+                        isActive={isCurrent(DASHBOARD_ROUTE)}
+                        render={<Link to={DASHBOARD_ROUTE} params={{ accountId }} />}
+                    >
                         <ChartColumn aria-hidden strokeWidth={NAV_ICON_STROKE} />
-                    </AppSidebarItem>
+                    </AppSidebarLink>
                     <AppSidebarLink
                         label="Wanted items"
                         isActive={isCurrent(WANTED_ITEMS_ROUTE)}
