@@ -36,6 +36,8 @@ export class LoggerInMemory implements Logger {
         this.record("error", event, fields, error);
     }
 
+    async flush(): Promise<void> {}
+
     child(fields: LogFields): Logger {
         return new LoggerInMemory(this.context, { ...this.bindings, ...fields }, this.entries);
     }

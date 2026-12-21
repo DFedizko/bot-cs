@@ -6,4 +6,5 @@ export interface Logger {
     warn(event: string, fields?: LogFields, error?: unknown): void;
     error(event: string, fields?: LogFields, error?: unknown): void;
     child(fields: LogFields): Logger;
+    flush(): Promise<void>;
 }

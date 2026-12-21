@@ -20,6 +20,10 @@ export class LoggerPinoAdapter implements Logger {
         this.pino.error({ event, ...fields, err: error });
     }
 
+    flush(): Promise<void> {
+        return new Promise((resolve) => this.pino.flush(() => resolve()));
+    }
+
     child(fields: LogFields): Logger {
         return new LoggerPinoAdapter(this.pino.child(fields));
     }

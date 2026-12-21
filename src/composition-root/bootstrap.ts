@@ -68,6 +68,12 @@ export class Bootstrap {
         this.announceStart(user.id);
     }
 
+    async stop(signal: string): Promise<void> {
+        const logger = this.container.get(LOGGER);
+        logger.info(APP_LOG_EVENTS.STOPPING, { signal });
+        await logger.flush();
+    }
+
     private announceStart(accountId: number): void {
         const { NODE_ENV: nodeEnv, HTTP_PORT: httpPort } = this.container.get(ENV);
         this.container.get(LOGGER).info(APP_LOG_EVENTS.STARTED, { accountId, nodeEnv, httpPort });

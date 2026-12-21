@@ -1,3 +1,4 @@
+import pino, { type DestinationStream } from "pino";
 import { LoggerPinoAdapter } from "@/packages/external/logging/logger.pino-adapter";
 import { LogContextAlsAdapter } from "@/packages/external/logging/log-context.als-adapter";
 import { HttpError } from "@/packages/infrastructure/http/errors/http.error";
@@ -121,5 +122,16 @@ describe("LoggerPinoAdapter", () => {
         const { logger } = pinoLines();
 
         expect(logger).toBeInstanceOf(LoggerPinoAdapter);
+    });
+
+    it("Should flush its destination", async () => {
+        const flush = jest.fn((done: () => void) => done());
+        const logger = new LoggerPinoAdapter(
+            pino({}, { write: () => undefined, flush } as unknown as DestinationStream),
+        );
+
+        await logger.flush();
+
+        expect(flush).toHaveBeenCalledTimes(1);
     });
 });
