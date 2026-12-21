@@ -242,8 +242,9 @@ export class BiddingModule extends ContainerModule {
             .inSingletonScope();
         bind(TRACK_AUCTION_HANDLER)
             .toResolvedValue(
-                (repo: AccountRepository, bus: EventBus) => new TrackAuctionUpdateCommandHandler(repo, bus),
-                [ACCOUNT_REPOSITORY, EVENT_BUS],
+                (repo: AccountRepository, bus: EventBus, logger: Logger, journal: AuctionJournal) =>
+                    new TrackAuctionUpdateCommandHandler(repo, bus, logger, journal),
+                [ACCOUNT_REPOSITORY, EVENT_BUS, LOGGER, AUCTION_JOURNAL],
             )
             .inSingletonScope();
     }

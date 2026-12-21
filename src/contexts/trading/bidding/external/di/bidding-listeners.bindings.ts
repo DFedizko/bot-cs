@@ -1,3 +1,4 @@
+import type { AuctionJournal } from "../../application/auction-journal";
 import type { ContainerModuleLoadOptions } from "inversify";
 import { ASYNC_EVENT_BUS, COMMAND_BUS, EVENT_LISTENER, LOGGER } from "@/packages/external/di/packages.identifiers";
 import type { EventBus } from "@/packages/application/event-bus";
@@ -10,6 +11,7 @@ import { OnOutbidCounterBid } from "../../application/place-bid/on-outbid-counte
 import { OnBidPlacedAnnounceAttempt } from "../../application/place-bid/on-bid-placed-announce-attempt";
 import { OnItemWithdrawnAnnounceAttempt } from "../../application/withdraw-item/on-item-withdrawn-announce-attempt";
 import {
+    AUCTION_JOURNAL,
     AUCTION_PARTICIPATION_REPO,
     ON_APPROVED_IN_AUCTION,
     ON_APPROVED_OFF_AUCTION,
@@ -35,9 +37,9 @@ export const bindCoreListeners = ({ bind }: ContainerModuleLoadOptions): void =>
         .inSingletonScope();
     bind(ON_OUTBID)
         .toResolvedValue(
-            (repo: AuctionParticipationRepository, logger: Logger, bus: CommandBus) =>
-                new OnOutbidCounterBid(repo, logger, bus),
-            [AUCTION_PARTICIPATION_REPO, LOGGER, COMMAND_BUS],
+            (repo: AuctionParticipationRepository, logger: Logger, bus: CommandBus, journal: AuctionJournal) =>
+                new OnOutbidCounterBid(repo, logger, bus, journal),
+            [AUCTION_PARTICIPATION_REPO, LOGGER, COMMAND_BUS, AUCTION_JOURNAL],
         )
         .inSingletonScope();
     bind(ON_BID_PLACED)

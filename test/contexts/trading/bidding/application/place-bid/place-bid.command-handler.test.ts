@@ -2,7 +2,9 @@ import type { Container } from "inversify";
 import { PlaceBidCommand } from "@/contexts/trading/bidding/application/place-bid/place-bid.command";
 import { BidPlacedEvent } from "@/contexts/trading/bidding/application/place-bid/bid-placed.event";
 import { testContainer } from "@/__builders__/test-container.builder";
-import { EVENT_BUS, LOGGER } from "@/packages/external/di/packages.identifiers";
+import { EVENT_BUS } from "@/packages/external/di/packages.identifiers";
+import { logged } from "@/__builders__/logged.builder";
+import { BIDDING_LOG_EVENTS } from "@/contexts/trading/bidding/application/bidding.log-events";
 import {
     ACCOUNT_REPOSITORY,
     AUCTION_GATEWAY,
@@ -100,6 +102,20 @@ describe("PlaceBidCommandHandler", () => {
         expect(publishEventSpy.mock.calls[0]?.[0][0]?.payload).toMatchObject({ bidValue: BID_VALUE });
     });
 
+    it("Should log that the account joined the auction on its first bid, with its max bid", async () => {
+        await withAccount();
+
+        await container.get(PLACE_BID_HANDLER).handle(bidCommand());
+
+        expect(logged(container).entriesOf(BIDDING_LOG_EVENTS.AUCTION_JOINED)).toEqual([
+            {
+                level: "info",
+                event: BIDDING_LOG_EVENTS.AUCTION_JOINED,
+                fields: expect.objectContaining({ depositId: AUCTION_ID, bidValue: BID_VALUE, maxBid: MAX_BID }),
+            },
+        ]);
+    });
+
     it("Shouldn't create another auction participation when placing a bid, and it's already there", async () => {
         const auctionParticipationRepo = container.get(AUCTION_PARTICIPATION_REPO);
         const auctionParticipationSaveSpy = jest.spyOn(auctionParticipationRepo, "save");
@@ -120,7 +136,6 @@ describe("PlaceBidCommandHandler", () => {
     it("Shouldn't place a bid and log if the account hasn't sufficient balance", async () => {
         const accountRepository = container.get(ACCOUNT_REPOSITORY);
         await accountRepository.save(Account.sync({ id: 1, name: "John Doe", totalAmount: 9999 }));
-        const loggerSpy = jest.spyOn(container.get(LOGGER), "log");
         const placeBidSpy = jest.spyOn(container.get(AUCTION_GATEWAY), "placeBid");
         const publishEventSpy = jest.spyOn(container.get(EVENT_BUS), "publish");
         const placeBidCommand = new PlaceBidCommand({ auctionId: 11204, accountId: 1, bidValue: 10000, maxBid: 10100 });
@@ -131,9 +146,13 @@ describe("PlaceBidCommandHandler", () => {
             .get(AUCTION_PARTICIPATION_REPO)
             .findByAuctionId(new AccountId(placeBidCommand.auctionId));
         const account = (await accountRepository.findById(new AccountId(1))) as Account;
-        expect(loggerSpy).toHaveBeenCalledWith(
-            `Couldn't place bid on auction "11204" because the "John Doe" account has insufficient balance`,
-        );
+        expect(logged(container).entriesOf(BIDDING_LOG_EVENTS.BID_UNAFFORDABLE)).toEqual([
+            {
+                level: "warn",
+                event: BIDDING_LOG_EVENTS.BID_UNAFFORDABLE,
+                fields: { depositId: 11204, bidValue: 10000, availableBalance: 9999 },
+            },
+        ]);
         expect(placeBidSpy).not.toHaveBeenCalled();
         expect(publishEventSpy).not.toHaveBeenCalled();
         expect(auctionParticipation).toBe(undefined);
@@ -190,7 +209,6 @@ describe("PlaceBidCommandHandler", () => {
         it("Should keep the reservation when the bid went through", async () => {
             failingWith("lost-response");
             await withAccount();
-            jest.spyOn(container.get(LOGGER), "log").mockImplementation(() => {});
 
             await container.get(PLACE_BID_HANDLER).handle(bidCommand());
 
@@ -202,7 +220,6 @@ describe("PlaceBidCommandHandler", () => {
         it("Should publish the bid placed event when the bid went through", async () => {
             failingWith("lost-response");
             await withAccount();
-            jest.spyOn(container.get(LOGGER), "log").mockImplementation(() => {});
             const publishEventSpy = jest.spyOn(container.get(EVENT_BUS), "publish");
 
             await container.get(PLACE_BID_HANDLER).handle(bidCommand());
@@ -214,19 +231,21 @@ describe("PlaceBidCommandHandler", () => {
         it("Should log that the bid went through", async () => {
             failingWith("lost-response");
             await withAccount();
-            const loggerSpy = jest.spyOn(container.get(LOGGER), "log").mockImplementation(() => {});
 
             await container.get(PLACE_BID_HANDLER).handle(bidCommand());
 
-            expect(loggerSpy).toHaveBeenCalledWith(
-                `The bid of ${BID_VALUE} on auction "${AUCTION_ID}" was confirmed as placed, keeping its reservation`,
-            );
+            expect(logged(container).entriesOf(BIDDING_LOG_EVENTS.BID_CONFIRMED)).toEqual([
+                {
+                    level: "info",
+                    event: BIDDING_LOG_EVENTS.BID_CONFIRMED,
+                    fields: expect.objectContaining({ depositId: AUCTION_ID, bidValue: BID_VALUE }),
+                },
+            ]);
         });
 
         it("Should refund the reservation when the bid isn't there", async () => {
             failingWith("server-error");
             await withAccount();
-            jest.spyOn(container.get(LOGGER), "log").mockImplementation(() => {});
 
             await expect(container.get(PLACE_BID_HANDLER).handle(bidCommand())).rejects.toThrow(BidOutcomeUnknownError);
 
@@ -238,19 +257,22 @@ describe("PlaceBidCommandHandler", () => {
         it("Should log the refund when the bid isn't there", async () => {
             failingWith("server-error");
             await withAccount();
-            const loggerSpy = jest.spyOn(container.get(LOGGER), "log").mockImplementation(() => {});
 
             await expect(container.get(PLACE_BID_HANDLER).handle(bidCommand())).rejects.toThrow(BidOutcomeUnknownError);
 
-            expect(loggerSpy).toHaveBeenCalledWith(
-                `The bid of ${BID_VALUE} on auction "${AUCTION_ID}" wasn't placed, refunding its reservation`,
-            );
+            expect(logged(container).entriesOf(BIDDING_LOG_EVENTS.BID_NOT_PLACED)).toEqual([
+                {
+                    level: "warn",
+                    event: BIDDING_LOG_EVENTS.BID_NOT_PLACED,
+                    fields: expect.objectContaining({ depositId: AUCTION_ID, bidValue: BID_VALUE }),
+                    error: expect.any(BidOutcomeUnknownError),
+                },
+            ]);
         });
 
         it("Should keep the reservation when the bid can't be confirmed", async () => {
             failingWith("server-error");
             await withAccount();
-            jest.spyOn(container.get(LOGGER), "log").mockImplementation(() => {});
             jest.spyOn(container.get(AUCTION_GATEWAY), "getActiveAuctions").mockRejectedValue(new Error());
 
             await expect(container.get(PLACE_BID_HANDLER).handle(bidCommand())).rejects.toThrow(BidOutcomeUnknownError);
@@ -261,14 +283,18 @@ describe("PlaceBidCommandHandler", () => {
         it("Should log the kept reservation when the bid can't be confirmed", async () => {
             failingWith("server-error");
             await withAccount();
-            const loggerSpy = jest.spyOn(container.get(LOGGER), "log").mockImplementation(() => {});
             jest.spyOn(container.get(AUCTION_GATEWAY), "getActiveAuctions").mockRejectedValue(new Error());
 
             await expect(container.get(PLACE_BID_HANDLER).handle(bidCommand())).rejects.toThrow(BidOutcomeUnknownError);
 
-            expect(loggerSpy).toHaveBeenCalledWith(
-                `Couldn't confirm the bid of ${BID_VALUE} on auction "${AUCTION_ID}", keeping its reservation`,
-            );
+            expect(logged(container).entriesOf(BIDDING_LOG_EVENTS.BID_UNCONFIRMED)).toEqual([
+                {
+                    level: "error",
+                    event: BIDDING_LOG_EVENTS.BID_UNCONFIRMED,
+                    fields: expect.objectContaining({ depositId: AUCTION_ID, bidValue: BID_VALUE }),
+                    error: expect.any(BidOutcomeUnknownError),
+                },
+            ]);
         });
     });
 
