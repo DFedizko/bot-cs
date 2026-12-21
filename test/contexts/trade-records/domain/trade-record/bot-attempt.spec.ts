@@ -17,7 +17,7 @@ describe("BotAttempt", () => {
         expect(attempt.wins(OTHER_CENTS)).toBe(false);
     });
 
-    it("Should win as a withdrawal at the fixed price", () => {
+    it("Should win as a withdrawal whatever the purchase price", () => {
         const attempt = BotAttempt.withdrawal(BID_CENTS);
 
         expect(attempt.wins(OTHER_CENTS)).toBe(true);

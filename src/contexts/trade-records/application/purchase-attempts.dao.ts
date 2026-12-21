@@ -1,7 +1,9 @@
+import type { BotAttemptKind } from "../domain/trade-record/bot-attempt";
+
 export type PurchaseAttempt = {
     accountId: number;
     depositId: number;
-    kind: string;
+    kind: BotAttemptKind;
     valueCents: number | null;
     attemptedAt: number;
 };

@@ -6,6 +6,7 @@ import {
 } from "@/contexts/trade-records/external/di/trade-records.identifiers";
 import { RecordPurchaseAttemptCommand } from "@/contexts/trade-records/application/record-purchase-attempt/record-purchase-attempt.command";
 import { PurchaseAttemptKind } from "@/contexts/shared-kernel/events/purchase-attempt-kind";
+import { BotAttemptKind } from "@/contexts/trade-records/domain/trade-record/bot-attempt";
 import {
     ACCOUNT_ID,
     BOUGHT_AT,
@@ -43,7 +44,7 @@ describe("RecordPurchaseAttemptCommandHandler", () => {
     it("Should remember the bid the account placed on the deposit", async () => {
         await container.get(RECORD_PURCHASE_ATTEMPT_HANDLER).handle(recordAttempt());
 
-        expect(await attemptsKept()).toEqual([{ kind: PurchaseAttemptKind.BID, valueCents: FIRST_BID_CENTS }]);
+        expect(await attemptsKept()).toEqual([{ kind: BotAttemptKind.BID, valueCents: FIRST_BID_CENTS }]);
     });
 
     it("Should remember every bid the account placed on the deposit", async () => {
@@ -53,8 +54,8 @@ describe("RecordPurchaseAttemptCommandHandler", () => {
         await handler.handle(recordAttempt(COUNTER_BID_CENTS));
 
         expect(await attemptsKept()).toEqual([
-            { kind: PurchaseAttemptKind.BID, valueCents: FIRST_BID_CENTS },
-            { kind: PurchaseAttemptKind.BID, valueCents: COUNTER_BID_CENTS },
+            { kind: BotAttemptKind.BID, valueCents: FIRST_BID_CENTS },
+            { kind: BotAttemptKind.BID, valueCents: COUNTER_BID_CENTS },
         ]);
     });
 
@@ -70,7 +71,7 @@ describe("RecordPurchaseAttemptCommandHandler", () => {
     it("Should remember a withdrawal at its fixed price", async () => {
         await container.get(RECORD_PURCHASE_ATTEMPT_HANDLER).handle(withdrawal());
 
-        expect(await attemptsKept()).toEqual([{ kind: PurchaseAttemptKind.WITHDRAWAL, valueCents: FIXED_PRICE_CENTS }]);
+        expect(await attemptsKept()).toEqual([{ kind: BotAttemptKind.WITHDRAWAL, valueCents: FIXED_PRICE_CENTS }]);
     });
 
     it("Should remember the same withdrawal only once", async () => {

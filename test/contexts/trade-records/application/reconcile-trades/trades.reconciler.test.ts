@@ -1,4 +1,4 @@
-import { PurchaseAttemptKind } from "@/contexts/shared-kernel/events/purchase-attempt-kind";
+import { BotAttemptKind } from "@/contexts/trade-records/domain/trade-record/bot-attempt";
 import type { Container } from "inversify";
 import { testContainer } from "@/__builders__/test-container.builder";
 import { CLOCK, LOGGER } from "@/packages/external/di/packages.identifiers";
@@ -47,7 +47,7 @@ const botBid = (bidCents: number) =>
     container.get(PURCHASE_ATTEMPTS_DAO).remember({
         accountId: ACCOUNT_ID,
         depositId: MP7_ITEM_ID_WHEN_BOUGHT,
-        kind: PurchaseAttemptKind.BID,
+        kind: BotAttemptKind.BID,
         valueCents: bidCents,
         attemptedAt: LONG_AGO,
     });

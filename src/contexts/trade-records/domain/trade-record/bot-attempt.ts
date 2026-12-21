@@ -27,7 +27,7 @@ export class BotAttempt extends ValueObject<Attempt> {
         return new BotAttempt({ kind: BotAttemptKind.UNKNOWN, cents: BotAttempt.NO_CENTS });
     }
 
-    static of(kind: string, cents: number | null): BotAttempt {
+    static of(kind: BotAttemptKind, cents: number | null): BotAttempt {
         if (cents === null) return BotAttempt.unknown();
         if (kind === BotAttemptKind.WITHDRAWAL) return BotAttempt.withdrawal(cents);
         if (kind === BotAttemptKind.BID) return BotAttempt.bid(cents);
