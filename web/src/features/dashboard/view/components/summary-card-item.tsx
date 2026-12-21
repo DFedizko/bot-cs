@@ -13,7 +13,7 @@ export function SummaryCardItem({ label, text, parts, coin, tone, note }: Summar
                 aria-label={label}
                 className="flex h-full flex-col gap-3 rounded-lg border border-line bg-surface-2 px-4 py-3"
             >
-                <h3 className="truncate text-label text-faint">{label}</h3>
+                <h3 className="text-label text-faint">{label}</h3>
                 <p
                     className={cn(
                         "flex items-center gap-2 text-item-title font-mono text-ink tabular-nums",
@@ -24,7 +24,7 @@ export function SummaryCardItem({ label, text, parts, coin, tone, note }: Summar
                     {parts.length > NO_PARTS ? <SummaryCardFigure parts={parts} /> : text}
                     {parts.length > NO_PARTS && <span className="sr-only">{text}</span>}
                 </p>
-                {note && <p className="truncate text-helper text-faint">{note}</p>}
+                {note && <p className="mt-auto text-helper text-faint">{note}</p>}
             </article>
         </li>
     );
