@@ -34,8 +34,8 @@ export class AuctionGatewayCsgoempireAdapter implements AuctionGateway {
 
     private classifyBidError(error: unknown, auctionId: number, bidValue: number): Error {
         const reason = error instanceof Error ? error.message : UNKNOWN_REASON;
-        if (this.isRefusedRequest(error)) return new BidRejectedError(auctionId, bidValue, reason);
-        return new BidOutcomeUnknownError(auctionId, bidValue, reason);
+        if (this.isRefusedRequest(error)) return new BidRejectedError(auctionId, bidValue, reason, error);
+        return new BidOutcomeUnknownError(auctionId, bidValue, reason, error);
     }
 
     private isRefusedRequest(error: unknown): boolean {

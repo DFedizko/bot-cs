@@ -1,3 +1,4 @@
+import type { AuctionGatewayLoggingDecorator } from "@/contexts/trading/bidding/infrastructure/gateways/auction.gateway.logging-decorator";
 import type { Container } from "inversify";
 import { RootContainer } from "@/composition-root/root-container";
 import { testContainer } from "@/__builders__/test-container.builder";
@@ -152,7 +153,7 @@ describe.each([...AUCTION_GATEWAYS])("RootContainer in $nodeEnv", ({ nodeEnv, ga
     it("Should resolve the auction gateway of the enviroment", async () => {
         const auctionGateway = await container.getAsync(AUCTION_GATEWAY);
 
-        expect(auctionGateway).toBeInstanceOf(gateway);
+        expect((auctionGateway as AuctionGatewayLoggingDecorator).gateway).toBeInstanceOf(gateway);
     });
 
     it("Should subscribe the bidding chain to the core event bus", async () => {

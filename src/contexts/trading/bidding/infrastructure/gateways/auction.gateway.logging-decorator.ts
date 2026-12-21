@@ -1,0 +1,65 @@
+import type { Logger } from "@/packages/application/logger";
+import type { ElapsedMs, Stopwatch } from "@/packages/application/stopwatch";
+import { HttpError } from "@/packages/infrastructure/http/errors/http.error";
+import type { AuctionDTO, AuctionGateway } from "../../application/place-bid/auction.gateway";
+import type { AuctionJournal } from "../../application/auction-journal";
+import { BidRejectedError } from "../../application/place-bid/bid-rejected.error";
+import { BIDDING_LOG_EVENTS } from "../../application/bidding.log-events";
+
+type Attempt = { auctionId: number; bidValue: number; elapsed: ElapsedMs };
+
+export class AuctionGatewayLoggingDecorator implements AuctionGateway {
+    constructor(
+        readonly gateway: AuctionGateway,
+        private readonly logger: Logger,
+        private readonly stopwatch: Stopwatch,
+        private readonly journal: AuctionJournal,
+    ) {}
+
+    getActiveAuctions(): Promise<AuctionDTO[]> {
+        return this.gateway.getActiveAuctions();
+    }
+
+    async placeBid(auctionId: number, bidValue: number): Promise<AuctionDTO> {
+        const attempt = { auctionId, bidValue, elapsed: this.stopwatch.start() };
+        try {
+            return this.notePlaced(attempt, await this.gateway.placeBid(auctionId, bidValue));
+        } catch (error: unknown) {
+            this.noteFailure(attempt, error);
+            throw error;
+        }
+    }
+
+    private notePlaced({ auctionId, bidValue, elapsed }: Attempt, auction: AuctionDTO): AuctionDTO {
+        const latencyMs = elapsed();
+        const endsAt = auction.endsAt.getTime();
+        const { highestBid, bidderId } = auction;
+        this.journal.bid({ auctionId, value: bidValue, latencyMs, outcome: "placed", highestBid, bidderId, endsAt });
+        this.logger.info(BIDDING_LOG_EVENTS.BID_PLACED, {
+            depositId: auctionId,
+            bidValue,
+            latencyMs,
+            highestBid,
+            bidderId,
+            endsAt: auction.endsAt.toISOString(),
+        });
+        return auction;
+    }
+
+    private noteFailure({ auctionId, bidValue, elapsed }: Attempt, error: unknown): void {
+        const latencyMs = elapsed();
+        const fields = { depositId: auctionId, bidValue, latencyMs, ...this.responseOf(error) };
+        if (!(error instanceof BidRejectedError)) {
+            this.journal.bid({ auctionId, value: bidValue, latencyMs, outcome: "failed" });
+            return this.logger.error(BIDDING_LOG_EVENTS.BID_FAILED, fields, error);
+        }
+        this.journal.bid({ auctionId, value: bidValue, latencyMs, outcome: "rejected" });
+        this.logger.warn(BIDDING_LOG_EVENTS.BID_REJECTED, fields, error);
+    }
+
+    private responseOf(error: unknown) {
+        const cause = error instanceof Error ? error.cause : undefined;
+        if (!(cause instanceof HttpError)) return {};
+        return { status: cause.httpStatus, responseBody: cause.responseBody };
+    }
+}

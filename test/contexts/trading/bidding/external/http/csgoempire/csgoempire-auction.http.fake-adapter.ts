@@ -59,6 +59,7 @@ export class CsgoempireAuctionHttpFakeAdapter implements CsgoempireAuctionHttp {
             message: JSON.stringify(placeBidBadRequest),
             code: "BAD_REQUEST",
             status: HttpStatus.BAD_REQUEST,
+            responseBody: placeBidBadRequest,
         });
     }
 

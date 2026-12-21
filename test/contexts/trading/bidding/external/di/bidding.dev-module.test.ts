@@ -1,3 +1,4 @@
+import type { AuctionGatewayLoggingDecorator } from "@/contexts/trading/bidding/infrastructure/gateways/auction.gateway.logging-decorator";
 import type { Mock } from "bun:test";
 import type { Container } from "inversify";
 import { biddingContainer } from "./__builders__/bidding-container.builder";
@@ -32,7 +33,7 @@ describe("BiddingDevModule", () => {
     it("Should bind the dry-run auction gateway", async () => {
         const auctionGateway = await container.getAsync(AUCTION_GATEWAY);
 
-        expect(auctionGateway).toBeInstanceOf(AuctionGatewayDryRunAdapter);
+        expect((auctionGateway as AuctionGatewayLoggingDecorator).gateway).toBeInstanceOf(AuctionGatewayDryRunAdapter);
     });
 
     it("Should never place a bid on csgoempire", async () => {
