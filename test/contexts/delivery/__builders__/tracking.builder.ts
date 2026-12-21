@@ -29,8 +29,16 @@ export const fakeScheduler = (container: Container): SchedulerFakeAdapter =>
 
 export const fakeClock = (container: Container): ClockFakeAdapter => container.get(CLOCK) as ClockFakeAdapter;
 
-export const startTracking = (container: Container, delivery: TrackedDelivery = trackedDelivery()): boolean =>
-    container.get(DELIVERY_TRACKERS).track(delivery);
+export const flushChecks = (): Promise<void> => new Promise((resolve) => setImmediate(resolve));
+
+export const startTracking = async (
+    container: Container,
+    delivery: TrackedDelivery = trackedDelivery(),
+): Promise<boolean> => {
+    const tracked = container.get(DELIVERY_TRACKERS).track(delivery);
+    await flushChecks();
+    return tracked;
+};
 
 export const deliveryStatus = async (container: Container, tradeId = TRADE_ID): Promise<DeliveryStatus | undefined> =>
     (await container.get(DELIVERY_REPOSITORY).findByTradeId(new TradeId(tradeId)))?.getStatus();
