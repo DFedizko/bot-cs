@@ -21,6 +21,7 @@ const DISPUTE_REFUSED = new Error("HTTP error 400");
 const RATE_LIMITED = new Error("HTTP error 429 Too Many Requests");
 const ONE_MS = 1;
 const STEAM_DOWN = new Error("ECONNRESET");
+const CONCURRENT_TICKS = 2;
 
 let container: Container;
 
@@ -190,6 +191,21 @@ describe("DeliveryTracker", () => {
                 expect.stringContaining(`Rate limited checking trade "${TRADE_ID}"`),
             );
         });
+
+        it("Should log each check it skips while backing off", async () => {
+            await givenDelivery(container);
+            jest.spyOn(container.get(RECEIVED_OFFERS_GATEWAY), "listReceivedActive").mockRejectedValue(RATE_LIMITED);
+            const loggerSpy = jest.spyOn(container.get(LOGGER), "log");
+            startTracking(container);
+            await fakeScheduler(container).tick();
+            fakeClock(container).advance(container.get(TRACKING_OPTIONS).checkIntervalMs);
+
+            await fakeScheduler(container).tick();
+
+            expect(loggerSpy).toHaveBeenCalledWith(
+                expect.stringContaining(`Still backing off trade "${TRADE_ID}" after a rate limit`),
+            );
+        });
     });
 
     it("Should log a failed check and keep tracking", async () => {
@@ -204,5 +220,17 @@ describe("DeliveryTracker", () => {
             expect.arrayContaining([`Checking the offers of trade "${TRADE_ID}" failed: boom`]),
             1,
         ]);
+    });
+
+    it("Should log a check it skips because the last one is still running", async () => {
+        await givenDelivery(container);
+        const loggerSpy = jest.spyOn(container.get(LOGGER), "log");
+        startTracking(container);
+
+        await fakeScheduler(container).tick(CONCURRENT_TICKS);
+
+        expect(loggerSpy).toHaveBeenCalledWith(
+            expect.stringContaining(`Still checking the offers of trade "${TRADE_ID}"`),
+        );
     });
 });

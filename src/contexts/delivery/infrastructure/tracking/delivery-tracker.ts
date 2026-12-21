@@ -24,6 +24,7 @@ const MS_IN_SECOND = 1000;
 
 export class DeliveryTracker {
     private checking = false;
+    private checkStartedAt = 0;
     private stopped = false;
     private rateLimits = NO_RATE_LIMITS;
     private pausedUntil: number;
@@ -42,8 +43,9 @@ export class DeliveryTracker {
     }
 
     async tick(): Promise<void> {
-        if (this.stopped || this.checking || this.isPaused()) return;
+        if (this.stopped || this.isSkipped()) return;
         this.checking = true;
+        this.checkStartedAt = this.deps.clock.now();
         try {
             await this.check();
             this.rateLimits = NO_RATE_LIMITS;
@@ -52,6 +54,28 @@ export class DeliveryTracker {
         } finally {
             this.checking = false;
         }
+    }
+
+    private isSkipped(): boolean {
+        const trade = `trade "${this.delivery.tradeId}"`;
+        if (this.checking)
+            return this.skip(
+                `Still checking the offers of ${trade} (started ${this.secondsTo(this.checkStartedAt)}s ago)`,
+            );
+        if (this.isPaused())
+            return this.skip(
+                `Still backing off ${trade} after a rate limit (${this.secondsTo(this.pausedUntil)}s left)`,
+            );
+        return false;
+    }
+
+    private skip(reason: string): true {
+        this.deps.logger.log(`${reason}, skipping this check`);
+        return true;
+    }
+
+    private secondsTo(time: number): number {
+        return Math.round(Math.abs(this.deps.clock.now() - time) / MS_IN_SECOND);
     }
 
     private async check(): Promise<void> {
