@@ -62,7 +62,7 @@ export class PlaceBidCommandHandler implements CommandHandler<PlaceBidCommand> {
             return await this.auctionGateway.placeBid(command.auctionId, command.bidValue);
         } catch (error: unknown) {
             if (!(error instanceof BidRejectedError)) return this.confirmBid(account, command, error);
-            await this.refund(account, command.auctionId);
+            await this.refund(account, command);
             throw error;
         }
     }
@@ -75,7 +75,7 @@ export class PlaceBidCommandHandler implements CommandHandler<PlaceBidCommand> {
             return placedBid;
         }
         this.logger.log(`${this.describeBid(command)} wasn't placed, refunding its reservation`);
-        await this.refund(account, command.auctionId);
+        await this.refund(account, command);
         throw bidError;
     }
 
@@ -102,8 +102,8 @@ export class PlaceBidCommandHandler implements CommandHandler<PlaceBidCommand> {
         return `The bid of ${command.bidValue} on auction "${command.auctionId}"`;
     }
 
-    private async refund(account: Account, auctionId: number): Promise<void> {
-        account.refundFor(auctionId);
+    private async refund(account: Account, { auctionId, bidValue }: PlaceBidCommand): Promise<void> {
+        account.refundBid(auctionId, bidValue);
         await this.accountRepository.save(account);
     }
 

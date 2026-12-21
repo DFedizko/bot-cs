@@ -64,6 +64,11 @@ export class Account extends AggregateRoot<AccountId> {
             .getBalance();
     }
 
+    refundBid(reservationId: number, bidValue: number): void {
+        if (this.reservations.amountFor(reservationId) !== bidValue) return;
+        this.refundFor(reservationId);
+    }
+
     credit(amount: number): void {
         this.accountBalance = new FluentAccountBalance(this.accountBalance)
             .incrementTotal(amount)
