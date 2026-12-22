@@ -2,9 +2,7 @@ import type { Clock } from "@/packages/application/clock";
 import { AuctionId } from "../../domain/auction-participation/auction-id";
 import { AuctionParticipation } from "../../domain/auction-participation/auction-participation";
 import type { AuctionParticipationRepository } from "../auction-participation.repository";
-import type { AuctionDTO } from "./auction.gateway";
 import type { Bid, BidLog } from "./bid.log";
-import type { PlacedBid } from "./bid.placer";
 
 export class AuctionJoiner {
     constructor(
@@ -13,17 +11,16 @@ export class AuctionJoiner {
         private readonly log: BidLog,
     ) {}
 
-    async joinOrFollow({ bid, auction }: PlacedBid): Promise<void> {
+    async joinOrFollow(bid: Bid, endsAt: number): Promise<void> {
         try {
-            await this.participate(bid, this.liveEndOf(auction));
+            await this.participate(bid, this.liveEndOf(endsAt));
         } catch (error: unknown) {
             this.log.participationUnsaved(bid, error);
         }
     }
 
-    private liveEndOf(auction: AuctionDTO): number {
+    private liveEndOf(endsAt: number): number {
         const now = this.clock.now();
-        const endsAt = auction.endsAt.getTime();
         return endsAt > now ? endsAt : now;
     }
 

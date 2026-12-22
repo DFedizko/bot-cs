@@ -9,6 +9,7 @@ import type { AccountRepository } from "../account.repository";
 import type { BidsInFlight } from "../bids-in-flight";
 import type { RivalBidAnswerer } from "../track-auction-update/rival-bid.answerer";
 import type { AuctionJoiner } from "./auction.joiner";
+import { BidOutcomeUnknownError } from "./bid-outcome-unknown.error";
 import { BidPlacedEvent } from "./bid-placed.event";
 import type { BidPlacer, PlacedBid } from "./bid.placer";
 import { BidsBlockedError } from "./bids-blocked.error";
@@ -40,7 +41,7 @@ export class PlaceBidCommandHandler implements CommandHandler<PlaceBidCommand> {
         try {
             await this.placeAndJoin(account, command);
         } catch (error: unknown) {
-            await this.answerUnlessBlocked(account, command.auctionId, error);
+            await this.answerUnlessBlocked(account, command, error);
             throw error;
         }
     }
@@ -53,14 +54,16 @@ export class PlaceBidCommandHandler implements CommandHandler<PlaceBidCommand> {
     }
 
     private async takePart(placed: PlacedBid): Promise<void> {
-        await this.joiner.joinOrFollow(placed);
+        await this.joiner.joinOrFollow(placed.bid, placed.auction.endsAt.getTime());
         const { auctionId, accountId, bidValue } = placed.bid;
         const { bidderId } = placed.auction;
         await this.eventBus.publish([new BidPlacedEvent({ auctionId, accountId, bidValue, bidderId })]);
     }
 
-    private async answerUnlessBlocked(account: Account, auctionId: number, error: unknown): Promise<void> {
-        const rival = this.inFlight.land(auctionId);
-        if (rival && !(error instanceof BidsBlockedError)) await this.rivalBids.answer(rival, account);
+    private async answerUnlessBlocked(account: Account, command: PlaceBidCommand, error: unknown): Promise<void> {
+        const rival = this.inFlight.land(command.auctionId);
+        if (!rival || error instanceof BidsBlockedError) return;
+        if (error instanceof BidOutcomeUnknownError) await this.joiner.joinOrFollow(command, rival.endsAt);
+        await this.rivalBids.answer(rival, account);
     }
 }

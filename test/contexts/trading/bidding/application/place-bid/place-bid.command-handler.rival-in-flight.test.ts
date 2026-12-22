@@ -34,6 +34,7 @@ const participate = (maxBid = MAX_BID) =>
         .save(buildParticipation({ auctionId: AUCTION_ID, accountId: ACCOUNT_ID, maxBid }));
 const rivalBid = (value: number) => () => reportBid(container, value);
 const nothing = async () => {};
+const loseTheAnswer = () => Promise.reject(new Error("socket hang up"));
 
 let container: Container;
 
@@ -148,6 +149,44 @@ describe("PlaceBidCommandHandler when an update reports a rival while the bid is
         expect(bids()).toEqual([BID, THIRD_BID]);
     });
 
+    it("Should join and answer a rival who outbid an opening bid whose answer never came", async () => {
+        container = await contestedAuction();
+        beforeEachAnswer(container, [() => rivalBid(NEXT_BID)().then(loseTheAnswer)]);
+        jest.spyOn(container.get(AUCTION_GATEWAY), "getActiveAuctions").mockResolvedValue([]);
+        const bids = spyOnBids(container);
+
+        await place(openingBid(BID, MAX_BID)).catch(nothing);
+
+        expect([bids(), await reservedCoins(container)]).toEqual([[BID, THIRD_BID], THIRD_BID]);
+        expect((await participationIn(container))?.getMaxBid()).toBe(MAX_BID);
+    });
+
+    it("Should leave when the rival who outbid a bid without an answer went above the max", async () => {
+        container = await contestedAuction();
+        beforeEachAnswer(container, [() => rivalBid(NEXT_BID)().then(loseTheAnswer)]);
+        jest.spyOn(container.get(AUCTION_GATEWAY), "getActiveAuctions").mockResolvedValue([]);
+        const bids = spyOnBids(container);
+
+        await place(openingBid(BID, NEXT_BID)).catch(nothing);
+
+        expect([bids(), await reservedCoins(container), await participationIn(container)]).toEqual([
+            [BID],
+            NOTHING_RESERVED,
+            undefined,
+        ]);
+    });
+
+    it("Shouldn't send anything more when no answer came and no rival was reported", async () => {
+        container = await contestedAuction();
+        beforeEachAnswer(container, [loseTheAnswer]);
+        jest.spyOn(container.get(AUCTION_GATEWAY), "getActiveAuctions").mockResolvedValue([]);
+        const bids = spyOnBids(container);
+
+        await place(openingBid(BID, MAX_BID)).catch(nothing);
+
+        expect([bids(), await participationIn(container)]).toEqual([[BID], undefined]);
+    });
+
     it("Shouldn't bid again after a 429, even with a rival reported", async () => {
         container = await contestedAuction({ bidFailure: "rate-limited" });
         await participate();
@@ -162,7 +201,7 @@ describe("PlaceBidCommandHandler when an update reports a rival while the bid is
     it("Shouldn't resend the same value after an unknown outcome over a rival it had already answered", async () => {
         container = await contestedAuction({ rivalBids: [BID] });
         await participate();
-        beforeEachAnswer(container, [rivalBid(BID), () => Promise.reject(new Error("socket hang up"))]);
+        beforeEachAnswer(container, [rivalBid(BID), loseTheAnswer]);
         const bids = spyOnBids(container);
         jest.spyOn(container.get(AUCTION_GATEWAY), "getActiveAuctions").mockResolvedValue([]);
 

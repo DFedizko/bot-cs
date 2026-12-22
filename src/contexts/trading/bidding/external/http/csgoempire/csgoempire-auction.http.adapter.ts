@@ -4,7 +4,7 @@ import type { GetActiveAuctions } from "../../../infrastructure/http/csgoempire/
 import type { PlaceBid } from "../../../infrastructure/http/csgoempire/place-bid";
 
 export class CsgoempireAuctionHttpAdapter implements CsgoempireAuctionHttp {
-    static readonly BID_TIMEOUT_MS = 5_000;
+    static readonly BID_TIMEOUT_MS = 10_000;
     static readonly AUCTIONS_TIMEOUT_MS = 10_000;
 
     constructor(private readonly httpClient: HttpClient) {}
