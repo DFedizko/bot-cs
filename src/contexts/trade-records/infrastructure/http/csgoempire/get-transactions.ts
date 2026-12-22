@@ -23,7 +23,7 @@ export namespace GetTransactions {
 
 export type Transaction = DepositInvoiceTransaction | WithdrawalInvoiceTransaction | OtherTransaction;
 
-export type InvoiceStatus = 200 | 300 | 301 | (number & {});
+export type InvoiceStatus = 200 | 205 | 300 | 301 | 403 | (number & {});
 
 export interface TransactionBase {
     id: number;

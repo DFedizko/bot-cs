@@ -29,6 +29,12 @@ import {
     mp7Withdrawal,
 } from "../../external/http/csgoempire/__mocks__/trades.mock";
 import {
+    auctionWin,
+    declinedBids,
+    reversedPurchase,
+    WON_AT,
+} from "../../external/http/csgoempire/__mocks__/auction-purchases.mock";
+import {
     creditTransaction,
     MP7_ASSET_ID,
     MP7_BOUGHT_AT,
@@ -45,6 +51,7 @@ import {
 } from "../../external/http/csgoempire/__mocks__/transactions.mock";
 
 const LONG_AGO = 0;
+const AFTER_THE_WIN = WON_AT + 3_600_000;
 const MP7_ABOVE_RECOMMENDED_BPS = -373;
 const UNKNOWN_DEPOSIT_ID = 1;
 const PAGE_SIZE = 20;
@@ -189,6 +196,23 @@ describe("TradeHistoryGatewayCsgAdapter", () => {
             const { syncedUntil } = await container.get(TRADE_HISTORY_GATEWAY).readSince(LONG_AGO);
 
             expect(syncedUntil).toBe(PENDING_AT);
+        });
+
+        it("Should not sync past a purchase still in its reversal window", async () => {
+            withHistory({ transactions: [auctionWin(), tipTransaction(), creditTransaction({ at: AFTER_THE_WIN })] });
+
+            const { syncedUntil } = await container.get(TRADE_HISTORY_GATEWAY).readSince(LONG_AGO);
+
+            expect(syncedUntil).toBe(WON_AT);
+        });
+
+        it("Should sync past declined and reversed purchases, which never change again", async () => {
+            const settled = [...declinedBids(), ...reversedPurchase()];
+            withHistory({ transactions: [...settled, creditTransaction({ at: AFTER_THE_WIN })] });
+
+            const { syncedUntil } = await container.get(TRADE_HISTORY_GATEWAY).readSince(LONG_AGO);
+
+            expect(syncedUntil).toBe(AFTER_THE_WIN);
         });
 
         it("Should keep the cursor when nothing new happened", async () => {

@@ -12,20 +12,33 @@ import { RecommendedPrice } from "@/contexts/shared-kernel/domain/recommended-pr
 import type { GetTrade, Trade } from "../http/csgoempire/get-trade";
 import type {
     DepositInvoiceTransaction,
+    InvoiceStatus,
     Transaction,
     WithdrawalInvoiceTransaction,
 } from "../http/csgoempire/get-transactions";
 
 export class TradeHistoryGatewayCsgAdapter implements TradeHistoryGateway {
     private static readonly FIRST_PAGE = 1;
+    private static readonly AWAITING_REVERSAL_WINDOW = 205;
     private static readonly COMPLETE = 300;
     private static readonly DECLINED = 301;
+    private static readonly REVERSAL_DONE = 403;
+    private static readonly BOUGHT_STATUSES: InvoiceStatus[] = [
+        TradeHistoryGatewayCsgAdapter.AWAITING_REVERSAL_WINDOW,
+        TradeHistoryGatewayCsgAdapter.COMPLETE,
+    ];
+    private static readonly FINAL_STATUSES: InvoiceStatus[] = [
+        TradeHistoryGatewayCsgAdapter.COMPLETE,
+        TradeHistoryGatewayCsgAdapter.DECLINED,
+        TradeHistoryGatewayCsgAdapter.REVERSAL_DONE,
+    ];
     private static readonly TRADE_COMPLETED = 6;
+    private static readonly TRADE_REVERSIBLE = 13;
     private static readonly MS_PER_SECOND = 1000;
     private static readonly BASIS_POINTS_PER_PERCENT = 100;
     private static readonly DEPOSIT_INVOICES = "deposit_invoices";
     private static readonly WITHDRAWAL_INVOICES = "withdrawal_invoices";
-    private static readonly WITHDRAWAL_TYPE = "P2P Withdrawal";
+    private static readonly PURCHASE_TYPES = ["P2P Withdrawal", "P2P Auction Bid"];
 
     constructor(
         private readonly http: CsgTradeHistoryHttp,
@@ -62,18 +75,18 @@ export class TradeHistoryGatewayCsgAdapter implements TradeHistoryGateway {
     }
 
     private async purchasesIn(transactions: Transaction[]): Promise<HistoricalPurchase[]> {
-        const completed = transactions.filter((transaction) => this.isCompletedPurchase(transaction));
-        const purchases = await Promise.all(completed.map((invoice) => this.purchaseOf(invoice)));
+        const invoices = transactions.filter((transaction) => this.isPurchase(transaction));
+        const purchases = await Promise.all(invoices.map((invoice) => this.purchaseOf(invoice)));
         return purchases
             .filter((purchase): purchase is HistoricalPurchase => purchase !== undefined)
             .toSorted((earlier, later) => earlier.boughtAt - later.boughtAt);
     }
 
-    private isCompletedPurchase(transaction: Transaction): transaction is WithdrawalInvoiceTransaction {
+    private isPurchase(transaction: Transaction): transaction is WithdrawalInvoiceTransaction {
         return (
             this.isWithdrawal(transaction) &&
-            transaction.type.startsWith(TradeHistoryGatewayCsgAdapter.WITHDRAWAL_TYPE) &&
-            transaction.data.status === TradeHistoryGatewayCsgAdapter.COMPLETE
+            TradeHistoryGatewayCsgAdapter.PURCHASE_TYPES.some((type) => transaction.type.startsWith(type)) &&
+            TradeHistoryGatewayCsgAdapter.BOUGHT_STATUSES.includes(transaction.data.status)
         );
     }
 
@@ -120,8 +133,10 @@ export class TradeHistoryGatewayCsgAdapter implements TradeHistoryGateway {
     }
 
     private receivedAtOf(trade: Trade): number | null {
+        const handedOverAt = this.millisecondsOf(trade.metadata.completed_but_reversible_at);
+        if (trade.status === TradeHistoryGatewayCsgAdapter.TRADE_REVERSIBLE) return handedOverAt;
         if (trade.status !== TradeHistoryGatewayCsgAdapter.TRADE_COMPLETED) return null;
-        return Date.parse(`${trade.updated_at.replace(" ", "T")}Z`);
+        return handedOverAt ?? Date.parse(`${trade.updated_at.replace(" ", "T")}Z`);
     }
 
     private creditsIn(transactions: Transaction[]): HistoricalCredit[] {
@@ -161,8 +176,7 @@ export class TradeHistoryGatewayCsgAdapter implements TradeHistoryGateway {
 
     private isPendingWithdrawal(transaction: Transaction): boolean {
         if (!this.isWithdrawal(transaction)) return false;
-        const status = transaction.data.status;
-        return status !== TradeHistoryGatewayCsgAdapter.COMPLETE && status !== TradeHistoryGatewayCsgAdapter.DECLINED;
+        return !TradeHistoryGatewayCsgAdapter.FINAL_STATUSES.includes(transaction.data.status);
     }
 
     private millisecondsOf(seconds: number | undefined): number | null {
