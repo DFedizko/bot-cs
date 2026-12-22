@@ -3,13 +3,18 @@ import type { PlaceBid } from "@/contexts/trading/bidding/infrastructure/http/cs
 import { HttpError } from "@/packages/infrastructure/http/errors/http.error";
 import { HttpStatus } from "@/packages/infrastructure/http/http-status";
 import { CsgoempireAuctionHttpFakeAdapter } from "./csgoempire-auction.http.fake-adapter";
-import { placeBidRequest } from "./__mocks__/place-bid.mock";
+import { placeBidAlreadyPlaced, placeBidRequest } from "./__mocks__/place-bid.mock";
 
 const AUCTION_ID = 11204;
 const BID_VALUE = 230;
 const USER_ID = 404220;
 const UNKNOWN_DEPOSIT_ID = "999999";
 const BID_ON_AUCTION = { deposit_id: String(AUCTION_ID), bid_value: BID_VALUE } satisfies PlaceBid.Request;
+
+const RIVAL_BID = 2417;
+const NEXT_BID = 2441;
+const LOW_RIVAL_BID = 20;
+const bidOf = (bid_value: number) => ({ ...BID_ON_AUCTION, bid_value });
 
 const findAuction = async (http: CsgoempireAuctionHttpFakeAdapter) => {
     const { active_auctions } = await http.getActiveAuctions();
@@ -71,6 +76,34 @@ describe("CsgoempireAuctionHttp", () => {
             const placing = http.placeBid({ ...placeBidRequest, deposit_id: UNKNOWN_DEPOSIT_ID });
 
             await expect(placing).rejects.toMatchObject({ httpStatus: HttpStatus.BAD_REQUEST });
+        });
+
+        it("Should refuse a bid a rival beat to it, with the real answer that tells the next valid bid", async () => {
+            const http = new CsgoempireAuctionHttpFakeAdapter(undefined, { rivalBids: [RIVAL_BID] });
+
+            const placing = http.placeBid(bidOf(RIVAL_BID));
+
+            await expect(placing).rejects.toMatchObject({
+                httpStatus: HttpStatus.BAD_REQUEST,
+                responseBody: placeBidAlreadyPlaced,
+            });
+        });
+
+        it("Should ask one coin cent more than a rival bid below 50 cents", async () => {
+            const http = new CsgoempireAuctionHttpFakeAdapter(undefined, { rivalBids: [LOW_RIVAL_BID] });
+
+            const placing = http.placeBid(bidOf(LOW_RIVAL_BID));
+
+            await expect(placing).rejects.toMatchObject({ responseBody: { data: { next_bid: LOW_RIVAL_BID + 1 } } });
+        });
+
+        it("Should take the next valid bid it told", async () => {
+            const http = new CsgoempireAuctionHttpFakeAdapter(undefined, { rivalBids: [RIVAL_BID] });
+            await http.placeBid(bidOf(RIVAL_BID)).catch(() => undefined);
+
+            const { auction_data } = await http.placeBid(bidOf(NEXT_BID));
+
+            expect(auction_data.auction_highest_bid).toBe(NEXT_BID);
         });
 
         it("Should refuse the bid with too many requests when rate limited", async () => {

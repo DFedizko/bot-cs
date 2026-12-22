@@ -5,6 +5,7 @@ import { PlaceBidCommand } from "./place-bid.command";
 import type { AuctionDTO, AuctionGateway } from "./auction.gateway";
 import type { EventBus } from "@/packages/application/event-bus";
 import { BidPlacedEvent } from "./bid-placed.event";
+import { BidAlreadyPlacedError } from "./bid-already-placed.error";
 import { BidRejectedError } from "./bid-rejected.error";
 import type { AccountChanges } from "../account-changes";
 import type { AccountRepository } from "../account.repository";
@@ -14,10 +15,15 @@ import { AccountNotFoundError } from "../../domain/account/errors/account-not-fo
 import type { Logger } from "@/packages/application/logger";
 import type { AuctionParticipationRepository } from "../auction-participation.repository";
 import { AuctionParticipation } from "../../domain/auction-participation/auction-participation";
+import { ParticipationEnding } from "../../domain/auction-participation/participation-ending";
+import { EndParticipationsCommand } from "../end-auction-participation/end-participations.command";
+import type { CommandBus } from "@/packages/application/command-bus";
 import { AuctionId } from "../../domain/auction-participation/auction-id";
 import { BIDDING_LOG_EVENTS } from "../bidding.log-events";
 
 export class PlaceBidCommandHandler implements CommandHandler<PlaceBidCommand> {
+    private static readonly NEXT_BID_ABOVE_MAX = "next_bid_above_max";
+
     constructor(
         private readonly accountRepository: AccountRepository,
         private readonly auctionParticipationRepository: AuctionParticipationRepository,
@@ -27,6 +33,7 @@ export class PlaceBidCommandHandler implements CommandHandler<PlaceBidCommand> {
         private readonly journal: AuctionJournal,
         private readonly clock: Clock,
         private readonly changes: AccountChanges,
+        private readonly commandBus: Pick<CommandBus, "dispatch">,
     ) {}
 
     subscribedTo(): string {
@@ -44,6 +51,7 @@ export class PlaceBidCommandHandler implements CommandHandler<PlaceBidCommand> {
         account.reserveFor(command.auctionId, command.bidValue);
         await this.accountRepository.save(account);
         const bidPlaced = await this.placeBid(account, command);
+        if (!bidPlaced) return;
         await this.participate(command, bidPlaced);
         await this.eventBus.publish([
             new BidPlacedEvent({
@@ -94,14 +102,38 @@ export class PlaceBidCommandHandler implements CommandHandler<PlaceBidCommand> {
         this.logger.info(BIDDING_LOG_EVENTS.AUCTION_JOINED, { ...this.describeBid(command), maxBid });
     }
 
-    private async placeBid(account: Account, command: PlaceBidCommand): Promise<AuctionDTO> {
+    private async placeBid(account: Account, command: PlaceBidCommand): Promise<AuctionDTO | void> {
         try {
             return await this.auctionGateway.placeBid(command.auctionId, command.bidValue);
         } catch (error: unknown) {
             if (!(error instanceof BidRejectedError)) return this.confirmBid(account, command, error);
             await this.refund(account, command);
+            if (error instanceof BidAlreadyPlacedError) return this.bidAgainOrResign(command, error.nextBid);
             throw error;
         }
+    }
+
+    private async bidAgainOrResign(command: PlaceBidCommand, nextBid: number): Promise<void> {
+        const { auctionId, accountId } = command;
+        if (await this.holdsAuction(auctionId)) return;
+        const participation = await this.auctionParticipationRepository.findByAuctionId(new AuctionId(auctionId));
+        const maxBid = command.maxBid ?? participation?.getMaxBid();
+        if (maxBid === undefined) return;
+        if (nextBid <= maxBid)
+            return this.bid(new PlaceBidCommand({ auctionId, accountId, bidValue: nextBid, maxBid: command.maxBid }));
+        await this.resign(auctionId, nextBid, maxBid);
+    }
+
+    private async holdsAuction(auctionId: number): Promise<boolean> {
+        const accounts = await this.accountRepository.findMany();
+        return accounts.some((account) => account.hasReservationFor(auctionId));
+    }
+
+    private async resign(auctionId: number, nextBid: number, maxBid: number): Promise<void> {
+        const reason = PlaceBidCommandHandler.NEXT_BID_ABOVE_MAX;
+        this.logger.info(BIDDING_LOG_EVENTS.AUCTION_LEFT, { depositId: auctionId, reason, nextBid, maxBid });
+        this.journal.left(auctionId, reason);
+        await this.commandBus.dispatch(new EndParticipationsCommand([auctionId], ParticipationEnding.LEFT));
     }
 
     private async confirmBid(account: Account, command: PlaceBidCommand, bidError: unknown): Promise<AuctionDTO> {

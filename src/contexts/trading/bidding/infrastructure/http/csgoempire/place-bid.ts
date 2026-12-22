@@ -9,7 +9,14 @@ export namespace PlaceBid {
         auction_data: PlaceBidAuctionData;
         invoice: PlaceBidInvoice;
     }
-    export type ErrorResponse = Record<string, never>;
+    export type ErrorResponse = Record<string, never> | PlaceBidAlreadyPlaced;
+}
+
+export interface PlaceBidAlreadyPlaced {
+    success: false;
+    message: string;
+    message_localized: { key: "auction.offer_already_placed" };
+    data: { error_key: "bid_already_placed"; next_bid: number };
 }
 
 interface PlaceBidAuctionData {

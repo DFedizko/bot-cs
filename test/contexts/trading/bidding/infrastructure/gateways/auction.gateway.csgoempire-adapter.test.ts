@@ -2,6 +2,8 @@ import type { Container } from "inversify";
 import { testContainer } from "@/__builders__/test-container.builder";
 import { AUCTION_GATEWAY, CSGOEMPIRE_AUCTION_HTTP } from "@/contexts/trading/bidding/external/di/bidding.identifiers";
 import { BidRejectedError } from "@/contexts/trading/bidding/application/place-bid/bid-rejected.error";
+import { BidAlreadyPlacedError } from "@/contexts/trading/bidding/application/place-bid/bid-already-placed.error";
+import { placeBidAlreadyPlaced } from "@/contexts/trading/bidding/external/http/csgoempire/__mocks__/place-bid.mock";
 import { BidOutcomeUnknownError } from "@/contexts/trading/bidding/application/place-bid/bid-outcome-unknown.error";
 import { HttpError } from "@/packages/infrastructure/http/errors/http.error";
 import { HttpStatus } from "@/packages/infrastructure/http/http-status";
@@ -24,6 +26,18 @@ const failingWith = (bidFailure: PlaceBidFailure): void => {
         .rebind(CSGOEMPIRE_AUCTION_HTTP)
         .toConstantValue(new CsgoempireAuctionHttpFakeAdapter(undefined, { bidFailure }));
 };
+
+const { data: alreadyPlaced } = placeBidAlreadyPlaced;
+const refusingWith = (responseBody: unknown): void => {
+    jest.spyOn(container.get(CSGOEMPIRE_AUCTION_HTTP), "placeBid").mockRejectedValue(
+        new HttpError({ status: HttpStatus.BAD_REQUEST, responseBody }),
+    );
+};
+const placeRefusedBid = () =>
+    container
+        .get(AUCTION_GATEWAY)
+        .placeBid(AUCTION_ID, BID_VALUE)
+        .catch((error: unknown) => error);
 
 describe("AuctionGatewayCsgoempireAdapter", () => {
     beforeEach(() => {
@@ -58,6 +72,36 @@ describe("AuctionGatewayCsgoempireAdapter", () => {
         const placing = container.get(AUCTION_GATEWAY).placeBid(AUCTION_ID, BID_VALUE);
 
         await expect(placing).rejects.toBeInstanceOf(BidRejectedError);
+    });
+
+    it("Should tell the next valid bid when someone bid first", async () => {
+        refusingWith(placeBidAlreadyPlaced);
+
+        const refusal = await placeRefusedBid();
+
+        expect(refusal).toBeInstanceOf(BidAlreadyPlacedError);
+        expect(refusal).toMatchObject({ nextBid: alreadyPlaced.next_bid });
+    });
+
+    it.each([
+        ["no body", undefined],
+        ["a text body", "Bad Request"],
+        ["an empty body", {}],
+        ["no data", { ...placeBidAlreadyPlaced, data: null }],
+        ["another reason", { ...placeBidAlreadyPlaced, data: { ...alreadyPlaced, error_key: "auction_ended" } }],
+        ["no next bid", { ...placeBidAlreadyPlaced, data: { error_key: alreadyPlaced.error_key } }],
+        ["a text next bid", { ...placeBidAlreadyPlaced, data: { ...alreadyPlaced, next_bid: "2441" } }],
+        ["a fractional next bid", { ...placeBidAlreadyPlaced, data: { ...alreadyPlaced, next_bid: 2441.5 } }],
+        [
+            "a next bid no higher than ours",
+            { ...placeBidAlreadyPlaced, data: { ...alreadyPlaced, next_bid: BID_VALUE } },
+        ],
+    ])("Should plainly reject a bid refused with %s", async (_, responseBody) => {
+        refusingWith(responseBody);
+
+        const refusal = await placeRefusedBid();
+
+        expect([refusal instanceof BidRejectedError, refusal instanceof BidAlreadyPlacedError]).toEqual([true, false]);
     });
 
     it("Should report an unknown outcome when CSGOEmpire fails with a server error", async () => {

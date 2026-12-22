@@ -5,6 +5,7 @@ import { bindAccountBalance } from "./bidding-account.bindings";
 import { bindBiddingObservability } from "./bidding-observability.bindings";
 import { bindCoreListeners } from "./bidding-listeners.bindings";
 import {
+    COMMAND_BUS,
     COMMAND_DISPATCHER,
     COMMAND_HANDLER,
     EVENT_BUS,
@@ -65,6 +66,7 @@ import {
     AUCTION_JOURNAL,
     BIDDING_CLOCK,
     NEW_ITEM_CONTROLLER,
+    DEFERRED_COMMAND_BUS,
     PLACE_BID_HANDLER,
     REMOVE_WANTED_ITEM_HANDLER,
     TOGGLE_WANTED_ITEM_HANDLER,
@@ -197,6 +199,9 @@ export class BiddingModule extends ContainerModule {
     }
 
     private static bindAuctionHandlers({ bind }: ContainerModuleLoadOptions): void {
+        bind(DEFERRED_COMMAND_BUS)
+            .toDynamicValue((context) => ({ dispatch: (command) => context.get(COMMAND_BUS).dispatch(command) }))
+            .inSingletonScope();
         bind(PLACE_BID_HANDLER)
             .toResolvedValue(BiddingModule.createPlaceBid, [
                 ACCOUNT_REPOSITORY,
@@ -207,6 +212,7 @@ export class BiddingModule extends ContainerModule {
                 AUCTION_JOURNAL,
                 BIDDING_CLOCK,
                 ACCOUNT_CHANGES,
+                DEFERRED_COMMAND_BUS,
             ])
             .inSingletonScope();
         bind(WITHDRAW_ITEM_HANDLER)

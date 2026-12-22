@@ -3,6 +3,7 @@ import type { ElapsedMs, Stopwatch } from "@/packages/application/stopwatch";
 import { HttpError } from "@/packages/infrastructure/http/errors/http.error";
 import type { AuctionDTO, AuctionGateway } from "../../application/place-bid/auction.gateway";
 import type { AuctionJournal } from "../../application/auction-journal";
+import { BidAlreadyPlacedError } from "../../application/place-bid/bid-already-placed.error";
 import { BidRejectedError } from "../../application/place-bid/bid-rejected.error";
 import { BIDDING_LOG_EVENTS } from "../../application/bidding.log-events";
 
@@ -64,7 +65,8 @@ export class AuctionGatewayLoggingDecorator implements AuctionGateway {
             return this.logger.error(BIDDING_LOG_EVENTS.BID_FAILED, fields, error);
         }
         this.journal.bid({ auctionId, value: bidValue, latencyMs, outcome: "rejected" });
-        this.logger.warn(BIDDING_LOG_EVENTS.BID_REJECTED, fields, error);
+        const nextBid = error instanceof BidAlreadyPlacedError ? { nextBid: error.nextBid } : {};
+        this.logger.warn(BIDDING_LOG_EVENTS.BID_REJECTED, { ...fields, ...nextBid }, error);
     }
 
     private responseOf(error: unknown) {
