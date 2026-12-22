@@ -1,5 +1,7 @@
 import type { LogFields } from "@/packages/application/logger";
 
+const REFUSED = "refused";
+const CAUSED_BY = "caused by";
 const PAGE_START = "<";
 const STACK_FRAME = /^\s*at /;
 const MAX_FRAMES = 6;
@@ -23,7 +25,7 @@ export class LogFailure {
         const [error] = this.errors;
         const message = this.textOf(error?.message);
         if (status === undefined) return message;
-        return `HTTP ${status}: ${this.providerMessage() ?? message ?? "refused"}`;
+        return `HTTP ${status}: ${this.providerMessage() ?? message ?? REFUSED}`;
     }
 
     isRefusedCall(): boolean {
@@ -36,7 +38,7 @@ export class LogFailure {
         const frames = stack.split("\n").filter((line) => STACK_FRAME.test(line));
         const cause = causes.map(({ message }) => this.textOf(message)).findLast((message) => message !== undefined);
         const shown = frames.slice(0, MAX_FRAMES).map((frame) => frame.replace(this.root.concat("/"), ""));
-        return [...shown, ...(cause === undefined ? [] : [`caused by ${cause}`])];
+        return [...shown, ...(cause === undefined ? [] : [`${CAUSED_BY} ${cause}`])];
     }
 
     private chainFrom(error: unknown): Failure[] {

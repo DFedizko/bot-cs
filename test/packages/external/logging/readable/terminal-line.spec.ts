@@ -8,19 +8,19 @@ describe("TerminalLine", () => {
     it("Should know that it cut a text short", () => {
         const line = new TerminalLine(HAS_COLORS).add("x".repeat(TerminalLine.MAX_COLUMNS * 2));
 
-        expect(line.isClipped()).toBe(true);
+        expect(line.cutTexts()).toHaveLength(1);
     });
 
     it("Should know that a text had no room at all", () => {
         const line = new TerminalLine(HAS_COLORS).add(NEARLY_FULL).add("the message", "plain", GAP);
 
-        expect(line.isClipped()).toBe(true);
+        expect(line.cutTexts()).toHaveLength(1);
     });
 
     it("Should not count a missing extra as a cut", () => {
         const line = new TerminalLine(HAS_COLORS).add(NEARLY_FULL).addExtra("extra field", GAP);
 
-        expect(line.isClipped()).toBe(false);
+        expect([line.cutTexts().length, line.skippedExtras()]).toEqual([0, "extra field"]);
     });
 
     it("Should say that something is missing every time it is read", () => {

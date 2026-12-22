@@ -28,6 +28,25 @@ export class TerminalText {
         return `${TerminalText.takeColumns(start, columns - ELLIPSIS.length)}${ELLIPSIS}`;
     }
 
+    static wrap(text: string, columns: number, maxLines: number): string[] {
+        const lines = text
+            .slice(0, columns * MAX_UNITS_PER_COLUMN * maxLines)
+            .split(" ")
+            .reduce<string[]>((wrapped, word) => TerminalText.addWord(wrapped, word, columns), []);
+        const shown = lines.slice(0, maxLines).map((line) => TerminalText.clip(line, columns));
+        return lines.length > maxLines ? [...shown.slice(0, -1), TerminalText.cutEnd(shown.at(-1), columns)] : shown;
+    }
+
+    private static addWord(lines: string[], word: string, columns: number): string[] {
+        const longer = `${lines.at(-1) ?? ""} ${word}`.trimStart();
+        if (lines.length > 0 && TerminalText.widthOf(longer) > columns) return [...lines, word];
+        return [...lines.slice(0, -1), longer];
+    }
+
+    private static cutEnd(line = "", columns: number): string {
+        return `${TerminalText.takeColumns(line, columns - ELLIPSIS.length)}${ELLIPSIS}`;
+    }
+
     private static escapeOf(character: string): string {
         const code = character.codePointAt(0) ?? 0;
         if (code < BYTE_LIMIT) return `\\x${code.toString(HEX).padStart(BYTE_DIGITS, "0")}`;

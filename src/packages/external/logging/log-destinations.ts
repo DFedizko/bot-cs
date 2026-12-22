@@ -11,6 +11,7 @@ export type LogSettings = {
 };
 
 const STDOUT = 1;
+const READABLE_FORMAT = "pretty";
 const LOG_FILE_NAME = "bot";
 const LOG_FILE_EXTENSION = ".log";
 const DAILY = "daily";
@@ -27,7 +28,7 @@ const stdoutTarget = ({ level, colors, ...settings }: LogSettings): TransportTar
         : { target: "pino/file", level, options: { destination: STDOUT } };
 
 const isReadable = ({ format, isTerminal }: Pick<LogSettings, "format" | "isTerminal">): boolean =>
-    format === undefined ? isTerminal : format === "pretty";
+    format === undefined ? isTerminal : format === READABLE_FORMAT;
 
 const rotatedFileTarget = ({ level, directory, retentionDays }: LogSettings): TransportTargetOptions => ({
     target: "pino-roll",

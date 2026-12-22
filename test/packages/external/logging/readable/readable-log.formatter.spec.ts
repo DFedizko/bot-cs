@@ -131,6 +131,12 @@ describe("ReadableLogFormatter", () => {
             expect(text).toContain("nested first {…}");
         });
 
+        it("Should not guess money inside a payload the bot doesn't define", () => {
+            const text = formatter.format(logLine({ event: "csgoempire.raw_event", payload: { price: 90, size: 4 } }));
+
+            expect(text).toContain("payload price 90, size 4");
+        });
+
         it("Should leave empty fields out", () => {
             const text = formatter.format(
                 logLine({ event: "stock.listed", gone: null, none: [], nothing: {}, blank: "" }),

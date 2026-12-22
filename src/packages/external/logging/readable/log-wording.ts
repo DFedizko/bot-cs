@@ -36,6 +36,8 @@ export const MONEY_FIELDS: ReadonlySet<string> = new Set([
     "coinValue",
 ]);
 
+export const FOREIGN_FIELDS: ReadonlySet<string> = new Set(["payload", "rawPayload", "raw"]);
+
 export const MONEY_FIELDS_BY_TOPIC: Readonly<Record<string, readonly string[]>> = {
     auction: ["value", "values"],
     withdrawal: ["value"],

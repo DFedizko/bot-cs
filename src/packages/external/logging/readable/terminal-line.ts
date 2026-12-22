@@ -24,8 +24,8 @@ export class TerminalLine {
     private text = "";
     private columns = 0;
     private isFull = false;
-    private hasLostText = false;
-    private hasSkipped = false;
+    private readonly cut: string[] = [];
+    private readonly skipped: string[] = [];
     private hasExtra = false;
 
     constructor(
@@ -35,41 +35,47 @@ export class TerminalLine {
 
     add(text: string, style: Style = "plain", gap = ""): this {
         const room = this.roomAfter(gap);
-        if (text === "" || this.isFull) return this;
-        if (room < Math.min(MIN_CLIPPED_COLUMNS, TerminalText.widthOf(text))) return this.lose();
+        if (text === "") return this;
+        if (this.isFull || room < Math.min(MIN_CLIPPED_COLUMNS, TerminalText.widthOf(text))) return this.cutOut(text);
         const clipped = TerminalText.clip(text, room);
         this.isFull = clipped !== text;
-        this.hasLostText ||= this.isFull;
+        if (this.isFull) this.cut.push(text);
         return this.append(gap, clipped, style);
     }
 
     addExtra(text: string, firstGap: string): this {
         const gap = this.hasExtra ? EXTRA_GAP : firstGap;
-        if (this.isFull || TerminalText.widthOf(text) > this.roomAfter(gap)) return this.skip();
+        if (this.isFull || TerminalText.widthOf(text) > this.roomAfter(gap)) return this.skip(text);
         this.hasExtra = true;
         return this.append(gap, text, "dim");
     }
 
-    isClipped(): boolean {
-        return this.hasLostText;
+    cutTexts(): readonly string[] {
+        return this.cut;
+    }
+
+    skippedExtras(): string {
+        return this.skipped.join(EXTRA_GAP);
     }
 
     toString(): string {
         const text = this.text.trimEnd();
-        return this.hasSkipped && !this.isFull ? `${text} ${this.paint(ELLIPSIS, this.background ?? "dim")}` : text;
+        return this.cut.length + this.skipped.length > 0 && !this.isFull
+            ? `${text} ${this.paint(ELLIPSIS, this.background ?? "dim")}`
+            : text;
     }
 
     private roomAfter(gap: string): number {
         return TerminalLine.MAX_COLUMNS - this.columns - gap.length - RESERVED_COLUMNS;
     }
 
-    private lose(): this {
-        this.hasLostText = true;
-        return this.skip();
+    private cutOut(text: string): this {
+        this.cut.push(text);
+        return this;
     }
 
-    private skip(): this {
-        this.hasSkipped = true;
+    private skip(text: string): this {
+        this.skipped.push(text);
         return this;
     }
 

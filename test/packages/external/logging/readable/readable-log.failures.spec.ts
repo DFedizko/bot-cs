@@ -99,7 +99,7 @@ describe("ReadableLogFormatter with failures", () => {
                 commandFailedLine({ stack: "" }).replace("{", `{"reason":"${reason}",`),
             );
 
-            expect(linesOf(text)[1]).toBe(`           ${BUG_MESSAGE}`);
+            expect(linesOf(text).at(-1)).toBe(`           ${BUG_MESSAGE}`);
         });
 
         it("Should add no empty line below an event with a very long name", () => {

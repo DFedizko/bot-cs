@@ -15,6 +15,9 @@ const COLUMN_GAP = "   ";
 const MAX_NAME_COLUMNS = 45;
 const DETAIL_INDENT = " ".repeat("00:00:00".length + COLUMN_GAP.length);
 
+const DETAIL_COLUMNS = 105;
+const MAX_DETAIL_LINES = 4;
+
 export class ReadableLogFormatter {
     private readonly names = new ItemNameMemory();
 
@@ -36,7 +39,7 @@ export class ReadableLogFormatter {
     private formatFields(fields: LogFields): string {
         const entry = new LogEntry(fields, this.options.root);
         const header = this.headerOf(entry, this.names.nameOf(fields));
-        return [header.toString(), ...this.detailsOf(entry, header).map((detail) => this.dimmed(detail))].join("\n");
+        return [header.toString(), ...this.lostTextsOf(entry, header), ...this.stackOf(entry)].join("\n");
     }
 
     private headerOf(entry: LogEntry, name: string | undefined): TerminalLine {
@@ -58,15 +61,20 @@ export class ReadableLogFormatter {
         return TerminalText.clean(entry.tone === "alert" ? `${ALERT_PREFIX}${entry.label()}` : entry.label());
     }
 
-    private detailsOf(entry: LogEntry, header: TerminalLine): string[] {
-        const isSerious = entry.tone === "error" || entry.tone === "alert";
-        const showsStack = isSerious || !entry.failure.isRefusedCall();
-        const details = [header.isClipped() ? entry.message() : "", ...(showsStack ? entry.failure.details() : [])];
-        return details.filter((detail) => detail !== "");
+    private lostTextsOf(entry: LogEntry, header: TerminalLine): string[] {
+        const isOrdinary = entry.tone === "good" || entry.tone === "neutral";
+        if (isOrdinary) return [];
+        const texts = [...header.cutTexts(), entry.isSerious() ? header.skippedExtras() : ""];
+        const lines = texts.flatMap((text) => TerminalText.wrap(text, DETAIL_COLUMNS, MAX_DETAIL_LINES));
+        return lines.filter((line) => line !== "").map((line) => this.detailLine(line, "plain"));
     }
 
-    private dimmed(detail: string): string {
-        const text = `${DETAIL_INDENT}${TerminalText.clean(detail)}`;
-        return new TerminalLine(this.options.colors).add(text, "dim").toString();
+    private stackOf(entry: LogEntry): string[] {
+        if (entry.failure.isRefusedCall() && !entry.isSerious()) return [];
+        return entry.failure.details().map((detail) => this.detailLine(TerminalText.clean(detail), "dim"));
+    }
+
+    private detailLine(text: string, style: "plain" | "dim"): string {
+        return new TerminalLine(this.options.colors).add(`${DETAIL_INDENT}${text}`, style).toString();
     }
 }

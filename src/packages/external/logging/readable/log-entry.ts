@@ -6,6 +6,10 @@ import { HIDDEN_FIELDS, LABELS_BY_OUTCOME, MAIN_AMOUNTS, MAIN_FIELDS_BY_EVENT, M
 
 type Part = { field: string; text: string };
 
+const OUTCOME = "outcome";
+const STATUS = "status";
+const VALUE_COLUMNS = 48;
+const SERIOUS_COLUMNS = 400;
 const UNNAMED_EVENT = "log";
 const UNKNOWN_CLOCK = "--:--:--";
 const TOPIC_SEPARATOR = ".";
@@ -18,7 +22,7 @@ export class LogEntry {
     readonly failure: LogFailure;
     private readonly event: string;
     private readonly moment: LogMoment;
-    private readonly values = new LogValueFormatter();
+    private readonly values: LogValueFormatter;
 
     constructor(
         private readonly fields: LogFields,
@@ -28,7 +32,12 @@ export class LogEntry {
         this.event = typeof event === "string" && event !== "" ? event : UNNAMED_EVENT;
         this.moment = { topic: this.event.split(TOPIC_SEPARATOR)[0] ?? this.event, at: new Date(String(time)) };
         this.tone = toneOf(fields);
+        this.values = new LogValueFormatter(this.isSerious() ? SERIOUS_COLUMNS : VALUE_COLUMNS);
         this.failure = new LogFailure(fields, root);
+    }
+
+    isSerious(): boolean {
+        return this.tone === "error" || this.tone === "alert";
     }
 
     clock(): string {
@@ -46,19 +55,19 @@ export class LogEntry {
     }
 
     mainTexts(): string[] {
-        const message = this.message();
+        const { msg } = this.fields;
+        const message = this.failure.message() ?? (typeof msg === "string" ? msg : "");
         return [...this.mainParts().map(({ text }) => text), message].filter(
             (text, index, texts) => text !== "" && texts.lastIndexOf(text) === index,
         );
     }
 
-    message(): string {
-        const { msg } = this.fields;
-        return this.failure.message() ?? (typeof msg === "string" ? msg : "");
-    }
-
     extraTexts(isNamed: boolean): string[] {
-        const shown = [...this.mainParts().map(({ field }) => field), ...(isNamed ? [] : [this.subjectField()])];
+        const shown = [
+            ...this.mainParts().map(({ field }) => field),
+            ...(isNamed ? [] : [this.subjectField()]),
+            ...(this.failure.isRefusedCall() ? [STATUS] : []),
+        ];
         const { depositId, auctionId, tradeId, purchaseId, ...others } = this.fields;
         const entries = Object.entries({ ...others, depositId, auctionId, tradeId, purchaseId });
         const isNested = ([, value]: [string, unknown]) => typeof value === "object";
@@ -84,7 +93,7 @@ export class LogEntry {
 
     private amountParts(): Part[] {
         const field = MAIN_AMOUNTS.find(
-            (amount) => typeof this.fields[amount] === "number" && LogValueFormatter.isMoney(amount, this.moment.topic),
+            (amount) => typeof this.fields[amount] === "number" && LogValueFormatter.isMoney(amount, this.moment),
         );
         return field === undefined ? [] : [{ field, text: this.textOf(field) }];
     }
@@ -109,7 +118,7 @@ export class LogEntry {
     }
 
     private wordsIn(field: string): string {
-        if (field === "outcome" && this.outcomeLabel() !== undefined) return "";
+        if (field === OUTCOME && this.outcomeLabel() !== undefined) return "";
         const reason = String(this.fields[field]);
         const max = MAX_FIELDS.find((limit) => typeof this.fields[limit] === "number");
         const words = LogValueFormatter.reasonOf(reason);

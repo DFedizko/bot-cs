@@ -1,8 +1,8 @@
 import type { LogFields } from "@/packages/application/logger";
-import { MONEY_FIELDS, MONEY_FIELDS_BY_TOPIC } from "./log-wording";
+import { FOREIGN_FIELDS, MONEY_FIELDS, MONEY_FIELDS_BY_TOPIC } from "./log-wording";
 import { TerminalText } from "./terminal-text";
 
-export type LogMoment = { topic: string; at: Date };
+export type LogMoment = { topic: string; at: Date; isForeign?: boolean };
 
 const CENTS_PER_COIN = 100;
 const COIN_DECIMALS = 2;
@@ -25,11 +25,14 @@ const TIME_DIGITS = 2;
 const NUMBER_DECIMALS = 2;
 const MAX_LISTED = 3;
 const MAX_DEPTH = 1;
-const MAX_COLUMNS = 48;
+const YES = "yes";
+const NO = "no";
 const FOLDED_LIST = "[…]";
 const FOLDED_OBJECT = "{…}";
 
 export class LogValueFormatter {
+    constructor(private readonly maxColumns: number) {}
+
     static wordsOf(name: string): string {
         return name.replace(WORD_START, "$1 $2").replace(SEPARATORS, " ").trim().toLowerCase();
     }
@@ -42,7 +45,8 @@ export class LogValueFormatter {
         return [date.getHours(), date.getMinutes(), date.getSeconds()].map(LogValueFormatter.pad).join(":");
     }
 
-    static isMoney(field: string, topic: string): boolean {
+    static isMoney(field: string, { topic, isForeign }: LogMoment): boolean {
+        if (isForeign) return false;
         if (MONEY_FIELDS.has(field) || CENTS_FIELD.test(field)) return true;
         return Object.hasOwn(MONEY_FIELDS_BY_TOPIC, topic) && !!MONEY_FIELDS_BY_TOPIC[topic]?.includes(field);
     }
@@ -60,13 +64,13 @@ export class LogValueFormatter {
     format(field: string, value: unknown, moment: LogMoment, depth = 0): string {
         if (value === null || value === undefined || value === "") return "";
         if (Array.isArray(value)) return this.formatList(field, value, moment, depth);
-        if (typeof value === "object") return this.formatObject(value as LogFields, moment, depth);
-        if (typeof value === "boolean") return value ? "yes" : "no";
-        if (typeof value === "number" && LogValueFormatter.isMoney(field, moment.topic)) return this.toCoins(value);
+        if (typeof value === "object") return this.formatObject(value as LogFields, this.within(field, moment), depth);
+        if (typeof value === "boolean") return value ? YES : NO;
+        if (typeof value === "number" && LogValueFormatter.isMoney(field, moment)) return this.toCoins(value);
         if (PERCENTAGE_FIELD.test(field)) return `${String(value)}%`;
         if (TIME_FIELD.test(field)) return this.formatTime(value, moment.at);
         if (typeof value === "number") return this.formatNumber(field, value);
-        return TerminalText.clip(String(value), MAX_COLUMNS);
+        return TerminalText.clip(String(value), this.maxColumns);
     }
 
     private static pad(part: number): string {
@@ -80,6 +84,10 @@ export class LogValueFormatter {
         return this.join([...listed, ...more]);
     }
 
+    private within(field: string, moment: LogMoment): LogMoment {
+        return FOREIGN_FIELDS.has(field) ? { ...moment, isForeign: true } : moment;
+    }
+
     private formatObject(fields: LogFields, moment: LogMoment, depth: number): string {
         const entries = Object.entries(fields);
         if (depth > MAX_DEPTH - 1 && entries.some(([, value]) => typeof value === "object")) return FOLDED_OBJECT;
@@ -87,7 +95,7 @@ export class LogValueFormatter {
     }
 
     private join(parts: string[]): string {
-        return TerminalText.clip(parts.filter((part) => part !== "").join(", "), MAX_COLUMNS);
+        return TerminalText.clip(parts.filter((part) => part !== "").join(", "), this.maxColumns);
     }
 
     private toCoins(cents: number): string {
