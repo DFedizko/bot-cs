@@ -63,6 +63,7 @@ export class HttpClientFetchAdapter extends HttpClient {
                     ...(options?.body && { "Content-Type": "application/json" }),
                     ...(cookie && { cookie }),
                 },
+                ...(options?.timeoutMs && { signal: AbortSignal.timeout(options.timeoutMs) }),
                 keepalive: this.options?.keepAlive ?? true,
             });
             this.storeCookies(response.headers.getSetCookie());

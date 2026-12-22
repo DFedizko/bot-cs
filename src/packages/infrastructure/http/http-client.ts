@@ -10,6 +10,7 @@ export type HttpOptions<TBody = unknown, THeaders = HttpHeaders> = {
     body?: TBody;
     headers?: THeaders;
     withCredentials?: boolean;
+    timeoutMs?: number;
     onStatus?: (status: HttpStatus) => void;
 };
 
