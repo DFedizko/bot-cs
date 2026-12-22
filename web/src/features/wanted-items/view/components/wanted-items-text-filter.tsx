@@ -19,7 +19,7 @@ export function WantedItemsTextFilter({ value, onValueChange, onClear }: WantedI
         input.current?.focus();
     };
     return (
-        <InputGroup className="w-full sm:w-64">
+        <InputGroup className="basis-full sm:max-w-64 sm:min-w-44 sm:flex-1 sm:basis-0">
             <InputGroupAddon>
                 <Search aria-hidden />
             </InputGroupAddon>

@@ -1,5 +1,5 @@
 import type { paths } from "@/shared/api/bot-api";
-import type { HttpClient } from "@/shared/lib/http/http-client";
+import type { HttpClient, HttpQuery } from "@/shared/lib/http/http-client";
 import type { Currency } from "@/shared/model/currency/currency";
 import { HttpError } from "@/shared/lib/http/http-error";
 import { AlreadyWantedError } from "../../model/already-wanted.error";
@@ -31,7 +31,15 @@ export class WantedItemsHttpService implements WantedItemsService {
 
     constructor(private readonly http: HttpClient) {}
 
-    async list(accountId: string, query: WantedItemsQuery, currency: Currency): Promise<WantedItemsPage> {
+    list(accountId: string, query: WantedItemsQuery, currency: Currency): Promise<WantedItemsPage> {
+        return this.readPage(accountId, query, currency);
+    }
+
+    findByNames(accountId: string, names: ReadonlyArray<string>, currency: Currency): Promise<WantedItemsPage> {
+        return this.readPage(accountId, { names, pageSize: names.length }, currency);
+    }
+
+    private async readPage(accountId: string, query: HttpQuery, currency: Currency): Promise<WantedItemsPage> {
         const path = this.wantedItemsPath(accountId);
         const body = await this.http.get<WantedItemsBody>(path, { query: { ...query, currency } });
         const listed = body.currency ?? currency;

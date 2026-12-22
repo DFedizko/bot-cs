@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { mswServer } from "@/__setup__/msw-server";
 import { addWantedItemConflictForMock } from "@/features/wanted-items/__mocks__/add-wanted-item-conflict-for.mock";
 import { addWantedItemFailureForMock } from "@/features/wanted-items/__mocks__/add-wanted-item-failure-for.mock";
+import { findAddedItemsPendingMock } from "@/features/wanted-items/__mocks__/find-added-items-pending.mock";
 import { captureBodies } from "./__builders__/capture-bodies";
 import { openAddDialog } from "./__builders__/open-add-dialog";
 import { renderWantedItems } from "./__builders__/render-wanted-items";
@@ -222,6 +223,7 @@ describe("WantedItemsPage add several wears", () => {
         const user = userEvent.setup();
         await renderWantedItems();
         const posts = captureBodies("POST");
+        mswServer.use(findAddedItemsPendingMock());
         const dialog = await openAddDialog(user, "doppler factory", DOPPLER_FN);
 
         await user.click(within(dialog).getByRole("button", { name: "Add wanted item" }));

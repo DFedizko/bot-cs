@@ -1,3 +1,4 @@
+import type { AddedMark } from "./added-mark";
 import type { RarityTone } from "@/shared/model/rarity/rarity-tone";
 import type { Rarity } from "@/shared/model/rarity/rarity";
 import type { Wear } from "@/shared/model/wear/wear";
@@ -13,4 +14,5 @@ export type CatalogItemView = {
     wear: Wear | null;
     stattrak: boolean;
     souvenir: boolean;
+    added: AddedMark | null;
 };

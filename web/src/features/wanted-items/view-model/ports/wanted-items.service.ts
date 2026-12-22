@@ -9,6 +9,7 @@ const WANTED_ITEMS_SERVICE_PORT = "WantedItemsService";
 
 export interface WantedItemsService {
     list: (accountId: string, query: WantedItemsQuery, currency: Currency) => Promise<WantedItemsPage>;
+    findByNames: (accountId: string, names: ReadonlyArray<string>, currency: Currency) => Promise<WantedItemsPage>;
     setEnabled: (accountId: string, name: string, enabled: boolean) => Promise<void>;
     add: (accountId: string, item: NewWantedItem) => Promise<void>;
     edit: (accountId: string, name: string, changes: WantedItemChanges) => Promise<void>;

@@ -1,7 +1,7 @@
 import { useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import { Plus } from "lucide-react";
 import { CurrencyPickerScreen } from "@/features/currency";
-import { EditWantedItemScreen, WantedItemsScreen } from "@/features/wanted-items";
+import { WantedItemsScreen } from "@/features/wanted-items";
 import type { SearchChangeOptions, WantedItemsSearch } from "@/features/wanted-items";
 import { useShortcutModifier } from "@/shared/hooks/useShortcutModifier";
 import { COMMAND_PALETTE_KEY } from "@/shared/lib/keyboard/command-palette-key";
@@ -32,11 +32,15 @@ export function WantedItemsPage() {
                 >
                     <Plus data-icon="inline-start" aria-hidden />
                     Add wanted item
-                    <ShortcutKbd aria-hidden modifier={shortcutModifier} shortcutKey={COMMAND_PALETTE_KEY} />
+                    <ShortcutKbd
+                        aria-hidden
+                        className="max-sm:hidden"
+                        modifier={shortcutModifier}
+                        shortcutKey={COMMAND_PALETTE_KEY}
+                    />
                 </Button>
             </AppTopbar>
             <WantedItemsScreen accountId={accountId} search={search} onSearchChange={changeSearch} />
-            <EditWantedItemScreen accountId={accountId} />
         </>
     );
 }
