@@ -99,12 +99,7 @@ export class HttpClientLoggingDecorator extends HttpClient {
     }
 
     private logNoResponse(call: LogFields, error: HttpError): void {
-        this.logger.error(this.events.callFailed, { ...call, networkError: this.networkCodeOf(error) }, error);
-    }
-
-    private networkCodeOf(error: HttpError): string {
-        const cause = error.cause as { code?: unknown } | undefined;
-        return typeof cause?.code === "string" ? cause.code : error.message;
+        this.logger.error(this.events.callFailed, { ...call, networkError: error.networkCode() }, error);
     }
 
     private isServerFailure(error: HttpError): boolean {

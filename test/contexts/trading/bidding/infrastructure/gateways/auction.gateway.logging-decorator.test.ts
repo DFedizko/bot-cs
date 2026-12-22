@@ -15,7 +15,10 @@ import { HttpStatus } from "@/packages/infrastructure/http/http-status";
 import { BidRejectedError } from "@/contexts/trading/bidding/application/place-bid/bid-rejected.error";
 import { BidOutcomeUnknownError } from "@/contexts/trading/bidding/application/place-bid/bid-outcome-unknown.error";
 import type { AuctionGatewayLoggingDecorator } from "@/contexts/trading/bidding/infrastructure/gateways/auction.gateway.logging-decorator";
-import type { PlaceBidFailure } from "@/contexts/trading/bidding/external/http/csgoempire/csgoempire-auction.http.fake-adapter";
+import {
+    LOST_RESPONSE_CODE,
+    type PlaceBidFailure,
+} from "@/contexts/trading/bidding/external/http/csgoempire/csgoempire-auction.http.fake-adapter";
 
 const AUCTION_ID = auctions.active_auctions[0].id;
 const UNKNOWN_AUCTION_ID = 1;
@@ -110,6 +113,16 @@ describe("AuctionGatewayLoggingDecorator", () => {
         expect(logged(container).entriesOf(BIDDING_LOG_EVENTS.BID_FAILED)).toEqual([
             expect.objectContaining({ level: "error", error: expect.any(BidOutcomeUnknownError) }),
         ]);
+    });
+
+    it("Should log a bid that got no response with its network error, not a made-up status", async () => {
+        withBidFailure(container, "lost-response");
+
+        await container.get(AUCTION_GATEWAY).placeBid(AUCTION_ID, BID_VALUE).catch(ignoreFailure);
+
+        const [failed] = logged(container).entriesOf(BIDDING_LOG_EVENTS.BID_FAILED);
+        expect(failed.fields).toMatchObject({ networkError: LOST_RESPONSE_CODE });
+        expect(failed.fields).not.toHaveProperty("status");
     });
 
     it("Should rethrow the failure of the bid", async () => {

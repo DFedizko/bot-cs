@@ -70,6 +70,7 @@ export class AuctionGatewayLoggingDecorator implements AuctionGateway {
     private responseOf(error: unknown) {
         const cause = error instanceof Error ? error.cause : undefined;
         if (!(cause instanceof HttpError)) return {};
+        if (!cause.responded) return { networkError: cause.networkCode() };
         return { status: cause.httpStatus, responseBody: cause.responseBody };
     }
 }

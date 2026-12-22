@@ -21,4 +21,9 @@ export class HttpError extends BaseError {
         this.httpStatus = props?.status ?? HttpStatus.INTERNAL_SERVER_ERROR;
         if (props?.responseBody !== undefined) this.responseBody = props.responseBody;
     }
+
+    networkCode(): string {
+        const code = (this.cause as { code?: unknown } | undefined)?.code;
+        return typeof code === "string" ? code : this.message;
+    }
 }
