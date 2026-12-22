@@ -6,6 +6,7 @@ export class TrackDeliveryCommand extends Command {
     constructor(
         readonly tradeId: number,
         readonly sentAt?: number,
+        readonly expiresAt?: number,
     ) {
         super();
     }

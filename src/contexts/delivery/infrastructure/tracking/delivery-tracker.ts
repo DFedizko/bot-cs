@@ -1,5 +1,5 @@
 import type { DeliveryJournal } from "../../application/delivery-journal";
-import { DELIVERY_LOG_EVENTS } from "../../application/delivery.log-events";
+import { DELIVERY_ALERT, DELIVERY_LOG_EVENTS } from "../../application/delivery.log-events";
 import type { CommandBus } from "@/packages/application/command-bus";
 import type { Logger } from "@/packages/application/logger";
 import { AcceptDeliveryOfferCommand } from "../../application/accept-delivery-offer/accept-delivery-offer.command";
@@ -22,25 +22,30 @@ export type DeliveryTrackerFactory = (delivery: TrackedDelivery) => DeliveryTrac
 const RATE_LIMITED = /429|rate ?limit|too many requests/i;
 const BACKOFF_FACTOR = 2;
 const NO_RATE_LIMITS = 0;
-const MAX_WAIT_PASSED = "max_wait_passed";
+const DEADLINE_PASSED = "deadline_passed";
 const MS_IN_SECOND = 1000;
 const STILL_CHECKING = "still_checking";
 const BACKING_OFF = "backing_off";
 
 export class DeliveryTracker {
     private checking = false;
+    private disputing = false;
     private checkStartedAt = 0;
     private stopped = false;
     private rateLimits = NO_RATE_LIMITS;
     private pausedUntil: number;
-    private readonly giveUpAt: number;
+    private expiresAt: number;
 
     constructor(
         private readonly delivery: TrackedDelivery,
         private readonly deps: DeliveryTrackerDeps,
     ) {
         this.pausedUntil = deps.clock.now();
-        this.giveUpAt = Math.min(delivery.sentAt ?? deps.clock.now(), deps.clock.now()) + deps.options.maxWaitMs;
+        this.expiresAt = delivery.expiresAt ?? this.fallbackDeadline();
+    }
+
+    renewDeadline(expiresAt?: number): void {
+        this.expiresAt = expiresAt ?? this.expiresAt;
     }
 
     stop(): void {
@@ -48,23 +53,37 @@ export class DeliveryTracker {
     }
 
     async tick(): Promise<void> {
-        if (this.stopped || this.isSkipped()) return;
-        this.checking = true;
-        this.checkStartedAt = this.deps.clock.now();
-        try {
-            await this.check();
-            this.rateLimits = NO_RATE_LIMITS;
-        } catch (error) {
-            this.onFailedCheck(error);
-        } finally {
-            this.checking = false;
-        }
+        if (this.stopped) return;
+        if (!this.isSkipped()) await this.check();
+        if (!this.stopped) await this.disputeWhenDue();
+    }
+
+    private fallbackDeadline(): number {
+        const now = this.deps.clock.now();
+        const { fallbackWindowMs, disputeMarginMs } = this.deps.options;
+        return Math.max(Math.min(this.delivery.sentAt ?? now, now) + fallbackWindowMs, now + disputeMarginMs);
     }
 
     private isSkipped(): boolean {
         if (this.checking) return this.skip(STILL_CHECKING, this.secondsTo(this.checkStartedAt));
         if (this.isPaused()) return this.skip(BACKING_OFF, this.secondsTo(this.pausedUntil));
         return false;
+    }
+
+    private isPaused(): boolean {
+        return this.deps.clock.now() < this.pausedUntil && !this.isLastCheckPending();
+    }
+
+    private isLastCheckPending(): boolean {
+        return this.isDisputeDue() && this.checkStartedAt < this.disputeAt();
+    }
+
+    private isDisputeDue(): boolean {
+        return this.deps.clock.now() >= this.disputeAt();
+    }
+
+    private disputeAt(): number {
+        return this.expiresAt - this.deps.options.disputeMarginMs;
     }
 
     private skip(reason: string, seconds: number): true {
@@ -77,26 +96,16 @@ export class DeliveryTracker {
     }
 
     private async check(): Promise<void> {
-        await this.deps.commandBus.dispatch(new AcceptDeliveryOfferCommand(this.delivery.tradeId));
-        if (this.deps.clock.now() >= this.giveUpAt) await this.giveUp();
-    }
-
-    private async giveUp(): Promise<void> {
-        const { tradeId, accountId } = this.delivery;
-        this.deps.logger.warn(DELIVERY_LOG_EVENTS.MAX_WAIT_PASSED, { tradeId, accountId });
+        this.checking = true;
+        this.checkStartedAt = this.deps.clock.now();
         try {
-            await this.deps.commandBus.dispatch(new DisputeDeliveryCommand(tradeId));
+            await this.deps.commandBus.dispatch(new AcceptDeliveryOfferCommand(this.delivery.tradeId));
+            this.rateLimits = NO_RATE_LIMITS;
         } catch (error) {
-            this.deps.logger.error(DELIVERY_LOG_EVENTS.DISPUTE_FAILED, { tradeId }, error);
+            this.onFailedCheck(error);
         } finally {
-            await this.deps.commandBus.dispatch(
-                new StopDeliveryTrackingCommand({ tradeId, accountId, reason: MAX_WAIT_PASSED }),
-            );
+            this.checking = false;
         }
-    }
-
-    private reasonOf(error: unknown): string {
-        return error instanceof Error ? error.message : String(error);
     }
 
     private onFailedCheck(error: unknown): void {
@@ -113,6 +122,10 @@ export class DeliveryTracker {
         );
     }
 
+    private reasonOf(error: unknown): string {
+        return error instanceof Error ? error.message : String(error);
+    }
+
     private logFailedCheck(error: unknown): void {
         this.deps.journal.checkFailed(this.delivery.tradeId);
         this.deps.logger.warn(DELIVERY_LOG_EVENTS.CHECK_FAILED, { tradeId: this.delivery.tradeId }, error);
@@ -123,7 +136,36 @@ export class DeliveryTracker {
         return Math.min(checkIntervalMs * BACKOFF_FACTOR ** this.rateLimits, maxBackoffMs);
     }
 
-    private isPaused(): boolean {
-        return this.deps.clock.now() < this.pausedUntil;
+    private async disputeWhenDue(): Promise<void> {
+        if (this.deps.clock.now() >= this.expiresAt) return this.giveUp();
+        if (this.isDisputeDue() && !this.disputing) await this.dispute();
+    }
+
+    private async giveUp(): Promise<void> {
+        const { tradeId, accountId } = this.delivery;
+        this.deps.logger.error(DELIVERY_LOG_EVENTS.DEADLINE_PASSED, this.alertFields());
+        await this.deps.commandBus.dispatch(
+            new StopDeliveryTrackingCommand({ tradeId, accountId, reason: DEADLINE_PASSED }),
+        );
+    }
+
+    private async dispute(): Promise<void> {
+        this.disputing = true;
+        try {
+            await this.deps.commandBus.dispatch(new DisputeDeliveryCommand(this.delivery.tradeId, this.deadline()));
+        } catch (error) {
+            this.deps.logger.error(DELIVERY_LOG_EVENTS.DISPUTE_FAILED, this.alertFields(), error);
+        } finally {
+            this.disputing = false;
+        }
+    }
+
+    private alertFields() {
+        const { tradeId, accountId, itemName } = this.delivery;
+        return { tradeId, accountId, itemName, deadline: this.deadline(), alert: DELIVERY_ALERT };
+    }
+
+    private deadline(): string {
+        return new Date(this.expiresAt).toISOString();
     }
 }

@@ -27,16 +27,16 @@ import { deliveryContainer, type DeliveryEnv } from "./__builders__/delivery-con
 const ENVIRONMENTS: DeliveryEnv[] = ["development", "production"];
 const MS_IN_SECOND = 1000;
 const MS_IN_MINUTE = 60_000;
-const DEFAULT_CHECK_INTERVAL_SECONDS = 45;
-const DEFAULT_MAX_WAIT_MINUTES = 60;
+const CHECK_INTERVAL_SECONDS = 45;
+const DISPUTE_MARGIN_MINUTES = 5;
+const FALLBACK_WINDOW_MINUTES = 30;
 const MAX_BACKOFF_MINUTES = 10;
-const DEFAULT_OPTIONS = {
-    checkIntervalMs: DEFAULT_CHECK_INTERVAL_SECONDS * MS_IN_SECOND,
-    maxWaitMs: DEFAULT_MAX_WAIT_MINUTES * MS_IN_MINUTE,
+const TRACKING = {
+    checkIntervalMs: CHECK_INTERVAL_SECONDS * MS_IN_SECOND,
+    disputeMarginMs: DISPUTE_MARGIN_MINUTES * MS_IN_MINUTE,
+    fallbackWindowMs: FALLBACK_WINDOW_MINUTES * MS_IN_MINUTE,
     maxBackoffMs: MAX_BACKOFF_MINUTES * MS_IN_MINUTE,
 };
-const CHECK_INTERVAL_SECONDS = 90;
-const MAX_WAIT_MINUTES = 120;
 const COMMAND_HANDLERS = [
     { identifier: TRACK_DELIVERY_HANDLER, implementation: TrackDeliveryCommandHandler },
     { identifier: STOP_TRACKING_HANDLER, implementation: StopDeliveryTrackingCommandHandler },
@@ -67,24 +67,10 @@ describe.each(ENVIRONMENTS)("DeliveryTrackingModule in %s", (nodeEnv) => {
         expect(trackers).toBeInstanceOf(DeliveryTrackersSchedulerAdapter);
     });
 
-    it("Should check gently by default", () => {
+    it("Should check gently and dispute five minutes before the deadline", () => {
         const options = container.get(TRACKING_OPTIONS);
 
-        expect(options).toEqual(DEFAULT_OPTIONS);
-    });
-
-    it("Should take the check interval and the max wait from the env", () => {
-        const configured = deliveryContainer(nodeEnv, {
-            DELIVERY_CHECK_INTERVAL_SECONDS: CHECK_INTERVAL_SECONDS,
-            DELIVERY_MAX_WAIT_MINUTES: MAX_WAIT_MINUTES,
-        });
-
-        const options = configured.get(TRACKING_OPTIONS);
-
-        expect(options).toMatchObject({
-            checkIntervalMs: CHECK_INTERVAL_SECONDS * MS_IN_SECOND,
-            maxWaitMs: MAX_WAIT_MINUTES * MS_IN_MINUTE,
-        });
+        expect(options).toEqual(TRACKING);
     });
 
     it.each(COMMAND_HANDLERS)("Should bind the $implementation.name", async ({ identifier, implementation }) => {

@@ -1,4 +1,4 @@
-import { DELIVERY_LOG_EVENTS } from "../delivery.log-events";
+import { DELIVERY_ALERT, DELIVERY_LOG_EVENTS } from "../delivery.log-events";
 import type { CommandHandler } from "@/packages/building-blocks/command-handler";
 import type { EventBus } from "@/packages/application/event-bus";
 import type { Logger } from "@/packages/application/logger";
@@ -30,9 +30,12 @@ export class DisputeDeliveryCommandHandler implements CommandHandler<DisputeDeli
         delivery.dispute();
         await this.repository.save(delivery);
         await this.eventBus.publish(delivery.pullDomainEvents());
-        this.logger.warn(DELIVERY_LOG_EVENTS.DISPUTED, {
+        this.logger.error(DELIVERY_LOG_EVENTS.DISPUTED, {
             tradeId: delivery.getTradeId(),
             accountId: delivery.getAccountId(),
+            itemName: delivery.getExpectedItem().toPrimitives().marketName,
+            deadline: command.deadline,
+            alert: DELIVERY_ALERT,
         });
     }
 }
