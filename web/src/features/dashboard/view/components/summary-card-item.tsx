@@ -3,6 +3,7 @@ import { cn } from "@/shared/lib/cn";
 import { TONE_CLASSES } from "@/shared/ui/components/tone-classes";
 import type { SummaryCard } from "../../model/summary-card";
 import { SummaryCardFigure } from "./summary-card-figure";
+import { SummaryCardNote } from "./summary-card-note";
 
 const NO_PARTS = 0;
 
@@ -13,7 +14,10 @@ export function SummaryCardItem({ label, text, parts, coin, tone, note }: Summar
                 aria-label={label}
                 className="flex h-full flex-col gap-3 rounded-lg border border-line bg-surface-2 px-4 py-3"
             >
-                <h3 className="text-label text-faint">{label}</h3>
+                <header className="flex items-center gap-2">
+                    <h3 className="text-label text-faint">{label}</h3>
+                    {note && <SummaryCardNote label={label} note={note} />}
+                </header>
                 <p
                     className={cn(
                         "flex items-center gap-2 text-item-title font-mono text-ink tabular-nums",
@@ -24,7 +28,6 @@ export function SummaryCardItem({ label, text, parts, coin, tone, note }: Summar
                     {parts.length > NO_PARTS ? <SummaryCardFigure parts={parts} /> : text}
                     {parts.length > NO_PARTS && <span className="sr-only">{text}</span>}
                 </p>
-                {note && <p className="mt-auto text-helper text-faint">{note}</p>}
             </article>
         </li>
     );

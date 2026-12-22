@@ -88,6 +88,23 @@ describe("DashboardPage", () => {
         expect(router.state.location.search).toEqual({});
     });
 
+    it("Should keep a card's note out of the card", async () => {
+        await renderDashboard();
+
+        expect(cardOf("Money in open trades")).not.toHaveTextContent("without a known cost");
+    });
+
+    it("Should show a card's note when the pointer rests on its info icon", async () => {
+        const user = userEvent.setup();
+        await renderDashboard();
+
+        await user.hover(
+            within(cardOf("Money in open trades")).getByRole("button", { name: "About Money in open trades" }),
+        );
+
+        expect(await screen.findByText("1 without a known cost")).toBeVisible();
+    });
+
     it("Should chart the realized profit of each bucket the bot returns", async () => {
         await renderDashboard();
 
