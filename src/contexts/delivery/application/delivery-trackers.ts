@@ -1,4 +1,10 @@
-export type TrackedDelivery = { tradeId: number; accountId: number; sentAt?: number };
+export type TrackedDelivery = {
+    tradeId: number;
+    accountId: number;
+    itemName?: string;
+    sentAt?: number;
+    expiresAt?: number;
+};
 
 export interface DeliveryTrackers {
     track(delivery: TrackedDelivery): boolean;

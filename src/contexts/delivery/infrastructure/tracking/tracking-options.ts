@@ -1,5 +1,6 @@
 export type TrackingOptions = {
     checkIntervalMs: number;
-    maxWaitMs: number;
+    disputeMarginMs: number;
+    fallbackWindowMs: number;
     maxBackoffMs: number;
 };

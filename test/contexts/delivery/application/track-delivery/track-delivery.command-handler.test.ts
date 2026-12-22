@@ -14,6 +14,10 @@ import { OFFER_ID } from "@/contexts/delivery/domain/__builders__/received-offer
 import { givenDelivery } from "../__builders__/delivery-scenario.builder";
 import { fakeScheduler, trackedDelivery } from "../../__builders__/tracking.builder";
 
+const SENT_AT = Date.parse("2026-12-22T13:04:03Z");
+const DEADLINE = "2026-12-22T13:35:07.000Z";
+const EXPIRES_AT = Date.parse(DEADLINE);
+
 let container: Container;
 
 describe("TrackDeliveryCommandHandler", () => {
@@ -64,6 +68,18 @@ describe("TrackDeliveryCommandHandler", () => {
 
         expect(logged(container).entriesOf(DELIVERY_LOG_EVENTS.TRACKING)).toEqual([
             expect.objectContaining({ level: "info", fields: expect.objectContaining({ tradeId: TRADE_ID }) }),
+        ]);
+    });
+
+    it("Should track it until the trade's deadline and log it", async () => {
+        await givenDelivery(container);
+        const trackSpy = jest.spyOn(container.get(DELIVERY_TRACKERS), "track");
+
+        await container.get(TRACK_DELIVERY_HANDLER).handle(new TrackDeliveryCommand(TRADE_ID, SENT_AT, EXPIRES_AT));
+
+        expect([trackSpy.mock.calls[0][0], logged(container).entriesOf(DELIVERY_LOG_EVENTS.TRACKING)]).toEqual([
+            trackedDelivery({ sentAt: SENT_AT, expiresAt: EXPIRES_AT }),
+            [expect.objectContaining({ fields: expect.objectContaining({ deadline: DEADLINE }) })],
         ]);
     });
 

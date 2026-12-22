@@ -5,7 +5,6 @@ import { ContainerModule, type ContainerModuleLoadOptions, type ResolutionContex
 import {
     COMMAND_BUS,
     COMMAND_HANDLER,
-    ENV,
     ASYNC_EVENT_BUS,
     ASYNC_EVENT_LISTENER,
     LOGGER,
@@ -54,9 +53,16 @@ import {
 
 const MS_IN_SECOND = 1000;
 const MS_IN_MINUTE = 60 * MS_IN_SECOND;
-const DEFAULT_CHECK_INTERVAL_SECONDS = 45;
-const DEFAULT_MAX_WAIT_MINUTES = 60;
+const CHECK_INTERVAL_SECONDS = 45;
+const DISPUTE_MARGIN_MINUTES = 5;
+const FALLBACK_WINDOW_MINUTES = 30;
 const MAX_BACKOFF_MINUTES = 10;
+const DELIVERY_TRACKING_OPTIONS: TrackingOptions = {
+    checkIntervalMs: CHECK_INTERVAL_SECONDS * MS_IN_SECOND,
+    disputeMarginMs: DISPUTE_MARGIN_MINUTES * MS_IN_MINUTE,
+    fallbackWindowMs: FALLBACK_WINDOW_MINUTES * MS_IN_MINUTE,
+    maxBackoffMs: MAX_BACKOFF_MINUTES * MS_IN_MINUTE,
+};
 const COMMAND_HANDLERS = [TRACK_DELIVERY_HANDLER, STOP_TRACKING_HANDLER, END_PURCHASE_HANDLER];
 const DELIVERY_ENDING_EVENTS = [
     DeliveryReceivedEvent.EVENT_NAME,
@@ -91,7 +97,7 @@ export class DeliveryTrackingModule extends ContainerModule {
                 [LOGGER, CLOCK],
             )
             .inSingletonScope();
-        bind(TRACKING_OPTIONS).toResolvedValue(DeliveryTrackingModule.readOptions, [ENV]).inSingletonScope();
+        bind(TRACKING_OPTIONS).toConstantValue(DELIVERY_TRACKING_OPTIONS);
         bind(DELIVERY_TRACKERS).toDynamicValue(DeliveryTrackingModule.createTrackers).inSingletonScope();
     }
 
@@ -151,14 +157,6 @@ export class DeliveryTrackingModule extends ContainerModule {
                 [CSG_DELIVERY_HTTP, WITHDRAWAL_DISPATCHER, LOGGER],
             )
             .inSingletonScope();
-    }
-
-    private static readOptions(env: AppEnv): TrackingOptions {
-        return {
-            checkIntervalMs: (env.DELIVERY_CHECK_INTERVAL_SECONDS ?? DEFAULT_CHECK_INTERVAL_SECONDS) * MS_IN_SECOND,
-            maxWaitMs: (env.DELIVERY_MAX_WAIT_MINUTES ?? DEFAULT_MAX_WAIT_MINUTES) * MS_IN_MINUTE,
-            maxBackoffMs: MAX_BACKOFF_MINUTES * MS_IN_MINUTE,
-        };
     }
 
     private static createTrackers(context: ResolutionContext): DeliveryTrackers {

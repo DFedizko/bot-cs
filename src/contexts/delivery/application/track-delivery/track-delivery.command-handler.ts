@@ -28,8 +28,14 @@ export class TrackDeliveryCommandHandler implements CommandHandler<TrackDelivery
             });
         const tradeId = delivery.getTradeId();
         const accountId = delivery.getAccountId();
-        if (!this.trackers.track({ tradeId, accountId, sentAt: command.sentAt })) return;
+        const { sentAt, expiresAt } = command;
+        const itemName = delivery.getExpectedItem().toPrimitives().marketName;
+        if (!this.trackers.track({ tradeId, accountId, itemName, sentAt, expiresAt })) return;
         this.journal.started(tradeId);
-        this.logger.info(DELIVERY_LOG_EVENTS.TRACKING, { tradeId, accountId });
+        this.logger.info(DELIVERY_LOG_EVENTS.TRACKING, {
+            tradeId,
+            accountId,
+            deadline: expiresAt === undefined ? undefined : new Date(expiresAt).toISOString(),
+        });
     }
 }
