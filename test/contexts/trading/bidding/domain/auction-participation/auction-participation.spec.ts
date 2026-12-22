@@ -7,6 +7,7 @@ import { buildParticipation, PARTICIPATION_ENDS_AT } from "./__builders__/partic
 const LATER_END = PARTICIPATION_ENDS_AT + 10_000;
 const LONG_BEFORE_THE_END = PARTICIPATION_ENDS_AT - 60_000;
 const JUST_BEFORE_THE_END = PARTICIPATION_ENDS_AT - 1_000;
+const UNREADABLE_END = Number.NaN;
 const GRACE_MS = 5_000;
 
 const endingsOf = (participation: AuctionParticipation) =>
@@ -44,13 +45,16 @@ describe("AuctionParticipation", () => {
         expect([extended, participation.toPrimitives().endsAt]).toEqual([true, LATER_END]);
     });
 
-    it.each([PARTICIPATION_ENDS_AT, LONG_BEFORE_THE_END])("Should keep its end when told of %p", (endsAt) => {
-        const participation = buildParticipation();
+    it.each([PARTICIPATION_ENDS_AT, LONG_BEFORE_THE_END, UNREADABLE_END])(
+        "Should keep its end when told of %p",
+        (endsAt) => {
+            const participation = buildParticipation();
 
-        const extended = participation.extendTo(endsAt);
+            const extended = participation.extendTo(endsAt);
 
-        expect([extended, participation.toPrimitives().endsAt]).toEqual([false, PARTICIPATION_ENDS_AT]);
-    });
+            expect([extended, participation.toPrimitives().endsAt]).toEqual([false, PARTICIPATION_ENDS_AT]);
+        },
+    );
 
     it.each([
         { now: PARTICIPATION_ENDS_AT + GRACE_MS, over: false },

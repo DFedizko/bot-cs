@@ -9,6 +9,7 @@ import {
     ACCOUNT_REPOSITORY,
     AUCTION_GATEWAY,
     AUCTION_PARTICIPATION_REPO,
+    PARTICIPATION_REPO_DAO_IMPL,
     PLACE_BID_HANDLER,
 } from "@/contexts/trading/bidding/external/di/bidding.identifiers";
 import { Account } from "@/contexts/trading/bidding/domain/account/account";
@@ -42,6 +43,8 @@ const findAccount = async (): Promise<Account> =>
 const FAR_FUTURE_MS = Date.parse("2100-01-01T00:00:00Z");
 const AUCTION_EXTENDED_MS = START_OF_TEST_MS + 1;
 const UNKNOWN_END = new Date(0);
+const UNREADABLE_END = new Date(Number.NaN);
+const WRITE_FAILURE = new Error("database is locked");
 
 const endOfTheParticipation = async () => {
     const participation = await container.get(AUCTION_PARTICIPATION_REPO).findByAuctionId(new AccountId(AUCTION_ID));
@@ -145,15 +148,29 @@ describe("PlaceBidCommandHandler", () => {
 
         expect(await endOfTheParticipation()).toBe(AUCTION_EXTENDED_MS);
     });
-    it("Should take an auction it just bid on as live, when the response names no end", async () => {
+    it.each([UNKNOWN_END, UNREADABLE_END])(
+        "Should take an auction it just bid on as live, told of %p",
+        async (endsAt) => {
+            await withAccount();
+            const gateway = container.get(AUCTION_GATEWAY);
+            const [auction] = await gateway.getActiveAuctions();
+            jest.spyOn(gateway, "placeBid").mockResolvedValue({ ...auction!, endsAt });
+
+            await container.get(PLACE_BID_HANDLER).handle(bidCommand());
+
+            expect(await endOfTheParticipation()).toBe(START_OF_TEST_MS);
+        },
+    );
+    it("Should still announce a bid csgoempire took, and log it, when its participation can't be stored", async () => {
         await withAccount();
-        const gateway = container.get(AUCTION_GATEWAY);
-        const [auction] = await gateway.getActiveAuctions();
-        jest.spyOn(gateway, "placeBid").mockResolvedValue({ ...auction!, endsAt: UNKNOWN_END });
+        jest.spyOn(container.get(PARTICIPATION_REPO_DAO_IMPL), "save").mockRejectedValue(WRITE_FAILURE);
+        const publishSpy = jest.spyOn(container.get(EVENT_BUS), "publish");
 
         await container.get(PLACE_BID_HANDLER).handle(bidCommand());
 
-        expect(await endOfTheParticipation()).toBe(START_OF_TEST_MS);
+        const failures = logged(container).entriesOf(BIDDING_LOG_EVENTS.PARTICIPATION_UNSAVED);
+        expect(publishSpy.mock.calls[0]?.[0][0]).toBeInstanceOf(BidPlacedEvent);
+        expect([failures.length, await endOfTheParticipation()]).toEqual([1, expect.any(Number)]);
     });
     it("Shouldn't place a bid and log if the account hasn't sufficient balance", async () => {
         const accountRepository = container.get(ACCOUNT_REPOSITORY);

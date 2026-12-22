@@ -65,14 +65,14 @@ describe("AuctionParticipationRepositoryCached", () => {
         expect(participations.map((participation) => participation.getId())).toEqual([1]);
     });
 
-    it("Should not remember a participation the database refused", async () => {
+    it("Should still remember a participation the database refused, so its auction is not abandoned", async () => {
         failTo("save");
 
         await cache()
             .save(buildParticipation())
             .catch(() => undefined);
 
-        expect(await found()).toBeUndefined();
+        expect(await found()).toEqual(buildParticipation().toPrimitives());
     });
 
     it("Should forget a removed participation", async () => {

@@ -45,9 +45,9 @@ export class AuctionParticipation extends AggregateRoot<AuctionId> {
     }
 
     extendTo(endsAt: number): boolean {
-        const reported = new Instant(endsAt);
-        if (reported.getValue() <= this.endsAt.getValue()) return false;
-        this.endsAt = reported;
+        const isLater = endsAt > this.endsAt.getValue();
+        if (!isLater) return false;
+        this.endsAt = new Instant(endsAt);
         return true;
     }
 

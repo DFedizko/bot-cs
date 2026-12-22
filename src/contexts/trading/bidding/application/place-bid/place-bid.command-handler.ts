@@ -63,7 +63,20 @@ export class PlaceBidCommandHandler implements CommandHandler<PlaceBidCommand> {
     }
 
     private async participate(command: PlaceBidCommand, bidPlaced: AuctionDTO): Promise<void> {
-        const endsAt = Math.max(bidPlaced.endsAt.getTime(), this.clock.now());
+        try {
+            await this.joinOrExtend(command, this.liveEndOf(bidPlaced));
+        } catch (error: unknown) {
+            this.logger.error(BIDDING_LOG_EVENTS.PARTICIPATION_UNSAVED, this.describeBid(command), error);
+        }
+    }
+
+    private liveEndOf(bidPlaced: AuctionDTO): number {
+        const now = this.clock.now();
+        const endsAt = bidPlaced.endsAt.getTime();
+        return endsAt > now ? endsAt : now;
+    }
+
+    private async joinOrExtend(command: PlaceBidCommand, endsAt: number): Promise<void> {
         const known = await this.auctionParticipationRepository.findByAuctionId(new AuctionId(command.auctionId));
         if (known) return this.extend(known, endsAt);
         if (command.maxBid !== undefined) await this.join(command, command.maxBid, endsAt);

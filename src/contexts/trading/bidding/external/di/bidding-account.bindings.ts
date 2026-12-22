@@ -5,6 +5,7 @@ import {
     COMMAND_DISPATCHER,
     COMMAND_HANDLER,
     ENV,
+    EVENT_BUS,
     EVENT_LISTENER,
     LOGGER,
 } from "@/packages/external/di/packages.identifiers";
@@ -19,6 +20,7 @@ import type { AccountRepository } from "../../application/account.repository";
 import { OnAuctionCancelledReleaseReservation } from "../../application/settle-reservation/on-auction-cancelled-release-reservation";
 import { OnPurchaseEndedSettleReservation } from "../../application/settle-reservation/on-purchase-ended-settle-reservation";
 import { SettleReservationCommandHandler } from "../../application/settle-reservation/settle-reservation.command-handler";
+import { OnOutbidMissedResumeParticipations } from "../../application/resume-participations/on-outbid-missed-resume-participations";
 import { AccountSynchronizer } from "../../application/synchronize-account/account.synchronizer";
 import { OnDepositCreditedSynchronizeAccount } from "../../application/synchronize-account/on-deposit-credited-synchronize-account";
 import { ResynchronizeAccountCommandHandler } from "../../application/synchronize-account/resynchronize-account.command-handler";
@@ -38,6 +40,7 @@ import {
     BIDDING_TIMER,
     ON_AUCTION_CANCELLED,
     ON_DEPOSIT_CREDITED,
+    ON_OUTBID_MISSED,
     ON_PURCHASE_ENDED_SETTLE,
     RESYNC_ACCOUNT_HANDLER,
     SETTLE_RESERVATION_HANDLER,
@@ -91,6 +94,7 @@ const bindHandlers = ({ bind }: ContainerModuleLoadOptions): void => {
             ACCOUNT_REPOSITORY,
             AUCTION_PARTICIPATION_REPO,
             ACCOUNT_CHANGES,
+            EVENT_BUS,
             BIDDING_CLOCK,
             LOGGER,
         ])
@@ -119,7 +123,11 @@ const bindListeners = ({ bind }: ContainerModuleLoadOptions): void => {
         .inSingletonScope();
     bind(ASYNC_EVENT_LISTENER).toService(ON_DEPOSIT_CREDITED);
     bind(ASYNC_EVENT_LISTENER).toService(ON_PURCHASE_ENDED_SETTLE);
+    bind(ON_OUTBID_MISSED)
+        .toResolvedValue((bus: CommandBus) => new OnOutbidMissedResumeParticipations(bus), [COMMAND_BUS])
+        .inSingletonScope();
     bind(EVENT_LISTENER).toService(ON_AUCTION_CANCELLED);
+    bind(EVENT_LISTENER).toService(ON_OUTBID_MISSED);
 };
 
 export const bindAccountBalance = (options: ContainerModuleLoadOptions): void => {

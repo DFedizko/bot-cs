@@ -47,6 +47,7 @@ import type { SettleReservationCommand } from "../../application/settle-reservat
 import type { OnPurchaseEndedSettleReservation } from "../../application/settle-reservation/on-purchase-ended-settle-reservation";
 import type { OnAuctionCancelledReleaseReservation } from "../../application/settle-reservation/on-auction-cancelled-release-reservation";
 import type { AccountSyncStartup } from "../../infrastructure/controllers/account-sync.startup";
+import type { OnOutbidMissedResumeParticipations } from "../../application/resume-participations/on-outbid-missed-resume-participations";
 import type { ParticipationEnder } from "../../application/end-auction-participation/participation.ender";
 import type { EndParticipationsCommand } from "../../application/end-auction-participation/end-participations.command";
 import type { SweepParticipationsCommand } from "../../application/end-auction-participation/sweep-participations.command";
@@ -179,6 +180,7 @@ export const ON_PURCHASE_ENDED_SETTLE = identifier<OnPurchaseEndedSettleReservat
 export const ON_AUCTION_CANCELLED = identifier<OnAuctionCancelledReleaseReservation>(
     "OnAuctionCancelledReleaseReservation",
 );
+export const ON_OUTBID_MISSED = identifier<OnOutbidMissedResumeParticipations>("OnOutbidMissedResumeParticipations");
 export const ACCOUNT_SNAPSHOT_GATEWAY = identifier<AccountSnapshotGateway>("AccountSnapshotGateway");
 export const ON_DEPOSIT_CREDITED = identifier<EventListener<DepositCreditedEvent>>(
     "OnDepositCreditedSynchronizeAccount",

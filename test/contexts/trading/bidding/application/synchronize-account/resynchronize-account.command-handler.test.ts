@@ -1,6 +1,8 @@
 import type { Container } from "inversify";
 import { testContainer } from "@/__builders__/test-container.builder";
 import { logged } from "@/__builders__/logged.builder";
+import { EVENT_BUS, EVENT_LISTENER } from "@/packages/external/di/packages.identifiers";
+import { BidIncrementer } from "@/contexts/trading/bidding/domain/bid-incrementer";
 import { START_OF_TEST_MS } from "@/packages/external/clock/clock.fake-adapter";
 import { AccountId } from "@/contexts/shared-kernel/domain/account-id";
 import { BIDDING_LOG_EVENTS } from "@/contexts/trading/bidding/application/bidding.log-events";
@@ -27,6 +29,8 @@ const REAL_BALANCE = 7_500;
 const DRIFTED_BALANCE = 9_000;
 const AUCTION_ID = 11204;
 const BID = 227;
+const RIVAL_ID = 777;
+const RIVAL_BID = 250;
 const { MAX_ATTEMPTS } = ResynchronizeAccountCommandHandler;
 
 const ourBid = (): AuctionDTO => ({
@@ -133,6 +137,18 @@ describe("ResynchronizeAccountCommandHandler", () => {
         await resync();
 
         expect((await balance()).reserved).toBe(BID);
+    });
+
+    it("Should answer a rival whose outbid it missed, instead of keeping a stale reservation", async () => {
+        csgHolds([{ ...ourBid(), bidderId: RIVAL_ID, highestBid: RIVAL_BID }]);
+        account.reserveFor(AUCTION_ID, BID);
+        await container.get(AUCTION_PARTICIPATION_REPO).save(buildParticipation({ auctionId: AUCTION_ID }));
+        container.get(EVENT_BUS).addSubscribers(await container.getAllAsync(EVENT_LISTENER));
+        const placeBidSpy = jest.spyOn(container.get(AUCTION_GATEWAY), "placeBid").mockResolvedValue(ourBid());
+
+        await resync();
+
+        expect(placeBidSpy.mock.calls).toEqual([[AUCTION_ID, BidIncrementer.nextFor(RIVAL_BID)]]);
     });
 
     it("Should ignore the balance of another account", async () => {

@@ -31,8 +31,11 @@ export class AuctionParticipationRepositoryCached implements AuctionParticipatio
     }
 
     async save(participation: AuctionParticipation): Promise<void> {
-        await this.persisted.save(participation);
-        this.remember(participation);
+        try {
+            await this.persisted.save(participation);
+        } finally {
+            this.remember(participation);
+        }
     }
 
     async removeByAuctionId(auctionId: AuctionId): Promise<void> {
