@@ -2,7 +2,9 @@ import { join } from "node:path";
 import type { TransportMultiOptions, TransportTargetOptions } from "pino";
 
 export type LogSettings = {
-    nodeEnv: AppEnv["NODE_ENV"];
+    format?: AppEnv["LOG_FORMAT"];
+    isTerminal: boolean;
+    colors: boolean;
     level: string;
     directory: string;
     retentionDays: number;
@@ -13,16 +15,19 @@ const LOG_FILE_NAME = "bot";
 const LOG_FILE_EXTENSION = ".log";
 const DAILY = "daily";
 const DATE_FORMAT = "yyyy-MM-dd";
-const PRETTY_ENV = "development";
+const READABLE_TRANSPORT = join(import.meta.dir, "readable", "readable-log.transport.ts");
 
 export const logDestinations = (settings: LogSettings): TransportMultiOptions => ({
     targets: [stdoutTarget(settings), rotatedFileTarget(settings)],
 });
 
-const stdoutTarget = ({ nodeEnv, level }: LogSettings): TransportTargetOptions =>
-    nodeEnv === PRETTY_ENV
-        ? { target: "pino-pretty", level, options: { destination: STDOUT, colorize: true } }
+const stdoutTarget = ({ level, colors, ...settings }: LogSettings): TransportTargetOptions =>
+    isReadable(settings)
+        ? { target: READABLE_TRANSPORT, level, options: { destination: STDOUT, colors } }
         : { target: "pino/file", level, options: { destination: STDOUT } };
+
+const isReadable = ({ format, isTerminal }: Pick<LogSettings, "format" | "isTerminal">): boolean =>
+    format === undefined ? isTerminal : format === "pretty";
 
 const rotatedFileTarget = ({ level, directory, retentionDays }: LogSettings): TransportTargetOptions => ({
     target: "pino-roll",
