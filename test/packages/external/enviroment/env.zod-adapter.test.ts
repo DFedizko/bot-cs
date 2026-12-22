@@ -5,7 +5,7 @@ import { InternalServerError } from "@/packages/infrastructure/http/errors/inter
 const API_KEY = "api-key";
 const HTTP_PORT = "3000";
 const CHECK_INTERVAL_SECONDS = "60";
-const MAX_WAIT_MINUTES = "90";
+const OLD_DELIVERY_SETTINGS = { DELIVERY_CHECK_INTERVAL_SECONDS: "5", DELIVERY_MAX_WAIT_MINUTES: "0" };
 const TOO_SHORT_INTERVAL = "5";
 const DEFAULT_DATABASE_PATH = "data/bot.sqlite";
 const DATABASE_PATH = "/var/bot/bot.sqlite";
@@ -58,24 +58,10 @@ describe("Env", () => {
 
         expect(result.STEAM_ACCOUNTS).toBe("[]");
     });
-    it("Should parse the delivery tracking settings as numbers", () => {
-        const result = env.parse({
-            ...RUNTIME_ENV,
-            DELIVERY_CHECK_INTERVAL_SECONDS: CHECK_INTERVAL_SECONDS,
-            DELIVERY_MAX_WAIT_MINUTES: MAX_WAIT_MINUTES,
-        });
+    it("Should ignore the delivery settings an old .env still has", () => {
+        const result = env.parse({ ...RUNTIME_ENV, ...OLD_DELIVERY_SETTINGS });
 
-        expect([result.DELIVERY_CHECK_INTERVAL_SECONDS, result.DELIVERY_MAX_WAIT_MINUTES]).toEqual([
-            Number(CHECK_INTERVAL_SECONDS),
-            Number(MAX_WAIT_MINUTES),
-        ]);
-    });
-    it("Should refuse a check interval that would hammer steam", () => {
-        const parse = () => env.parse({ ...RUNTIME_ENV, DELIVERY_CHECK_INTERVAL_SECONDS: TOO_SHORT_INTERVAL });
-
-        expect(parse).toThrow(
-            new InternalServerError('Missing value(s) to enviroment key(s): "DELIVERY_CHECK_INTERVAL_SECONDS"'),
-        );
+        expect(result).toEqual(env.parse(RUNTIME_ENV));
     });
     it("Should parse the account sync interval as a number", () => {
         const result = env.parse({ ...RUNTIME_ENV, ACCOUNT_SYNC_INTERVAL_SECONDS: CHECK_INTERVAL_SECONDS });
@@ -87,13 +73,6 @@ describe("Env", () => {
 
         expect(parse).toThrow(
             new InternalServerError('Missing value(s) to enviroment key(s): "ACCOUNT_SYNC_INTERVAL_SECONDS"'),
-        );
-    });
-    it("Should refuse a max wait that is not a positive number of minutes", () => {
-        const parse = () => env.parse({ ...RUNTIME_ENV, DELIVERY_MAX_WAIT_MINUTES: "0" });
-
-        expect(parse).toThrow(
-            new InternalServerError('Missing value(s) to enviroment key(s): "DELIVERY_MAX_WAIT_MINUTES"'),
         );
     });
     it("Should keep the database path it is given", () => {

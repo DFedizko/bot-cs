@@ -4,8 +4,6 @@ declare global {
         CSGOEMPIRE_API_KEY: string;
         HTTP_PORT: number;
         STEAM_ACCOUNTS?: string;
-        DELIVERY_CHECK_INTERVAL_SECONDS?: number;
-        DELIVERY_MAX_WAIT_MINUTES?: number;
         ACCOUNT_SYNC_INTERVAL_SECONDS?: number;
         DATABASE_PATH: string;
         LOG_LEVEL?: "debug" | "info" | "warn" | "error";
