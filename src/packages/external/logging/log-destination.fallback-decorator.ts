@@ -1,6 +1,6 @@
 import type { DestinationStream } from "pino";
 
-type Flush = (done: () => void) => void;
+type Flush = (done: (error?: unknown) => void) => void;
 type Listener = (error?: unknown) => void;
 type Destination = DestinationStream & { flush?: Flush; on(event: string, listener: Listener): unknown };
 
@@ -39,7 +39,10 @@ export class LogDestinationFallbackDecorator implements DestinationStream {
 
     flush(done: () => void): void {
         if (!this.current.flush) return done();
-        this.current.flush(done);
+        this.current.flush((error) => {
+            if (error) this.fallBack(error);
+            done();
+        });
     }
 
     private keepUntilReady(line: string): boolean {

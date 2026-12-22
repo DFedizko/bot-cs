@@ -8,7 +8,10 @@ class StreamFake extends EventEmitter {
     readonly lines: string[] = [];
     flushes = 0;
 
-    constructor(private readonly broken = false) {
+    constructor(
+        private readonly broken = false,
+        private readonly flushError?: Error,
+    ) {
         super();
     }
 
@@ -17,9 +20,9 @@ class StreamFake extends EventEmitter {
         this.lines.push(line);
     }
 
-    flush(done: () => void): void {
+    flush(done: (error?: Error) => void): void {
         this.flushes += 1;
-        done();
+        done(this.flushError);
     }
 }
 
@@ -112,5 +115,14 @@ describe("LogDestinationFallbackDecorator", () => {
         primary.emit("error", BROKEN);
 
         expect(fallback.lines).toEqual([]);
+    });
+
+    it("Should replay its lines to the fallback when flushing the primary fails", () => {
+        const { fallback, destination } = decorate(new StreamFake(false, BROKEN));
+        destination.write(LINE);
+
+        destination.flush(() => undefined);
+
+        expect(fallback.lines).toEqual([LINE]);
     });
 });
