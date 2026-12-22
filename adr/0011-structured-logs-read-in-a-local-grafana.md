@@ -66,7 +66,7 @@ At every start the bot prints where its server is, its docs when it serves them,
 
 - Any question about a bid, an auction or a delivery can be answered by filtering on an event or an id, now or up to 14 days back.
 - Renaming an event or a field is a breaking change for the dashboards. The test covers event names, not fields.
-- The stack takes about 650 MB of memory while in use, most of it Grafana, and up to 1.9 GB at its limits. It is also one more thing to update by hand, since versions are pinned.
+- The stack takes about 450 to 650 MB of memory, most of it Grafana, and up to 1.9 GB at its limits. It is also one more thing to update by hand, since versions are pinned.
 - While Docker is off, Grafana shows nothing. The bot keeps writing its files, and Alloy catches up from where it stopped at the next start. Files deleted by the 14-day rotation in the meantime are never seen.
 - Anyone with access to this computer can read the logs in Grafana without a password, as they already can in the files.
 - In production, stdout is JSON except for the startup lines, so a program must read the log files, which stay pure JSON, not stdout.
