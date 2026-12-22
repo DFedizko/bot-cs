@@ -2,6 +2,7 @@ import type { Command } from "@/packages/building-blocks/command";
 import { TradeRecordStatus } from "../../domain/trade-record/trade-record-status";
 import type { TradeRecord } from "../../domain/trade-record/trade-record";
 import { RecordPurchaseCommand } from "../record-purchase/record-purchase.command";
+import { RecordAboveRecommendedCommand } from "../record-above-recommended/record-above-recommended.command";
 import { RecordReceiptCommand } from "../record-receipt/record-receipt.command";
 import type { TradeRecordRepository } from "../trade-record.repository";
 import type { FailedPurchasesDao } from "./failed-purchases.dao";
@@ -21,6 +22,7 @@ export class MissingPurchaseFacts {
         if (!record && (await this.failedPurchases.holds(purchase.purchaseId))) return [];
         return [
             ...(record ? [] : [this.purchaseOf(accountId, purchase)]),
+            ...(this.lacksAboveRecommended(record) ? this.aboveRecommendedOf(purchase) : []),
             ...(this.awaitsReceipt(record) ? this.receiptOf(purchase) : []),
         ];
     }
@@ -36,6 +38,15 @@ export class MissingPurchaseFacts {
             wearFloat: purchase.wearFloat,
             at: purchase.boughtAt,
         });
+    }
+
+    private lacksAboveRecommended(record: TradeRecord | undefined): boolean {
+        return !record || record.toPrimitives().aboveRecommendedBps === null;
+    }
+
+    private aboveRecommendedOf({ purchaseId, aboveRecommendedBps, boughtAt }: HistoricalPurchase): Command[] {
+        if (aboveRecommendedBps === null) return [];
+        return [new RecordAboveRecommendedCommand({ purchaseId, aboveRecommendedBps, at: boughtAt })];
     }
 
     private awaitsReceipt(record: TradeRecord | undefined): boolean {

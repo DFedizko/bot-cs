@@ -98,7 +98,7 @@ export interface WithdrawalInvoiceMetadata {
     depositor_id?: number;
     buy_order_id?: number | null;
     reversed?: boolean;
-    above_recommended_price?: number;
+    above_recommended_price?: number | null;
     auction_highest_bid?: number;
     auction_highest_bidder?: number;
     auction_number_of_bids?: number;

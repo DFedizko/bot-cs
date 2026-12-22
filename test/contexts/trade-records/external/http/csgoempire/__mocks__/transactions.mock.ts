@@ -68,6 +68,12 @@ export const purchaseTransaction = (
     },
 });
 
+export const purchaseReporting = (percent: number | null | undefined): WithdrawalInvoiceTransaction => {
+    const purchase = purchaseTransaction();
+    const metadata = { ...purchase.data.metadata, above_recommended_price: percent };
+    return { ...purchase, data: { ...purchase.data, metadata } };
+};
+
 export const pendingPurchaseTransaction = (at: number): WithdrawalInvoiceTransaction => {
     const pending = purchaseTransaction({ itemId: PENDING_ITEM_ID, at });
     return { ...pending, data: { ...pending.data, ...CREATED } };

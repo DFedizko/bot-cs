@@ -22,6 +22,7 @@ export class TradeHistoryGatewayCsgAdapter implements TradeHistoryGateway {
     private static readonly DECLINED = 301;
     private static readonly TRADE_COMPLETED = 6;
     private static readonly MS_PER_SECOND = 1000;
+    private static readonly BASIS_POINTS_PER_PERCENT = 100;
     private static readonly DEPOSIT_INVOICES = "deposit_invoices";
     private static readonly WITHDRAWAL_INVOICES = "withdrawal_invoices";
     private static readonly WITHDRAWAL_TYPE = "P2P Withdrawal";
@@ -89,12 +90,18 @@ export class TradeHistoryGatewayCsgAdapter implements TradeHistoryGateway {
             purchaseId: trade.id,
             depositId: invoice.data.metadata.deposit_id,
             marketHashName: trade.item.market_name,
-            wearFloat: trade.item.wear,
+            wearFloat: trade.item.wear ?? null,
             purchaseCents: trade.total_value,
             recommendedCents: RecommendedPrice.centsFromCoins(trade.item.suggested_price, trade.total_value),
+            aboveRecommendedBps: this.basisPointsOf(invoice.data.metadata.above_recommended_price),
             boughtAt: invoice.timestamp_raw,
             receivedAt: this.receivedAtOf(trade),
         };
+    }
+
+    private basisPointsOf(percent: number | null | undefined): number | null {
+        if (percent === null || percent === undefined) return null;
+        return Math.round(percent * TradeHistoryGatewayCsgAdapter.BASIS_POINTS_PER_PERCENT);
     }
 
     private alertUnlikeDeposit(trade: Trade, depositId: number): void {

@@ -33,7 +33,7 @@ export interface TradeItem {
     market_name: string;
     market_value: number;
     suggested_price: number;
-    wear: number | null;
+    wear?: number | null;
     type?: string;
 }
 

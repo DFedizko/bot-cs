@@ -45,6 +45,7 @@ import {
 } from "../../external/http/csgoempire/__mocks__/transactions.mock";
 
 const LONG_AGO = 0;
+const MP7_ABOVE_RECOMMENDED_BPS = -373;
 const UNKNOWN_DEPOSIT_ID = 1;
 const PAGE_SIZE = 20;
 const RATE_LIMITED_TWICE = 2;
@@ -80,6 +81,7 @@ describe("TradeHistoryGatewayCsgAdapter", () => {
                     wearFloat: MP7_WEAR,
                     purchaseCents: MP7_PURCHASE_CENTS,
                     recommendedCents: MP7_RECOMMENDED_CENTS,
+                    aboveRecommendedBps: MP7_ABOVE_RECOMMENDED_BPS,
                     boughtAt: MP7_BOUGHT_AT,
                     receivedAt: MP7_RECEIVED_AT,
                 },

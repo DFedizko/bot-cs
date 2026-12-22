@@ -5,6 +5,7 @@ export type HistoricalPurchase = {
     wearFloat: number | null;
     purchaseCents: number;
     recommendedCents: number | null;
+    aboveRecommendedBps: number | null;
     boughtAt: number;
     receivedAt: number | null;
 };
