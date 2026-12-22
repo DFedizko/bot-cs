@@ -40,6 +40,6 @@ export class DepositStatusJournalLoggingAdapter implements DepositStatusJournal 
     }
 
     private isoOf(time: number | undefined): string | null {
-        return time === undefined ? null : new Date(time).toISOString();
+        return time !== undefined && Number.isFinite(time) ? new Date(time).toISOString() : null;
     }
 }

@@ -67,6 +67,12 @@ describe("DepositStatusJournalLoggingAdapter", () => {
         });
     });
 
+    it("Should still log a status whose time cannot be read", () => {
+        observe({ status: SENDING, reportedAt: Number.NaN });
+
+        expect(changes()[0]?.fields).toMatchObject({ status: SENDING, reportedAt: null });
+    });
+
     it("Should name the status a deposit had before", () => {
         observe({ status: SENDING });
 
