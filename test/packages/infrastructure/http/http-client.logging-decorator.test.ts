@@ -26,12 +26,19 @@ const SESSION_METADATA = {
         steam_trade_url: `https://steamcommunity.com/tradeoffer/new/?partner=1&token=${SENTINEL}`,
     },
 };
+const NETWORK_CODE = "ECONNRESET";
+const networkFailure = () =>
+    new HttpError({
+        message: "socket hang up",
+        responded: false,
+        cause: Object.assign(new Error(), { code: NETWORK_CODE }),
+    });
 const refusal = (status: HttpStatus) => new HttpError({ status, responseBody: REFUSAL_BODY });
 
-const decorate = (answer: () => Promise<unknown>) => {
+const decorate = (answer: () => Promise<unknown>, status?: HttpStatus) => {
     const logger = new LoggerInMemory();
     const client = new HttpClientLoggingDecorator(
-        new FooHttpClient(answer),
+        new FooHttpClient(answer, status),
         logger,
         new StopwatchFakeAdapter(),
         EVENTS,
@@ -113,6 +120,23 @@ describe("HttpClientLoggingDecorator", () => {
         await client.delete(PATH).catch(() => {});
 
         expect(logger.entries[0]).toMatchObject({ level: "error", fields: { method: HttpMethod.DELETE } });
+    });
+
+    it("Should log the status of a successful call", async () => {
+        const { logger, client } = decorate(async () => RESPONSE_BODY, HttpStatus.CREATED);
+
+        await client.post(PATH, { body: REQUEST_BODY });
+
+        expect(logger.entries[0].fields).toMatchObject({ status: HttpStatus.CREATED });
+    });
+
+    it("Should log a call that got no response with its network error and no status", async () => {
+        const { logger, client } = decorate(() => Promise.reject(networkFailure()));
+
+        await client.get(PATH).catch(() => {});
+
+        expect(logger.entries[0]).toMatchObject({ level: "error", fields: { networkError: NETWORK_CODE } });
+        expect(logger.entries[0].fields).not.toHaveProperty("status");
     });
 
     it("Should rethrow the failure", async () => {

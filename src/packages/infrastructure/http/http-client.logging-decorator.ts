@@ -24,15 +24,17 @@ export class HttpClientLoggingDecorator extends HttpClient {
         path: string,
         options?: Omit<HttpOptions<undefined, THeaders>, "body">,
     ): Promise<TResult> {
-        return this.observe(HttpMethod.GET, path, NO_BODY, () => this.httpClient.get<TResult, THeaders>(path, options));
+        return this.observe(HttpMethod.GET, path, NO_BODY, (onStatus) =>
+            this.httpClient.get<TResult, THeaders>(path, { ...options, onStatus }),
+        );
     }
 
     post<TResult, TBody = unknown, THeaders extends HttpHeaders = HttpHeaders>(
         path: string,
         options?: HttpOptions<TBody, THeaders>,
     ): Promise<TResult> {
-        return this.observe(HttpMethod.POST, path, options?.body, () =>
-            this.httpClient.post<TResult, TBody, THeaders>(path, options),
+        return this.observe(HttpMethod.POST, path, options?.body, (onStatus) =>
+            this.httpClient.post<TResult, TBody, THeaders>(path, { ...options, onStatus }),
         );
     }
 
@@ -40,8 +42,8 @@ export class HttpClientLoggingDecorator extends HttpClient {
         path: string,
         options?: HttpOptions<TBody, THeaders>,
     ): Promise<TResult> {
-        return this.observe(HttpMethod.PATCH, path, options?.body, () =>
-            this.httpClient.patch<TResult, TBody, THeaders>(path, options),
+        return this.observe(HttpMethod.PATCH, path, options?.body, (onStatus) =>
+            this.httpClient.patch<TResult, TBody, THeaders>(path, { ...options, onStatus }),
         );
     }
 
@@ -49,8 +51,8 @@ export class HttpClientLoggingDecorator extends HttpClient {
         path: string,
         options?: HttpOptions<TBody, THeaders>,
     ): Promise<TResult> {
-        return this.observe(HttpMethod.PUT, path, options?.body, () =>
-            this.httpClient.put<TResult, TBody, THeaders>(path, options),
+        return this.observe(HttpMethod.PUT, path, options?.body, (onStatus) =>
+            this.httpClient.put<TResult, TBody, THeaders>(path, { ...options, onStatus }),
         );
     }
 
@@ -58,8 +60,8 @@ export class HttpClientLoggingDecorator extends HttpClient {
         path: string,
         options?: Omit<HttpOptions<undefined, THeaders>, "body">,
     ): Promise<TResult> {
-        return this.observe(HttpMethod.DELETE, path, NO_BODY, () =>
-            this.httpClient.delete<TResult, THeaders>(path, options),
+        return this.observe(HttpMethod.DELETE, path, NO_BODY, (onStatus) =>
+            this.httpClient.delete<TResult, THeaders>(path, { ...options, onStatus }),
         );
     }
 
@@ -67,14 +69,16 @@ export class HttpClientLoggingDecorator extends HttpClient {
         method: HttpMethod,
         path: string,
         requestBody: unknown,
-        call: () => Promise<TResult>,
+        call: (onStatus: (status: HttpStatus) => void) => Promise<TResult>,
     ): Promise<TResult> {
         const elapsed = this.stopwatch.start();
+        let status: HttpStatus | undefined;
         try {
-            const response = await call();
+            const response = await call((answered) => (status = answered));
             this.logger.debug(this.events.call, {
                 method,
                 path,
+                ...(status !== undefined && { status }),
                 latencyMs: elapsed(),
                 requestBody,
                 responseBody: response,
@@ -88,9 +92,19 @@ export class HttpClientLoggingDecorator extends HttpClient {
 
     private logFailure(call: LogFields, error: unknown): void {
         if (!(error instanceof HttpError)) return this.logger.error(this.events.callFailed, call, error);
+        if (!error.responded) return this.logNoResponse(call, error);
         const fields = { ...call, status: error.httpStatus, responseBody: error.responseBody };
         if (this.isServerFailure(error)) return this.logger.error(this.events.callFailed, fields, error);
         this.logger.warn(this.events.callFailed, fields, error);
+    }
+
+    private logNoResponse(call: LogFields, error: HttpError): void {
+        this.logger.error(this.events.callFailed, { ...call, networkError: this.networkCodeOf(error) }, error);
+    }
+
+    private networkCodeOf(error: HttpError): string {
+        const cause = error.cause as { code?: unknown } | undefined;
+        return typeof cause?.code === "string" ? cause.code : error.message;
     }
 
     private isServerFailure(error: HttpError): boolean {

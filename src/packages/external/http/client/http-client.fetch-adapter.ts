@@ -66,6 +66,7 @@ export class HttpClientFetchAdapter extends HttpClient {
                 keepalive: this.options?.keepAlive ?? true,
             });
             this.storeCookies(response.headers.getSetCookie());
+            options?.onStatus?.(response.status);
             if (!response.ok)
                 throw new HttpError({
                     message: response.statusText,
@@ -77,7 +78,7 @@ export class HttpClientFetchAdapter extends HttpClient {
             return (await this.readBody(response)) as TResult;
         } catch (error: unknown) {
             if (error instanceof HttpError) throw error;
-            if (error instanceof Error) throw new HttpError({ message: error.message });
+            if (error instanceof Error) throw new HttpError({ message: error.message, responded: false, cause: error });
             throw new InternalServerError();
         }
     }
