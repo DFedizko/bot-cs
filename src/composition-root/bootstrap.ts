@@ -21,8 +21,11 @@ import { INIT_CSG_SESSION, SOCKET_METADATA } from "@/contexts/trading/shared/ext
 import { DATABASE_STARTUP } from "@/packages/external/database/database.identifiers";
 import {
     AUCTION_UPDATE_CONTROLLER,
+    DELETED_ITEM_CONTROLLER,
     EVALUATION_TALLY,
     NEW_ITEM_CONTROLLER,
+    PARTICIPATION_CACHE,
+    PARTICIPATIONS_STARTUP,
     WANTED_ITEM_CACHE,
 } from "@/contexts/trading/bidding/external/di/bidding.identifiers";
 import {
@@ -60,6 +63,8 @@ export class Bootstrap {
         await commandBus.dispatch(new SynchronizeAccountCommand(user.id, user.steam_name, user.balance));
         await this.container.getAsync(NEW_ITEM_CONTROLLER);
         await this.container.getAsync(AUCTION_UPDATE_CONTROLLER);
+        await this.container.getAsync(DELETED_ITEM_CONTROLLER);
+        await (await this.container.getAsync(PARTICIPATIONS_STARTUP)).start(user.id);
         await this.startDeliveryTracking(user.id);
         await this.startTradeTracking(user.id);
         await this.startDepositTracking(user.id);
@@ -83,6 +88,7 @@ export class Bootstrap {
     private async prepareStorage(): Promise<void> {
         await (await this.container.getAsync(DATABASE_STARTUP)).prepare();
         await (await this.container.getAsync(WANTED_ITEM_CACHE)).load();
+        await (await this.container.getAsync(PARTICIPATION_CACHE)).load();
     }
 
     private async subscribe(listenerId: Identifier<EventListener>, busId: Identifier<EventBus>): Promise<void> {

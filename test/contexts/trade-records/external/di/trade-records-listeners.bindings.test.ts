@@ -7,6 +7,7 @@ import {
     TRADE_RECORDS_PROJECTION_DAO,
 } from "@/contexts/trade-records/external/di/trade-records.identifiers";
 import { TimerTimeoutAdapter } from "@/packages/external/scheduling/timer.timeout-adapter";
+import { RecordPurchaseCommand } from "@/contexts/trade-records/application/record-purchase/record-purchase.command";
 import { PurchaseConfirmedEvent } from "@/contexts/shared-kernel/events/purchase-confirmed.event";
 
 const BOUGHT_DEPOSIT_ID = 370997141;
@@ -45,7 +46,8 @@ describe("Trade record listeners under a burst", () => {
 
         await container.get(ASYNC_EVENT_BUS).publish(burst());
 
-        expect(dispatchSpy).not.toHaveBeenCalled();
+        const recorded = dispatchSpy.mock.calls.filter(([command]) => command instanceof RecordPurchaseCommand);
+        expect(recorded).toEqual([]);
     });
 
     it("Should record every purchase of the burst once its storage answers", async () => {

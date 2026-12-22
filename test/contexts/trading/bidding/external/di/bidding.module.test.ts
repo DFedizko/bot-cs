@@ -13,6 +13,7 @@ import {
     EVALUATE_ITEM_HANDLER,
     END_PARTICIPATIONS_HANDLER,
     SWEEP_PARTICIPATIONS_HANDLER,
+    RESUME_PARTICIPATIONS_HANDLER,
     NEW_ITEM_CONTROLLER,
     ON_APPROVED_IN_AUCTION,
     ON_APPROVED_OFF_AUCTION,
@@ -50,6 +51,7 @@ import { ToggleWantedItemCommandHandler } from "@/contexts/trading/bidding/appli
 import { PlaceBidCommandHandler } from "@/contexts/trading/bidding/application/place-bid/place-bid.command-handler";
 import { WithdrawItemCommandHandler } from "@/contexts/trading/bidding/application/withdraw-item/withdraw-item.command-handler";
 import { EndParticipationsCommandHandler } from "@/contexts/trading/bidding/application/end-auction-participation/end-participations.command-handler";
+import { ResumeParticipationsCommandHandler } from "@/contexts/trading/bidding/application/resume-participations/resume-participations.command-handler";
 import { SweepParticipationsCommandHandler } from "@/contexts/trading/bidding/application/end-auction-participation/sweep-participations.command-handler";
 import { TrackAuctionUpdateCommandHandler } from "@/contexts/trading/bidding/application/track-auction-update/track-auction-update.command-handler";
 import { OnItemApprovedInAuctionPlaceBid } from "@/contexts/trading/bidding/application/place-bid/on-item-approved-in-auction-place-bid";
@@ -67,10 +69,11 @@ const COMMAND_HANDLERS = [
     { identifier: REMOVE_WANTED_ITEM_HANDLER, implementation: RemoveWantedItemCommandHandler },
     { identifier: TOGGLE_WANTED_ITEM_HANDLER, implementation: ToggleWantedItemCommandHandler },
     { identifier: PLACE_BID_HANDLER, implementation: PlaceBidCommandHandler },
-    { identifier: TRACK_AUCTION_HANDLER, implementation: TrackAuctionUpdateCommandHandler },
     { identifier: WITHDRAW_ITEM_HANDLER, implementation: WithdrawItemCommandHandler },
     { identifier: END_PARTICIPATIONS_HANDLER, implementation: EndParticipationsCommandHandler },
     { identifier: SWEEP_PARTICIPATIONS_HANDLER, implementation: SweepParticipationsCommandHandler },
+    { identifier: TRACK_AUCTION_HANDLER, implementation: TrackAuctionUpdateCommandHandler },
+    { identifier: RESUME_PARTICIPATIONS_HANDLER, implementation: ResumeParticipationsCommandHandler },
 ];
 const EVENT_LISTENERS = [
     { identifier: ON_APPROVED_IN_AUCTION, implementation: OnItemApprovedInAuctionPlaceBid },

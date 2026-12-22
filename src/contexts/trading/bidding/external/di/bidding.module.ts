@@ -35,7 +35,7 @@ import { EvaluateItemCommandHandler } from "../../application/evaluate-item/eval
 import { SynchronizeAccountCommandHandler } from "../../application/synchronize-account/synchronize-account.command-handler";
 import { PlaceBidCommandHandler } from "../../application/place-bid/place-bid.command-handler";
 import { WithdrawItemCommandHandler } from "../../application/withdraw-item/withdraw-item.command-handler";
-import { TrackAuctionUpdateCommandHandler } from "../../application/track-auction-update/track-auction-update.command-handler";
+import { bindAuctionTracking } from "./bidding-tracking.bindings";
 import { ActiveTradesGatewayCsgAdapter } from "../../infrastructure/gateways/active-trades.gateway.csg-adapter";
 import { AccountRepositoryInMemory } from "../../infrastructure/repositories/account.repository.in-memory";
 import { bindParticipations } from "./bidding-participations.bindings";
@@ -73,7 +73,6 @@ import {
     REMOVE_WANTED_ITEM_HANDLER,
     SYNC_ACCOUNT_HANDLER,
     TOGGLE_WANTED_ITEM_HANDLER,
-    TRACK_AUCTION_HANDLER,
     WANTED_ITEM_REPOSITORY,
     WANTED_ITEM_REPO_DAO_IMPL,
     WANTED_ITEM_DAO,
@@ -91,7 +90,6 @@ const COMMAND_HANDLERS = [
     REMOVE_WANTED_ITEM_HANDLER,
     TOGGLE_WANTED_ITEM_HANDLER,
     PLACE_BID_HANDLER,
-    TRACK_AUCTION_HANDLER,
     WITHDRAW_ITEM_HANDLER,
 ];
 
@@ -111,6 +109,7 @@ export class BiddingModule extends ContainerModule {
         bindDepositCredits(options);
         bindBiddingObservability(options);
         bindParticipations(options);
+        bindAuctionTracking(options);
         BiddingModule.bindControllers(options);
     }
 
@@ -230,13 +229,6 @@ export class BiddingModule extends ContainerModule {
                 LOGGER,
                 EVENT_BUS,
             ])
-            .inSingletonScope();
-        bind(TRACK_AUCTION_HANDLER)
-            .toResolvedValue(
-                (repo: AccountRepository, bus: EventBus, logger: Logger, journal: AuctionJournal) =>
-                    new TrackAuctionUpdateCommandHandler(repo, bus, logger, journal),
-                [ACCOUNT_REPOSITORY, EVENT_BUS, LOGGER, AUCTION_JOURNAL],
-            )
             .inSingletonScope();
     }
 

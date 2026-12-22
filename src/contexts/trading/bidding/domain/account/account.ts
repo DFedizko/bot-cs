@@ -89,6 +89,10 @@ export class Account extends AggregateRoot<AccountId> {
         return Boolean(this.reservations.amountFor(new ReservationId(reservationId).getValue()));
     }
 
+    hasReservedAbove(reservationId: number, value: number): boolean {
+        return this.reservations.amountFor(reservationId) > value;
+    }
+
     covers(value: number): boolean {
         return this.accountBalance.covers(value);
     }

@@ -16,6 +16,8 @@ const SELF_STARTING = /(WsController|StartupController|Startup|LoadingController
 const IDENTIFIER_MODULES = [catalog, delivery, tradeRecords, bidding, deposit, tradingShared, database, packages];
 const EXPECTED_CONTROLLERS = [
     "AuctionUpdateWsController",
+    "DeletedItemWsController",
+    "ParticipationsStartup",
     "NewItemWsController",
     "InitCsgSessionWsController",
     "TradeStatusWsController",

@@ -8,13 +8,16 @@ import type {
     AuctionJournal,
     BidOutcome,
     JournalBid,
+    ResumedAuction,
 } from "../../application/auction-journal";
 import { BIDDING_LOG_EVENTS } from "../../application/bidding.log-events";
 
 type RivalBid = { value: number; bidderId: number; at: string };
 type Outcome = "won" | "lost" | "left" | "cancelled" | "not_joined";
 
-type AuctionRecord = ApprovedAuction & {
+type AuctionRecord = Omit<ApprovedAuction, "itemName"> & {
+    itemName?: string;
+    resumed?: boolean;
     startedAt: number;
     endsAtMs?: number;
     bids: JournalBid[];
@@ -42,6 +45,15 @@ export class AuctionJournalLoggingAdapter implements AuctionJournal {
         if (this.records.has(auction.auctionId)) return;
         this.records.set(auction.auctionId, { ...auction, startedAt: this.clock.now(), bids: [], rivalBids: [] });
         this.checkIn(auction.auctionId, AuctionJournalLoggingAdapter.UNJOINED_AFTER_MS);
+    }
+
+    resumed({ auctionId, accountId, maxBid, endsAt, highestBid, bidderId }: ResumedAuction): void {
+        if (this.records.has(auctionId)) return;
+        const startedAt = this.clock.now();
+        const record = { auctionId, accountId, maxBid, resumed: true, startedAt, bids: [], rivalBids: [] };
+        this.records.set(auctionId, record);
+        this.noteHighest(record, highestBid, bidderId);
+        this.noteEnd(record, endsAt);
     }
 
     bid(bid: JournalBid): void {
@@ -120,6 +132,7 @@ export class AuctionJournalLoggingAdapter implements AuctionJournal {
             itemName: record.itemName,
             maxBid: record.maxBid,
             outcome,
+            ...(record.resumed && { resumed: true }),
             ...(leftReason && { leftReason }),
             bids: this.summarizeBids(record.bids),
             bidLatenciesMs: record.bids.map((bid) => bid.latencyMs),

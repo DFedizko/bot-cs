@@ -35,6 +35,11 @@ import type { EditWantedItemCommand } from "../../application/edit-wanted-item/e
 import type { EvaluateItemCommand } from "../../application/evaluate-item/evaluate-item.command";
 import type { ItemApprovedInAuctionEvent } from "../../application/evaluate-item/item-approved-in-auction.event";
 import type { ItemApprovedOffAuctionEvent } from "../../application/evaluate-item/item-approved-off-auction.event";
+import type { ResumeParticipationsCommand } from "../../application/resume-participations/resume-participations.command";
+import type { RivalBidAnswerer } from "../../application/track-auction-update/rival-bid.answerer";
+import type { OnPurchaseEndParticipation } from "../../application/end-auction-participation/on-purchase-end-participation";
+import type { DeletedItemWsController } from "../../infrastructure/controllers/deleted-item.ws-controller";
+import type { ParticipationsStartup } from "../../infrastructure/controllers/participations.startup";
 import type { ParticipationEnder } from "../../application/end-auction-participation/participation.ender";
 import type { EndParticipationsCommand } from "../../application/end-auction-participation/end-participations.command";
 import type { SweepParticipationsCommand } from "../../application/end-auction-participation/sweep-participations.command";
@@ -135,6 +140,13 @@ export const WITHDRAW_ITEM_HANDLER = identifier<CommandHandler<WithdrawItemComma
 export const PARTICIPATION_ENDER = identifier<ParticipationEnder>("ParticipationEnder");
 export const END_PARTICIPATIONS_HANDLER =
     identifier<CommandHandler<EndParticipationsCommand>>("EndParticipationsHandler");
+export const RESUME_PARTICIPATIONS_HANDLER =
+    identifier<CommandHandler<ResumeParticipationsCommand>>("ResumeParticipationsHandler");
+export const RIVAL_BID_ANSWERER = identifier<RivalBidAnswerer>("RivalBidAnswerer");
+export const ON_CONFIRMED_END_PARTICIPATION = identifier<OnPurchaseEndParticipation>("OnPurchaseConfirmedEnd");
+export const ON_ENDED_END_PARTICIPATION = identifier<OnPurchaseEndParticipation>("OnPurchaseEndedEnd");
+export const DELETED_ITEM_CONTROLLER = identifier<DeletedItemWsController>("DeletedItemWsController");
+export const PARTICIPATIONS_STARTUP = identifier<ParticipationsStartup>("ParticipationsStartup");
 export const SWEEP_PARTICIPATIONS_HANDLER =
     identifier<CommandHandler<SweepParticipationsCommand>>("SweepParticipationsHandler");
 export const TRACK_AUCTION_HANDLER = identifier<CommandHandler<TrackAuctionUpdateCommand>>("TrackAuctionUpdateHandler");

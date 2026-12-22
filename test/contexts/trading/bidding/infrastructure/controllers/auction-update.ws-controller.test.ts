@@ -12,6 +12,7 @@ import { COMMAND_BUS, LOGGER } from "@/packages/external/di/packages.identifiers
 import { CSG_WS_CLIENT } from "@/contexts/trading/shared/external/di/trading-shared.identifiers";
 import { AUCTION_UPDATE_CONTROLLER } from "@/contexts/trading/bidding/external/di/bidding.identifiers";
 
+const MS_PER_SECOND = 1000;
 const FAILURE = "bid rejected";
 const [FAILING_AUCTION] = auctionUpdate;
 
@@ -54,7 +55,7 @@ describe("AuctionUpdateWsController", () => {
                     auctionId: auction.id,
                     bidderId: auction.auction_highest_bidder,
                     value: auction.auction_highest_bid,
-                    endsAt: auction.auction_ends_at,
+                    endsAt: auction.auction_ends_at * MS_PER_SECOND,
                 })),
             );
             done();
