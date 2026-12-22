@@ -9,8 +9,6 @@ declare global {
         ACCOUNT_SYNC_INTERVAL_SECONDS?: number;
         DATABASE_PATH: string;
         LOG_LEVEL?: "debug" | "info" | "warn" | "error";
-        LOG_FORMAT?: "pretty" | "json";
-        NO_COLOR?: string;
         LOG_DIRECTORY?: string;
         LOG_RETENTION_DAYS?: number;
         SERVER_URL?: string;

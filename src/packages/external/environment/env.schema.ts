@@ -3,7 +3,6 @@ import {
     DEFAULT_LOG_DIRECTORY,
     DEFAULT_LOG_LEVEL,
     DEFAULT_LOG_RETENTION_DAYS,
-    LOG_FORMATS,
     LOG_LEVELS,
 } from "../logging/log-defaults";
 
@@ -19,10 +18,6 @@ const optionalUrl = z
     .union([z.literal(NOT_CONFIGURED).transform(() => undefined), z.url({ protocol: HTTP_PROTOCOL })])
     .optional();
 
-const optionalLogFormat = z
-    .union([z.literal(NOT_CONFIGURED).transform(() => undefined), z.enum(LOG_FORMATS)])
-    .optional();
-
 export const envSchema = z.object({
     NODE_ENV: z.enum(["test", "development", "production"]),
     CSGOEMPIRE_API_KEY: z.string().min(1),
@@ -33,8 +28,6 @@ export const envSchema = z.object({
     ACCOUNT_SYNC_INTERVAL_SECONDS: z.coerce.number().int().min(MIN_SYNC_INTERVAL_SECONDS).optional(),
     DATABASE_PATH: z.string().min(1).default(DEFAULT_DATABASE_PATH),
     LOG_LEVEL: z.enum(LOG_LEVELS).default(DEFAULT_LOG_LEVEL),
-    LOG_FORMAT: optionalLogFormat,
-    NO_COLOR: z.string().optional(),
     LOG_DIRECTORY: z.string().min(1).default(DEFAULT_LOG_DIRECTORY),
     LOG_RETENTION_DAYS: z.coerce.number().int().positive().default(DEFAULT_LOG_RETENTION_DAYS),
     SERVER_URL: optionalUrl,

@@ -154,9 +154,7 @@ export class PackagesModule extends ContainerModule {
     private static createLogDestination(env: AppEnv): DestinationStream {
         const transport = pino.transport(
             logDestinations({
-                format: env.LOG_FORMAT,
                 isTerminal: process.stdout.isTTY === true,
-                colors: !env.NO_COLOR,
                 level: env.LOG_LEVEL ?? DEFAULT_LOG_LEVEL,
                 directory: env.LOG_DIRECTORY ?? DEFAULT_LOG_DIRECTORY,
                 retentionDays: env.LOG_RETENTION_DAYS ?? DEFAULT_LOG_RETENTION_DAYS,

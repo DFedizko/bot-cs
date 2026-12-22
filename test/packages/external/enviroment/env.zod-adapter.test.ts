@@ -115,32 +115,6 @@ describe("Env", () => {
         });
     });
 
-    describe("Terminal output", () => {
-        it.each(["pretty", "json"])("Should keep the forced log format %s", (LOG_FORMAT) => {
-            const result = env.parse({ ...RUNTIME_ENV, LOG_FORMAT });
-
-            expect(result.LOG_FORMAT).toBe(LOG_FORMAT as AppEnv["LOG_FORMAT"]);
-        });
-
-        it("Should leave the log format to the terminal when it is empty", () => {
-            const result = env.parse({ ...RUNTIME_ENV, LOG_FORMAT: "" });
-
-            expect(result.LOG_FORMAT).toBeUndefined();
-        });
-
-        it("Should refuse an unknown log format", () => {
-            const parse = () => env.parse({ ...RUNTIME_ENV, LOG_FORMAT: "xml" });
-
-            expect(parse).toThrow(new InternalServerError('Missing value(s) to enviroment key(s): "LOG_FORMAT"'));
-        });
-
-        it("Should keep the wish for no color", () => {
-            const result = env.parse({ ...RUNTIME_ENV, NO_COLOR: "1" });
-
-            expect(result.NO_COLOR).toBe("1");
-        });
-    });
-
     describe("Startup urls", () => {
         it("Should keep the configured urls", () => {
             const result = env.parse({ ...RUNTIME_ENV, SERVER_URL, OBSERVABILITY_URL });
