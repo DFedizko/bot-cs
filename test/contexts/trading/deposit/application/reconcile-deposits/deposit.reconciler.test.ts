@@ -87,7 +87,12 @@ describe("DepositReconciler", () => {
 
         await timer().fireAll();
 
-        expect(seen[1]).toEqual({ accountId: DEPOSITOR_ACCOUNT_ID });
+        expect(seen[1]).toEqual({
+            accountId: DEPOSITOR_ACCOUNT_ID,
+            traceId: expect.any(String),
+            spanId: expect.any(String),
+            parentSpanId: undefined,
+        });
     });
 
     it("Should keep a single pending pass however often it is woken", async () => {

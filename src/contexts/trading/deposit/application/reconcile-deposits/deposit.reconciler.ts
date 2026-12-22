@@ -12,6 +12,7 @@ import type { ScheduledTask, Timer } from "./timer";
 
 export class DepositReconciler {
     static readonly INTERVAL_MS = 60_000;
+    private static readonly NO_FIELDS = {};
     private readonly nextPasses = new Map<number, ScheduledTask>();
     private readonly passesInFlight = new Set<number>();
     private readonly rerunsAsked = new Set<number>();
@@ -72,7 +73,9 @@ export class DepositReconciler {
     private keepRunning(accountId: number): void {
         this.stop(accountId);
         const nextPass = this.timer.after(DepositReconciler.INTERVAL_MS, () =>
-            this.context.restore({ accountId }, () => this.passSafely(accountId)),
+            this.context.restore(DepositReconciler.NO_FIELDS, () =>
+                this.context.run({ accountId }, () => this.passSafely(accountId)),
+            ),
         );
         this.nextPasses.set(accountId, nextPass);
     }
