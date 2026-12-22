@@ -7,11 +7,19 @@ import {
     RECEIVED_OFFERS_GATEWAY,
     TRACKING_OPTIONS,
 } from "@/contexts/delivery/external/di/delivery.identifiers";
+import { DeliveryStatus } from "@/contexts/delivery/domain/delivery/delivery-status";
 import { TRADE_ID } from "@/contexts/delivery/domain/__builders__/delivery.builder";
 import { givenDelivery } from "../../application/__builders__/delivery-scenario.builder";
-import { fakeClock, fakeScheduler, startTracking } from "../../__builders__/tracking.builder";
+import {
+    deliveryStatus,
+    fakeClock,
+    fakeScheduler,
+    startTracking,
+    trackedDelivery,
+} from "../../__builders__/tracking.builder";
 
 const RATE_LIMITED = new Error("HTTP error 429 Too Many Requests");
+const LAST_CHANCE_MS = 90_000;
 const CONCURRENT_TICKS = 2;
 
 let container: Container;
@@ -130,6 +138,19 @@ describe("DeliveryTracker", () => {
             expect.arrayContaining([[TRADE_ID]]),
             1,
         ]);
+    });
+
+    it.each([
+        { moment: "hold the dispute", left: LAST_CHANCE_MS + 1, status: DeliveryStatus.AWAITING_OFFER },
+        { moment: "dispute anyway", left: LAST_CHANCE_MS, status: DeliveryStatus.DISPUTED },
+    ])("Should $moment while a check still runs $left ms before the deadline", async ({ left, status }) => {
+        await givenDelivery(container);
+        jest.spyOn(container.get(RECEIVED_OFFERS_GATEWAY), "listReceivedActive").mockReturnValue(new Promise(() => {}));
+        await startTracking(container, trackedDelivery({ expiresAt: fakeClock(container).now() + left }));
+
+        await fakeScheduler(container).tick();
+
+        expect(await deliveryStatus(container)).toBe(status);
     });
 
     it("Should log a check it skips because the last one is still running", async () => {

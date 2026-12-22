@@ -210,17 +210,6 @@ describe("DeliveryTracker near the trade's deadline", () => {
 
             expect([listSpy.mock.calls.length, disputeSpy.mock.calls.length]).toEqual([1, 2]);
         });
-
-        it("Should dispute while an older check is still running", async () => {
-            await givenDelivery(container);
-            spyOnOffers().mockReturnValue(new Promise(() => {}));
-            await trackAt(SENT_AT, EXPIRES_AT);
-            moveClockTo(container, DISPUTE_AT);
-
-            await fakeScheduler(container).tick();
-
-            expect(await deliveryStatus(container)).toBe(DeliveryStatus.DISPUTED);
-        });
     });
 
     describe("when the dispute fails", () => {

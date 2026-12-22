@@ -2,6 +2,7 @@ import type { HttpClient } from "@/packages/infrastructure/http/http-client";
 import type { CsgDeliveryHttp } from "../../../infrastructure/http/csgoempire/csg-delivery.http";
 import type { DisputeTrade } from "../../../infrastructure/http/csgoempire/dispute-trade";
 import type { GetActiveTrades } from "../../../infrastructure/http/csgoempire/get-active-trades";
+const DISPUTE_TIMEOUT_MS = 20_000;
 import type { GetTrade } from "../../../infrastructure/http/csgoempire/get-trade";
 import type { MarkAsReceived } from "../../../infrastructure/http/csgoempire/mark-as-received";
 
@@ -15,7 +16,9 @@ export class CsgDeliveryHttpAdapter implements CsgDeliveryHttp {
     }
 
     disputeTrade(request: DisputeTrade.Request): Promise<DisputeTrade.Response> {
-        return this.httpClient.post<DisputeTrade.Response>(`/trading/deposit/${request.tradeoffer_id}/dispute`);
+        return this.httpClient.post<DisputeTrade.Response>(`/trading/deposit/${request.tradeoffer_id}/dispute`, {
+            timeoutMs: DISPUTE_TIMEOUT_MS,
+        });
     }
 
     getActiveTrades(): Promise<GetActiveTrades.Response> {

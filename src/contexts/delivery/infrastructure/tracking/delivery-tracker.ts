@@ -24,6 +24,7 @@ const BACKOFF_FACTOR = 2;
 const NO_RATE_LIMITS = 0;
 const DEADLINE_PASSED = "deadline_passed";
 const MS_IN_SECOND = 1000;
+const LAST_CHANCE_CHECKS = 2;
 const STILL_CHECKING = "still_checking";
 const BACKING_OFF = "backing_off";
 
@@ -138,7 +139,16 @@ export class DeliveryTracker {
 
     private async disputeWhenDue(): Promise<void> {
         if (this.deps.clock.now() >= this.expiresAt) return this.giveUp();
-        if (this.isDisputeDue() && !this.disputing) await this.dispute();
+        if (this.isDisputeDue() && !this.isDisputeHeld()) await this.dispute();
+    }
+
+    private isDisputeHeld(): boolean {
+        return this.disputing || (this.checking && !this.isLastChance());
+    }
+
+    private isLastChance(): boolean {
+        const lastChanceMs = this.deps.options.checkIntervalMs * LAST_CHANCE_CHECKS;
+        return this.deps.clock.now() >= this.expiresAt - lastChanceMs;
     }
 
     private async giveUp(): Promise<void> {

@@ -23,14 +23,14 @@ describe("CsgDeliveryHttpAdapter", () => {
         expect(postSpy).toHaveBeenCalledWith(`/trading/deposit/${TRADE_OFFER_ID}/received`);
     });
 
-    it("Should post the dispute to the documented path", async () => {
+    it("Should post the dispute to the documented path, giving up before the next check", async () => {
         const postSpy = jest
             .spyOn(container.get(CSGOEMPIRE_HTTP_CLIENT), "post")
             .mockResolvedValue(disputeTradeSuccess);
 
         await container.get(CSG_DELIVERY_HTTP).disputeTrade({ tradeoffer_id: TRADE_OFFER_ID });
 
-        expect(postSpy).toHaveBeenCalledWith(`/trading/deposit/${TRADE_OFFER_ID}/dispute`);
+        expect(postSpy).toHaveBeenCalledWith(`/trading/deposit/${TRADE_OFFER_ID}/dispute`, { timeoutMs: 20_000 });
     });
 
     it("Should get the active trades from the documented path", async () => {
