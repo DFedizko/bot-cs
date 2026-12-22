@@ -34,7 +34,8 @@ export class UnknownInvoicesAlarm {
     }
 
     private async depositOf({ assetId }: UnknownInvoice): Promise<number | null> {
-        const record = assetId === null ? undefined : await this.records.findByAssetId(assetId);
+        if (assetId === null) return null;
+        const record = await this.records.findByAssetId(assetId).catch(() => undefined);
         return record?.toPrimitives().depositId ?? null;
     }
 }

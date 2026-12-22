@@ -1,11 +1,15 @@
 import type { Container } from "inversify";
 import { alertsOf } from "@/__builders__/alerts.builder";
+import { logged } from "@/__builders__/logged.builder";
 import { testContainer } from "@/__builders__/test-container.builder";
 import {
     TRADE_RECORD_ALERT,
     TRADE_RECORD_LOG_EVENTS,
 } from "@/contexts/trade-records/application/trade-record.log-events";
-import { TRADES_RECONCILER } from "@/contexts/trade-records/external/di/trade-records.identifiers";
+import {
+    TRADE_RECORD_REPOSITORY,
+    TRADES_RECONCILER,
+} from "@/contexts/trade-records/external/di/trade-records.identifiers";
 import type { Transaction } from "@/contexts/trade-records/infrastructure/http/csgoempire/get-transactions";
 import { CLOCK } from "@/packages/external/di/packages.identifiers";
 import { MP7_DEPOSIT_ID } from "../../external/http/csgoempire/__mocks__/trades.mock";
@@ -93,6 +97,18 @@ describe("UnknownInvoicesAlarm", () => {
         );
 
         expect(alerts()).toHaveLength(3);
+    });
+
+    it("Should still alert, without the deposit, and finish the run when its record cannot be read", async () => {
+        const records = container.get(TRADE_RECORD_REPOSITORY);
+        jest.spyOn(records, "findByAssetId").mockRejectedValue(new Error("database is locked"));
+
+        await reconcileEach([saleInvoice(NEW_STATUS, MP7_CREDITED_AT)]);
+
+        expect({
+            deposits: alerts().map(({ fields }) => fields.depositId),
+            runs: logged(container).entriesOf(TRADE_RECORD_LOG_EVENTS.RECONCILED).length,
+        }).toEqual({ deposits: [null], runs: 1 });
     });
 
     it("Should never alert the statuses of a normal pending trade", async () => {
