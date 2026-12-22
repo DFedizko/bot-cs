@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { expectNoScroll } from "./__steps__/expect-no-scroll";
+import { expectStackedCharts } from "./__steps__/expect-stacked-charts";
 
 const WANTED_ITEMS_PATH = "/accounts/6528461/wanted-items";
 const DASHBOARD_PATH = "/accounts/6528461/dashboard?period=this-year";
@@ -22,7 +23,9 @@ test("Should open the dashboard from the sidebar and chart this year's trades", 
 });
 
 SCREENS.forEach(({ width, height }) => {
-    test(`Should fit the dashboard in a ${width}×${height} screen without scrolling`, async ({ page }, testInfo) => {
+    test(`Should fit the dashboard in a ${width}×${height} screen, charts stacked, without scrolling`, async ({
+        page,
+    }, testInfo) => {
         await page.setViewportSize({ width, height });
         await page.emulateMedia({ reducedMotion: "reduce" });
         await page.goto(DASHBOARD_PATH);
@@ -32,5 +35,6 @@ SCREENS.forEach(({ width, height }) => {
         await page.screenshot({ path: testInfo.outputPath(`dashboard-${width}x${height}.png`) });
 
         await expectNoScroll(page);
+        await expectStackedCharts(page);
     });
 });

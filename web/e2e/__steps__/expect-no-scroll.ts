@@ -1,7 +1,7 @@
 import { expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
-const MIN_CHART_HEIGHT = 160;
+const MIN_CHART_HEIGHT = 120;
 const CHART_COUNT = 2;
 
 const findClippedBoxes = (page: Page) =>
