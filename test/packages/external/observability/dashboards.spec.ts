@@ -8,11 +8,14 @@ import { DELIVERY_LOG_EVENTS } from "@/contexts/delivery/application/delivery.lo
 import { STEAM_LOG_EVENTS } from "@/contexts/delivery/infrastructure/steam/steam.log-events";
 import { TRADE_RECORD_LOG_EVENTS } from "@/contexts/trade-records/application/trade-record.log-events";
 
-type Panel = { description?: string; targets?: { expr: string }[] };
+type Transformation = { options: { include?: { names: string[] } } };
+type Panel = { description?: string; targets?: { expr: string }[]; transformations?: Transformation[] };
 type ComposeFile = { services: { grafana: { ports: string[] } } };
 
 const HTTP_PORT = 3000;
 const WITHOUT_DOCS = false;
+const REFUSED_BIDS_QUERY = `{service="bot-cs"} | event=~"bid.rejected|bid.failed"`;
+const NEXT_BID_FIELD = "nextBid";
 const LOCALHOST = "127.0.0.1";
 const GRAFANA_CONTAINER_PORT = 3000;
 const EVENT_FILTER = /\bevent=~?"([^"]+)"/g;
@@ -34,6 +37,16 @@ describe("Grafana dashboards", () => {
         const queried = eventsIn([...overview.panels, ...oneDeposit.panels] as Panel[]);
 
         expect([queried.length > 0, queried.filter((event) => !LOG_EVENTS.has(event))]).toEqual([true, []]);
+    });
+
+    it("Should show the next bid of each refused bid", () => {
+        const table = (overview.panels as Panel[]).find(({ targets }) =>
+            targets?.some(({ expr }) => expr.startsWith(REFUSED_BIDS_QUERY)),
+        );
+        const names = table?.transformations?.flatMap(({ options }) => options.include?.names ?? []);
+
+        expect(names).toContain(NEXT_BID_FIELD);
+        expect(table?.targets?.[0]?.expr).toContain(`${NEXT_BID_FIELD}="${NEXT_BID_FIELD}"`);
     });
 
     it("Should be published on localhost only, on the port of the default observability url", () => {
