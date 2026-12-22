@@ -15,6 +15,8 @@ const UNKNOWN_LEVEL = "verbose";
 const DEFAULT_RETENTION_DAYS = 14;
 const RETENTION_DAYS = "30";
 const DEFAULT_LOG_DIRECTORY = "logs";
+const SERVER_URL = "https://bot.example.com";
+const OBSERVABILITY_URL = "https://logs.example.com";
 const RUNTIME_ENV = { NODE_ENV: "production", CSGOEMPIRE_API_KEY: API_KEY, HTTP_PORT };
 
 let env: Env;
@@ -98,6 +100,26 @@ describe("Env", () => {
             LOG_LEVEL: DEFAULT_LOG_LEVEL,
             LOG_DIRECTORY: DEFAULT_LOG_DIRECTORY,
             LOG_RETENTION_DAYS: DEFAULT_RETENTION_DAYS,
+        });
+    });
+
+    describe("Startup urls", () => {
+        it("Should keep the configured urls", () => {
+            const result = env.parse({ ...RUNTIME_ENV, SERVER_URL, OBSERVABILITY_URL });
+
+            expect([result.SERVER_URL, result.OBSERVABILITY_URL]).toEqual([SERVER_URL, OBSERVABILITY_URL]);
+        });
+        it("Should treat an empty url as not configured", () => {
+            const result = env.parse({ ...RUNTIME_ENV, SERVER_URL: "", OBSERVABILITY_URL: "" });
+
+            expect([result.SERVER_URL, result.OBSERVABILITY_URL]).toEqual([undefined, undefined]);
+        });
+        it.each(["bot.example.com", "localhost:3000", "ftp://bot.example.com"])("Should reject %s", (url) => {
+            const parse = () => env.parse({ ...RUNTIME_ENV, SERVER_URL: url, OBSERVABILITY_URL: url });
+
+            expect(parse).toThrow(
+                new InternalServerError('Missing value(s) to enviroment key(s): "SERVER_URL"; "OBSERVABILITY_URL"'),
+            );
         });
     });
 

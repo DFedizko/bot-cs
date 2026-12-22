@@ -1,0 +1,53 @@
+auth_enabled: false
+
+analytics:
+    reporting_enabled: false
+
+server:
+    http_listen_port: 3100
+    log_level: warn
+    grpc_server_max_recv_msg_size: 16777216
+    grpc_server_max_send_msg_size: 16777216
+
+common:
+    instance_addr: 127.0.0.1
+    path_prefix: /loki
+    replication_factor: 1
+    ring:
+        kvstore:
+            store: inmemory
+    storage:
+        filesystem:
+            chunks_directory: /loki/chunks
+            rules_directory: /loki/rules
+
+schema_config:
+    configs:
+        - from: 2026-01-01
+          store: tsdb
+          object_store: filesystem
+          schema: v13
+          index:
+              prefix: index_
+              period: 24h
+
+compactor:
+    working_directory: /loki/compactor
+    retention_enabled: true
+    delete_request_store: filesystem
+
+limits_config:
+    split_queries_by_interval: 24h
+    retention_period: 14d
+    deletion_mode: disabled
+    reject_old_samples_max_age: 21d
+    discover_service_name: []
+    log_level_fields: [severity]
+    ingestion_rate_mb: 64
+    ingestion_burst_size_mb: 128
+    per_stream_rate_limit: 64MB
+    per_stream_rate_limit_burst: 128MB
+    max_line_size: 4MB
+
+ingester:
+    query_store_max_look_back_period: -1ns

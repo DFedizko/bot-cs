@@ -1,5 +1,14 @@
 import { EventEmitter } from "node:events";
-import { LOG_CONTEXT, LOGGER, PROCESS_EVENTS, STOPWATCH } from "@/packages/external/di/packages.identifiers";
+import {
+    LOG_CONTEXT,
+    LOGGER,
+    OBSERVABILITY_PROBE,
+    PROCESS_EVENTS,
+    STOPWATCH,
+    TERMINAL,
+} from "@/packages/external/di/packages.identifiers";
+import { TerminalFakeAdapter } from "@/packages/external/terminal/terminal.fake-adapter";
+import { ObservabilityProbeFakeAdapter } from "@/packages/external/observability/observability-probe.fake-adapter";
 import { StopwatchFakeAdapter } from "@/packages/external/clock/stopwatch.fake-adapter";
 import { silentLogs } from "./silent-logs.builder";
 import { LoggerInMemory } from "@/packages/infrastructure/logger/logger.in-memory";
@@ -81,6 +90,8 @@ export const fakeExternals = (container: Container): Container => {
     container.rebind(TRADE_HISTORY_PACE_TIMER).toConstantValue(new TradeRecordTimerFakeAdapter());
     container.rebind(TRADE_RECONCILIATION_TIMER).toConstantValue(new HeldTimerFakeAdapter());
     container.rebind(CSG_TRADE_HISTORY_HTTP).toConstantValue(new CsgTradeHistoryHttpFakeAdapter());
+    container.rebind(TERMINAL).toConstantValue(new TerminalFakeAdapter());
+    container.rebind(OBSERVABILITY_PROBE).toConstantValue(new ObservabilityProbeFakeAdapter());
     container.rebind(PROCESS_EVENTS).toConstantValue(new EventEmitter());
     return container;
 };

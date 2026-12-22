@@ -10,6 +10,12 @@ const MIN_PORT = 1;
 const MAX_PORT = 65535;
 const MIN_CHECK_INTERVAL_SECONDS = 15;
 const DEFAULT_DATABASE_PATH = "data/bot.sqlite";
+const HTTP_PROTOCOL = /^https?$/;
+const NOT_CONFIGURED = "";
+
+const optionalUrl = z
+    .union([z.literal(NOT_CONFIGURED).transform(() => undefined), z.url({ protocol: HTTP_PROTOCOL })])
+    .optional();
 
 export const envSchema = z.object({
     NODE_ENV: z.enum(["test", "development", "production"]),
@@ -22,4 +28,6 @@ export const envSchema = z.object({
     LOG_LEVEL: z.enum(LOG_LEVELS).default(DEFAULT_LOG_LEVEL),
     LOG_DIRECTORY: z.string().min(1).default(DEFAULT_LOG_DIRECTORY),
     LOG_RETENTION_DAYS: z.coerce.number().int().positive().default(DEFAULT_LOG_RETENTION_DAYS),
+    SERVER_URL: optionalUrl,
+    OBSERVABILITY_URL: optionalUrl,
 }) satisfies z.ZodType<AppEnv>;

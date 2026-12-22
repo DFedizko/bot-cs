@@ -1,0 +1,64 @@
+logging {
+	level = "warn"
+}
+
+local.file_match "bot_logs" {
+	path_targets = [{"__path__" = "/var/log/bot-cs/bot.????-??-??.*.log"}]
+	sync_period  = "5s"
+}
+
+loki.source.file "bot_logs" {
+	targets    = local.file_match.bot_logs.targets
+	forward_to = [loki.process.bot_logs.receiver]
+}
+
+loki.process "bot_logs" {
+	forward_to = [loki.write.local.receiver]
+
+	stage.json {
+		expressions = {
+			time         = "",
+			service      = "",
+			severity     = "",
+			event        = "",
+			alert        = "",
+			accountId    = "",
+			depositId    = "",
+			tradeId      = "",
+			tradeOfferId = "",
+			traceId      = "",
+		}
+	}
+
+	stage.timestamp {
+		source = "time"
+		format = "RFC3339Nano"
+	}
+
+	stage.labels {
+		values = {
+			service  = "",
+			severity = "",
+		}
+	}
+
+	stage.structured_metadata {
+		values = {
+			event        = "",
+			alert        = "",
+			accountId    = "",
+			depositId    = "",
+			tradeId      = "",
+			tradeOfferId = "",
+			traceId      = "",
+		}
+	}
+}
+
+loki.write "local" {
+	endpoint {
+		url                 = "http://loki:3100/loki/api/v1/push"
+		max_backoff_period  = "10s"
+		max_backoff_retries = 0
+	}
+}

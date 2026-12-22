@@ -25,12 +25,16 @@ import type { ApiDocument } from "@/packages/infrastructure/http/docs/api-docume
 import type { ApiReferencePage } from "@/packages/infrastructure/http/docs/api-reference.page";
 import type { ApiDocumentHttpController } from "@/packages/infrastructure/http/docs/api-document.http-controller";
 import type { ApiReferenceHttpController } from "@/packages/infrastructure/http/docs/api-reference.http-controller";
+import type { ObservabilityProbe } from "@/packages/infrastructure/observability/observability-probe";
+import type { Terminal } from "@/packages/infrastructure/terminal/terminal";
 import { identifier } from "./identifier";
 
 export const ENV = identifier<AppEnv>("Env");
 export const LOGGER = identifier<Logger>("Logger");
 export const LOG_CONTEXT = identifier<LogContext>("LogContext");
 export const LOG_DESTINATION = identifier<DestinationStream>("LogDestination");
+export const TERMINAL = identifier<Terminal>("Terminal");
+export const OBSERVABILITY_PROBE = identifier<ObservabilityProbe>("ObservabilityProbe");
 export const CLOCK = identifier<Clock>("Clock");
 export const STOPWATCH = identifier<Stopwatch>("Stopwatch");
 export const EVENT_BUS = identifier<EventBus>("EventBus");

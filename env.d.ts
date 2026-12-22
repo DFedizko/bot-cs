@@ -10,6 +10,8 @@ declare global {
         LOG_LEVEL?: "debug" | "info" | "warn" | "error";
         LOG_DIRECTORY?: string;
         LOG_RETENTION_DAYS?: number;
+        SERVER_URL?: string;
+        OBSERVABILITY_URL?: string;
     }
     namespace NodeJS {
         interface ProcessEnv extends Partial<Record<keyof AppEnv, string>> {}

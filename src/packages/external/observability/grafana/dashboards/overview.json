@@ -1,0 +1,2666 @@
+{
+    "uid": "bot-cs-overview",
+    "title": "Bot overview",
+    "tags": ["bot-cs"],
+    "schemaVersion": 41,
+    "editable": false,
+    "graphTooltip": 1,
+    "timezone": "browser",
+    "time": {
+        "from": "now-24h",
+        "to": "now"
+    },
+    "refresh": "30s",
+    "templating": {
+        "list": []
+    },
+    "links": [
+        {
+            "title": "Everything about one deposit or trade",
+            "type": "link",
+            "url": "/d/bot-cs-trace",
+            "icon": "external link",
+            "targetBlank": false,
+            "keepTime": false
+        }
+    ],
+    "panels": [
+        {
+            "id": 1,
+            "type": "row",
+            "title": "At a glance, over the chosen time range",
+            "collapsed": false,
+            "gridPos": {
+                "x": 0,
+                "y": 0,
+                "w": 24,
+                "h": 1
+            },
+            "panels": []
+        },
+        {
+            "id": 2,
+            "type": "stat",
+            "title": "Bids placed",
+            "gridPos": {
+                "x": 0,
+                "y": 1,
+                "w": 3,
+                "h": 4
+            },
+            "datasource": {
+                "type": "loki",
+                "uid": "loki"
+            },
+            "targets": [
+                {
+                    "refId": "A",
+                    "datasource": {
+                        "type": "loki",
+                        "uid": "loki"
+                    },
+                    "expr": "sum(count_over_time({service=\"bot-cs\"} | event=\"bid.placed\" [$__range]))",
+                    "queryType": "instant"
+                }
+            ],
+            "fieldConfig": {
+                "defaults": {
+                    "unit": "none",
+                    "noValue": "0",
+                    "color": {
+                        "mode": "fixed",
+                        "fixedColor": "green"
+                    }
+                },
+                "overrides": []
+            },
+            "options": {
+                "reduceOptions": {
+                    "calcs": ["lastNotNull"],
+                    "fields": "",
+                    "values": false
+                },
+                "colorMode": "value",
+                "graphMode": "none",
+                "textMode": "value"
+            }
+        },
+        {
+            "id": 3,
+            "type": "stat",
+            "title": "Refused",
+            "gridPos": {
+                "x": 3,
+                "y": 1,
+                "w": 3,
+                "h": 4
+            },
+            "datasource": {
+                "type": "loki",
+                "uid": "loki"
+            },
+            "targets": [
+                {
+                    "refId": "A",
+                    "datasource": {
+                        "type": "loki",
+                        "uid": "loki"
+                    },
+                    "expr": "sum(count_over_time({service=\"bot-cs\"} | event=\"bid.rejected\" [$__range]))",
+                    "queryType": "instant"
+                }
+            ],
+            "fieldConfig": {
+                "defaults": {
+                    "unit": "none",
+                    "noValue": "0",
+                    "color": {
+                        "mode": "fixed",
+                        "fixedColor": "yellow"
+                    }
+                },
+                "overrides": []
+            },
+            "options": {
+                "reduceOptions": {
+                    "calcs": ["lastNotNull"],
+                    "fields": "",
+                    "values": false
+                },
+                "colorMode": "value",
+                "graphMode": "none",
+                "textMode": "value"
+            },
+            "description": "CSGOEmpire refused the bid: HTTP 400 or 429 (event bid.rejected)."
+        },
+        {
+            "id": 4,
+            "type": "stat",
+            "title": "Failed bids",
+            "gridPos": {
+                "x": 6,
+                "y": 1,
+                "w": 3,
+                "h": 4
+            },
+            "datasource": {
+                "type": "loki",
+                "uid": "loki"
+            },
+            "targets": [
+                {
+                    "refId": "A",
+                    "datasource": {
+                        "type": "loki",
+                        "uid": "loki"
+                    },
+                    "expr": "sum(count_over_time({service=\"bot-cs\"} | event=\"bid.failed\" [$__range]))",
+                    "queryType": "instant"
+                }
+            ],
+            "fieldConfig": {
+                "defaults": {
+                    "unit": "none",
+                    "noValue": "0",
+                    "color": {
+                        "mode": "fixed",
+                        "fixedColor": "red"
+                    }
+                },
+                "overrides": []
+            },
+            "options": {
+                "reduceOptions": {
+                    "calcs": ["lastNotNull"],
+                    "fields": "",
+                    "values": false
+                },
+                "colorMode": "value",
+                "graphMode": "none",
+                "textMode": "value"
+            },
+            "description": "The outcome is unknown: any other status or no answer (event bid.failed). Some turn out to be placed: see Confirmed later in Bids over time."
+        },
+        {
+            "id": 5,
+            "type": "stat",
+            "title": "Auctions won",
+            "gridPos": {
+                "x": 9,
+                "y": 1,
+                "w": 3,
+                "h": 4
+            },
+            "datasource": {
+                "type": "loki",
+                "uid": "loki"
+            },
+            "targets": [
+                {
+                    "refId": "A",
+                    "datasource": {
+                        "type": "loki",
+                        "uid": "loki"
+                    },
+                    "expr": "sum(count_over_time({service=\"bot-cs\"} | event=\"auction.finished\" | json outcome=\"outcome\" | outcome=\"won\" [$__range]))",
+                    "queryType": "instant"
+                }
+            ],
+            "fieldConfig": {
+                "defaults": {
+                    "unit": "none",
+                    "noValue": "0",
+                    "color": {
+                        "mode": "fixed",
+                        "fixedColor": "green"
+                    }
+                },
+                "overrides": []
+            },
+            "options": {
+                "reduceOptions": {
+                    "calcs": ["lastNotNull"],
+                    "fields": "",
+                    "values": false
+                },
+                "colorMode": "value",
+                "graphMode": "none",
+                "textMode": "value"
+            }
+        },
+        {
+            "id": 6,
+            "type": "stat",
+            "title": "Auctions lost",
+            "gridPos": {
+                "x": 12,
+                "y": 1,
+                "w": 3,
+                "h": 4
+            },
+            "datasource": {
+                "type": "loki",
+                "uid": "loki"
+            },
+            "targets": [
+                {
+                    "refId": "A",
+                    "datasource": {
+                        "type": "loki",
+                        "uid": "loki"
+                    },
+                    "expr": "sum(count_over_time({service=\"bot-cs\"} | event=\"auction.finished\" | json outcome=\"outcome\" | outcome=\"lost\" [$__range]))",
+                    "queryType": "instant"
+                }
+            ],
+            "fieldConfig": {
+                "defaults": {
+                    "unit": "none",
+                    "noValue": "0",
+                    "color": {
+                        "mode": "fixed",
+                        "fixedColor": "red"
+                    }
+                },
+                "overrides": []
+            },
+            "options": {
+                "reduceOptions": {
+                    "calcs": ["lastNotNull"],
+                    "fields": "",
+                    "values": false
+                },
+                "colorMode": "value",
+                "graphMode": "none",
+                "textMode": "value"
+            }
+        },
+        {
+            "id": 7,
+            "type": "stat",
+            "title": "Auctions left",
+            "gridPos": {
+                "x": 15,
+                "y": 1,
+                "w": 3,
+                "h": 4
+            },
+            "datasource": {
+                "type": "loki",
+                "uid": "loki"
+            },
+            "targets": [
+                {
+                    "refId": "A",
+                    "datasource": {
+                        "type": "loki",
+                        "uid": "loki"
+                    },
+                    "expr": "sum(count_over_time({service=\"bot-cs\"} | event=\"auction.finished\" | json outcome=\"outcome\" | outcome=\"left\" [$__range]))",
+                    "queryType": "instant"
+                }
+            ],
+            "fieldConfig": {
+                "defaults": {
+                    "unit": "none",
+                    "noValue": "0",
+                    "color": {
+                        "mode": "fixed",
+                        "fixedColor": "yellow"
+                    }
+                },
+                "overrides": []
+            },
+            "options": {
+                "reduceOptions": {
+                    "calcs": ["lastNotNull"],
+                    "fields": "",
+                    "values": false
+                },
+                "colorMode": "value",
+                "graphMode": "none",
+                "textMode": "value"
+            }
+        },
+        {
+            "id": 8,
+            "type": "stat",
+            "title": "Rate limits",
+            "gridPos": {
+                "x": 18,
+                "y": 1,
+                "w": 3,
+                "h": 4
+            },
+            "datasource": {
+                "type": "loki",
+                "uid": "loki"
+            },
+            "targets": [
+                {
+                    "refId": "A",
+                    "datasource": {
+                        "type": "loki",
+                        "uid": "loki"
+                    },
+                    "expr": "sum(count_over_time({service=\"bot-cs\"} | event=~\"csgoempire.call_failed|steam.rate_limited|steam.call_failed\" | json status=\"status\", rateLimited=\"rateLimited\" | (event=\"csgoempire.call_failed\" and status=\"429\") or event=\"steam.rate_limited\" or rateLimited=\"true\" [$__range]))",
+                    "queryType": "instant"
+                }
+            ],
+            "fieldConfig": {
+                "defaults": {
+                    "unit": "none",
+                    "noValue": "0",
+                    "color": {
+                        "mode": "fixed",
+                        "fixedColor": "yellow"
+                    }
+                },
+                "overrides": []
+            },
+            "options": {
+                "reduceOptions": {
+                    "calcs": ["lastNotNull"],
+                    "fields": "",
+                    "values": false
+                },
+                "colorMode": "value",
+                "graphMode": "none",
+                "textMode": "value"
+            }
+        },
+        {
+            "id": 9,
+            "type": "stat",
+            "title": "Alerts",
+            "gridPos": {
+                "x": 21,
+                "y": 1,
+                "w": 3,
+                "h": 4
+            },
+            "datasource": {
+                "type": "loki",
+                "uid": "loki"
+            },
+            "targets": [
+                {
+                    "refId": "A",
+                    "datasource": {
+                        "type": "loki",
+                        "uid": "loki"
+                    },
+                    "expr": "sum(count_over_time({service=\"bot-cs\"} | alert!=\"\" [$__range]))",
+                    "queryType": "instant"
+                }
+            ],
+            "fieldConfig": {
+                "defaults": {
+                    "unit": "none",
+                    "noValue": "0",
+                    "color": {
+                        "mode": "fixed",
+                        "fixedColor": "red"
+                    }
+                },
+                "overrides": []
+            },
+            "options": {
+                "reduceOptions": {
+                    "calcs": ["lastNotNull"],
+                    "fields": "",
+                    "values": false
+                },
+                "colorMode": "value",
+                "graphMode": "none",
+                "textMode": "value"
+            },
+            "description": "Lines with an alert field: they need a person."
+        },
+        {
+            "id": 10,
+            "type": "row",
+            "title": "Bids",
+            "collapsed": false,
+            "gridPos": {
+                "x": 0,
+                "y": 5,
+                "w": 24,
+                "h": 1
+            },
+            "panels": []
+        },
+        {
+            "id": 11,
+            "type": "timeseries",
+            "title": "Bids over time",
+            "gridPos": {
+                "x": 0,
+                "y": 6,
+                "w": 12,
+                "h": 8
+            },
+            "datasource": {
+                "type": "loki",
+                "uid": "loki"
+            },
+            "targets": [
+                {
+                    "refId": "A",
+                    "datasource": {
+                        "type": "loki",
+                        "uid": "loki"
+                    },
+                    "expr": "sum by (event) (count_over_time({service=\"bot-cs\"} | event=~\"bid.placed|bid.confirmed|bid.rejected|bid.failed\" [$__auto]))",
+                    "queryType": "range",
+                    "legendFormat": "{{event}}"
+                }
+            ],
+            "fieldConfig": {
+                "defaults": {
+                    "unit": "none",
+                    "custom": {
+                        "drawStyle": "bars",
+                        "fillOpacity": 80,
+                        "lineWidth": 0,
+                        "stacking": {
+                            "mode": "normal",
+                            "group": "A"
+                        },
+                        "barAlignment": 0,
+                        "axisSoftMin": 0
+                    }
+                },
+                "overrides": [
+                    {
+                        "matcher": {
+                            "id": "byName",
+                            "options": "bid.placed"
+                        },
+                        "properties": [
+                            {
+                                "id": "color",
+                                "value": {
+                                    "mode": "fixed",
+                                    "fixedColor": "green"
+                                }
+                            },
+                            {
+                                "id": "displayName",
+                                "value": "Placed"
+                            }
+                        ]
+                    },
+                    {
+                        "matcher": {
+                            "id": "byName",
+                            "options": "bid.rejected"
+                        },
+                        "properties": [
+                            {
+                                "id": "color",
+                                "value": {
+                                    "mode": "fixed",
+                                    "fixedColor": "yellow"
+                                }
+                            },
+                            {
+                                "id": "displayName",
+                                "value": "Rejected"
+                            }
+                        ]
+                    },
+                    {
+                        "matcher": {
+                            "id": "byName",
+                            "options": "bid.failed"
+                        },
+                        "properties": [
+                            {
+                                "id": "color",
+                                "value": {
+                                    "mode": "fixed",
+                                    "fixedColor": "red"
+                                }
+                            },
+                            {
+                                "id": "displayName",
+                                "value": "Failed"
+                            }
+                        ]
+                    },
+                    {
+                        "matcher": {
+                            "id": "byName",
+                            "options": "bid.confirmed"
+                        },
+                        "properties": [
+                            {
+                                "id": "color",
+                                "value": {
+                                    "mode": "fixed",
+                                    "fixedColor": "blue"
+                                }
+                            },
+                            {
+                                "id": "displayName",
+                                "value": "Confirmed later"
+                            }
+                        ]
+                    }
+                ]
+            },
+            "options": {
+                "legend": {
+                    "displayMode": "list",
+                    "placement": "bottom",
+                    "showLegend": true
+                },
+                "tooltip": {
+                    "mode": "multi",
+                    "sort": "desc"
+                }
+            },
+            "description": "Confirmed later: a failed bid that CSGOEmpire's active auctions showed as placed after all. The same bid also counts as failed.",
+            "interval": "5m",
+            "maxDataPoints": 80
+        },
+        {
+            "id": 12,
+            "type": "timeseries",
+            "title": "Bid latency",
+            "gridPos": {
+                "x": 12,
+                "y": 6,
+                "w": 12,
+                "h": 8
+            },
+            "datasource": {
+                "type": "loki",
+                "uid": "loki"
+            },
+            "targets": [
+                {
+                    "refId": "A",
+                    "datasource": {
+                        "type": "loki",
+                        "uid": "loki"
+                    },
+                    "expr": "quantile_over_time(0.5, {service=\"bot-cs\"} | event=~\"bid.placed|bid.rejected|bid.failed\" | json latencyMs=\"latencyMs\" | unwrap latencyMs | __error__=\"\" [$__auto]) by (service)",
+                    "queryType": "range",
+                    "legendFormat": "p50"
+                },
+                {
+                    "refId": "B",
+                    "datasource": {
+                        "type": "loki",
+                        "uid": "loki"
+                    },
+                    "expr": "quantile_over_time(0.95, {service=\"bot-cs\"} | event=~\"bid.placed|bid.rejected|bid.failed\" | json latencyMs=\"latencyMs\" | unwrap latencyMs | __error__=\"\" [$__auto]) by (service)",
+                    "queryType": "range",
+                    "legendFormat": "p95"
+                }
+            ],
+            "fieldConfig": {
+                "defaults": {
+                    "unit": "ms",
+                    "custom": {
+                        "drawStyle": "line",
+                        "lineWidth": 2,
+                        "fillOpacity": 8,
+                        "showPoints": "auto",
+                        "pointSize": 4,
+                        "spanNulls": true,
+                        "axisSoftMin": 0
+                    }
+                },
+                "overrides": [
+                    {
+                        "matcher": {
+                            "id": "byName",
+                            "options": "p50"
+                        },
+                        "properties": [
+                            {
+                                "id": "color",
+                                "value": {
+                                    "mode": "fixed",
+                                    "fixedColor": "blue"
+                                }
+                            }
+                        ]
+                    },
+                    {
+                        "matcher": {
+                            "id": "byName",
+                            "options": "p95"
+                        },
+                        "properties": [
+                            {
+                                "id": "color",
+                                "value": {
+                                    "mode": "fixed",
+                                    "fixedColor": "orange"
+                                }
+                            }
+                        ]
+                    }
+                ]
+            },
+            "options": {
+                "legend": {
+                    "displayMode": "list",
+                    "placement": "bottom",
+                    "showLegend": true
+                },
+                "tooltip": {
+                    "mode": "multi",
+                    "sort": "desc"
+                }
+            },
+            "description": "Time CSGOEmpire takes to answer a bid, whatever the answer.",
+            "interval": "15m",
+            "maxDataPoints": 80
+        },
+        {
+            "id": 13,
+            "type": "table",
+            "title": "Every rejected or failed bid, with CSGOEmpire's answer",
+            "gridPos": {
+                "x": 0,
+                "y": 14,
+                "w": 24,
+                "h": 11
+            },
+            "datasource": {
+                "type": "loki",
+                "uid": "loki"
+            },
+            "targets": [
+                {
+                    "refId": "A",
+                    "datasource": {
+                        "type": "loki",
+                        "uid": "loki"
+                    },
+                    "expr": "{service=\"bot-cs\"} | event=~\"bid.rejected|bid.failed\" | json status=\"status\", responseBody=\"responseBody\", networkError=\"networkError\", bidValue=\"bidValue\", latencyMs=\"latencyMs\", error=\"err.message\" | label_format noAnswer=`{{ if .responseBody }}{{ else if .networkError }}{{ .networkError }}{{ else }}{{ .error }}{{ end }}`",
+                    "queryType": "range",
+                    "maxLines": 5000
+                }
+            ],
+            "fieldConfig": {
+                "defaults": {
+                    "custom": {
+                        "align": "left",
+                        "filterable": true
+                    },
+                    "noValue": ""
+                },
+                "overrides": [
+                    {
+                        "matcher": {
+                            "id": "byName",
+                            "options": "Time"
+                        },
+                        "properties": [
+                            {
+                                "id": "custom.width",
+                                "value": 165
+                            }
+                        ]
+                    },
+                    {
+                        "matcher": {
+                            "id": "byName",
+                            "options": "Event"
+                        },
+                        "properties": [
+                            {
+                                "id": "custom.width",
+                                "value": 110
+                            }
+                        ]
+                    },
+                    {
+                        "matcher": {
+                            "id": "byName",
+                            "options": "Status"
+                        },
+                        "properties": [
+                            {
+                                "id": "custom.width",
+                                "value": 85
+                            }
+                        ]
+                    },
+                    {
+                        "matcher": {
+                            "id": "byName",
+                            "options": "No answer, because"
+                        },
+                        "properties": [
+                            {
+                                "id": "custom.width",
+                                "value": 180
+                            }
+                        ]
+                    },
+                    {
+                        "matcher": {
+                            "id": "byName",
+                            "options": "Bid (coin cents)"
+                        },
+                        "properties": [
+                            {
+                                "id": "custom.width",
+                                "value": 145
+                            }
+                        ]
+                    },
+                    {
+                        "matcher": {
+                            "id": "byName",
+                            "options": "Latency (ms)"
+                        },
+                        "properties": [
+                            {
+                                "id": "custom.width",
+                                "value": 130
+                            }
+                        ]
+                    },
+                    {
+                        "matcher": {
+                            "id": "byName",
+                            "options": "Deposit"
+                        },
+                        "properties": [
+                            {
+                                "id": "custom.width",
+                                "value": 110
+                            },
+                            {
+                                "id": "links",
+                                "value": [
+                                    {
+                                        "title": "Everything about this depositId",
+                                        "url": "/d/bot-cs-trace?var-depositId=${__value.raw}&var-tradeId=&var-traceId=&from=now-14d&to=now"
+                                    }
+                                ]
+                            }
+                        ]
+                    },
+                    {
+                        "matcher": {
+                            "id": "byName",
+                            "options": "Trace"
+                        },
+                        "properties": [
+                            {
+                                "id": "custom.width",
+                                "value": 90
+                            },
+                            {
+                                "id": "links",
+                                "value": [
+                                    {
+                                        "title": "Everything about this traceId",
+                                        "url": "/d/bot-cs-trace?var-traceId=${__value.raw}&var-depositId=&var-tradeId=&from=now-14d&to=now"
+                                    }
+                                ]
+                            }
+                        ]
+                    },
+                    {
+                        "matcher": {
+                            "id": "byName",
+                            "options": "Response body"
+                        },
+                        "properties": [
+                            {
+                                "id": "custom.cellOptions",
+                                "value": {
+                                    "type": "auto",
+                                    "wrapText": true
+                                }
+                            },
+                            {
+                                "id": "custom.inspect",
+                                "value": true
+                            }
+                        ]
+                    },
+                    {
+                        "matcher": {
+                            "id": "byName",
+                            "options": "No answer, because"
+                        },
+                        "properties": [
+                            {
+                                "id": "custom.cellOptions",
+                                "value": {
+                                    "type": "auto",
+                                    "wrapText": true
+                                }
+                            },
+                            {
+                                "id": "custom.inspect",
+                                "value": true
+                            }
+                        ]
+                    },
+                    {
+                        "matcher": {
+                            "id": "byName",
+                            "options": "Status"
+                        },
+                        "properties": [
+                            {
+                                "id": "mappings",
+                                "value": [
+                                    {
+                                        "type": "value",
+                                        "options": {
+                                            "400": {
+                                                "color": "yellow",
+                                                "index": 0
+                                            },
+                                            "429": {
+                                                "color": "orange",
+                                                "index": 1
+                                            }
+                                        }
+                                    },
+                                    {
+                                        "type": "regex",
+                                        "options": {
+                                            "pattern": "5..",
+                                            "result": {
+                                                "color": "red",
+                                                "index": 2
+                                            }
+                                        }
+                                    }
+                                ]
+                            },
+                            {
+                                "id": "custom.cellOptions",
+                                "value": {
+                                    "type": "color-text"
+                                }
+                            }
+                        ]
+                    }
+                ]
+            },
+            "options": {
+                "cellHeight": "sm",
+                "showHeader": true,
+                "sortBy": [
+                    {
+                        "displayName": "Time",
+                        "desc": true
+                    }
+                ]
+            },
+            "description": "HTTP 400 and 429 are logged as bid.rejected; every other status, or no answer, as bid.failed. Click a deposit to see its whole story.",
+            "transformations": [
+                {
+                    "id": "extractFields",
+                    "options": {
+                        "source": "labels",
+                        "format": "json",
+                        "replace": false,
+                        "keepTime": false
+                    }
+                },
+                {
+                    "id": "filterFieldsByName",
+                    "options": {
+                        "include": {
+                            "names": [
+                                "Time",
+                                "event",
+                                "status",
+                                "responseBody",
+                                "noAnswer",
+                                "bidValue",
+                                "latencyMs",
+                                "depositId",
+                                "traceId"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "id": "organize",
+                    "options": {
+                        "indexByName": {
+                            "Time": 0,
+                            "event": 1,
+                            "status": 2,
+                            "responseBody": 3,
+                            "noAnswer": 4,
+                            "bidValue": 5,
+                            "latencyMs": 6,
+                            "depositId": 7,
+                            "traceId": 8
+                        },
+                        "renameByName": {
+                            "Time": "Time",
+                            "event": "Event",
+                            "status": "Status",
+                            "responseBody": "Response body",
+                            "noAnswer": "No answer, because",
+                            "bidValue": "Bid (coin cents)",
+                            "latencyMs": "Latency (ms)",
+                            "depositId": "Deposit",
+                            "traceId": "Trace"
+                        },
+                        "excludeByName": {}
+                    }
+                }
+            ]
+        },
+        {
+            "id": 14,
+            "type": "table",
+            "title": "Most common answers to a refused bid",
+            "gridPos": {
+                "x": 0,
+                "y": 25,
+                "w": 24,
+                "h": 7
+            },
+            "datasource": {
+                "type": "loki",
+                "uid": "loki"
+            },
+            "targets": [
+                {
+                    "refId": "A",
+                    "datasource": {
+                        "type": "loki",
+                        "uid": "loki"
+                    },
+                    "expr": "sort_desc(sum by (event, status, noAnswer, responseBody) (count_over_time({service=\"bot-cs\"} | event=~\"bid.rejected|bid.failed\" | json status=\"status\", responseBody=\"responseBody\", networkError=\"networkError\", bidValue=\"bidValue\", latencyMs=\"latencyMs\", error=\"err.message\" | label_format noAnswer=`{{ if .responseBody }}{{ else if .networkError }}{{ .networkError }}{{ else }}{{ .error }}{{ end }}` [$__range])))",
+                    "queryType": "instant"
+                }
+            ],
+            "fieldConfig": {
+                "defaults": {
+                    "custom": {
+                        "align": "left"
+                    },
+                    "noValue": ""
+                },
+                "overrides": [
+                    {
+                        "matcher": {
+                            "id": "byName",
+                            "options": "Times"
+                        },
+                        "properties": [
+                            {
+                                "id": "custom.width",
+                                "value": 90
+                            }
+                        ]
+                    },
+                    {
+                        "matcher": {
+                            "id": "byName",
+                            "options": "Event"
+                        },
+                        "properties": [
+                            {
+                                "id": "custom.width",
+                                "value": 115
+                            }
+                        ]
+                    },
+                    {
+                        "matcher": {
+                            "id": "byName",
+                            "options": "Status"
+                        },
+                        "properties": [
+                            {
+                                "id": "custom.width",
+                                "value": 80
+                            }
+                        ]
+                    },
+                    {
+                        "matcher": {
+                            "id": "byName",
+                            "options": "No answer, because"
+                        },
+                        "properties": [
+                            {
+                                "id": "custom.width",
+                                "value": 200
+                            }
+                        ]
+                    },
+                    {
+                        "matcher": {
+                            "id": "byName",
+                            "options": "Response body"
+                        },
+                        "properties": [
+                            {
+                                "id": "custom.cellOptions",
+                                "value": {
+                                    "type": "auto",
+                                    "wrapText": true
+                                }
+                            },
+                            {
+                                "id": "custom.inspect",
+                                "value": true
+                            }
+                        ]
+                    }
+                ]
+            },
+            "options": {
+                "cellHeight": "sm",
+                "showHeader": true
+            },
+            "description": "The same answers, grouped and counted.",
+            "transformations": [
+                {
+                    "id": "organize",
+                    "options": {
+                        "excludeByName": {
+                            "Time": true
+                        },
+                        "indexByName": {
+                            "Value #A": 0,
+                            "event": 1,
+                            "status": 2,
+                            "noAnswer": 3,
+                            "responseBody": 4
+                        },
+                        "renameByName": {
+                            "Value #A": "Times",
+                            "event": "Event",
+                            "status": "Status",
+                            "noAnswer": "No answer, because",
+                            "responseBody": "Response body"
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "id": 15,
+            "type": "row",
+            "title": "Auctions",
+            "collapsed": false,
+            "gridPos": {
+                "x": 0,
+                "y": 32,
+                "w": 24,
+                "h": 1
+            },
+            "panels": []
+        },
+        {
+            "id": 16,
+            "type": "timeseries",
+            "title": "Auctions by outcome",
+            "gridPos": {
+                "x": 0,
+                "y": 33,
+                "w": 8,
+                "h": 10
+            },
+            "datasource": {
+                "type": "loki",
+                "uid": "loki"
+            },
+            "targets": [
+                {
+                    "refId": "A",
+                    "datasource": {
+                        "type": "loki",
+                        "uid": "loki"
+                    },
+                    "expr": "sum by (outcome) (count_over_time({service=\"bot-cs\"} | event=\"auction.finished\" | json outcome=\"outcome\" [$__auto]))",
+                    "queryType": "range",
+                    "legendFormat": "{{outcome}}"
+                }
+            ],
+            "fieldConfig": {
+                "defaults": {
+                    "unit": "none",
+                    "custom": {
+                        "drawStyle": "bars",
+                        "fillOpacity": 80,
+                        "lineWidth": 0,
+                        "stacking": {
+                            "mode": "normal",
+                            "group": "A"
+                        },
+                        "barAlignment": 0,
+                        "axisSoftMin": 0
+                    }
+                },
+                "overrides": [
+                    {
+                        "matcher": {
+                            "id": "byName",
+                            "options": "won"
+                        },
+                        "properties": [
+                            {
+                                "id": "color",
+                                "value": {
+                                    "mode": "fixed",
+                                    "fixedColor": "green"
+                                }
+                            },
+                            {
+                                "id": "displayName",
+                                "value": "Won"
+                            }
+                        ]
+                    },
+                    {
+                        "matcher": {
+                            "id": "byName",
+                            "options": "lost"
+                        },
+                        "properties": [
+                            {
+                                "id": "color",
+                                "value": {
+                                    "mode": "fixed",
+                                    "fixedColor": "red"
+                                }
+                            },
+                            {
+                                "id": "displayName",
+                                "value": "Lost"
+                            }
+                        ]
+                    },
+                    {
+                        "matcher": {
+                            "id": "byName",
+                            "options": "left"
+                        },
+                        "properties": [
+                            {
+                                "id": "color",
+                                "value": {
+                                    "mode": "fixed",
+                                    "fixedColor": "yellow"
+                                }
+                            },
+                            {
+                                "id": "displayName",
+                                "value": "Left"
+                            }
+                        ]
+                    },
+                    {
+                        "matcher": {
+                            "id": "byName",
+                            "options": "not_joined"
+                        },
+                        "properties": [
+                            {
+                                "id": "color",
+                                "value": {
+                                    "mode": "fixed",
+                                    "fixedColor": "text"
+                                }
+                            },
+                            {
+                                "id": "displayName",
+                                "value": "Not joined"
+                            }
+                        ]
+                    }
+                ]
+            },
+            "options": {
+                "legend": {
+                    "displayMode": "list",
+                    "placement": "bottom",
+                    "showLegend": true
+                },
+                "tooltip": {
+                    "mode": "multi",
+                    "sort": "desc"
+                }
+            },
+            "description": "Not joined: an approved auction in which no bid was accepted.",
+            "interval": "15m",
+            "maxDataPoints": 80
+        },
+        {
+            "id": 17,
+            "type": "table",
+            "title": "How each auction ended, and why",
+            "gridPos": {
+                "x": 8,
+                "y": 33,
+                "w": 16,
+                "h": 10
+            },
+            "datasource": {
+                "type": "loki",
+                "uid": "loki"
+            },
+            "targets": [
+                {
+                    "refId": "A",
+                    "datasource": {
+                        "type": "loki",
+                        "uid": "loki"
+                    },
+                    "expr": "{service=\"bot-cs\"} | event=\"auction.finished\" | json outcome=\"outcome\", leftReason=\"leftReason\", itemName=\"itemName\", maxBid=\"maxBid\", highestBid=\"highestBid\", rejected=\"bids.rejected\", failed=\"bids.failed\"",
+                    "queryType": "range",
+                    "maxLines": 500
+                }
+            ],
+            "fieldConfig": {
+                "defaults": {
+                    "custom": {
+                        "align": "left",
+                        "filterable": true
+                    },
+                    "noValue": ""
+                },
+                "overrides": [
+                    {
+                        "matcher": {
+                            "id": "byName",
+                            "options": "Time"
+                        },
+                        "properties": [
+                            {
+                                "id": "custom.width",
+                                "value": 165
+                            }
+                        ]
+                    },
+                    {
+                        "matcher": {
+                            "id": "byName",
+                            "options": "Outcome"
+                        },
+                        "properties": [
+                            {
+                                "id": "custom.width",
+                                "value": 95
+                            }
+                        ]
+                    },
+                    {
+                        "matcher": {
+                            "id": "byName",
+                            "options": "Why we left"
+                        },
+                        "properties": [
+                            {
+                                "id": "custom.width",
+                                "value": 160
+                            }
+                        ]
+                    },
+                    {
+                        "matcher": {
+                            "id": "byName",
+                            "options": "Our max"
+                        },
+                        "properties": [
+                            {
+                                "id": "custom.width",
+                                "value": 100
+                            }
+                        ]
+                    },
+                    {
+                        "matcher": {
+                            "id": "byName",
+                            "options": "Highest bid"
+                        },
+                        "properties": [
+                            {
+                                "id": "custom.width",
+                                "value": 115
+                            }
+                        ]
+                    },
+                    {
+                        "matcher": {
+                            "id": "byName",
+                            "options": "Refused"
+                        },
+                        "properties": [
+                            {
+                                "id": "custom.width",
+                                "value": 90
+                            }
+                        ]
+                    },
+                    {
+                        "matcher": {
+                            "id": "byName",
+                            "options": "Failed"
+                        },
+                        "properties": [
+                            {
+                                "id": "custom.width",
+                                "value": 80
+                            }
+                        ]
+                    },
+                    {
+                        "matcher": {
+                            "id": "byName",
+                            "options": "Deposit"
+                        },
+                        "properties": [
+                            {
+                                "id": "custom.width",
+                                "value": 110
+                            },
+                            {
+                                "id": "links",
+                                "value": [
+                                    {
+                                        "title": "Everything about this depositId",
+                                        "url": "/d/bot-cs-trace?var-depositId=${__value.raw}&var-tradeId=&var-traceId=&from=now-14d&to=now"
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                ]
+            },
+            "options": {
+                "cellHeight": "sm",
+                "showHeader": true,
+                "sortBy": [
+                    {
+                        "displayName": "Time",
+                        "desc": true
+                    }
+                ]
+            },
+            "description": "Lost: a rival held the highest bid at the end. Left: the next bid would pass our max. Not joined: our bids were rejected or failed. Values in coin cents. The latest 500.",
+            "transformations": [
+                {
+                    "id": "extractFields",
+                    "options": {
+                        "source": "labels",
+                        "format": "json",
+                        "replace": false,
+                        "keepTime": false
+                    }
+                },
+                {
+                    "id": "filterFieldsByName",
+                    "options": {
+                        "include": {
+                            "names": [
+                                "Time",
+                                "outcome",
+                                "leftReason",
+                                "itemName",
+                                "maxBid",
+                                "highestBid",
+                                "rejected",
+                                "failed",
+                                "depositId"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "id": "organize",
+                    "options": {
+                        "indexByName": {
+                            "Time": 0,
+                            "outcome": 1,
+                            "leftReason": 2,
+                            "itemName": 3,
+                            "maxBid": 4,
+                            "highestBid": 5,
+                            "rejected": 6,
+                            "failed": 7,
+                            "depositId": 8
+                        },
+                        "renameByName": {
+                            "Time": "Time",
+                            "outcome": "Outcome",
+                            "leftReason": "Why we left",
+                            "itemName": "Item",
+                            "maxBid": "Our max",
+                            "highestBid": "Highest bid",
+                            "rejected": "Refused",
+                            "failed": "Failed",
+                            "depositId": "Deposit"
+                        },
+                        "excludeByName": {}
+                    }
+                }
+            ]
+        },
+        {
+            "id": 18,
+            "type": "row",
+            "title": "Items",
+            "collapsed": false,
+            "gridPos": {
+                "x": 0,
+                "y": 43,
+                "w": 24,
+                "h": 1
+            },
+            "panels": []
+        },
+        {
+            "id": 19,
+            "type": "timeseries",
+            "title": "Items per minute",
+            "gridPos": {
+                "x": 0,
+                "y": 44,
+                "w": 12,
+                "h": 8
+            },
+            "datasource": {
+                "type": "loki",
+                "uid": "loki"
+            },
+            "targets": [
+                {
+                    "refId": "A",
+                    "datasource": {
+                        "type": "loki",
+                        "uid": "loki"
+                    },
+                    "expr": "sum(rate({service=\"bot-cs\"} | event=\"items.evaluated\" | json evaluated=\"evaluated\" | unwrap evaluated | __error__=\"\" [$__auto])) * 60",
+                    "queryType": "range",
+                    "legendFormat": "Evaluated"
+                },
+                {
+                    "refId": "B",
+                    "datasource": {
+                        "type": "loki",
+                        "uid": "loki"
+                    },
+                    "expr": "sum(rate({service=\"bot-cs\"} | event=\"items.evaluated\" | json approved=\"approved\" | unwrap approved | __error__=\"\" [$__auto])) * 60",
+                    "queryType": "range",
+                    "legendFormat": "Approved"
+                },
+                {
+                    "refId": "C",
+                    "datasource": {
+                        "type": "loki",
+                        "uid": "loki"
+                    },
+                    "expr": "sum(rate({service=\"bot-cs\"} | event=\"items.evaluated\" | json rejected=\"rejected\" | unwrap rejected | __error__=\"\" [$__auto])) * 60",
+                    "queryType": "range",
+                    "legendFormat": "Rejected"
+                },
+                {
+                    "refId": "D",
+                    "datasource": {
+                        "type": "loki",
+                        "uid": "loki"
+                    },
+                    "expr": "sum(rate({service=\"bot-cs\"} | event=\"items.evaluated\" | json skipped=\"skipped\" | unwrap skipped | __error__=\"\" [$__auto])) * 60",
+                    "queryType": "range",
+                    "legendFormat": "Skipped"
+                },
+                {
+                    "refId": "E",
+                    "datasource": {
+                        "type": "loki",
+                        "uid": "loki"
+                    },
+                    "expr": "sum(rate({service=\"bot-cs\"} | event=\"items.evaluated\" | json unwanted=\"unwanted\" | unwrap unwanted | __error__=\"\" [$__auto])) * 60",
+                    "queryType": "range",
+                    "legendFormat": "Not wanted"
+                }
+            ],
+            "fieldConfig": {
+                "defaults": {
+                    "unit": "none",
+                    "custom": {
+                        "drawStyle": "line",
+                        "lineWidth": 2,
+                        "fillOpacity": 8,
+                        "showPoints": "auto",
+                        "pointSize": 4,
+                        "spanNulls": false,
+                        "axisSoftMin": 0
+                    }
+                },
+                "overrides": [
+                    {
+                        "matcher": {
+                            "id": "byName",
+                            "options": "Evaluated"
+                        },
+                        "properties": [
+                            {
+                                "id": "color",
+                                "value": {
+                                    "mode": "fixed",
+                                    "fixedColor": "blue"
+                                }
+                            }
+                        ]
+                    },
+                    {
+                        "matcher": {
+                            "id": "byName",
+                            "options": "Approved"
+                        },
+                        "properties": [
+                            {
+                                "id": "color",
+                                "value": {
+                                    "mode": "fixed",
+                                    "fixedColor": "green"
+                                }
+                            }
+                        ]
+                    },
+                    {
+                        "matcher": {
+                            "id": "byName",
+                            "options": "Rejected"
+                        },
+                        "properties": [
+                            {
+                                "id": "color",
+                                "value": {
+                                    "mode": "fixed",
+                                    "fixedColor": "yellow"
+                                }
+                            }
+                        ]
+                    },
+                    {
+                        "matcher": {
+                            "id": "byName",
+                            "options": "Skipped"
+                        },
+                        "properties": [
+                            {
+                                "id": "color",
+                                "value": {
+                                    "mode": "fixed",
+                                    "fixedColor": "purple"
+                                }
+                            }
+                        ]
+                    },
+                    {
+                        "matcher": {
+                            "id": "byName",
+                            "options": "Not wanted"
+                        },
+                        "properties": [
+                            {
+                                "id": "color",
+                                "value": {
+                                    "mode": "fixed",
+                                    "fixedColor": "text"
+                                }
+                            }
+                        ]
+                    }
+                ]
+            },
+            "options": {
+                "legend": {
+                    "displayMode": "list",
+                    "placement": "bottom",
+                    "showLegend": true
+                },
+                "tooltip": {
+                    "mode": "multi",
+                    "sort": "desc"
+                }
+            },
+            "description": "From the bot's one-minute summaries. Evaluated = approved + rejected + skipped; items that match no wanted item are counted apart.",
+            "interval": "5m",
+            "maxDataPoints": 80
+        },
+        {
+            "id": 20,
+            "type": "barchart",
+            "title": "Main reasons items were rejected",
+            "gridPos": {
+                "x": 12,
+                "y": 44,
+                "w": 12,
+                "h": 8
+            },
+            "datasource": {
+                "type": "loki",
+                "uid": "loki"
+            },
+            "targets": [
+                {
+                    "refId": "A",
+                    "datasource": {
+                        "type": "loki",
+                        "uid": "loki"
+                    },
+                    "expr": "sum by (reason) (sum_over_time({service=\"bot-cs\"} | event=\"items.evaluated\" | json reason=\"topFailures[0].reason\", count=\"topFailures[0].count\" | reason!=\"\" | unwrap count | __error__=\"\" [$__range]))",
+                    "queryType": "instant"
+                },
+                {
+                    "refId": "B",
+                    "datasource": {
+                        "type": "loki",
+                        "uid": "loki"
+                    },
+                    "expr": "sum by (reason) (sum_over_time({service=\"bot-cs\"} | event=\"items.evaluated\" | json reason=\"topFailures[1].reason\", count=\"topFailures[1].count\" | reason!=\"\" | unwrap count | __error__=\"\" [$__range]))",
+                    "queryType": "instant"
+                },
+                {
+                    "refId": "C",
+                    "datasource": {
+                        "type": "loki",
+                        "uid": "loki"
+                    },
+                    "expr": "sum by (reason) (sum_over_time({service=\"bot-cs\"} | event=\"items.evaluated\" | json reason=\"topFailures[2].reason\", count=\"topFailures[2].count\" | reason!=\"\" | unwrap count | __error__=\"\" [$__range]))",
+                    "queryType": "instant"
+                },
+                {
+                    "refId": "D",
+                    "datasource": {
+                        "type": "loki",
+                        "uid": "loki"
+                    },
+                    "expr": "sum by (reason) (sum_over_time({service=\"bot-cs\"} | event=\"items.evaluated\" | json reason=\"topFailures[3].reason\", count=\"topFailures[3].count\" | reason!=\"\" | unwrap count | __error__=\"\" [$__range]))",
+                    "queryType": "instant"
+                },
+                {
+                    "refId": "E",
+                    "datasource": {
+                        "type": "loki",
+                        "uid": "loki"
+                    },
+                    "expr": "sum by (reason) (sum_over_time({service=\"bot-cs\"} | event=\"items.evaluated\" | json reason=\"topFailures[4].reason\", count=\"topFailures[4].count\" | reason!=\"\" | unwrap count | __error__=\"\" [$__range]))",
+                    "queryType": "instant"
+                }
+            ],
+            "fieldConfig": {
+                "defaults": {
+                    "color": {
+                        "mode": "fixed",
+                        "fixedColor": "blue"
+                    },
+                    "min": 0,
+                    "custom": {
+                        "fillOpacity": 80,
+                        "lineWidth": 0,
+                        "axisPlacement": "auto"
+                    }
+                },
+                "overrides": []
+            },
+            "options": {
+                "orientation": "horizontal",
+                "xField": "reason",
+                "showValue": "always",
+                "legend": {
+                    "showLegend": false,
+                    "displayMode": "list",
+                    "placement": "bottom"
+                },
+                "tooltip": {
+                    "mode": "single"
+                }
+            },
+            "description": "The five most common reasons of each minute, added up.",
+            "transformations": [
+                {
+                    "id": "merge",
+                    "options": {}
+                },
+                {
+                    "id": "calculateField",
+                    "options": {
+                        "mode": "reduceRow",
+                        "alias": "Items",
+                        "replaceFields": false,
+                        "reduce": {
+                            "reducer": "sum",
+                            "include": ["Value #A", "Value #B", "Value #C", "Value #D", "Value #E"]
+                        }
+                    }
+                },
+                {
+                    "id": "filterFieldsByName",
+                    "options": {
+                        "include": {
+                            "names": ["reason", "Items"]
+                        }
+                    }
+                },
+                {
+                    "id": "sortBy",
+                    "options": {
+                        "fields": {},
+                        "sort": [
+                            {
+                                "field": "Items",
+                                "desc": true
+                            }
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "id": 21,
+            "type": "row",
+            "title": "Deliveries",
+            "collapsed": false,
+            "gridPos": {
+                "x": 0,
+                "y": 52,
+                "w": 24,
+                "h": 1
+            },
+            "panels": []
+        },
+        {
+            "id": 22,
+            "type": "barchart",
+            "title": "Deliveries by outcome",
+            "gridPos": {
+                "x": 0,
+                "y": 53,
+                "w": 6,
+                "h": 8
+            },
+            "datasource": {
+                "type": "loki",
+                "uid": "loki"
+            },
+            "targets": [
+                {
+                    "refId": "A",
+                    "datasource": {
+                        "type": "loki",
+                        "uid": "loki"
+                    },
+                    "expr": "sum by (outcome) (count_over_time({service=\"bot-cs\"} | event=\"delivery.finished\" | json outcome=\"outcome\" [$__range]))",
+                    "queryType": "instant",
+                    "legendFormat": "{{outcome}}"
+                }
+            ],
+            "fieldConfig": {
+                "defaults": {
+                    "color": {
+                        "mode": "fixed",
+                        "fixedColor": "blue"
+                    },
+                    "min": 0,
+                    "custom": {
+                        "fillOpacity": 80,
+                        "lineWidth": 0,
+                        "axisPlacement": "auto"
+                    }
+                },
+                "overrides": []
+            },
+            "options": {
+                "orientation": "horizontal",
+                "xField": "outcome",
+                "showValue": "always",
+                "legend": {
+                    "showLegend": false,
+                    "displayMode": "list",
+                    "placement": "bottom"
+                },
+                "tooltip": {
+                    "mode": "single"
+                }
+            },
+            "description": "How the bot's tracking of each delivery ended.",
+            "transformations": [
+                {
+                    "id": "merge",
+                    "options": {}
+                },
+                {
+                    "id": "calculateField",
+                    "options": {
+                        "mode": "reduceRow",
+                        "alias": "Deliveries",
+                        "replaceFields": false,
+                        "reduce": {
+                            "reducer": "sum",
+                            "include": ["Value #A"]
+                        }
+                    }
+                },
+                {
+                    "id": "filterFieldsByName",
+                    "options": {
+                        "include": {
+                            "names": ["outcome", "Deliveries"]
+                        }
+                    }
+                },
+                {
+                    "id": "sortBy",
+                    "options": {
+                        "fields": {},
+                        "sort": [
+                            {
+                                "field": "Deliveries",
+                                "desc": true
+                            }
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "id": 23,
+            "type": "timeseries",
+            "title": "Time to accept a delivery",
+            "gridPos": {
+                "x": 6,
+                "y": 53,
+                "w": 9,
+                "h": 8
+            },
+            "datasource": {
+                "type": "loki",
+                "uid": "loki"
+            },
+            "targets": [
+                {
+                    "refId": "A",
+                    "datasource": {
+                        "type": "loki",
+                        "uid": "loki"
+                    },
+                    "expr": "quantile_over_time(0.5, {service=\"bot-cs\"} | event=\"delivery.finished\" | json timeToAcceptMs=\"timeToAcceptMs\" | timeToAcceptMs!=\"\" | unwrap timeToAcceptMs | __error__=\"\" [$__auto]) by (service)",
+                    "queryType": "range",
+                    "legendFormat": "p50"
+                },
+                {
+                    "refId": "B",
+                    "datasource": {
+                        "type": "loki",
+                        "uid": "loki"
+                    },
+                    "expr": "quantile_over_time(0.95, {service=\"bot-cs\"} | event=\"delivery.finished\" | json timeToAcceptMs=\"timeToAcceptMs\" | timeToAcceptMs!=\"\" | unwrap timeToAcceptMs | __error__=\"\" [$__auto]) by (service)",
+                    "queryType": "range",
+                    "legendFormat": "p95"
+                }
+            ],
+            "fieldConfig": {
+                "defaults": {
+                    "unit": "ms",
+                    "custom": {
+                        "drawStyle": "line",
+                        "lineWidth": 2,
+                        "fillOpacity": 8,
+                        "showPoints": "auto",
+                        "pointSize": 4,
+                        "spanNulls": true,
+                        "axisSoftMin": 0
+                    }
+                },
+                "overrides": [
+                    {
+                        "matcher": {
+                            "id": "byName",
+                            "options": "p50"
+                        },
+                        "properties": [
+                            {
+                                "id": "color",
+                                "value": {
+                                    "mode": "fixed",
+                                    "fixedColor": "blue"
+                                }
+                            }
+                        ]
+                    },
+                    {
+                        "matcher": {
+                            "id": "byName",
+                            "options": "p95"
+                        },
+                        "properties": [
+                            {
+                                "id": "color",
+                                "value": {
+                                    "mode": "fixed",
+                                    "fixedColor": "orange"
+                                }
+                            }
+                        ]
+                    }
+                ]
+            },
+            "options": {
+                "legend": {
+                    "displayMode": "list",
+                    "placement": "bottom",
+                    "showLegend": true
+                },
+                "tooltip": {
+                    "mode": "multi",
+                    "sort": "desc"
+                }
+            },
+            "description": "From the start of the delivery to accepting its Steam offer.",
+            "interval": "1h",
+            "maxDataPoints": 80
+        },
+        {
+            "id": 24,
+            "type": "barchart",
+            "title": "Why Steam offers were rejected",
+            "gridPos": {
+                "x": 15,
+                "y": 53,
+                "w": 9,
+                "h": 8
+            },
+            "datasource": {
+                "type": "loki",
+                "uid": "loki"
+            },
+            "targets": [
+                {
+                    "refId": "A",
+                    "datasource": {
+                        "type": "loki",
+                        "uid": "loki"
+                    },
+                    "expr": "sum by (reasons) (count_over_time({service=\"bot-cs\"} | event=\"delivery.offer_rejected\" | json reasons=\"reasons\" | label_format reasons=`{{ regexReplaceAll \"[^a-z_,]\" .reasons \"\" }}` [$__range]))",
+                    "queryType": "instant",
+                    "legendFormat": "{{reasons}}"
+                }
+            ],
+            "fieldConfig": {
+                "defaults": {
+                    "color": {
+                        "mode": "fixed",
+                        "fixedColor": "yellow"
+                    },
+                    "min": 0,
+                    "custom": {
+                        "fillOpacity": 80,
+                        "lineWidth": 0,
+                        "axisPlacement": "auto"
+                    }
+                },
+                "overrides": []
+            },
+            "options": {
+                "orientation": "horizontal",
+                "xField": "reasons",
+                "showValue": "always",
+                "legend": {
+                    "showLegend": false,
+                    "displayMode": "list",
+                    "placement": "bottom"
+                },
+                "tooltip": {
+                    "mode": "single"
+                }
+            },
+            "description": "Counted at every check, so an offer that stays open counts more than once. An offer with several reasons shows them together in one bar.",
+            "transformations": [
+                {
+                    "id": "merge",
+                    "options": {}
+                },
+                {
+                    "id": "calculateField",
+                    "options": {
+                        "mode": "reduceRow",
+                        "alias": "Rejections",
+                        "replaceFields": false,
+                        "reduce": {
+                            "reducer": "sum",
+                            "include": ["Value #A"]
+                        }
+                    }
+                },
+                {
+                    "id": "filterFieldsByName",
+                    "options": {
+                        "include": {
+                            "names": ["reasons", "Rejections"]
+                        }
+                    }
+                },
+                {
+                    "id": "sortBy",
+                    "options": {
+                        "fields": {},
+                        "sort": [
+                            {
+                                "field": "Rejections",
+                                "desc": true
+                            }
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "id": 25,
+            "type": "table",
+            "title": "Each delivery",
+            "gridPos": {
+                "x": 0,
+                "y": 61,
+                "w": 24,
+                "h": 8
+            },
+            "datasource": {
+                "type": "loki",
+                "uid": "loki"
+            },
+            "targets": [
+                {
+                    "refId": "A",
+                    "datasource": {
+                        "type": "loki",
+                        "uid": "loki"
+                    },
+                    "expr": "{service=\"bot-cs\"} | event=\"delivery.finished\" | json outcome=\"outcome\", acceptedOfferId=\"acceptedOfferId\", timeToAcceptMs=\"timeToAcceptMs\", checks=\"checks\", offersSeen=\"offersSeen\", rejectionReasons=\"rejectionReasons\", rateLimits=\"rateLimits\", failedChecks=\"failedChecks\"",
+                    "queryType": "range",
+                    "maxLines": 500
+                }
+            ],
+            "fieldConfig": {
+                "defaults": {
+                    "custom": {
+                        "align": "left",
+                        "filterable": true
+                    },
+                    "noValue": ""
+                },
+                "overrides": [
+                    {
+                        "matcher": {
+                            "id": "byName",
+                            "options": "Time"
+                        },
+                        "properties": [
+                            {
+                                "id": "custom.width",
+                                "value": 165
+                            }
+                        ]
+                    },
+                    {
+                        "matcher": {
+                            "id": "byName",
+                            "options": "Time to accept"
+                        },
+                        "properties": [
+                            {
+                                "id": "custom.width",
+                                "value": 145
+                            }
+                        ]
+                    },
+                    {
+                        "matcher": {
+                            "id": "byName",
+                            "options": "Checks"
+                        },
+                        "properties": [
+                            {
+                                "id": "custom.width",
+                                "value": 95
+                            }
+                        ]
+                    },
+                    {
+                        "matcher": {
+                            "id": "byName",
+                            "options": "Offers seen"
+                        },
+                        "properties": [
+                            {
+                                "id": "custom.width",
+                                "value": 120
+                            }
+                        ]
+                    },
+                    {
+                        "matcher": {
+                            "id": "byName",
+                            "options": "Rate limits"
+                        },
+                        "properties": [
+                            {
+                                "id": "custom.width",
+                                "value": 120
+                            }
+                        ]
+                    },
+                    {
+                        "matcher": {
+                            "id": "byName",
+                            "options": "Failed checks"
+                        },
+                        "properties": [
+                            {
+                                "id": "custom.width",
+                                "value": 130
+                            }
+                        ]
+                    },
+                    {
+                        "matcher": {
+                            "id": "byName",
+                            "options": "Trade"
+                        },
+                        "properties": [
+                            {
+                                "id": "custom.width",
+                                "value": 110
+                            },
+                            {
+                                "id": "links",
+                                "value": [
+                                    {
+                                        "title": "Everything about this tradeId",
+                                        "url": "/d/bot-cs-trace?var-tradeId=${__value.raw}&var-depositId=&var-traceId=&from=now-14d&to=now"
+                                    }
+                                ]
+                            }
+                        ]
+                    },
+                    {
+                        "matcher": {
+                            "id": "byName",
+                            "options": "Time to accept"
+                        },
+                        "properties": [
+                            {
+                                "id": "unit",
+                                "value": "ms"
+                            }
+                        ]
+                    }
+                ]
+            },
+            "options": {
+                "cellHeight": "sm",
+                "showHeader": true,
+                "sortBy": [
+                    {
+                        "displayName": "Time",
+                        "desc": true
+                    }
+                ]
+            },
+            "description": "The latest 500.",
+            "transformations": [
+                {
+                    "id": "extractFields",
+                    "options": {
+                        "source": "labels",
+                        "format": "json",
+                        "replace": false,
+                        "keepTime": false
+                    }
+                },
+                {
+                    "id": "convertFieldType",
+                    "options": {
+                        "conversions": [
+                            {
+                                "targetField": "timeToAcceptMs",
+                                "destinationType": "number"
+                            }
+                        ]
+                    }
+                },
+                {
+                    "id": "filterFieldsByName",
+                    "options": {
+                        "include": {
+                            "names": [
+                                "Time",
+                                "outcome",
+                                "acceptedOfferId",
+                                "timeToAcceptMs",
+                                "checks",
+                                "offersSeen",
+                                "rejectionReasons",
+                                "rateLimits",
+                                "failedChecks",
+                                "tradeId"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "id": "organize",
+                    "options": {
+                        "indexByName": {
+                            "Time": 0,
+                            "outcome": 1,
+                            "acceptedOfferId": 2,
+                            "timeToAcceptMs": 3,
+                            "checks": 4,
+                            "offersSeen": 5,
+                            "rejectionReasons": 6,
+                            "rateLimits": 7,
+                            "failedChecks": 8,
+                            "tradeId": 9
+                        },
+                        "renameByName": {
+                            "Time": "Time",
+                            "outcome": "Outcome",
+                            "acceptedOfferId": "Accepted offer",
+                            "timeToAcceptMs": "Time to accept",
+                            "checks": "Checks",
+                            "offersSeen": "Offers seen",
+                            "rejectionReasons": "Rejection reasons",
+                            "rateLimits": "Rate limits",
+                            "failedChecks": "Failed checks",
+                            "tradeId": "Trade"
+                        },
+                        "excludeByName": {}
+                    }
+                }
+            ]
+        },
+        {
+            "id": 26,
+            "type": "row",
+            "title": "Rate limits, errors and alerts",
+            "collapsed": false,
+            "gridPos": {
+                "x": 0,
+                "y": 69,
+                "w": 24,
+                "h": 1
+            },
+            "panels": []
+        },
+        {
+            "id": 27,
+            "type": "timeseries",
+            "title": "Rate limits (429)",
+            "gridPos": {
+                "x": 0,
+                "y": 70,
+                "w": 6,
+                "h": 11
+            },
+            "datasource": {
+                "type": "loki",
+                "uid": "loki"
+            },
+            "targets": [
+                {
+                    "refId": "A",
+                    "datasource": {
+                        "type": "loki",
+                        "uid": "loki"
+                    },
+                    "expr": "sum(count_over_time({service=\"bot-cs\"} | event=\"csgoempire.call_failed\" | json status=\"status\" | status=\"429\" [$__auto]))",
+                    "queryType": "range",
+                    "legendFormat": "CSGOEmpire"
+                },
+                {
+                    "refId": "B",
+                    "datasource": {
+                        "type": "loki",
+                        "uid": "loki"
+                    },
+                    "expr": "sum(count_over_time({service=\"bot-cs\"} | event=~\"steam.rate_limited|steam.call_failed\" | json rateLimited=\"rateLimited\" | event=\"steam.rate_limited\" or rateLimited=\"true\" [$__auto]))",
+                    "queryType": "range",
+                    "legendFormat": "Steam"
+                }
+            ],
+            "fieldConfig": {
+                "defaults": {
+                    "unit": "none",
+                    "custom": {
+                        "drawStyle": "bars",
+                        "fillOpacity": 80,
+                        "lineWidth": 0,
+                        "stacking": {
+                            "mode": "normal",
+                            "group": "A"
+                        },
+                        "barAlignment": 0,
+                        "axisSoftMin": 0
+                    }
+                },
+                "overrides": [
+                    {
+                        "matcher": {
+                            "id": "byName",
+                            "options": "CSGOEmpire"
+                        },
+                        "properties": [
+                            {
+                                "id": "color",
+                                "value": {
+                                    "mode": "fixed",
+                                    "fixedColor": "orange"
+                                }
+                            }
+                        ]
+                    },
+                    {
+                        "matcher": {
+                            "id": "byName",
+                            "options": "Steam"
+                        },
+                        "properties": [
+                            {
+                                "id": "color",
+                                "value": {
+                                    "mode": "fixed",
+                                    "fixedColor": "purple"
+                                }
+                            }
+                        ]
+                    }
+                ]
+            },
+            "options": {
+                "legend": {
+                    "displayMode": "list",
+                    "placement": "bottom",
+                    "showLegend": true
+                },
+                "tooltip": {
+                    "mode": "multi",
+                    "sort": "desc"
+                }
+            },
+            "interval": "15m",
+            "maxDataPoints": 80
+        },
+        {
+            "id": 28,
+            "type": "table",
+            "title": "Recent warnings, errors and alerts",
+            "gridPos": {
+                "x": 6,
+                "y": 70,
+                "w": 18,
+                "h": 11
+            },
+            "datasource": {
+                "type": "loki",
+                "uid": "loki"
+            },
+            "targets": [
+                {
+                    "refId": "A",
+                    "datasource": {
+                        "type": "loki",
+                        "uid": "loki"
+                    },
+                    "expr": "{service=\"bot-cs\"} | severity=~\"warn|error\" or alert!=\"\" | json reason=\"reason\", error=\"err.message\"",
+                    "queryType": "range",
+                    "maxLines": 500
+                }
+            ],
+            "fieldConfig": {
+                "defaults": {
+                    "custom": {
+                        "align": "left",
+                        "filterable": true
+                    },
+                    "noValue": ""
+                },
+                "overrides": [
+                    {
+                        "matcher": {
+                            "id": "byName",
+                            "options": "Time"
+                        },
+                        "properties": [
+                            {
+                                "id": "custom.width",
+                                "value": 165
+                            }
+                        ]
+                    },
+                    {
+                        "matcher": {
+                            "id": "byName",
+                            "options": "Severity"
+                        },
+                        "properties": [
+                            {
+                                "id": "custom.width",
+                                "value": 95
+                            }
+                        ]
+                    },
+                    {
+                        "matcher": {
+                            "id": "byName",
+                            "options": "Alert"
+                        },
+                        "properties": [
+                            {
+                                "id": "custom.width",
+                                "value": 90
+                            }
+                        ]
+                    },
+                    {
+                        "matcher": {
+                            "id": "byName",
+                            "options": "Event"
+                        },
+                        "properties": [
+                            {
+                                "id": "custom.width",
+                                "value": 180
+                            }
+                        ]
+                    },
+                    {
+                        "matcher": {
+                            "id": "byName",
+                            "options": "Reason"
+                        },
+                        "properties": [
+                            {
+                                "id": "custom.width",
+                                "value": 120
+                            }
+                        ]
+                    },
+                    {
+                        "matcher": {
+                            "id": "byName",
+                            "options": "Deposit"
+                        },
+                        "properties": [
+                            {
+                                "id": "custom.width",
+                                "value": 105
+                            },
+                            {
+                                "id": "links",
+                                "value": [
+                                    {
+                                        "title": "Everything about this depositId",
+                                        "url": "/d/bot-cs-trace?var-depositId=${__value.raw}&var-tradeId=&var-traceId=&from=now-14d&to=now"
+                                    }
+                                ]
+                            }
+                        ]
+                    },
+                    {
+                        "matcher": {
+                            "id": "byName",
+                            "options": "Trade"
+                        },
+                        "properties": [
+                            {
+                                "id": "custom.width",
+                                "value": 95
+                            },
+                            {
+                                "id": "links",
+                                "value": [
+                                    {
+                                        "title": "Everything about this tradeId",
+                                        "url": "/d/bot-cs-trace?var-tradeId=${__value.raw}&var-depositId=&var-traceId=&from=now-14d&to=now"
+                                    }
+                                ]
+                            }
+                        ]
+                    },
+                    {
+                        "matcher": {
+                            "id": "byName",
+                            "options": "Trace"
+                        },
+                        "properties": [
+                            {
+                                "id": "custom.width",
+                                "value": 90
+                            },
+                            {
+                                "id": "links",
+                                "value": [
+                                    {
+                                        "title": "Everything about this traceId",
+                                        "url": "/d/bot-cs-trace?var-traceId=${__value.raw}&var-depositId=&var-tradeId=&from=now-14d&to=now"
+                                    }
+                                ]
+                            }
+                        ]
+                    },
+                    {
+                        "matcher": {
+                            "id": "byName",
+                            "options": "Severity"
+                        },
+                        "properties": [
+                            {
+                                "id": "mappings",
+                                "value": [
+                                    {
+                                        "type": "value",
+                                        "options": {
+                                            "warn": {
+                                                "color": "yellow",
+                                                "index": 0
+                                            },
+                                            "error": {
+                                                "color": "red",
+                                                "index": 1
+                                            }
+                                        }
+                                    }
+                                ]
+                            },
+                            {
+                                "id": "custom.cellOptions",
+                                "value": {
+                                    "type": "color-text"
+                                }
+                            }
+                        ]
+                    }
+                ]
+            },
+            "options": {
+                "cellHeight": "sm",
+                "showHeader": true,
+                "sortBy": [
+                    {
+                        "displayName": "Time",
+                        "desc": true
+                    }
+                ]
+            },
+            "description": "Every line at warn or error, and every line with an alert field. Click an id to see its whole story. The latest 500.",
+            "transformations": [
+                {
+                    "id": "extractFields",
+                    "options": {
+                        "source": "labels",
+                        "format": "json",
+                        "replace": false,
+                        "keepTime": false
+                    }
+                },
+                {
+                    "id": "filterFieldsByName",
+                    "options": {
+                        "include": {
+                            "names": [
+                                "Time",
+                                "severity",
+                                "alert",
+                                "event",
+                                "error",
+                                "reason",
+                                "depositId",
+                                "tradeId",
+                                "traceId"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "id": "organize",
+                    "options": {
+                        "indexByName": {
+                            "Time": 0,
+                            "severity": 1,
+                            "alert": 2,
+                            "event": 3,
+                            "error": 4,
+                            "reason": 5,
+                            "depositId": 6,
+                            "tradeId": 7,
+                            "traceId": 8
+                        },
+                        "renameByName": {
+                            "Time": "Time",
+                            "severity": "Severity",
+                            "alert": "Alert",
+                            "event": "Event",
+                            "error": "Error",
+                            "reason": "Reason",
+                            "depositId": "Deposit",
+                            "tradeId": "Trade",
+                            "traceId": "Trace"
+                        },
+                        "excludeByName": {}
+                    }
+                }
+            ]
+        }
+    ]
+}

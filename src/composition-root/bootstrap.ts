@@ -10,6 +10,8 @@ import {
     HTTP_CONTROLLER,
     HTTP_SERVER,
     LOGGER,
+    OBSERVABILITY_PROBE,
+    TERMINAL,
     UNHANDLED_ERROR_TRAP,
 } from "@/packages/external/di/packages.identifiers";
 import type { EventBus } from "@/packages/application/event-bus";
@@ -37,11 +39,10 @@ import {
 } from "@/contexts/trading/deposit/external/di/deposit.identifiers";
 import { TRADE_RECONCILIATION_STARTUP } from "@/contexts/trade-records/external/di/trade-records.identifiers";
 import { CATALOG_LOADING_CONTROLLER } from "@/contexts/catalog/external/di/catalog.identifiers";
-import { ApiReferenceHttpController } from "@/packages/infrastructure/http/docs/api-reference.http-controller";
 import { APP_LOG_EVENTS } from "./app.log-events";
+import { StartupAnnouncer } from "./startup-announcer";
+import { StartupUrls } from "./startup-urls";
 import { SynchronizeAccountCommand } from "@/contexts/trading/bidding/application/synchronize-account/synchronize-account.command";
-
-const LOCAL_ORIGIN = "http://localhost";
 
 export class Bootstrap {
     constructor(private readonly container: Container) {}
@@ -122,14 +123,13 @@ export class Bootstrap {
     private async startHttpServer(): Promise<void> {
         await this.container.getAllAsync(HTTP_CONTROLLER);
         const httpServer = await this.container.getAsync(HTTP_SERVER);
-        const port = this.container.get(ENV).HTTP_PORT;
-        httpServer.listen(port);
-        this.announceApiDocs(port);
+        httpServer.listen(this.container.get(ENV).HTTP_PORT);
+        this.announceUrls();
     }
 
-    private announceApiDocs(port: number): void {
-        if (!this.container.isBound(API_REFERENCE_CONTROLLER)) return;
-        const url = `${LOCAL_ORIGIN}:${port}${ApiReferenceHttpController.PATH}`;
-        this.container.get(LOGGER).info(APP_LOG_EVENTS.DOCS_AVAILABLE, { url });
+    private announceUrls(): void {
+        const urls = StartupUrls.of(this.container.get(ENV), this.container.isBound(API_REFERENCE_CONTROLLER));
+        const announcer = new StartupAnnouncer(this.container.get(TERMINAL), this.container.get(OBSERVABILITY_PROBE));
+        void announcer.announce(urls);
     }
 }
