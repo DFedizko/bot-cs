@@ -16,6 +16,7 @@ const HEADER_VALUE = "account-1";
 const DEFAULT_HEADER_NAME = "x-client";
 const DEFAULT_HEADER_VALUE = "web";
 const QUERY = { page: 2, search: "ak" };
+const NAMES = ["Music Kit | Daniel Sadowski, Crimson Assault", "StatTrak™ AK-47 | Redline & 50%"];
 const NO_CONTENT = 204;
 const BAD_REQUEST = 400;
 const NOT_FOUND = 404;
@@ -55,6 +56,16 @@ describe("HttpClientAxiosAdapter", () => {
             await client.get<Item[]>(ITEMS_PATH, { query: QUERY });
 
             expect(Object.fromEntries(new URL(requests[0].url).searchParams)).toEqual({ page: "2", search: "ak" });
+        });
+
+        it("Should repeat a query parameter for each of its values", async () => {
+            const { requests, capture } = captureRequests();
+            mswServer.use(http.get(ITEMS_URL, ({ request }) => (capture(request), HttpResponse.json([ITEM]))));
+            const client = new HttpClientAxiosAdapter(TEST_BOT_API_URL);
+
+            await client.get<Item[]>(ITEMS_PATH, { query: { names: NAMES } });
+
+            expect([...new URL(requests[0].url).searchParams]).toEqual(NAMES.map((name) => ["names", name]));
         });
 
         it("Should send the request headers", async () => {

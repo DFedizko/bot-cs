@@ -7,13 +7,19 @@ import type { HttpMethod } from "@/shared/lib/http/http-method";
 import { mapAxiosError } from "./map-axios-error";
 
 const FETCH_ADAPTER = "fetch";
+const REPEAT_LISTS = { indexes: null };
 
 export class HttpClientAxiosAdapter extends HttpClient {
     private readonly http: AxiosInstance;
 
     constructor(baseUrl: string, options?: HttpClientOptions) {
         super();
-        this.http = axios.create({ adapter: FETCH_ADAPTER, baseURL: baseUrl, headers: options?.defaultHeaders });
+        this.http = axios.create({
+            adapter: FETCH_ADAPTER,
+            baseURL: baseUrl,
+            headers: options?.defaultHeaders,
+            paramsSerializer: REPEAT_LISTS,
+        });
     }
 
     get<TResult, THeaders extends HttpHeaders = HttpHeaders>(path: string, options?: HttpReadOptions<THeaders>) {

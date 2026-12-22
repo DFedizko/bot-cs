@@ -4,7 +4,7 @@ const HTTP_CLIENT_PORT = "HttpClient";
 
 export type HttpHeaders = Readonly<Record<string, string>>;
 
-export type HttpQuery = Readonly<Record<string, string | number | boolean | undefined>>;
+export type HttpQuery = Readonly<Record<string, string | number | boolean | ReadonlyArray<string> | undefined>>;
 
 export type HttpClientOptions = {
     defaultHeaders?: HttpHeaders;
