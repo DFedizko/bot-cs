@@ -60,6 +60,7 @@ import {
 
 const HTTP_CLIENT_PROVIDER = "axios";
 const NO_CORRELATION: LogCorrelation = {};
+const LOG_DESTINATION_GRACE_MS = 5_000;
 const STDOUT = 1;
 
 export class PackagesModule extends ContainerModule {
@@ -148,11 +149,11 @@ export class PackagesModule extends ContainerModule {
                 retentionDays: env.LOG_RETENTION_DAYS ?? DEFAULT_LOG_RETENTION_DAYS,
             }),
         );
-        return new LogDestinationFallbackDecorator(
-            transport,
-            () => pino.destination({ dest: STDOUT, sync: true }),
-            (error) => PackagesModule.reportLogFailure(error),
-        );
+        return new LogDestinationFallbackDecorator(transport, {
+            openFallback: () => pino.destination({ dest: STDOUT, sync: true }),
+            report: (error) => PackagesModule.reportLogFailure(error),
+            whenConfirmed: (confirm) => setTimeout(confirm, LOG_DESTINATION_GRACE_MS).unref(),
+        });
     }
 
     private static reportLogFailure(error: unknown): void {

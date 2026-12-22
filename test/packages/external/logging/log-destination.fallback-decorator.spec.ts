@@ -23,15 +23,16 @@ class StreamFake extends EventEmitter {
     }
 }
 
-const decorate = (primary = new StreamFake()) => {
-    const fallback = new StreamFake();
+const decorate = (primary = new StreamFake(), fallback = new StreamFake()) => {
     const reports: unknown[] = [];
-    const destination = new LogDestinationFallbackDecorator(
-        primary,
-        () => fallback,
-        (error) => reports.push(error),
-    );
-    return { primary, fallback, reports, destination };
+    const confirmations: (() => void)[] = [];
+    const destination = new LogDestinationFallbackDecorator(primary, {
+        openFallback: () => fallback,
+        report: (error) => reports.push(error),
+        whenConfirmed: (confirm) => confirmations.push(confirm),
+    });
+    const confirm = () => confirmations.forEach((confirmation) => confirmation());
+    return { primary, fallback, reports, destination, confirm };
 };
 
 describe("LogDestinationFallbackDecorator", () => {
@@ -75,5 +76,41 @@ describe("LogDestinationFallbackDecorator", () => {
         destination.flush(() => undefined);
 
         expect(primary.flushes).toBe(1);
+    });
+
+    it("Should never throw when the fallback breaks too", () => {
+        const { destination } = decorate(new StreamFake(true), new StreamFake(true));
+
+        const writing = () => destination.write(LINE);
+
+        expect(writing).not.toThrow();
+    });
+
+    it("Should survive an error the fallback emits", () => {
+        const { primary, fallback } = decorate();
+        primary.emit("error", BROKEN);
+
+        const failing = () => fallback.emit("error", BROKEN);
+
+        expect(failing).not.toThrow();
+    });
+
+    it("Should replay to the fallback the lines written before the primary was confirmed working", () => {
+        const { primary, fallback, destination } = decorate();
+        destination.write(LINE);
+
+        primary.emit("error", BROKEN);
+
+        expect(fallback.lines).toEqual([LINE]);
+    });
+
+    it("Should replay nothing the primary took once it was confirmed working", () => {
+        const { primary, fallback, destination, confirm } = decorate();
+        confirm();
+        destination.write(LINE);
+
+        primary.emit("error", BROKEN);
+
+        expect(fallback.lines).toEqual([]);
     });
 });
