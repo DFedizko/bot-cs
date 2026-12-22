@@ -49,6 +49,16 @@ const saleOf = (deposit: ReturnType<typeof mp7Deposit>) => {
         .toConstantValue(new CsgTradeHistoryHttpFakeAdapter({ deposits: [deposit] }));
     return container.get(TRADE_HISTORY_GATEWAY).findSale(MP7_DEPOSIT_ID);
 };
+const refundedSale = (): Transaction => {
+    const sale = creditTransaction({ at: SOLD_AT, stillBlocked: true });
+    const payment = { ...sale.data.metadata.partial_payment, refunded_at: "2026-12-03 10:00:00" };
+    const metadata = { ...sale.data.metadata, partial_payment: payment };
+    return { ...sale, data: { ...sale.data, metadata } } as Transaction;
+};
+const depositWithoutItem = (): Transaction => {
+    const sale = creditTransaction();
+    return { ...sale, data: { ...sale.data, metadata: {} } } as unknown as Transaction;
+};
 const unknownPurchase = () => {
     const purchase = purchaseTransaction({ at: SOLD_AT });
     return { ...purchase, data: { ...purchase.data, ...NEW_STATUS } };
@@ -74,6 +84,18 @@ describe("TradeHistoryGatewayCsgAdapter invoices", () => {
             const { syncedUntil } = await read(blocked, purchaseTransaction({ at: MP7_CREDITED_AT }));
 
             expect(syncedUntil).toBe(SOLD_AT);
+        });
+
+        it("Should sync past a sale whose blocked payment was refunded, without crediting it", async () => {
+            const { syncedUntil, credits } = await read(refundedSale(), purchaseTransaction({ at: MP7_CREDITED_AT }));
+
+            expect({ syncedUntil, credits }).toEqual({ syncedUntil: MP7_CREDITED_AT, credits: [] });
+        });
+
+        it("Should ignore a deposit that is not the sale of an item", async () => {
+            const { syncedUntil, credits } = await read(depositWithoutItem());
+
+            expect({ syncedUntil, credits }).toEqual({ syncedUntil: MP7_CREDITED_AT, credits: [] });
         });
 
         it.each([DECLINED, REVERSAL_DONE])("Should sync past a sale that ended as $status_name", async (state) => {

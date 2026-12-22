@@ -46,7 +46,12 @@ export class CsgInvoiceStatuses {
     }
 
     static isCredited(deposit: DepositInvoiceTransaction): boolean {
-        return deposit.data.status === CsgInvoiceStatuses.COMPLETE && !CsgInvoiceStatuses.isBlocked(deposit);
+        return (
+            CsgInvoiceStatuses.isItemSale(deposit) &&
+            deposit.data.status === CsgInvoiceStatuses.COMPLETE &&
+            !CsgInvoiceStatuses.isBlocked(deposit) &&
+            !CsgInvoiceStatuses.isRefunded(deposit)
+        );
     }
 
     static isPending(transaction: Transaction): boolean {
@@ -63,6 +68,10 @@ export class CsgInvoiceStatuses {
         return payment?.blocked_at != null && payment.unblocked_at == null;
     }
 
+    private static isRefunded({ data }: DepositInvoiceTransaction): boolean {
+        return data.metadata.partial_payment?.refunded_at != null;
+    }
+
     private static isFinal({ data }: InvoiceTransaction): boolean {
         return CsgInvoiceStatuses.FINAL.includes(data.status);
     }
@@ -72,7 +81,8 @@ export class CsgInvoiceStatuses {
     }
 
     private static isUnpaid(sale: DepositInvoiceTransaction): boolean {
-        if (sale.data.status === CsgInvoiceStatuses.COMPLETE) return CsgInvoiceStatuses.isBlocked(sale);
+        if (sale.data.status === CsgInvoiceStatuses.COMPLETE)
+            return CsgInvoiceStatuses.isBlocked(sale) && !CsgInvoiceStatuses.isRefunded(sale);
         return !CsgInvoiceStatuses.isFinal(sale);
     }
 }
