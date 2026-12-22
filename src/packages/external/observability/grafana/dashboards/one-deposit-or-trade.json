@@ -1,0 +1,344 @@
+{
+    "uid": "bot-cs-trace",
+    "title": "One deposit or trade",
+    "tags": ["bot-cs"],
+    "schemaVersion": 41,
+    "editable": false,
+    "graphTooltip": 1,
+    "timezone": "browser",
+    "time": {
+        "from": "now-14d",
+        "to": "now"
+    },
+    "refresh": "",
+    "templating": {
+        "list": [
+            {
+                "name": "depositId",
+                "label": "Deposit id",
+                "type": "textbox",
+                "query": "",
+                "current": {
+                    "text": "",
+                    "value": ""
+                }
+            },
+            {
+                "name": "tradeId",
+                "label": "Trade id",
+                "type": "textbox",
+                "query": "",
+                "current": {
+                    "text": "",
+                    "value": ""
+                }
+            },
+            {
+                "name": "traceId",
+                "label": "Trace id",
+                "type": "textbox",
+                "query": "",
+                "current": {
+                    "text": "",
+                    "value": ""
+                }
+            }
+        ]
+    },
+    "links": [
+        {
+            "title": "Bot overview",
+            "type": "link",
+            "url": "/d/bot-cs-overview",
+            "icon": "external link",
+            "targetBlank": false,
+            "keepTime": false
+        }
+    ],
+    "panels": [
+        {
+            "id": 1,
+            "type": "table",
+            "title": "What happened, in order",
+            "gridPos": {
+                "x": 0,
+                "y": 0,
+                "w": 24,
+                "h": 12
+            },
+            "datasource": {
+                "type": "loki",
+                "uid": "loki"
+            },
+            "targets": [
+                {
+                    "refId": "A",
+                    "datasource": {
+                        "type": "loki",
+                        "uid": "loki"
+                    },
+                    "expr": "{service=\"bot-cs\"} | (depositId!=\"\" and depositId=\"${depositId}\") or (tradeId!=\"\" and tradeId=\"${tradeId}\") or (traceId!=\"\" and traceId=\"${traceId}\") | json reason=\"reason\", outcome=\"outcome\", status=\"status\", error=\"err.message\"",
+                    "queryType": "range",
+                    "maxLines": 1000
+                }
+            ],
+            "fieldConfig": {
+                "defaults": {
+                    "custom": {
+                        "align": "left",
+                        "filterable": true
+                    },
+                    "noValue": ""
+                },
+                "overrides": [
+                    {
+                        "matcher": {
+                            "id": "byName",
+                            "options": "Time"
+                        },
+                        "properties": [
+                            {
+                                "id": "custom.width",
+                                "value": 190
+                            }
+                        ]
+                    },
+                    {
+                        "matcher": {
+                            "id": "byName",
+                            "options": "Severity"
+                        },
+                        "properties": [
+                            {
+                                "id": "custom.width",
+                                "value": 80
+                            }
+                        ]
+                    },
+                    {
+                        "matcher": {
+                            "id": "byName",
+                            "options": "Event"
+                        },
+                        "properties": [
+                            {
+                                "id": "custom.width",
+                                "value": 240
+                            }
+                        ]
+                    },
+                    {
+                        "matcher": {
+                            "id": "byName",
+                            "options": "Outcome"
+                        },
+                        "properties": [
+                            {
+                                "id": "custom.width",
+                                "value": 120
+                            }
+                        ]
+                    },
+                    {
+                        "matcher": {
+                            "id": "byName",
+                            "options": "Reason"
+                        },
+                        "properties": [
+                            {
+                                "id": "custom.width",
+                                "value": 160
+                            }
+                        ]
+                    },
+                    {
+                        "matcher": {
+                            "id": "byName",
+                            "options": "Status"
+                        },
+                        "properties": [
+                            {
+                                "id": "custom.width",
+                                "value": 80
+                            }
+                        ]
+                    },
+                    {
+                        "matcher": {
+                            "id": "byName",
+                            "options": "Deposit"
+                        },
+                        "properties": [
+                            {
+                                "id": "custom.width",
+                                "value": 110
+                            },
+                            {
+                                "id": "links",
+                                "value": [
+                                    {
+                                        "title": "Everything about this depositId",
+                                        "url": "/d/bot-cs-trace?var-depositId=${__value.raw}&var-tradeId=&var-traceId=&from=now-14d&to=now"
+                                    }
+                                ]
+                            }
+                        ]
+                    },
+                    {
+                        "matcher": {
+                            "id": "byName",
+                            "options": "Trade"
+                        },
+                        "properties": [
+                            {
+                                "id": "custom.width",
+                                "value": 100
+                            },
+                            {
+                                "id": "links",
+                                "value": [
+                                    {
+                                        "title": "Everything about this tradeId",
+                                        "url": "/d/bot-cs-trace?var-tradeId=${__value.raw}&var-depositId=&var-traceId=&from=now-14d&to=now"
+                                    }
+                                ]
+                            }
+                        ]
+                    },
+                    {
+                        "matcher": {
+                            "id": "byName",
+                            "options": "Trace"
+                        },
+                        "properties": [
+                            {
+                                "id": "custom.width",
+                                "value": 270
+                            },
+                            {
+                                "id": "links",
+                                "value": [
+                                    {
+                                        "title": "Everything about this traceId",
+                                        "url": "/d/bot-cs-trace?var-traceId=${__value.raw}&var-depositId=&var-tradeId=&from=now-14d&to=now"
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                ]
+            },
+            "options": {
+                "cellHeight": "sm",
+                "showHeader": true,
+                "sortBy": [
+                    {
+                        "displayName": "Time",
+                        "desc": false
+                    }
+                ]
+            },
+            "description": "Type a deposit id, a trade id or a trace id above. A won deposit and its delivery meet in trade_record.origin_decided, whose purchaseId is the trade id.",
+            "transformations": [
+                {
+                    "id": "extractFields",
+                    "options": {
+                        "source": "labels",
+                        "format": "json",
+                        "replace": false,
+                        "keepTime": false
+                    }
+                },
+                {
+                    "id": "filterFieldsByName",
+                    "options": {
+                        "include": {
+                            "names": [
+                                "Time",
+                                "severity",
+                                "event",
+                                "outcome",
+                                "reason",
+                                "status",
+                                "error",
+                                "depositId",
+                                "tradeId",
+                                "traceId"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "id": "organize",
+                    "options": {
+                        "indexByName": {
+                            "Time": 0,
+                            "severity": 1,
+                            "event": 2,
+                            "outcome": 3,
+                            "reason": 4,
+                            "status": 5,
+                            "error": 6,
+                            "depositId": 7,
+                            "tradeId": 8,
+                            "traceId": 9
+                        },
+                        "renameByName": {
+                            "Time": "Time",
+                            "severity": "Severity",
+                            "event": "Event",
+                            "outcome": "Outcome",
+                            "reason": "Reason",
+                            "status": "Status",
+                            "error": "Error",
+                            "depositId": "Deposit",
+                            "tradeId": "Trade",
+                            "traceId": "Trace"
+                        },
+                        "excludeByName": {}
+                    }
+                }
+            ]
+        },
+        {
+            "id": 2,
+            "type": "logs",
+            "title": "Every line in full",
+            "gridPos": {
+                "x": 0,
+                "y": 12,
+                "w": 24,
+                "h": 16
+            },
+            "datasource": {
+                "type": "loki",
+                "uid": "loki"
+            },
+            "targets": [
+                {
+                    "refId": "A",
+                    "datasource": {
+                        "type": "loki",
+                        "uid": "loki"
+                    },
+                    "expr": "{service=\"bot-cs\"} | (depositId!=\"\" and depositId=\"${depositId}\") or (tradeId!=\"\" and tradeId=\"${tradeId}\") or (traceId!=\"\" and traceId=\"${traceId}\")",
+                    "queryType": "range",
+                    "maxLines": 1000
+                }
+            ],
+            "fieldConfig": {
+                "defaults": {},
+                "overrides": []
+            },
+            "options": {
+                "showTime": true,
+                "sortOrder": "Ascending",
+                "enableLogDetails": true,
+                "wrapLogMessage": true,
+                "prettifyLogMessage": false,
+                "dedupStrategy": "none"
+            },
+            "description": "Open a line to see all its fields."
+        }
+    ]
+}
