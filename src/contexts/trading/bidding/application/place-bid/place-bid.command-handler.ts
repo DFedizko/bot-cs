@@ -16,7 +16,8 @@ import type { Logger } from "@/packages/application/logger";
 import type { AuctionParticipationRepository } from "../auction-participation.repository";
 import { AuctionParticipation } from "../../domain/auction-participation/auction-participation";
 import { ParticipationEnding } from "../../domain/auction-participation/participation-ending";
-import type { ParticipationEnder } from "../end-auction-participation/participation.ender";
+import { EndParticipationsCommand } from "../end-auction-participation/end-participations.command";
+import type { CommandBus } from "@/packages/application/command-bus";
 import { AuctionId } from "../../domain/auction-participation/auction-id";
 import { BIDDING_LOG_EVENTS } from "../bidding.log-events";
 
@@ -32,7 +33,7 @@ export class PlaceBidCommandHandler implements CommandHandler<PlaceBidCommand> {
         private readonly journal: AuctionJournal,
         private readonly clock: Clock,
         private readonly changes: AccountChanges,
-        private readonly ender: ParticipationEnder,
+        private readonly commandBus: Pick<CommandBus, "dispatch">,
     ) {}
 
     subscribedTo(): string {
@@ -120,8 +121,7 @@ export class PlaceBidCommandHandler implements CommandHandler<PlaceBidCommand> {
         if (maxBid === undefined) return;
         if (nextBid <= maxBid)
             return this.bid(new PlaceBidCommand({ auctionId, accountId, bidValue: nextBid, maxBid: command.maxBid }));
-        this.logResignation(auctionId, nextBid, maxBid);
-        if (participation) await this.ender.endAll([participation], ParticipationEnding.LEFT);
+        await this.resign(auctionId, nextBid, maxBid);
     }
 
     private async holdsAuction(auctionId: number): Promise<boolean> {
@@ -129,10 +129,11 @@ export class PlaceBidCommandHandler implements CommandHandler<PlaceBidCommand> {
         return accounts.some((account) => account.hasReservationFor(auctionId));
     }
 
-    private logResignation(auctionId: number, nextBid: number, maxBid: number): void {
+    private async resign(auctionId: number, nextBid: number, maxBid: number): Promise<void> {
         const reason = PlaceBidCommandHandler.NEXT_BID_ABOVE_MAX;
         this.logger.info(BIDDING_LOG_EVENTS.AUCTION_LEFT, { depositId: auctionId, reason, nextBid, maxBid });
         this.journal.left(auctionId, reason);
+        await this.commandBus.dispatch(new EndParticipationsCommand([auctionId], ParticipationEnding.LEFT));
     }
 
     private async confirmBid(account: Account, command: PlaceBidCommand, bidError: unknown): Promise<AuctionDTO> {
