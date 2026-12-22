@@ -65,6 +65,7 @@ import {
     AUCTION_JOURNAL,
     BIDDING_CLOCK,
     NEW_ITEM_CONTROLLER,
+    PARTICIPATION_ENDER,
     PLACE_BID_HANDLER,
     REMOVE_WANTED_ITEM_HANDLER,
     TOGGLE_WANTED_ITEM_HANDLER,
@@ -207,6 +208,7 @@ export class BiddingModule extends ContainerModule {
                 AUCTION_JOURNAL,
                 BIDDING_CLOCK,
                 ACCOUNT_CHANGES,
+                PARTICIPATION_ENDER,
             ])
             .inSingletonScope();
         bind(WITHDRAW_ITEM_HANDLER)
