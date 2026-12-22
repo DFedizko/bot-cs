@@ -77,7 +77,6 @@ export const PURCHASE_ATTEMPTS_DAO = identifier<PurchaseAttemptsDao>("TradeRecor
 export const SET_COST_HANDLER = identifier<CommandHandler<SetCostCommand>>("SetCostHandler");
 export const WRITE_NOTES_HANDLER = identifier<CommandHandler<WriteNotesCommand>>("WriteNotesHandler");
 export const CSG_TRADE_HISTORY_HTTP = identifier<CsgTradeHistoryHttp>("CsgTradeHistoryHttp");
-export const TRADE_HISTORY_BACKOFF = identifier<RetryPolicy>("TradeHistoryBackoff");
 export const TRADE_HISTORY_GATEWAY = identifier<TradeHistoryGateway>("TradeHistoryGateway");
 export const TRADE_RECORD_SYNC_CURSORS_DAO = identifier<SyncCursorsDao>("TradeRecordSyncCursorsDao");
 export const TRADES_RECONCILER = identifier<TradesReconciler>("TradesReconciler");

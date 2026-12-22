@@ -8,10 +8,7 @@ import { testContainer } from "@/__builders__/test-container.builder";
 import {
     CSG_TRADE_HISTORY_HTTP,
     TRADE_HISTORY_GATEWAY,
-    TRADE_RECORD_TIMER,
 } from "@/contexts/trade-records/external/di/trade-records.identifiers";
-import type { TimerFakeAdapter } from "@/packages/external/scheduling/timer.fake-adapter";
-import { HttpError } from "@/packages/infrastructure/http/errors/http.error";
 import {
     CsgTradeHistoryHttpFakeAdapter,
     type CsgTradeHistoryScenario,
@@ -56,8 +53,6 @@ const AFTER_THE_WIN = WON_AT + 3_600_000;
 const MP7_ABOVE_RECOMMENDED_BPS = -373;
 const UNKNOWN_DEPOSIT_ID = 1;
 const PAGE_SIZE = 20;
-const RATE_LIMITED_TWICE = 2;
-const ALWAYS_RATE_LIMITED = 100;
 const PENDING_AT = MP7_CREDITED_AT - 1;
 const SUGGESTED_IN_CENTS_BY_MISTAKE = 44;
 const ANOTHER_ITEM_ID = 302266626;
@@ -170,21 +165,6 @@ describe("TradeHistoryGatewayCsgAdapter", () => {
             const { syncedUntil } = await container.get(TRADE_HISTORY_GATEWAY).readSince(MP7_CREDITED_AT);
 
             expect(syncedUntil).toBe(MP7_CREDITED_AT);
-        });
-
-        it("Should back off and try again while CSGOEmpire rate limits the account", async () => {
-            withHistory({ transactions: [creditTransaction()], rateLimitedCalls: RATE_LIMITED_TWICE });
-
-            const { credits } = await container.get(TRADE_HISTORY_GATEWAY).readSince(LONG_AGO);
-
-            const timer = container.get(TRADE_RECORD_TIMER) as TimerFakeAdapter;
-            expect({ credits: credits.length, waits: timer.delays }).toEqual({ credits: 1, waits: [1_000, 2_000] });
-        });
-
-        it("Should give up when the rate limit never ends", async () => {
-            withHistory({ rateLimitedCalls: ALWAYS_RATE_LIMITED });
-
-            await expect(container.get(TRADE_HISTORY_GATEWAY).readSince(LONG_AGO)).rejects.toBeInstanceOf(HttpError);
         });
     });
 
