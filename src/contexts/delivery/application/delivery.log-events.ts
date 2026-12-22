@@ -23,6 +23,7 @@ export const DELIVERY_LOG_EVENTS = {
     NOT_DISPUTED: "delivery.not_disputed",
     STEP_FAILED: "delivery.step_failed",
     FINISHED: "delivery.finished",
+    PURCHASE_ENDED: "delivery.purchase_ended",
     TRADE_UNHANDLED: "delivery.trade_unhandled",
     NO_ASSET_ID: "delivery.no_asset_id",
     RESUME_FAILED: "delivery.resume_failed",

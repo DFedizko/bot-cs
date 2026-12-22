@@ -16,6 +16,7 @@ import type { Logger } from "@/packages/application/logger";
 import type { DeliveryRepository } from "../../application/delivery.repository";
 import type { DeliveryTrackers, TrackedDelivery } from "../../application/delivery-trackers";
 import { TrackDeliveryCommandHandler } from "../../application/track-delivery/track-delivery.command-handler";
+import { EndPurchaseCommandHandler } from "../../application/end-purchase/end-purchase.command-handler";
 import { StopDeliveryTrackingCommandHandler } from "../../application/stop-delivery-tracking/stop-delivery-tracking.command-handler";
 import { OnDeliveryEndedStopTracking } from "../../application/stop-delivery-tracking/on-delivery-ended-stop-tracking";
 import { DeliveryReceivedEvent } from "../../domain/delivery/events/delivery-received.event";
@@ -45,6 +46,7 @@ import {
     DELIVERY_REPOSITORY,
     DELIVERY_TRACKERS,
     SCHEDULER,
+    END_PURCHASE_HANDLER,
     STOP_TRACKING_HANDLER,
     TRACK_DELIVERY_HANDLER,
     TRACKING_OPTIONS,
@@ -55,7 +57,7 @@ const MS_IN_MINUTE = 60 * MS_IN_SECOND;
 const DEFAULT_CHECK_INTERVAL_SECONDS = 45;
 const DEFAULT_MAX_WAIT_MINUTES = 60;
 const MAX_BACKOFF_MINUTES = 10;
-const COMMAND_HANDLERS = [TRACK_DELIVERY_HANDLER, STOP_TRACKING_HANDLER];
+const COMMAND_HANDLERS = [TRACK_DELIVERY_HANDLER, STOP_TRACKING_HANDLER, END_PURCHASE_HANDLER];
 const DELIVERY_ENDING_EVENTS = [
     DeliveryReceivedEvent.EVENT_NAME,
     DeliveryDisputedEvent.EVENT_NAME,
@@ -99,6 +101,12 @@ export class DeliveryTrackingModule extends ContainerModule {
                 (repo: DeliveryRepository, trackers: DeliveryTrackers, logger: Logger, journal: DeliveryJournal) =>
                     new TrackDeliveryCommandHandler(repo, trackers, logger, journal),
                 [DELIVERY_REPOSITORY, DELIVERY_TRACKERS, LOGGER, DELIVERY_JOURNAL],
+            )
+            .inSingletonScope();
+        bind(END_PURCHASE_HANDLER)
+            .toResolvedValue(
+                (bus: EventBus, logger: Logger) => new EndPurchaseCommandHandler(bus, logger),
+                [ASYNC_EVENT_BUS, LOGGER],
             )
             .inSingletonScope();
         bind(STOP_TRACKING_HANDLER)

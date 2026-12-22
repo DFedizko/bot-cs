@@ -37,6 +37,7 @@ import type { CsgTradeTrackingHttp } from "../../infrastructure/http/csgoempire/
 import type { SteamSessions } from "../../infrastructure/steam/steam-sessions";
 import type { DeliveryTrackers } from "../../application/delivery-trackers";
 import type { TrackDeliveryCommand } from "../../application/track-delivery/track-delivery.command";
+import type { EndPurchaseCommand } from "../../application/end-purchase/end-purchase.command";
 import type { StopDeliveryTrackingCommand } from "../../application/stop-delivery-tracking/stop-delivery-tracking.command";
 import type { Scheduler } from "../../infrastructure/tracking/scheduler";
 import type { Clock } from "../../infrastructure/tracking/clock";
@@ -105,6 +106,7 @@ export const DELIVERY_JOURNAL = identifier<DeliveryJournal>("DeliveryJournal");
 export const TRACKING_OPTIONS = identifier<TrackingOptions>("TrackingOptions");
 export const DELIVERY_TRACKERS = identifier<DeliveryTrackers>("DeliveryTrackers");
 export const TRACK_DELIVERY_HANDLER = identifier<CommandHandler<TrackDeliveryCommand>>("TrackDeliveryHandler");
+export const END_PURCHASE_HANDLER = identifier<CommandHandler<EndPurchaseCommand>>("EndPurchaseHandler");
 export const STOP_TRACKING_HANDLER =
     identifier<CommandHandler<StopDeliveryTrackingCommand>>("StopDeliveryTrackingHandler");
 export const CSG_DELIVERY_WS_CLIENT = identifier<CsgDeliveryWsClient>("CsgDeliveryWsClient");
