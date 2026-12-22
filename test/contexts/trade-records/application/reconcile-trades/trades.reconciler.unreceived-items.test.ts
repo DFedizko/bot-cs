@@ -10,19 +10,26 @@ import { projectionOf, saved } from "../__builders__/saved-trade-record.builder"
 import {
     acceptedWithdrawal,
     auctionWin,
-    declinedAfterWinning,
+    DISPUTE_REFUNDED_AT,
     disputedWithdrawal,
     HANDED_OVER_AT,
+    neverSentSettled,
     neverSentWithdrawal,
-    REVERSED_AT,
+    refundedWin,
+    WON_AT,
     wonWithdrawal,
 } from "../../external/http/csgoempire/__mocks__/auction-purchases.mock";
 import { ACCOUNT_ID } from "../../external/http/csgoempire/__mocks__/transactions.mock";
 import { withHistory, wonOnItsWay } from "./__builders__/reconciled-records.builder";
 
 const DAY_MS = 86_400_000;
+const JUST_REFUNDED = DISPUTE_REFUNDED_AT + 1;
 const RECEIVED = "trade_record.received";
 const REVERSED = "trade_record.reversed";
+const NEVER_SENT_TRADES = [
+    { trade: "in its reversal window", withdrawal: neverSentWithdrawal() },
+    { trade: "completed", withdrawal: neverSentSettled() },
+];
 const RECEIVED_TRADES = [
     { trade: "verified as accepted", withdrawal: acceptedWithdrawal() },
     { trade: "without a verification", withdrawal: wonWithdrawal() },
@@ -36,11 +43,11 @@ let container: Container;
 describe("TradesReconciler unreceived items", () => {
     beforeEach(() => {
         container = testContainer();
-        jest.spyOn(container.get(CLOCK), "now").mockReturnValue(REVERSED_AT + DAY_MS);
+        jest.spyOn(container.get(CLOCK), "now").mockReturnValue(WON_AT + DAY_MS);
     });
 
-    it("Should keep as arriving an item the seller never sent", async () => {
-        withHistory(container, { transactions: [auctionWin()], withdrawals: [neverSentWithdrawal()] });
+    it.each(NEVER_SENT_TRADES)("Should keep as arriving a never sent item $trade", async ({ withdrawal }) => {
+        withHistory(container, { transactions: [auctionWin()], withdrawals: [withdrawal] });
 
         await reconcile();
 
@@ -67,12 +74,13 @@ describe("TradesReconciler unreceived items", () => {
     });
 
     it("Should cancel, not reverse, a never sent item once its dispute is refunded", async () => {
+        jest.spyOn(container.get(CLOCK), "now").mockReturnValue(JUST_REFUNDED);
         const history = withHistory(container, {
             transactions: [auctionWin()],
             withdrawals: [neverSentWithdrawal()],
         });
         await reconcile();
-        history.replaceWith(...declinedAfterWinning());
+        history.replaceWith(...refundedWin());
         history.knowWithdrawals(disputedWithdrawal());
 
         await reconcile();
