@@ -71,12 +71,12 @@ export class BidPlacer {
         const { nextBid } = refusal;
         const maxBid = await this.findMaxBid(bid);
         await this.refund(account, bid);
-        const verdict = attempt.judge({ nextBid, maxBid, availableBalance: account.getAvailableAmount() });
-        this.log.outpaced(bid, refusal, verdict, maxBid);
+        const availableBalance = account.getAvailableAmount();
+        const verdict = attempt.judge({ nextBid, maxBid, availableBalance });
+        this.log.outpaced(bid, refusal, { verdict, maxBid, availableBalance });
         const nextTry = { ...bid, bidValue: nextBid };
         if (verdict === RefusalVerdict.BID_AGAIN) return this.attempt(account, nextTry, attempt.raiseTo(nextBid));
         if (verdict === RefusalVerdict.NOT_HIGHER) throw refusal;
-        if (verdict === RefusalVerdict.UNAFFORDABLE) this.log.unaffordable(nextTry, account);
         if (verdict === RefusalVerdict.ABOVE_MAX && maxBid !== undefined) await this.leave(nextTry, maxBid);
     }
 

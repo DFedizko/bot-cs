@@ -7,14 +7,16 @@ import type { PlaceBidCommand } from "./place-bid.command";
 
 export type Bid = Pick<PlaceBidCommand, "auctionId" | "accountId" | "bidValue" | "maxBid">;
 
+type RefusalJudgement = { verdict: RefusalVerdict; maxBid?: number; availableBalance: number };
+
 const STOP = "stop";
 
 export class BidLog {
     constructor(private readonly logger: Logger) {}
 
-    outpaced(bid: Bid, refusal: OutpacedBidError, verdict: RefusalVerdict, maxBid?: number): void {
+    outpaced(bid: Bid, refusal: OutpacedBidError, judgement: RefusalJudgement): void {
         const { nextBid, answer } = refusal;
-        const fields = { ...this.describe(bid), nextBid, maxBid, ...this.decisionOf(verdict), ...answer };
+        const fields = { ...this.describe(bid), nextBid, ...this.decisionOf(judgement), ...answer };
         this.logger.warn(BIDDING_LOG_EVENTS.BID_REJECTED, fields, refusal);
     }
 
@@ -43,9 +45,10 @@ export class BidLog {
         this.logger.error(BIDDING_LOG_EVENTS.PARTICIPATION_UNSAVED, this.describe(bid), error);
     }
 
-    private decisionOf(verdict: RefusalVerdict) {
-        if (verdict === RefusalVerdict.BID_AGAIN) return { decision: verdict };
-        return { decision: STOP, stopReason: verdict };
+    private decisionOf({ verdict, maxBid, availableBalance }: RefusalJudgement) {
+        if (verdict === RefusalVerdict.BID_AGAIN) return { maxBid, decision: verdict };
+        const isUnaffordable = verdict === RefusalVerdict.UNAFFORDABLE;
+        return { maxBid, decision: STOP, stopReason: verdict, ...(isUnaffordable && { availableBalance }) };
     }
 
     private describe({ auctionId, bidValue }: Bid) {

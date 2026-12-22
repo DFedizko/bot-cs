@@ -130,11 +130,8 @@ describe("PlaceBidCommandHandler when a rival bids first", () => {
         await place(openingBid(BID, MAX_BID));
 
         expect([bids(), await reservedCoins(container)]).toEqual([[BID], NOTHING_RESERVED]);
-        expect(logged(container).entriesOf(BIDDING_LOG_EVENTS.BID_UNAFFORDABLE)[0]?.fields).toEqual({
-            depositId: AUCTION_ID,
-            bidValue: NEXT_BID,
-            availableBalance: BID,
-        });
+        expect(refusals()[0]?.fields).toMatchObject({ stopReason: "insufficient_balance", availableBalance: BID });
+        expect(logged(container).entriesOf(BIDDING_LOG_EVENTS.BID_UNAFFORDABLE)).toEqual([]);
     });
 
     it("Should bid the next value with a balance that covers it but not both bids", async () => {

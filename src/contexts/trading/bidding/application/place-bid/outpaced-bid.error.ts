@@ -13,15 +13,19 @@ type OutpacedBid = {
 
 export class OutpacedBidError extends BidRejectedError {
     readonly nextBid: number;
-    readonly answer?: RefusalAnswer;
+    readonly #refused: OutpacedBid;
 
-    constructor(private readonly refused: OutpacedBid) {
+    constructor(refused: OutpacedBid) {
         super(refused.auctionId, refused.bidValue, refused.reason, refused.cause);
         this.nextBid = refused.nextBid;
-        this.answer = refused.answer;
+        this.#refused = refused;
+    }
+
+    get answer(): RefusalAnswer | undefined {
+        return this.#refused.answer;
     }
 
     withAnswer(answer: RefusalAnswer): OutpacedBidError {
-        return new OutpacedBidError({ ...this.refused, answer });
+        return new OutpacedBidError({ ...this.#refused, answer });
     }
 }
