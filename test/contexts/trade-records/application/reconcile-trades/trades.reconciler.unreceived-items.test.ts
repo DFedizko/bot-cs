@@ -16,7 +16,7 @@ import {
     neverSentSettled,
     neverSentWithdrawal,
     refundedWin,
-    WON_AT,
+    PROTECTION_ENDS_AT,
     wonWithdrawal,
 } from "../../external/http/csgoempire/__mocks__/auction-purchases.mock";
 import { ACCOUNT_ID } from "../../external/http/csgoempire/__mocks__/transactions.mock";
@@ -43,7 +43,7 @@ let container: Container;
 describe("TradesReconciler unreceived items", () => {
     beforeEach(() => {
         container = testContainer();
-        jest.spyOn(container.get(CLOCK), "now").mockReturnValue(WON_AT + DAY_MS);
+        jest.spyOn(container.get(CLOCK), "now").mockReturnValue(PROTECTION_ENDS_AT + DAY_MS);
     });
 
     it.each(NEVER_SENT_TRADES)("Should keep as arriving a never sent item $trade", async ({ withdrawal }) => {
