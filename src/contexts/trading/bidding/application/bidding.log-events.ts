@@ -17,6 +17,8 @@ export const BIDDING_LOG_EVENTS = {
     AUCTION_LEFT: "auction.left",
     AUCTION_UNTRACKED: "auction.untracked",
     PARTICIPATION_UNSAVED: "auction.participation_unsaved",
+    PARTICIPATION_UNREMOVED: "auction.participation_unremoved",
+    PARTICIPATIONS_UNRESUMED: "auction.participations_unresumed",
     PARTICIPATION_RESUMED: "auction.participation_resumed",
     PARTICIPATION_ENDED: "auction.participation_ended",
     AUCTION_FINISHED: "auction.finished",

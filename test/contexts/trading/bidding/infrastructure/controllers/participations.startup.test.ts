@@ -9,12 +9,18 @@ import { ParticipationsStartup } from "@/contexts/trading/bidding/infrastructure
 
 const ACCOUNT_ID = 1;
 const FAILURE = "csgoempire is down";
-const { SWEEP_INTERVAL_MS } = ParticipationsStartup;
+const { SWEEP_INTERVAL_MS, RETRY_DELAY_MS, MAX_ATTEMPTS } = ParticipationsStartup;
 
 const timer = () => container.get(BIDDING_TIMER) as HeldTimerFakeAdapter;
 const busThat = (settle: () => Promise<void>) =>
     jest.spyOn(container.get(COMMAND_BUS), "dispatch").mockImplementation(settle);
 const start = () => container.get(PARTICIPATIONS_STARTUP).start(ACCOUNT_ID);
+const runNext = async () => {
+    timer().runNext();
+    await Bun.sleep(0);
+};
+const resumesIn = (calls: unknown[][]) =>
+    calls.filter(([command]) => command instanceof ResumeParticipationsCommand).length;
 
 let container: Container;
 
@@ -32,9 +38,34 @@ describe("ParticipationsStartup", () => {
         expect(timer().delays).toEqual([SWEEP_INTERVAL_MS]);
     });
 
-    it("Should keep sweeping, even when resuming and a sweep failed", async () => {
-        const dispatchSpy = busThat(() => Promise.reject(new Error(FAILURE)));
+    it("Should resume again a little later when resuming failed, until it succeeds", async () => {
+        const dispatchSpy = busThat(() => Promise.resolve()).mockRejectedValueOnce(new Error(FAILURE));
+
         await start();
+        const { delays } = timer();
+        await runNext();
+        await runNext();
+
+        expect(delays).toEqual([SWEEP_INTERVAL_MS, RETRY_DELAY_MS]);
+        expect([resumesIn(dispatchSpy.mock.calls), timer().delays]).toEqual([2, [SWEEP_INTERVAL_MS]]);
+    });
+
+    it("Should give up resuming after a few attempts", async () => {
+        const dispatchSpy = busThat(() => Promise.reject(new Error(FAILURE)));
+
+        await start();
+        await Array.from({ length: MAX_ATTEMPTS * 2 }).reduce<Promise<void>>(
+            (previous) => previous.then(runNext),
+            Promise.resolve(),
+        );
+
+        expect(resumesIn(dispatchSpy.mock.calls)).toBe(MAX_ATTEMPTS);
+    });
+
+    it("Should keep sweeping even when a sweep failed", async () => {
+        const dispatchSpy = busThat(() => Promise.resolve());
+        await start();
+        dispatchSpy.mockRejectedValue(new Error(FAILURE));
 
         timer().runNext();
         timer().runNext();

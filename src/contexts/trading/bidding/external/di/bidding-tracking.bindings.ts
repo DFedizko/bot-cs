@@ -105,8 +105,9 @@ const bindControllers = ({ bind }: ContainerModuleLoadOptions): void => {
         .inSingletonScope();
     bind(PARTICIPATIONS_STARTUP)
         .toResolvedValue(
-            (dispatcher: CommandDispatcher, timer: Timer) => new ParticipationsStartup(dispatcher, timer),
-            [COMMAND_DISPATCHER, BIDDING_TIMER],
+            (bus: CommandBus, dispatcher: CommandDispatcher, timer: Timer, logger: Logger) =>
+                new ParticipationsStartup(bus, dispatcher, timer, logger),
+            [COMMAND_BUS, COMMAND_DISPATCHER, BIDDING_TIMER, LOGGER],
         )
         .inSingletonScope();
 };

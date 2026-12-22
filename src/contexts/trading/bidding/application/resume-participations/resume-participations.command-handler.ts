@@ -11,6 +11,7 @@ import { BIDDING_LOG_EVENTS } from "../bidding.log-events";
 import type { ParticipationEnder } from "../end-auction-participation/participation.ender";
 import type { AuctionDTO, AuctionGateway } from "../place-bid/auction.gateway";
 import type { RivalBidAnswerer } from "../track-auction-update/rival-bid.answerer";
+import { AuctionId } from "../../domain/auction-participation/auction-id";
 import { ResumeParticipationsCommand } from "./resume-participations.command";
 
 export class ResumeParticipationsCommandHandler implements CommandHandler<ResumeParticipationsCommand> {
@@ -45,9 +46,11 @@ export class ResumeParticipationsCommandHandler implements CommandHandler<Resume
 
     private async resume(participation: AuctionParticipation, auction?: AuctionDTO): Promise<void> {
         if (!auction) return;
-        if (participation.extendTo(auction.endsAt.getTime())) await this.participations.save(participation);
+        const endsAt = auction.endsAt.getTime();
+        participation.extendTo(endsAt);
         this.announce(participation, auction);
         await this.answerRival(participation.getAccountId(), auction);
+        await this.followEnd(auction.id, endsAt);
     }
 
     private announce(participation: AuctionParticipation, { highestBid, bidderId }: AuctionDTO): void {
@@ -65,5 +68,10 @@ export class ResumeParticipationsCommandHandler implements CommandHandler<Resume
             { auctionId, accountId, bidderId, value, endsAt: auction.endsAt.getTime() },
             account,
         );
+    }
+
+    private async followEnd(auctionId: number, endsAt: number): Promise<void> {
+        const participation = await this.participations.findByAuctionId(new AuctionId(auctionId));
+        if (participation?.extendTo(endsAt)) await this.participations.save(participation);
     }
 }

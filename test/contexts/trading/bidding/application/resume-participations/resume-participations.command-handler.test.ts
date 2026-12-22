@@ -68,6 +68,31 @@ describe("ResumeParticipationsCommandHandler", () => {
         ]);
     });
 
+    it("Should answer the rival before storing the new end, which may fail", async () => {
+        activeOnCsg([activeAuction(RIVAL_ID)]);
+        await participate();
+        const failure = new Error("database is locked");
+        jest.spyOn(container.get(AUCTION_PARTICIPATION_REPO), "save").mockRejectedValue(failure);
+        const publishSpy = jest.spyOn(container.get(EVENT_BUS), "publish");
+
+        await resume().catch(() => undefined);
+
+        expect(publishSpy).toHaveBeenCalled();
+    });
+
+    it("Should not bring back a participation it left while answering", async () => {
+        activeOnCsg([activeAuction(RIVAL_ID)]);
+        await participate();
+        const repository = container.get(AUCTION_PARTICIPATION_REPO);
+        jest.spyOn(container.get(EVENT_BUS), "publish").mockImplementation(() =>
+            repository.removeByAuctionId(new AuctionId(AUCTION_ID)),
+        );
+
+        await container.get(RESUME_PARTICIPATIONS_HANDLER).handle(new ResumeParticipationsCommand(ACCOUNT_ID));
+
+        expect(await participation()).toBeUndefined();
+    });
+
     it("Should only follow an auction the bot still leads, until its new end", async () => {
         activeOnCsg([activeAuction(ACCOUNT_ID)]);
         await participate();

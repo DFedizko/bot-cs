@@ -11,6 +11,7 @@ import {
     AUCTION_PARTICIPATION_REPO,
     END_PARTICIPATIONS_HANDLER,
     PARTICIPATION_DAO,
+    PARTICIPATION_REPO_DAO_IMPL,
 } from "@/contexts/trading/bidding/external/di/bidding.identifiers";
 import { buildParticipation } from "../../domain/auction-participation/__builders__/participation.builder";
 
@@ -60,6 +61,17 @@ describe("EndParticipationsCommandHandler", () => {
                 fields: { depositId: AUCTION_ID, accountId: 1, ending: ParticipationEnding.WON },
             },
         ]);
+    });
+
+    it("Should still publish the end, and log the failure, when the database can't forget it", async () => {
+        const failure = new Error("database is locked");
+        jest.spyOn(container.get(PARTICIPATION_REPO_DAO_IMPL), "removeByAuctionId").mockRejectedValue(failure);
+        const publishSpy = jest.spyOn(container.get(EVENT_BUS), "publish");
+
+        await end([AUCTION_ID]);
+
+        expect(publishSpy.mock.calls.flatMap(([events]) => events)).toEqual([expect.any(ParticipationEndedEvent)]);
+        expect(logged(container).entriesOf(BIDDING_LOG_EVENTS.PARTICIPATION_UNREMOVED)).toHaveLength(1);
     });
 
     it("Should do nothing for an auction the bot doesn't take part in", async () => {
