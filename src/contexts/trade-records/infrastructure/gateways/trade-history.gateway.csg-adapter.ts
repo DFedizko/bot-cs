@@ -1,3 +1,4 @@
+import { DepositEnding } from "@/contexts/shared-kernel/events/deposit-ending";
 import { TRADE_RECORD_ALERT, TRADE_RECORD_LOG_EVENTS } from "../../application/trade-record.log-events";
 import { CsgInvoiceStatuses, type InvoiceTransaction } from "./csg-invoice-statuses";
 import {
@@ -9,6 +10,7 @@ import {
     type PurchaseRefund,
     type TradeHistory,
     type TradeHistoryGateway,
+    type SaleEnding,
     type UnknownInvoice,
 } from "../../application/reconcile-trades/trade-history.gateway";
 import type { CsgTradeHistoryHttp } from "../http/csgoempire/csg-trade-history.http";
@@ -37,7 +39,12 @@ export class TradeHistoryGatewayCsgAdapter implements TradeHistoryGateway {
     private static readonly TRADE_DECLINED = 7;
     private static readonly TRADE_CANCELED = 8;
     private static readonly TRADE_TIMED_OUT = 9;
+    private static readonly TRADE_DISPUTED = 11;
     private static readonly TRADE_REVERSED = 14;
+    private static readonly SALE_ENDINGS = new Map<number, DepositEnding>([
+        [TradeHistoryGatewayCsgAdapter.TRADE_DISPUTED, DepositEnding.DISPUTED],
+        [TradeHistoryGatewayCsgAdapter.TRADE_REVERSED, DepositEnding.REVERSED],
+    ]);
     private static readonly TIMED_OUT_REVERSIBLE = 15;
     private static readonly CANCELLED_TRADES: number[] = [
         TradeHistoryGatewayCsgAdapter.TRADE_ERROR,
@@ -90,12 +97,22 @@ export class TradeHistoryGatewayCsgAdapter implements TradeHistoryGateway {
             reversibleAt: this.millisecondsOf(trade.metadata.completed_but_reversible_at),
             reversalWindowEndsAt: this.millisecondsOf(trade.metadata.trade_protection_end_at),
             completedAt: this.completedAtOf(trade),
-            stillReversible: trade.status === TradeHistoryGatewayCsgAdapter.TRADE_REVERSIBLE,
+            paid: this.isPaid(trade),
+            ending: this.endingOf(trade),
         };
     }
 
     private completedAtOf(trade: Trade): number | null {
-        return TradeHistoryGatewayCsgAdapter.PAID_TRADES.includes(trade.status) ? this.timeOf(trade.updated_at) : null;
+        return this.isPaid(trade) ? this.timeOf(trade.updated_at) : null;
+    }
+
+    private isPaid({ status }: Trade): boolean {
+        return TradeHistoryGatewayCsgAdapter.PAID_TRADES.includes(status);
+    }
+
+    private endingOf(trade: Trade): SaleEnding | null {
+        const ending = TradeHistoryGatewayCsgAdapter.SALE_ENDINGS.get(trade.status);
+        return ending === undefined ? null : { as: ending, at: this.timeOf(trade.updated_at) };
     }
 
     private purchaseOf(trade: Trade, depositId: number): HistoricalPurchase {

@@ -1,3 +1,4 @@
+import type { DepositEnding } from "@/contexts/shared-kernel/events/deposit-ending";
 export type PurchaseInvoice = {
     invoiceId: number;
     depositId: number;
@@ -51,6 +52,8 @@ export type TradeHistory = {
     syncedUntil: number;
 };
 
+export type SaleEnding = { as: DepositEnding; at: number };
+
 export type HistoricalSale = {
     depositId: number;
     saleCents: number;
@@ -58,7 +61,8 @@ export type HistoricalSale = {
     reversibleAt: number | null;
     reversalWindowEndsAt: number | null;
     completedAt: number | null;
-    stillReversible: boolean;
+    paid: boolean;
+    ending: SaleEnding | null;
 };
 
 export interface TradeHistoryGateway

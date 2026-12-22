@@ -33,6 +33,15 @@ const COMPLETED_AT = Date.parse("2026-12-09T15:06:40Z");
 const SALE_DAY_TEXT = new Date(SALE_DAY).toISOString().slice(0, 19).replace("T", " ");
 const NO_WINDOW = { metadata: { ...mp7Deposit().metadata, trade_protection_end_at: undefined } };
 
+const UNPAID = [
+    { status: 5, status_message: "Sent" },
+    { status: 15, status_message: "Timed Out But Reversible" },
+    { status: 99, status_message: "Something New" },
+];
+const ENDED = [
+    { status: 11, status_message: "Disputed", recordStatus: TradeRecordStatus.DISPUTED },
+    { status: 14, status_message: "Trade Reversed", recordStatus: TradeRecordStatus.REVERSED },
+];
 const newerTip = (): Transaction => ({ ...tipTransaction(), timestamp_raw: SALE_DAY + MINUTE_MS });
 const stillReversible = () => mp7Deposit({ status: 13, status_message: "Completed But Reversible" });
 const reconcileAt = async (now: number, transactions: Transaction[], deposits: Trade[] = [mp7Deposit()]) => {
@@ -79,6 +88,33 @@ describe("TradesReconciler credit dating", () => {
 
             const cursor = await container.get(TRADE_RECORD_SYNC_CURSORS_DAO).find(ACCOUNT_ID);
             expect(cursor?.lastSyncedAt).toBe(SALE_DAY);
+        });
+    });
+
+    describe("When the invoice is complete but the deposit is not paid", () => {
+        it.each(UNPAID)("Should wait for the credit while the deposit is $status_message", async (state) => {
+            await reconcileAt(READ_IN_WINDOW_AT, [completeSaleInvoice(SALE_DAY), newerTip()], [mp7Deposit(state)]);
+
+            const cursor = await container.get(TRADE_RECORD_SYNC_CURSORS_DAO).find(ACCOUNT_ID);
+            expect([(await recorded()).creditedAt, cursor?.lastSyncedAt]).toEqual([null, SALE_DAY]);
+        });
+
+        it.each(ENDED)("Should record how it ended, and move on, when it was $status_message", async (ended) => {
+            const { recordStatus, ...state } = ended;
+            const transactions = [completeSaleInvoice(SALE_DAY), newerTip()];
+
+            await reconcileAt(READ_IN_WINDOW_AT, transactions, [mp7Deposit(state)]);
+
+            const cursor = await container.get(TRADE_RECORD_SYNC_CURSORS_DAO).find(ACCOUNT_ID);
+            expect([(await recorded()).status, cursor?.lastSyncedAt]).toEqual([recordStatus, SALE_DAY + MINUTE_MS]);
+        });
+
+        it("Should wait for the end of a known window when the deposit cannot be found", async () => {
+            await reconcileAt(READ_IN_WINDOW_AT, [completeSaleInvoice(SALE_DAY)], [stillReversible()]);
+
+            await reconcileAt(READ_IN_WINDOW_AT + HOUR_MS, [completeSaleInvoice(SALE_DAY)], []);
+
+            expect((await recorded()).status).toBe(TradeRecordStatus.REVERSIBLE);
         });
     });
 

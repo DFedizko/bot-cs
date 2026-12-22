@@ -9,7 +9,8 @@ import { RecordDeliveryCommand } from "../record-delivery/record-delivery.comman
 import { RecordReversalWindowCommand } from "../record-reversal-window/record-reversal-window.command";
 import { RecordCreditCommand } from "../record-credit/record-credit.command";
 import type { TradeRecordRepository } from "../trade-record.repository";
-import type { HistoricalCredit, HistoricalSale, TradeHistoryGateway } from "./trade-history.gateway";
+import { RecordDepositEndingCommand } from "../record-deposit-ending/record-deposit-ending.command";
+import type { HistoricalCredit, HistoricalSale, SaleEnding, TradeHistoryGateway } from "./trade-history.gateway";
 
 export type HistoryReading = { readAt: number; previousReadAt: number | undefined };
 
@@ -40,8 +41,20 @@ export class MissingSaleFacts {
             return { commands: [] };
         const sale = { depositId, credit, found: await this.history.findSale(depositId), reading };
         const untilWindow = [...this.saleOf(record, sale), ...this.reversalOf(record, sale)];
-        if (sale.found?.stillReversible) return { commands: untilWindow, awaitedCreditAt: credit.datedAt };
+        const ending = sale.found?.ending;
+        if (ending) return { commands: [...untilWindow, this.endingOf(depositId, ending)] };
+        if (this.isUnpaid(record, sale)) return { commands: untilWindow, awaitedCreditAt: credit.datedAt };
         return { commands: [...untilWindow, this.creditOf(record, sale)] };
+    }
+
+    private endingOf(depositId: number, { as: ending, at }: SaleEnding): Command {
+        return new RecordDepositEndingCommand({ depositId, ending, at });
+    }
+
+    private isUnpaid(record: TradeRecord, { found, reading }: Sale): boolean {
+        if (found) return !found.paid;
+        const { reversalWindowEndsAt } = record.toPrimitives();
+        return reversalWindowEndsAt !== null && !this.earliestCreditOf(record, found).allows(reading.readAt);
     }
 
     private alertUnknown({ assetId, marketHashName }: HistoricalCredit): SaleFindings {
