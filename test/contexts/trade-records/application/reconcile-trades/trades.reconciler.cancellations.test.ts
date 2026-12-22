@@ -17,12 +17,16 @@ import {
     REVERSED_AT,
     reversedPurchase,
     WON_DEPOSIT_ID,
+    WON_AT,
+    WON_PURCHASE_ID,
     wonWithdrawal,
 } from "../../external/http/csgoempire/__mocks__/auction-purchases.mock";
 import { ACCOUNT_ID } from "../../external/http/csgoempire/__mocks__/transactions.mock";
 import { withHistory, wonOnItsWay } from "./__builders__/reconciled-records.builder";
 
 const DAY_MS = 86_400_000;
+const JUST_BOUGHT = WON_AT + 1;
+const OVERDUE_LOOKUP = `withdrawal:${WON_PURCHASE_ID}`;
 const WITHDRAWAL_LOOKUP = `withdrawal:${WON_DEPOSIT_ID}`;
 const REFUNDED = [
     { invoices: "declined after winning", transactions: declinedAfterWinning() },
@@ -73,6 +77,44 @@ describe("TradesReconciler cancelled purchases", () => {
         await reconcile();
 
         expect(lookupsIn(http.calls)).toHaveLength(1);
+    });
+
+    it("Should look a refund up again while its purchase has not ended yet", async () => {
+        const http = withHistory(container, { transactions: declinedAfterWinning(), withdrawals: [] });
+        await reconcile();
+
+        await reconcile();
+
+        expect(lookupsIn(http.calls)).toHaveLength(2);
+    });
+
+    it("Should cancel a record stuck on its way whose refund is older than the last sync", async () => {
+        withHistory(container, { transactions: [], withdrawals: [cancelledWithdrawal()] });
+        await saved(container, wonOnItsWay());
+
+        await reconcile();
+
+        expect(await statuses()).toEqual([TradeRecordStatus.CANCELLED]);
+    });
+
+    it("Should keep a stuck record when the trade found under its id is another one", async () => {
+        const unrelated = { ...cancelledWithdrawal(), id: WON_PURCHASE_ID + 1 };
+        withHistory(container, { withdrawalsUnderDeposit: [[WON_PURCHASE_ID, unrelated]] });
+        await saved(container, wonOnItsWay());
+
+        await reconcile();
+
+        expect(await statuses()).toEqual([TradeRecordStatus.RECEIVING]);
+    });
+
+    it("Should not spend a request on a purchase bought a moment ago", async () => {
+        jest.spyOn(container.get(CLOCK), "now").mockReturnValue(JUST_BOUGHT);
+        const http = withHistory(container, { withdrawals: [cancelledWithdrawal()] });
+        await saved(container, wonOnItsWay());
+
+        await reconcile();
+
+        expect(http.calls).not.toContain(OVERDUE_LOOKUP);
     });
 
     it("Should not spend a request on a bid refunded while its auction was running", async () => {

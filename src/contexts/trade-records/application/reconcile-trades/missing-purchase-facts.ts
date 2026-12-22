@@ -13,12 +13,12 @@ import type { HistoricalPurchase, PurchaseInvoice, PurchaseRefund, TradeHistoryG
 export class MissingPurchaseFacts {
     private static readonly UNKNOWN_TRADE_LOCK_END = null;
     private readonly purchaseIds = new Map<number, number>();
-    private readonly refunded = new Map<number, HistoricalPurchase | undefined>();
+    private readonly refunded = new Map<number, HistoricalPurchase>();
 
     constructor(
         private readonly records: TradeRecordRepository.FindByPurchaseId,
         private readonly failedPurchases: FailedPurchasesDao,
-        private readonly history: TradeHistoryGateway.FindPurchase,
+        private readonly history: TradeHistoryGateway.FindPurchase & TradeHistoryGateway.FindPurchaseById,
     ) {}
 
     async of(accountId: number, invoice: PurchaseInvoice): Promise<Command[]> {
@@ -40,9 +40,22 @@ export class MissingPurchaseFacts {
         return [new RecordPurchaseReversalCommand({ purchaseId: purchase.purchaseId, at: refund.refundedAt })];
     }
 
-    private async refundedPurchase({ invoiceId, depositId }: PurchaseRefund): Promise<HistoricalPurchase | undefined> {
-        if (!this.refunded.has(invoiceId)) this.refunded.set(invoiceId, await this.findPurchase(invoiceId, depositId));
-        return this.refunded.get(invoiceId);
+    async ofOverdue(accountId: number, purchaseId: number): Promise<Command[]> {
+        const purchase = await this.history.findPurchaseById(purchaseId);
+        if (!purchase || purchase.cancelledAt === null) return [];
+        return this.cancellationOf(accountId, purchase, purchase.cancelledAt);
+    }
+
+    private async refundedPurchase({
+        invoiceId,
+        depositId,
+        reversed,
+    }: PurchaseRefund): Promise<HistoricalPurchase | undefined> {
+        const known = this.refunded.get(invoiceId);
+        if (known) return known;
+        const purchase = await this.findPurchase(invoiceId, depositId);
+        if (purchase && (reversed || purchase.cancelledAt !== null)) this.refunded.set(invoiceId, purchase);
+        return purchase;
     }
 
     private async cancellationOf(accountId: number, purchase: HistoricalPurchase, at: number): Promise<Command[]> {

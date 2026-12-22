@@ -76,17 +76,12 @@ export class TradeHistoryGatewayCsgAdapter implements TradeHistoryGateway {
         const trade = this.tradeOf(await this.http.getTrade({ id: depositId, type: "withdrawal" }));
         if (!trade) return undefined;
         this.alertUnlikeDeposit(trade, depositId);
-        return {
-            purchaseId: trade.id,
-            depositId,
-            marketHashName: trade.item.market_name,
-            wearFloat: trade.item.wear ?? null,
-            purchaseCents: trade.total_value,
-            recommendedCents: RecommendedPrice.centsFromCoins(trade.item.suggested_price, trade.total_value),
-            boughtAt: this.timeOf(trade.created_at),
-            receivedAt: this.receivedAtOf(trade),
-            cancelledAt: this.cancelledAtOf(trade),
-        };
+        return this.purchaseOf(trade, depositId);
+    }
+
+    async findPurchaseById(purchaseId: number): Promise<HistoricalPurchase | undefined> {
+        const trade = this.tradeOf(await this.http.getTrade({ id: purchaseId, type: "withdrawal" }));
+        return trade?.id === purchaseId ? this.purchaseOf(trade, trade.item_id) : undefined;
     }
 
     async findSale(depositId: number): Promise<HistoricalSale | undefined> {
@@ -98,6 +93,20 @@ export class TradeHistoryGatewayCsgAdapter implements TradeHistoryGateway {
             soldAt: this.millisecondsOf(trade.metadata.seller_clicked_send_at),
             reversibleAt: this.millisecondsOf(trade.metadata.completed_but_reversible_at),
             reversalWindowEndsAt: this.millisecondsOf(trade.metadata.trade_protection_end_at),
+        };
+    }
+
+    private purchaseOf(trade: Trade, depositId: number): HistoricalPurchase {
+        return {
+            purchaseId: trade.id,
+            depositId,
+            marketHashName: trade.item.market_name,
+            wearFloat: trade.item.wear ?? null,
+            purchaseCents: trade.total_value,
+            recommendedCents: RecommendedPrice.centsFromCoins(trade.item.suggested_price, trade.total_value),
+            boughtAt: this.timeOf(trade.created_at),
+            receivedAt: this.receivedAtOf(trade),
+            cancelledAt: this.cancelledAtOf(trade),
         };
     }
 

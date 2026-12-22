@@ -58,7 +58,8 @@ export class CsgTradeHistoryHttpFakeAdapter implements CsgTradeHistoryHttp {
 
     async getTrade({ id, type }: GetTrade.Request): Promise<GetTrade.Response | GetTrade.NotFoundResponse> {
         this.answer(`${type}:${id}`);
-        const trade = (type === "withdrawal" ? this.withdrawals : this.deposits).get(id);
+        const trades = type === "withdrawal" ? this.withdrawals : this.deposits;
+        const trade = trades.get(id) ?? [...trades.values()].find((known) => known.id === id);
         return trade ? tradeFound(structuredClone(trade)) : tradeNotFound();
     }
 

@@ -13,6 +13,8 @@ import type { Logger } from "@/packages/application/logger";
 import { CLOCK, LOGGER } from "@/packages/external/di/packages.identifiers";
 import type { TradeRecordRepository } from "../../application/trade-record.repository";
 import type { TradeHistoryGateway } from "../../application/reconcile-trades/trade-history.gateway";
+import type { OverduePurchasesDao } from "../../application/reconcile-trades/overdue-purchases.dao";
+import { TradeRecordOverduePurchasesDaoDrizzle } from "../daos/trade-record-overdue-purchases.dao.drizzle";
 import type { FailedPurchasesDao } from "../../application/reconcile-trades/failed-purchases.dao";
 import type { SyncCursorsDao } from "../../application/reconcile-trades/sync-cursors.dao";
 import type { FactQueue } from "../../application/reconcile-trades/fact-queue";
@@ -27,6 +29,7 @@ import { TradeReconciliationStartup } from "../../infrastructure/controllers/tra
 import {
     TRADE_HISTORY_PACE_TIMER,
     TRADE_RECORD_FAILED_PURCHASES_DAO,
+    TRADE_RECORD_OVERDUE_DAO,
     TRADE_RECONCILIATION_STARTUP,
     TRADE_RECONCILIATION_TIMER,
     TRADES_RECONCILER,
@@ -45,15 +48,17 @@ type ReconcilerDependencies = [
     Clock,
     Logger,
     FailedPurchasesDao,
+    OverduePurchasesDao,
 ];
 
 const createReconciler = (
-    ...[history, cursors, records, queue, clock, logger, failedPurchases]: ReconcilerDependencies
+    ...[history, cursors, records, queue, clock, logger, failedPurchases, overdue]: ReconcilerDependencies
 ): TradesReconciler =>
     new TradesReconciler({
         history,
         cursors,
         purchases: new MissingPurchaseFacts(records, failedPurchases, history),
+        overdue,
         sales: new MissingSaleFacts(records, history, logger),
         queue,
         clock,
@@ -69,6 +74,9 @@ export const bindTradeRecordReconciler = (options: ContainerModuleLoadOptions): 
     bind(TRADE_RECORD_FAILED_PURCHASES_DAO)
         .toResolvedValue((database: DrizzleDatabase) => new TradeRecordFailedPurchasesDaoDrizzle(database), [DATABASE])
         .inSingletonScope();
+    bind(TRADE_RECORD_OVERDUE_DAO)
+        .toResolvedValue((database: DrizzleDatabase) => new TradeRecordOverduePurchasesDaoDrizzle(database), [DATABASE])
+        .inSingletonScope();
     bind(TRADES_RECONCILER)
         .toResolvedValue(createReconciler, [
             TRADE_HISTORY_GATEWAY,
@@ -78,6 +86,7 @@ export const bindTradeRecordReconciler = (options: ContainerModuleLoadOptions): 
             CLOCK,
             LOGGER,
             TRADE_RECORD_FAILED_PURCHASES_DAO,
+            TRADE_RECORD_OVERDUE_DAO,
         ])
         .inSingletonScope();
     bind(TRADE_RECONCILIATION_TIMER)

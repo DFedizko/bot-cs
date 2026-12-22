@@ -34,6 +34,7 @@ import type { TradeRecordDetailDao } from "../../application/get-trade-record/tr
 import type { GetTradeRecordQuery } from "../../application/get-trade-record/get-trade-record.query";
 import type { GetTradeRecordResponse } from "../../application/get-trade-record/get-trade-record.response";
 import type { HttpController } from "@/packages/infrastructure/http/http-controller";
+import type { OverduePurchasesDao } from "../../application/reconcile-trades/overdue-purchases.dao";
 import type { FailedPurchasesDao } from "../../application/reconcile-trades/failed-purchases.dao";
 import type { TradeRecordRepository } from "../../application/trade-record.repository";
 import type { TradeRecordEventsDao } from "../../infrastructure/daos/trade-record-events.dao";
@@ -90,6 +91,7 @@ export const TRADE_HISTORY_GATEWAY = identifier<TradeHistoryGateway>("TradeHisto
 export const TRADE_RECORD_SYNC_CURSORS_DAO = identifier<SyncCursorsDao>("TradeRecordSyncCursorsDao");
 export const TRADES_RECONCILER = identifier<TradesReconciler>("TradesReconciler");
 export const TRADE_RECORD_FAILED_PURCHASES_DAO = identifier<FailedPurchasesDao>("TradeRecordFailedPurchasesDao");
+export const TRADE_RECORD_OVERDUE_DAO = identifier<OverduePurchasesDao>("TradeRecordOverduePurchasesDao");
 export const TRADE_HISTORY_PACE_TIMER = identifier<Timer>("TradeHistoryPaceTimer");
 export const TRADE_RECONCILIATION_TIMER = identifier<Timer>("TradeReconciliationTimer");
 export const TRADE_RECONCILIATION_STARTUP = identifier<TradeReconciliationStartup>("TradeReconciliationStartup");

@@ -47,7 +47,11 @@ export type HistoricalSale = {
 };
 
 export interface TradeHistoryGateway
-    extends TradeHistoryGateway.ReadSince, TradeHistoryGateway.FindPurchase, TradeHistoryGateway.FindSale {}
+    extends
+        TradeHistoryGateway.ReadSince,
+        TradeHistoryGateway.FindPurchase,
+        TradeHistoryGateway.FindPurchaseById,
+        TradeHistoryGateway.FindSale {}
 
 export namespace TradeHistoryGateway {
     export interface ReadSince {
@@ -56,6 +60,10 @@ export namespace TradeHistoryGateway {
 
     export interface FindPurchase {
         findPurchase(depositId: number): Promise<HistoricalPurchase | undefined>;
+    }
+
+    export interface FindPurchaseById {
+        findPurchaseById(purchaseId: number): Promise<HistoricalPurchase | undefined>;
     }
 
     export interface FindSale {
