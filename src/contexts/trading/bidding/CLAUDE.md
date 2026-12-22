@@ -35,7 +35,29 @@ Out of scope: receiving the bought item through Steam and closing the purchase o
 
 ## The core flow
 
-The chain from a `new_item` on the WebSocket to a placed bid, a counter bid or leaving the auction is drawn in "The bidding flow" of [`src/ARCHITECTURE.md`](../../../ARCHITECTURE.md). What the diagram leaves out:
+From a `new_item` on the WebSocket to a placed bid, a counter bid or leaving the auction. Update the diagram when the flow changes.
+
+```
+CSGOEmpire WS "new_item"
+  → NewItemWsController ──dispatch──▶ EvaluateItemCommand
+      → EvaluateItemCommandHandler (WantedItem.evaluate)
+          ├─publish─▶ ItemApprovedInAuctionEvent
+          │             → OnItemApprovedInAuctionPlaceBid ──dispatch──▶ PlaceBidCommand
+          │                 → PlaceBidCommandHandler (Account.reserveFor, AuctionGateway.placeBid)
+          │                     └─publish─▶ BidPlacedEvent
+          └─publish─▶ ItemApprovedOffAuctionEvent
+                        → OnItemApprovedOffAuctionWithdraw ──dispatch──▶ WithdrawItemCommand
+
+CSGOEmpire WS "auction_update"
+  → AuctionUpdateWsController ──dispatch──▶ TrackAuctionUpdateCommand
+      → TrackAuctionUpdateCommandHandler
+          └─publish─▶ OutbidEvent
+                        → OnOutbidCounterBid
+                            ├─ next bid ≤ max bid ──dispatch──▶ PlaceBidCommand
+                            └─ next bid > max bid ──dispatch──▶ LeaveAuctionCommand
+```
+
+What the diagram leaves out:
 
 - `EvaluateItemCommandHandler` only logs a rejected item, and a disabled wanted item is skipped. An approved item in auction carries its max price in `ItemApprovedInAuctionEvent`.
 - `PlaceBidCommandHandler` checks that the available balance covers the bid, reserves it, places it through the `AuctionGateway`, records the auction participation on the first bid and publishes `BidPlacedEvent`. If placing fails, it refunds the reservation and rethrows.
