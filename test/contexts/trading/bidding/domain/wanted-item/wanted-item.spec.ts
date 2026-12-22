@@ -22,6 +22,9 @@ const namedItem = (name: string) => buildWantedItem({ accountId: ACCOUNT_ID, nam
 
 const asiimov = () => buildWantedItem({ accountId: ACCOUNT_ID, name: ITEM_NAME, maxFor: maxForPercentage("-3") });
 
+const upToTenPercentOff = () =>
+    buildWantedItem({ accountId: ACCOUNT_ID, name: ITEM_NAME, maxFor: maxForPercentage("-10") });
+
 describe("Wanted Item", () => {
     it("Should create a wanted item", () => {
         const wantedItem = buildWantedItem({
@@ -209,6 +212,26 @@ describe("Wanted Item", () => {
                 maxPrice: 19400,
                 failures: ["AboveRecommendedPercentage(-3%)"],
             });
+        });
+        it("With a price above the max price even when the reported percentage passes", () => {
+            const decision = upToTenPercentOff().evaluate({
+                value: 90,
+                referencePrice: 99,
+                aboveRecommendedPercentage: "-10",
+            });
+
+            expect(decision).toMatchObject({ approved: false, maxPrice: 89, failures: ["AboveMaxPrice(89)"] });
+        });
+    });
+    describe("Should evaluate an item priced exactly at the max price", () => {
+        it("And approve it", () => {
+            const decision = upToTenPercentOff().evaluate({
+                value: 89,
+                referencePrice: 99,
+                aboveRecommendedPercentage: "-10",
+            });
+
+            expect(decision).toMatchObject({ approved: true, maxPrice: 89, failures: [] });
         });
     });
 });

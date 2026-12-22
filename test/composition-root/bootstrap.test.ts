@@ -65,6 +65,7 @@ const WANTED_ITEM_ROUTES = [
 const CS_APP_ID = 730;
 const BIDDER_BALANCE = 10_000;
 const BIDDER_NAME = "John Doe";
+const MAX_FOR = "0";
 
 const BID_FAILURE = "auction already ended";
 const FAILING_AUCTION_ID = 288767047;
@@ -87,13 +88,13 @@ const receiveWithFailingFirstBid = async (container: Container): Promise<void> =
 };
 
 const approvedInAuctionItem = async (container: Container): Promise<void> => {
-    const { accountId, itemName, aboveRecommendedPercentage } = evaluateItemCommand();
+    const { accountId, itemName } = evaluateItemCommand();
     await container
         .get(ACCOUNT_REPOSITORY)
         .save(Account.sync({ id: accountId, name: BIDDER_NAME, totalAmount: BIDDER_BALANCE }));
     await container
         .get(WANTED_ITEM_REPOSITORY)
-        .save(buildWantedItem({ accountId, name: itemName, maxFor: maxForPercentage(aboveRecommendedPercentage) }));
+        .save(buildWantedItem({ accountId, name: itemName, maxFor: maxForPercentage(MAX_FOR) }));
 };
 
 const flushEventBus = (): Promise<void> => new Promise((resolve) => setImmediate(resolve));
