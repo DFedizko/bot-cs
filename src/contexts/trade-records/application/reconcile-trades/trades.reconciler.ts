@@ -53,11 +53,11 @@ export class TradesReconciler {
         return stoppedAt ?? this.ports.clock.now() - TradesReconciler.FIRST_LOOKBACK_MS;
     }
 
-    private async missingFacts(accountId: number, { purchases, reversals, credits }: TradeHistory): Promise<Command[]> {
+    private async missingFacts(accountId: number, { purchases, refunds, credits }: TradeHistory): Promise<Command[]> {
         const { purchases: bought, sales } = this.ports;
         return [
             ...(await this.oneByOne(purchases, (purchase) => bought.of(accountId, purchase))),
-            ...(await this.oneByOne(reversals, (reversal) => bought.ofReversal(reversal))),
+            ...(await this.oneByOne(refunds, (refund) => bought.ofRefund(accountId, refund))),
             ...(await this.oneByOne(credits, (credit) => sales.of(credit))),
         ];
     }

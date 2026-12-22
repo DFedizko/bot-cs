@@ -16,6 +16,7 @@ const SECONDS = 1000;
 const FIRST_BID = { invoiceId: 745100001, cents: 478, percent: -11.1, at: WON_AT - 20 * SECONDS };
 const SECOND_BID = { invoiceId: 745100002, cents: 488, percent: -9.14, at: WON_AT - 10 * SECONDS };
 const REVERSED_BID = { invoiceId: 745100009, cents: 515, percent: 0.8, at: WON_AT };
+export const WITHDRAWAL_CANCELLED_AT = Date.parse("2026-12-19T10:08:00Z");
 export const REVERSED_AT = WON_AT + 60 * SECONDS;
 const AWAITING_REVERSAL_WINDOW = { status: 205, status_name: "Awaiting Reversal Window" } as const;
 const DECLINED = { status: 301, status_name: "Declined" } as const;
@@ -26,7 +27,8 @@ type AuctionBid = { invoiceId: number; cents: number; percent: number; at: numbe
 
 const auctionBid = (bid: AuctionBid, state: InvoiceState): WithdrawalInvoiceTransaction => {
     const withdrawal = purchaseTransaction({ itemId: WON_DEPOSIT_ID, at: bid.at, cents: bid.cents });
-    const metadata = { ...withdrawal.data.metadata, above_recommended_price: bid.percent };
+    const auctionEnd = { auction_ends_at: WON_AT / SECONDS };
+    const metadata = { ...withdrawal.data.metadata, ...auctionEnd, above_recommended_price: bid.percent };
     return {
         ...withdrawal,
         type: `P2P Auction Bid  - ${MP7_NAME}`,
@@ -57,6 +59,16 @@ export const declinedBids = (): WithdrawalInvoiceTransaction[] => [
     ...debitAndCredit(SECOND_BID, DECLINED, WON_AT),
 ];
 
+export const declinedAfterWinning = (): WithdrawalInvoiceTransaction[] =>
+    debitAndCredit(REVERSED_BID, DECLINED, REVERSED_AT);
+
+export const fixedPriceDeclined = (): WithdrawalInvoiceTransaction[] =>
+    declinedAfterWinning().map((payment) => {
+        const { deposit_id, id, payment_method, penalty } = payment.data.metadata;
+        const metadata = { deposit_id, id, payment_method, penalty };
+        return { ...payment, type: `P2P Withdrawal - ${MP7_NAME}`, data: { ...payment.data, metadata } };
+    });
+
 export const reversedPurchase = (): WithdrawalInvoiceTransaction[] =>
     debitAndCredit(REVERSED_BID, REVERSAL_DONE, REVERSED_AT);
 
@@ -84,6 +96,9 @@ export const wonWithdrawal = (overrides: Partial<Trade> = {}): Trade =>
     });
 
 export const sentWithdrawal = (): Trade => wonWithdrawal({ status: 5, status_message: "Sent", metadata: {} });
+
+export const cancelledWithdrawal = (): Trade =>
+    wonWithdrawal({ status: 8, status_message: "Canceled", metadata: {}, updated_at: "2026-12-19 10:08:00" });
 
 export const settledWithdrawal = (): Trade =>
     wonWithdrawal({ status: 6, status_message: "Completed", updated_at: "2026-12-27 08:00:05" });

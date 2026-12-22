@@ -48,6 +48,7 @@ import {
     tipTransaction,
 } from "../../external/http/csgoempire/__mocks__/transactions.mock";
 
+const MP7_TRADE_CREATED_AT = "2025-04-30T01:03:57Z";
 const LONG_AGO = 0;
 const AFTER_THE_WIN = WON_AT + 3_600_000;
 const MP7_ABOVE_RECOMMENDED_BPS = -373;
@@ -181,7 +182,9 @@ describe("TradeHistoryGatewayCsgAdapter", () => {
                 wearFloat: MP7_WEAR,
                 purchaseCents: MP7_PURCHASE_CENTS,
                 recommendedCents: MP7_RECOMMENDED_CENTS,
+                boughtAt: Date.parse(MP7_TRADE_CREATED_AT),
                 receivedAt: MP7_RECEIVED_AT,
+                cancelledAt: null,
             });
         });
 
