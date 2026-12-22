@@ -6,4 +6,5 @@ export type WantedItemsQuery = {
     sort: SortField;
     order: SortOrder;
     enabled?: boolean;
+    q?: string;
 };

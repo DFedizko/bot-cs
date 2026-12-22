@@ -11,13 +11,30 @@ describe("validateWantedItemsSearch", () => {
             page: 1,
             pageSize: 18,
             view: "grid",
+            q: "",
         });
     });
 
     it("Should keep the values a link carries", () => {
-        const search: WantedItemsSearch = { filter: "paused", sort: "name-desc", page: 3, pageSize: 36, view: "list" };
+        const search: WantedItemsSearch = {
+            filter: "paused",
+            sort: "name-desc",
+            page: 3,
+            pageSize: 36,
+            view: "list",
+            q: "redline ak",
+        };
 
         expect(validateWantedItemsSearch(search)).toEqual(search);
+    });
+
+    it.each([
+        [47, "47"],
+        [" ak ", "ak"],
+        [null, ""],
+        [{ text: "ak" }, ""],
+    ])("Should read the text %p as %p", (q, expected) => {
+        expect(validateWantedItemsSearch({ q }).q).toBe(expected);
     });
 
     it("Should read a page written as text", () => {

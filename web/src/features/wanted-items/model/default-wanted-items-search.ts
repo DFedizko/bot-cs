@@ -6,4 +6,5 @@ export const DEFAULT_WANTED_ITEMS_SEARCH: WantedItemsSearch = {
     page: 1,
     pageSize: 18,
     view: "grid",
+    q: "",
 };

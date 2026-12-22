@@ -10,4 +10,5 @@ export type WantedItemsSearch = {
     page: number;
     pageSize: number;
     view: WantedItemsViewMode;
+    q: string;
 };

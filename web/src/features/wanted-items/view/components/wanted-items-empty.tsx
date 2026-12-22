@@ -1,10 +1,10 @@
 import { Plus } from "lucide-react";
 import { Button } from "@/shared/ui/components/button";
+import { COMMAND_PALETTE_KEY } from "@/shared/lib/keyboard/command-palette-key";
 import type { ShortcutModifier } from "@/shared/lib/keyboard/shortcut-modifier";
 import { ShortcutKbd } from "@/shared/ui/components/shortcut-kbd";
 
 const PLUS_STROKE = 1.8;
-const SEARCH_KEY = "k";
 
 type WantedItemsEmptyProps = { shortcutModifier: ShortcutModifier; onAdd: () => void };
 
@@ -32,7 +32,7 @@ export function WantedItemsEmpty({ shortcutModifier, onAdd }: WantedItemsEmptyPr
                 set.
             </p>
             <p className="mt-2 flex items-center gap-2 text-helper text-muted">
-                Press <ShortcutKbd modifier={shortcutModifier} shortcutKey={SEARCH_KEY} /> to add one
+                Press <ShortcutKbd modifier={shortcutModifier} shortcutKey={COMMAND_PALETTE_KEY} /> to add one
             </p>
             <Button variant="secondary" onClick={onAdd}>
                 <Plus data-icon="inline-start" aria-hidden />

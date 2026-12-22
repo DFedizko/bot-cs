@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { useDebouncedValue } from "@/shared/hooks/useDebouncedValue";
 import { useCommandPaletteStore } from "@/shared/lib/store/command-palette.store";
 import { useCurrencyPreferenceStore } from "@/shared/lib/store/currency-preference.store";
@@ -17,7 +16,8 @@ const NO_RESULTS = 0;
 const UNLOADED_ROW_VALUE = "catalog-row-loading";
 
 export function useCatalogSearchViewModel() {
-    const [text, setText] = useState("");
+    const text = useCommandPaletteStore((state) => state.text);
+    const changeText = useCommandPaletteStore((state) => state.changeText);
     const query = toCatalogQuery(text);
     const searched = useDebouncedValue(query, SEARCH_DELAY_MS);
     const results = useCatalogResults(useCatalogService(), searched);
@@ -30,7 +30,6 @@ export function useCatalogSearchViewModel() {
         const item = results.items.find(({ marketHashName }) => marketHashName === name);
         if (!item) return;
         setPaletteOpen(false);
-        setText("");
         startAdding(item, createWantedItemDraft(item, currency), toOwnWears(item));
     };
 
@@ -44,7 +43,7 @@ export function useCatalogSearchViewModel() {
         listRef: results.listRef,
         activeValue: results.activeItem?.marketHashName ?? UNLOADED_ROW_VALUE,
         resultCount: describeResultCount(count),
-        changeText: setText,
+        changeText,
         chooseItem,
         moveActiveRow: results.moveActiveRow,
         activateRow: results.activateRow,
