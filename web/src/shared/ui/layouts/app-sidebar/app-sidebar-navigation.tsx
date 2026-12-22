@@ -1,5 +1,5 @@
 import { Link, useMatchRoute } from "@tanstack/react-router";
-import { ArrowLeftRight, ChartColumn, Gavel, LocateFixed, Wallet } from "lucide-react";
+import { ArrowLeftRight, ChartColumn, Gavel, LocateFixed } from "lucide-react";
 import { SidebarContent, SidebarGroup, SidebarGroupLabel, SidebarMenu } from "@/shared/ui/components/sidebar";
 import { AppSidebarItem } from "./app-sidebar-item";
 import { AppSidebarLink } from "./app-sidebar-link";
@@ -44,9 +44,6 @@ export function AppSidebarNavigation({ accountId }: AppSidebarNavigationProps) {
                     >
                         <ArrowLeftRight aria-hidden strokeWidth={NAV_ICON_STROKE} />
                     </AppSidebarLink>
-                    <AppSidebarItem label="Balance">
-                        <Wallet aria-hidden strokeWidth={NAV_ICON_STROKE} />
-                    </AppSidebarItem>
                 </SidebarMenu>
             </SidebarGroup>
         </SidebarContent>

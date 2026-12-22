@@ -7,8 +7,9 @@ import { mockBotApiMock } from "@/__mocks__/mock-bot-api.mock";
 import { mswServer } from "@/__setup__/msw-server";
 
 const MAIN_PATH = "/accounts/6528461/wanted-items";
-const DISABLED_PAGES = ["Auctions", "Balance", "Settings"];
-const NAV_ITEMS = ["Dashboard", "Wanted items", "Auctions", "Trades", "Balance", "Settings"];
+const DISABLED_PAGES = ["Auctions", "Settings"];
+const NAV_ITEMS = ["Dashboard", "Wanted items", "Auctions", "Trades", "Settings"];
+const NAV_LISTS = ["Bot", "App"];
 const TOGGLE = { name: "Toggle sidebar" };
 
 const MAIN_NAVIGATION = { name: "Main" };
@@ -18,6 +19,11 @@ const isHiddenFromUser = (element: HTMLElement) => element.closest('[aria-hidden
 const isLabelHidden = (label: string) =>
     isHiddenFromUser(within(screen.getByRole("navigation", MAIN_NAVIGATION)).getByText(label));
 
+const listItemsOf = (name: string) =>
+    within(screen.getByRole("list", { name }))
+        .getAllByRole("listitem")
+        .map((item) => item.textContent);
+
 const renderShell = async (options: TestAppOptions = {}) => {
     mswServer.use(...mockBotApiMock());
     renderApp(MAIN_PATH, options);
@@ -25,6 +31,12 @@ const renderShell = async (options: TestAppOptions = {}) => {
 };
 
 describe("AccountPage", () => {
+    it("Should list only the app's pages in the sidebar", async () => {
+        await renderShell();
+
+        expect(NAV_LISTS.flatMap(listItemsOf)).toEqual(NAV_ITEMS);
+    });
+
     it("Should link to the wanted items as the current page", async () => {
         await renderShell();
 
