@@ -22,7 +22,7 @@ function ProfitContent(profit: ProfitChartViewModel) {
 
 export function ProfitPanel(profit: ProfitChartViewModel) {
     return (
-        <DashboardPanel aria-labelledby="profit-title" className="lg:col-span-3">
+        <DashboardPanel aria-labelledby="profit-title">
             <DashboardPanelHeader>
                 <h2 id="profit-title" className="text-heading text-ink">
                     Realized profit

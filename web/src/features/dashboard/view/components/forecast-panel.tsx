@@ -19,26 +19,23 @@ function ForecastContent(forecast: CapitalForecastViewModel) {
         );
     if (forecast.status === "error")
         return <PanelError onRetry={forecast.retry}>Couldn't load the forecast.</PanelError>;
-    return (
-        <>
-            <ForecastFigures {...forecast} />
-            {forecast.status === "no-forecast" ? (
-                <PanelMessage title="No forecast yet">{forecast.gapReason}</PanelMessage>
-            ) : (
-                <ForecastChart {...forecast} />
-            )}
-        </>
+    return forecast.status === "no-forecast" ? (
+        <PanelMessage title="No forecast yet">{forecast.gapReason}</PanelMessage>
+    ) : (
+        <ForecastChart {...forecast} />
     );
 }
 
 export function ForecastPanel(forecast: CapitalForecastViewModel) {
     return (
-        <DashboardPanel aria-labelledby="forecast-title" className="lg:col-span-2">
-            <DashboardPanelHeader className="justify-between">
+        <DashboardPanel aria-labelledby="forecast-title">
+            <DashboardPanelHeader>
                 <h2 id="forecast-title" className="text-heading text-ink">
                     Capital forecast
                 </h2>
+                {forecast.startingCapital && <ForecastFigures {...forecast} />}
                 <Segmented
+                    className="ml-auto"
                     aria-label="Months to forecast"
                     value={forecast.months}
                     onValueChange={forecast.selectMonths}

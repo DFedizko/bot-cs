@@ -7,13 +7,13 @@ type ForecastFiguresProps = Pick<CapitalForecastViewModel, "startingCapital" | "
 
 export function ForecastFigures({ startingCapital, growth }: ForecastFiguresProps) {
     return (
-        <dl className="flex shrink-0 flex-wrap gap-6">
-            <div className="flex flex-col gap-1">
+        <dl className="flex flex-wrap items-baseline gap-4">
+            <div className="flex items-baseline gap-2">
                 <dt className="text-label text-faint">Starting capital</dt>
                 <dd className="text-figure text-ink">{startingCapital && <MoneyAmount money={startingCapital} />}</dd>
             </div>
             {growth && (
-                <div className="flex flex-col gap-1">
+                <div className="flex items-baseline gap-2">
                     <dt className="text-label text-faint">Growth</dt>
                     <dd className={cn("text-figure text-ink", growth.tone && TONE_CLASSES[growth.tone])}>
                         {growth.text}
