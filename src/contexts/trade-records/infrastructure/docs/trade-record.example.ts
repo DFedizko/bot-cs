@@ -21,6 +21,7 @@ export const TRADE_RECORD_EXAMPLE = {
     assetId: "43610773102",
     purchaseCents: 44,
     recommendedCents: 47,
+    aboveRecommendedBps: -373,
     listedCents: CREDITED_CENTS,
     saleCents: CREDITED_CENTS,
     creditedCents: CREDITED_CENTS,

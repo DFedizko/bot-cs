@@ -35,7 +35,11 @@ export const tradeRecordSchemaIn = (unit: string) => {
             wearFloat: z
                 .number()
                 .nullable()
-                .meta({ description: "The item's float, null when unknown", examples: [EXAMPLE.wearFloat] }),
+                .meta({
+                    description:
+                        "The item's float as CSGOEmpire gives it, null when unknown or when the item has none, such as a case, a sticker or an agent",
+                    examples: [EXAMPLE.wearFloat],
+                }),
             origin: z.enum(TradeRecordOrigin).meta({
                 description:
                     "bot (the bot bought it), manual (found in the CSGOEmpire history) or unknown (first seen when listed)",
@@ -60,6 +64,15 @@ export const tradeRecordSchemaIn = (unit: string) => {
                 .meta({ description: "Steam's asset id of the listed item", examples: [EXAMPLE.assetId] }),
             purchaseCents: cents("What the item cost, null when unknown", EXAMPLE.purchaseCents),
             recommendedCents: cents("CSGOEmpire's recommended price when bought", EXAMPLE.recommendedCents),
+            aboveRecommendedBps: z
+                .number()
+                .int()
+                .nullable()
+                .meta({
+                    description:
+                        "How far above CSGOEmpire's recommended price the item was bought, as CSGOEmpire reported it, in basis points (100 is 1%, negative is below), null when CSGOEmpire reported none",
+                    examples: [EXAMPLE.aboveRecommendedBps],
+                }),
             listedCents: cents("The listing price", EXAMPLE.listedCents),
             saleCents: cents("The price it sold for", EXAMPLE.saleCents),
             creditedCents: cents("What CSGOEmpire paid", EXAMPLE.creditedCents),

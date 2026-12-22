@@ -4,7 +4,12 @@ import { HTTP_SERVER } from "@/packages/external/di/packages.identifiers";
 import { DEFAULT_PAGE_SIZE, FIRST_PAGE } from "@/packages/building-blocks/pagination";
 import { HttpStatus } from "@/packages/infrastructure/http/http-status";
 import { TradeRecordStatus } from "@/contexts/trade-records/domain/trade-record/trade-record-status";
-import { creditedTrade, manualPurchase, savedLedger } from "../../application/__builders__/trade-ledger.builder";
+import {
+    boughtAtPercentage,
+    creditedTrade,
+    manualPurchase,
+    savedLedger,
+} from "../../application/__builders__/trade-ledger.builder";
 import {
     EMPTY_SEARCH,
     UNKNOWN_CURRENCY,
@@ -16,6 +21,10 @@ const GET = "GET";
 const CREDITED_ID = 1001;
 const MANUAL_ID = 1003;
 const CREDITED_CENTS = 1500;
+const BELOW_ID = 1004;
+const BELOW_BPS = -600;
+const ABOVE_ID = 1005;
+const ABOVE_BPS = 842;
 const ABSENT_NAME = "Howl";
 
 const ledger = () =>
@@ -67,6 +76,22 @@ describe("ListTradeRecordsHttpController", () => {
                 dailyReturnPpm: expect.any(Number),
                 annualizedReturnPpm: expect.any(Number),
             }),
+        ]);
+    });
+
+    it("Should sort by the percentage above recommended at purchase, unknown ones last", async () => {
+        await savedLedger(container, [
+            manualPurchase(MANUAL_ID),
+            boughtAtPercentage(ABOVE_ID, ABOVE_BPS),
+            boughtAtPercentage(BELOW_ID, BELOW_BPS),
+        ]);
+
+        const { page } = await list("?sort=aboveRecommended&order=asc");
+
+        expect(page.items).toEqual([
+            expect.objectContaining({ purchaseId: BELOW_ID, aboveRecommendedBps: BELOW_BPS }),
+            expect.objectContaining({ purchaseId: ABOVE_ID, aboveRecommendedBps: ABOVE_BPS }),
+            expect.objectContaining({ purchaseId: MANUAL_ID, aboveRecommendedBps: null }),
         ]);
     });
 

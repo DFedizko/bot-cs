@@ -15,6 +15,7 @@ export class TradeRecordReadingMapper {
             assetId: row.assetId,
             purchaseCents: row.purchaseCents,
             recommendedCents: row.purchaseRecommendedCents,
+            aboveRecommendedBps: row.purchaseAboveRecommendedBps,
             listedCents: row.listedCents,
             saleCents: row.saleCents,
             creditedCents: row.creditedCents,

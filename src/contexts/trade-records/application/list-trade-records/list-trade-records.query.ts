@@ -7,7 +7,7 @@ import type { TradeRecordReturn } from "../trade-record-returns";
 import type { ListTradeRecordsResponse } from "./list-trade-records.response";
 import type { UserCurrency } from "@/contexts/shared-kernel/domain/user-currency";
 
-export const TRADE_RECORDS_SORT_FIELDS = ["boughtAt", "soldAt", "return", "dailyReturn"] as const;
+export const TRADE_RECORDS_SORT_FIELDS = ["boughtAt", "soldAt", "aboveRecommended", "return", "dailyReturn"] as const;
 
 export type TradeRecordsSortField = (typeof TRADE_RECORDS_SORT_FIELDS)[number];
 
