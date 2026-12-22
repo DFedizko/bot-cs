@@ -4,8 +4,9 @@ import type { Command } from "@/packages/building-blocks/command";
 import type { Clock } from "@/packages/application/clock";
 import type { FactQueue } from "./fact-queue";
 import type { MissingPurchaseFacts } from "./missing-purchase-facts";
-import type { MissingSaleFacts } from "./missing-sale-facts";
+import type { HistoryReading, MissingSaleFacts } from "./missing-sale-facts";
 import type { OverduePurchasesDao } from "./overdue-purchases.dao";
+import type { UnknownInvoicesAlarm } from "./unknown-invoices.alarm";
 import type { SyncCursorsDao } from "./sync-cursors.dao";
 import type { TradeHistory, TradeHistoryGateway } from "./trade-history.gateway";
 
@@ -15,6 +16,7 @@ export type ReconcilePorts = {
     purchases: MissingPurchaseFacts;
     overdue: OverduePurchasesDao;
     sales: MissingSaleFacts;
+    unknownInvoices: UnknownInvoicesAlarm;
     queue: FactQueue;
     clock: Clock;
     logger: Logger;
@@ -30,13 +32,15 @@ export class TradesReconciler {
     constructor(private readonly ports: ReconcilePorts) {}
 
     async reconcile(accountId: number): Promise<void> {
-        const since = await this.sinceFor(accountId);
+        const readAt = this.ports.clock.now();
+        const cursor = await this.ports.cursors.find(accountId);
+        const since = cursor?.lastSyncedAt ?? readAt - TradesReconciler.FIRST_LOOKBACK_MS;
         const history = await this.ports.history.readSince(since);
-        const missing = await this.missingFacts(accountId, history);
+        await this.ports.unknownInvoices.raise(accountId, history.unknownInvoices);
+        const missing = await this.missingFacts(accountId, history, { readAt, previousReadAt: cursor?.readAt });
         missing.forEach((command) => this.ports.queue.enqueue({ eventName: TradesReconciler.FACT_SOURCE, command }));
         await this.ports.queue.whenIdle();
-        const now = this.ports.clock.now();
-        await this.ports.cursors.save({ accountId, lastSyncedAt: history.syncedUntil, updatedAt: now });
+        await this.ports.cursors.save({ accountId, lastSyncedAt: history.syncedUntil, readAt });
         this.logRun(accountId, since, history, missing.length);
     }
 
@@ -46,24 +50,24 @@ export class TradesReconciler {
             since,
             syncedUntil: history.syncedUntil,
             purchasesRead: history.purchases.length,
+            reversalsRead: history.refunds.filter(({ reversed }) => reversed).length,
             creditsRead: history.credits.length,
             missingFacts,
         });
     }
 
-    private async sinceFor(accountId: number): Promise<number> {
-        const stoppedAt = await this.ports.cursors.findLastSyncedAt(accountId);
-        return stoppedAt ?? this.ports.clock.now() - TradesReconciler.FIRST_LOOKBACK_MS;
-    }
-
-    private async missingFacts(accountId: number, { purchases, refunds, credits }: TradeHistory): Promise<Command[]> {
+    private async missingFacts(
+        accountId: number,
+        { purchases, refunds, credits }: TradeHistory,
+        reading: HistoryReading,
+    ): Promise<Command[]> {
         const { purchases: bought, sales, overdue, clock } = this.ports;
         const overdueIds = await overdue.findOverdue(accountId, clock.now() - TradesReconciler.OVERDUE_AFTER_MS);
         return [
             ...(await this.oneByOne(purchases, (purchase) => bought.of(accountId, purchase))),
             ...(await this.oneByOne(refunds, (refund) => bought.ofRefund(accountId, refund))),
             ...(await this.oneByOne(overdueIds, (purchaseId) => bought.ofOverdue(accountId, purchaseId))),
-            ...(await this.oneByOne(credits, (credit) => sales.of(credit))),
+            ...(await this.oneByOne(credits, (credit) => sales.of(credit, reading))),
         ];
     }
 

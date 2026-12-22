@@ -19,6 +19,7 @@ export const MP7_CREDITED_AT = 1796828801069;
 export const MP7_CREDIT_INVOICE_ID = 744691327;
 const COMPLETE = { status: 300, status_name: "Complete" } as const;
 const DECLINED = { status: 301, status_name: "Declined" } as const;
+const AWAITING_REVERSAL_WINDOW = { status: 205, status_name: "Awaiting Reversal Window" } as const;
 const CREATED = { status: 200, status_name: "Created" } as const;
 const PER_PAGE = 20;
 const BASE_URL = "user/transactions";
@@ -133,6 +134,20 @@ export const creditTransaction = (
         },
     },
 });
+
+export const saleInvoice = (
+    state: { status: number; status_name: string },
+    at: number,
+    invoiceId = MP7_CREDIT_INVOICE_ID,
+): DepositInvoiceTransaction => {
+    const paid = creditTransaction({ at, delta: MP7_EXPECTED_PRICE });
+    const metadata = { ...paid.data.metadata, partial_payment: undefined };
+    return { ...paid, data: { ...paid.data, ...state, id: invoiceId, metadata } };
+};
+
+export const pendingSaleInvoice = (at: number): DepositInvoiceTransaction => saleInvoice(AWAITING_REVERSAL_WINDOW, at);
+
+export const completeSaleInvoice = (at: number): DepositInvoiceTransaction => saleInvoice(COMPLETE, at);
 
 export const partialCreditTransaction = (): DepositInvoiceTransaction =>
     creditTransaction({ at: MP7_PARTIALLY_PAID_AT, delta: 1 });

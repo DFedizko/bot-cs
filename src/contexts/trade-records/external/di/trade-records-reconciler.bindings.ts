@@ -19,6 +19,7 @@ import type { FailedPurchasesDao } from "../../application/reconcile-trades/fail
 import type { SyncCursorsDao } from "../../application/reconcile-trades/sync-cursors.dao";
 import type { FactQueue } from "../../application/reconcile-trades/fact-queue";
 import { MissingPurchaseFacts } from "../../application/reconcile-trades/missing-purchase-facts";
+import { UnknownInvoicesAlarm } from "../../application/reconcile-trades/unknown-invoices.alarm";
 import { MissingSaleFacts } from "../../application/reconcile-trades/missing-sale-facts";
 import type { LateCreditsWatcher } from "../../application/alert-late-credits/late-credits.watcher";
 import { TradesReconciler } from "../../application/reconcile-trades/trades.reconciler";
@@ -62,6 +63,7 @@ const createReconciler = (
         purchases: new MissingPurchaseFacts(records, failedPurchases, history),
         overdue,
         sales: new MissingSaleFacts(records, history, logger),
+        unknownInvoices: new UnknownInvoicesAlarm(records, logger),
         queue,
         clock,
         logger,

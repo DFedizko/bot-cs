@@ -10,9 +10,12 @@ import { RecordCreditCommand } from "../record-credit/record-credit.command";
 import type { TradeRecordRepository } from "../trade-record.repository";
 import type { HistoricalCredit, HistoricalSale, TradeHistoryGateway } from "./trade-history.gateway";
 
-type Sale = { depositId: number; credit: HistoricalCredit; found: HistoricalSale | undefined };
+export type HistoryReading = { readAt: number; previousReadAt: number | undefined };
+
+type Sale = { depositId: number; credit: HistoricalCredit; found: HistoricalSale | undefined; reading: HistoryReading };
 
 export class MissingSaleFacts {
+    private static readonly CREDIT_LEAD_MS = 3_600_000;
     private static readonly AWAITING_CREDIT = [
         TradeRecordStatus.LISTED,
         TradeRecordStatus.SOLD,
@@ -27,13 +30,13 @@ export class MissingSaleFacts {
         private readonly logger: Logger,
     ) {}
 
-    async of(credit: HistoricalCredit): Promise<Command[]> {
+    async of(credit: HistoricalCredit, reading: HistoryReading): Promise<Command[]> {
         const record = await this.records.findByAssetId(credit.assetId);
         if (!record) return this.alertUnknown(credit);
         const depositId = record.toPrimitives().depositId;
         if (depositId === null || !MissingSaleFacts.AWAITING_CREDIT.includes(record.getStatus())) return [];
-        const sale = { depositId, credit, found: await this.history.findSale(depositId) };
-        return [...this.saleOf(record, sale), ...this.reversalOf(record, sale), this.creditOf(sale)];
+        const sale = { depositId, credit, found: await this.history.findSale(depositId), reading };
+        return [...this.saleOf(record, sale), ...this.reversalOf(record, sale), this.creditOf(record, sale)];
     }
 
     private alertUnknown({ assetId, marketHashName }: HistoricalCredit): Command[] {
@@ -49,7 +52,7 @@ export class MissingSaleFacts {
 
     private saleOf(record: TradeRecord, { depositId, credit, found }: Sale): Command[] {
         if (record.getStatus() !== TradeRecordStatus.LISTED) return [];
-        const at = found?.soldAt ?? found?.reversibleAt ?? credit.creditedAt;
+        const at = found?.soldAt ?? found?.reversibleAt ?? credit.datedAt;
         return [new RecordSaleCommand({ depositId, saleCents: found?.saleCents ?? null, at })];
     }
 
@@ -63,7 +66,28 @@ export class MissingSaleFacts {
         ];
     }
 
-    private creditOf({ depositId, credit }: Sale): Command {
-        return new RecordCreditCommand({ depositId, creditedCents: credit.creditedCents, at: credit.creditedAt });
+    private creditOf(record: TradeRecord, sale: Sale): Command {
+        const { depositId, credit } = sale;
+        return new RecordCreditCommand({
+            depositId,
+            creditedCents: credit.creditedCents,
+            at: this.creditedAtOf(record, sale),
+        });
+    }
+
+    private creditedAtOf(record: TradeRecord, sale: Sale): number {
+        const { credit, found, reading } = sale;
+        if (this.wasPendingBefore(sale) || this.precedesWindowEnd(record, sale))
+            return found?.completedAt ?? reading.readAt;
+        return credit.datedAt;
+    }
+
+    private wasPendingBefore({ credit, reading }: Sale): boolean {
+        return reading.previousReadAt !== undefined && credit.datedAt < reading.previousReadAt;
+    }
+
+    private precedesWindowEnd(record: TradeRecord, { credit, found }: Sale): boolean {
+        const endsAt = found?.reversalWindowEndsAt ?? record.toPrimitives().reversalWindowEndsAt;
+        return endsAt !== null && credit.datedAt < endsAt - MissingSaleFacts.CREDIT_LEAD_MS;
     }
 }

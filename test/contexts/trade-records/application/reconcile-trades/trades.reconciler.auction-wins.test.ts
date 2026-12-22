@@ -81,7 +81,7 @@ describe("TradesReconciler auction wins", () => {
 
     it("Should fill the percentage of a recorded trade the cursor still waits on, once", async () => {
         withHistory(container, { transactions: [auctionWin()], withdrawals: [wonWithdrawal()] });
-        const cursor = { accountId: ACCOUNT_ID, lastSyncedAt: WON_AT, updatedAt: WON_AT };
+        const cursor = { accountId: ACCOUNT_ID, lastSyncedAt: WON_AT, readAt: WON_AT };
         await container.get(TRADE_RECORD_SYNC_CURSORS_DAO).save(cursor);
         await saved(container, wonByBot());
         const before = await eventNames();

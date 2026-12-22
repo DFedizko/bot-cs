@@ -28,13 +28,26 @@ export type HistoricalCredit = {
     assetId: string;
     marketHashName: string;
     creditedCents: number;
-    creditedAt: number;
+    datedAt: number;
+};
+
+export const InvoiceKind = { DEPOSIT: "deposit", WITHDRAWAL: "withdrawal" } as const;
+
+export type UnknownInvoice = {
+    kind: (typeof InvoiceKind)[keyof typeof InvoiceKind];
+    invoiceId: number;
+    depositId: number | null;
+    assetId: string | null;
+    marketHashName: string | null;
+    status: number;
+    statusName: string;
 };
 
 export type TradeHistory = {
     purchases: PurchaseInvoice[];
     refunds: PurchaseRefund[];
     credits: HistoricalCredit[];
+    unknownInvoices: UnknownInvoice[];
     syncedUntil: number;
 };
 
@@ -44,6 +57,7 @@ export type HistoricalSale = {
     soldAt: number | null;
     reversibleAt: number | null;
     reversalWindowEndsAt: number | null;
+    completedAt: number | null;
 };
 
 export interface TradeHistoryGateway

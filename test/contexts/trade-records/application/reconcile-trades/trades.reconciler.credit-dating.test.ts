@@ -1,0 +1,112 @@
+import type { Container } from "inversify";
+import { testContainer } from "@/__builders__/test-container.builder";
+import {
+    TRADE_RECORD_SYNC_CURSORS_DAO,
+    TRADES_RECONCILER,
+} from "@/contexts/trade-records/external/di/trade-records.identifiers";
+import { TradeRecordStatus } from "@/contexts/trade-records/domain/trade-record/trade-record-status";
+import type { Trade } from "@/contexts/trade-records/infrastructure/http/csgoempire/get-trade";
+import type { Transaction } from "@/contexts/trade-records/infrastructure/http/csgoempire/get-transactions";
+import { CLOCK } from "@/packages/external/di/packages.identifiers";
+import { projectionOf, saved } from "../__builders__/saved-trade-record.builder";
+import {
+    MP7_REVERSAL_WINDOW_ENDS_AT,
+    MP7_REVERSIBLE_AT,
+    mp7Deposit,
+} from "../../external/http/csgoempire/__mocks__/trades.mock";
+import {
+    ACCOUNT_ID,
+    completeSaleInvoice,
+    MP7_CREDITED_AT,
+    pendingSaleInvoice,
+    tipTransaction,
+} from "../../external/http/csgoempire/__mocks__/transactions.mock";
+import { mp7Listed, withHistory } from "./__builders__/reconciled-records.builder";
+
+const MINUTE_MS = 60_000;
+const HOUR_MS = 60 * MINUTE_MS;
+const LONG_AGO = 0;
+const SALE_DAY = MP7_REVERSIBLE_AT;
+const READ_IN_WINDOW_AT = SALE_DAY + HOUR_MS;
+const READ_AFTER_CREDIT_AT = MP7_CREDITED_AT + 5 * MINUTE_MS;
+const COMPLETED_AT = Date.parse("2026-12-09T15:06:40Z");
+const NO_WINDOW = { metadata: {} };
+
+const reconcileAt = async (now: number, transactions: Transaction[], deposits: Trade[] = [mp7Deposit()]) => {
+    jest.spyOn(container.get(CLOCK), "now").mockReturnValue(now);
+    history.replaceWith(...transactions);
+    history.knowDeposits(...deposits);
+    await container.get(TRADES_RECONCILER).reconcile(ACCOUNT_ID);
+};
+const recorded = async () => (await projectionOf(container))[0];
+
+let container: Container;
+let history: ReturnType<typeof withHistory>;
+
+describe("TradesReconciler credit dating", () => {
+    beforeEach(async () => {
+        container = testContainer();
+        history = withHistory(container, {});
+        const longAgo = { accountId: ACCOUNT_ID, lastSyncedAt: LONG_AGO, readAt: LONG_AGO };
+        await container.get(TRADE_RECORD_SYNC_CURSORS_DAO).save(longAgo);
+        await saved(container, mp7Listed());
+    });
+
+    describe("When CSGOEmpire dates the invoice at the credit", () => {
+        it("Should date the credit with the invoice", async () => {
+            await reconcileAt(READ_IN_WINDOW_AT, []);
+
+            await reconcileAt(READ_AFTER_CREDIT_AT, [completeSaleInvoice(MP7_CREDITED_AT)]);
+
+            expect(await recorded()).toMatchObject({
+                status: TradeRecordStatus.CREDITED,
+                creditedAt: MP7_CREDITED_AT,
+            });
+        });
+
+        it("Should date it with the invoice when the bot first reads it days later", async () => {
+            await reconcileAt(MP7_CREDITED_AT + 48 * HOUR_MS, [completeSaleInvoice(MP7_CREDITED_AT)]);
+
+            expect((await recorded()).creditedAt).toBe(MP7_CREDITED_AT);
+        });
+    });
+
+    describe("When CSGOEmpire dates the invoice at the sale and only changes its status", () => {
+        it("Should still find the credit after newer transactions, dated when the deposit completed", async () => {
+            await reconcileAt(READ_IN_WINDOW_AT, [pendingSaleInvoice(SALE_DAY), tipTransaction()]);
+
+            await reconcileAt(READ_AFTER_CREDIT_AT, [completeSaleInvoice(SALE_DAY), tipTransaction()]);
+
+            expect(await recorded()).toMatchObject({
+                status: TradeRecordStatus.CREDITED,
+                creditedAt: COMPLETED_AT,
+            });
+        });
+
+        it("Should date it when the bot read it if CSGOEmpire gives no completion time", async () => {
+            await reconcileAt(READ_IN_WINDOW_AT, [pendingSaleInvoice(SALE_DAY)], []);
+
+            await reconcileAt(READ_AFTER_CREDIT_AT, [completeSaleInvoice(SALE_DAY)], []);
+
+            expect((await recorded()).creditedAt).toBe(READ_AFTER_CREDIT_AT);
+        });
+
+        it("Should never take the sale day for a pending invoice, even without a known window", async () => {
+            const deposit = mp7Deposit(NO_WINDOW);
+            await reconcileAt(READ_IN_WINDOW_AT, [pendingSaleInvoice(SALE_DAY)], [deposit]);
+
+            await reconcileAt(READ_AFTER_CREDIT_AT, [completeSaleInvoice(SALE_DAY)], [deposit]);
+
+            expect((await recorded()).creditedAt).toBe(COMPLETED_AT);
+        });
+
+        it("Should not take the sale day when the bot was off during the whole window", async () => {
+            await reconcileAt(READ_AFTER_CREDIT_AT, [completeSaleInvoice(SALE_DAY)]);
+
+            expect(await recorded()).toMatchObject({
+                reversalWindowEndsAt: MP7_REVERSAL_WINDOW_ENDS_AT,
+                creditedAt: COMPLETED_AT,
+            });
+        });
+    });
+});
