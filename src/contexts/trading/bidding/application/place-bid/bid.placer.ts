@@ -62,7 +62,12 @@ export class BidPlacer {
         await this.accounts.save(account);
     }
 
-    private async answerRefusal(account: Account, bid: Bid, attempt: BidAttempt, refusal: OutpacedBidError) {
+    private async answerRefusal(
+        account: Account,
+        bid: Bid,
+        attempt: BidAttempt,
+        refusal: OutpacedBidError,
+    ): Promise<PlacedBid | undefined> {
         const { nextBid } = refusal;
         const maxBid = await this.findMaxBid(bid);
         await this.refund(account, bid);
