@@ -10,6 +10,7 @@ import { pinoLines } from "@/packages/external/logging/__builders__/pino-lines.b
 
 const UNREACHABLE_URL = "http://localhost:0";
 const PATH = "/bid";
+const SHORT_TIMEOUT_MS = 20;
 const NO_KEEP_ALIVE = { keepAlive: false };
 const API_KEY = "fake-api-key-123";
 const SESSION_COOKIE = "session=fake-session-456";
@@ -53,6 +54,15 @@ describe.each([["fetch" as const], ["axios" as const]])("HttpClient %s adapter",
 
         expect(failure).toMatchObject({ responded: false, cause: expect.any(Error) });
         expect(failure).toBeInstanceOf(HttpError);
+    });
+
+    it("Should fail when the answer takes longer than the timeout", async () => {
+        httpServer.post(PATH, () => new Promise(() => {}));
+        const client = clientFor(`http://localhost:${listenOnAnyPort(httpServer)}`);
+
+        const failure = await client.post(PATH, { timeoutMs: SHORT_TIMEOUT_MS }).catch((error: unknown) => error);
+
+        expect(failure).toMatchObject({ responded: false });
     });
 
     it("Should keep a refused response marked as answered", async () => {

@@ -10,6 +10,7 @@ export type HttpOptions<TBody = unknown, THeaders = HttpHeaders> = {
     body?: TBody;
     headers?: THeaders;
     withCredentials?: boolean;
+    timeoutMs?: number;
     onStatus?: (status: HttpStatus) => void;
 };
 
@@ -35,6 +36,10 @@ export abstract class HttpClient {
         path: string,
         options?: Omit<HttpOptions<undefined, THeaders>, "body">,
     ): Promise<TResult>;
+
+    protected timeoutSignal(timeoutMs?: number): AbortSignal | undefined {
+        return timeoutMs === undefined ? undefined : AbortSignal.timeout(timeoutMs);
+    }
 
     protected storeCookies(setCookies: string[]) {
         for (const raw of setCookies) {
