@@ -90,6 +90,7 @@ export class TradeHistoryGatewayCsgAdapter implements TradeHistoryGateway {
             reversibleAt: this.millisecondsOf(trade.metadata.completed_but_reversible_at),
             reversalWindowEndsAt: this.millisecondsOf(trade.metadata.trade_protection_end_at),
             completedAt: this.completedAtOf(trade),
+            stillReversible: trade.status === TradeHistoryGatewayCsgAdapter.TRADE_REVERSIBLE,
         };
     }
 

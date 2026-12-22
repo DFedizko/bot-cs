@@ -33,6 +33,8 @@ const COMPLETED_AT = Date.parse("2026-12-09T15:06:40Z");
 const SALE_DAY_TEXT = new Date(SALE_DAY).toISOString().slice(0, 19).replace("T", " ");
 const NO_WINDOW = { metadata: { ...mp7Deposit().metadata, trade_protection_end_at: undefined } };
 
+const newerTip = (): Transaction => ({ ...tipTransaction(), timestamp_raw: SALE_DAY + MINUTE_MS });
+const stillReversible = () => mp7Deposit({ status: 13, status_message: "Completed But Reversible" });
 const reconcileAt = async (now: number, transactions: Transaction[], deposits: Trade[] = [mp7Deposit()]) => {
     jest.spyOn(container.get(CLOCK), "now").mockReturnValue(now);
     history.replaceWith(...transactions);
@@ -51,6 +53,33 @@ describe("TradesReconciler credit dating", () => {
         const longAgo = { accountId: ACCOUNT_ID, lastSyncedAt: LONG_AGO, readAt: LONG_AGO };
         await container.get(TRADE_RECORD_SYNC_CURSORS_DAO).save(longAgo);
         await saved(container, mp7Listed());
+    });
+
+    describe("When the invoice is complete while the sale can still be reversed", () => {
+        it("Should record the sale and its window, but no credit", async () => {
+            await reconcileAt(READ_IN_WINDOW_AT, [completeSaleInvoice(SALE_DAY)], [stillReversible()]);
+
+            expect(await recorded()).toMatchObject({ status: TradeRecordStatus.REVERSIBLE, creditedAt: null });
+        });
+
+        it("Should credit it once the window ended, though newer transactions came after it", async () => {
+            const transactions = [completeSaleInvoice(SALE_DAY), newerTip()];
+            await reconcileAt(READ_IN_WINDOW_AT, transactions, [stillReversible()]);
+
+            await reconcileAt(READ_AFTER_CREDIT_AT, transactions);
+
+            expect(await recorded()).toMatchObject({
+                status: TradeRecordStatus.CREDITED,
+                creditedAt: COMPLETED_AT,
+            });
+        });
+
+        it("Should keep the cursor at the invoice until it is credited", async () => {
+            await reconcileAt(READ_IN_WINDOW_AT, [completeSaleInvoice(SALE_DAY), newerTip()], [stillReversible()]);
+
+            const cursor = await container.get(TRADE_RECORD_SYNC_CURSORS_DAO).find(ACCOUNT_ID);
+            expect(cursor?.lastSyncedAt).toBe(SALE_DAY);
+        });
     });
 
     describe("When CSGOEmpire dates the invoice at the credit", () => {
@@ -74,9 +103,9 @@ describe("TradesReconciler credit dating", () => {
 
     describe("When CSGOEmpire dates the invoice at the sale and only changes its status", () => {
         it("Should still find the credit after newer transactions, dated when the deposit completed", async () => {
-            await reconcileAt(READ_IN_WINDOW_AT, [pendingSaleInvoice(SALE_DAY), tipTransaction()]);
+            await reconcileAt(READ_IN_WINDOW_AT, [pendingSaleInvoice(SALE_DAY), newerTip()]);
 
-            await reconcileAt(READ_AFTER_CREDIT_AT, [completeSaleInvoice(SALE_DAY), tipTransaction()]);
+            await reconcileAt(READ_AFTER_CREDIT_AT, [completeSaleInvoice(SALE_DAY), newerTip()]);
 
             expect(await recorded()).toMatchObject({
                 status: TradeRecordStatus.CREDITED,

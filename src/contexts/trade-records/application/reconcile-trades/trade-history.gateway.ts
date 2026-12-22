@@ -58,6 +58,7 @@ export type HistoricalSale = {
     reversibleAt: number | null;
     reversalWindowEndsAt: number | null;
     completedAt: number | null;
+    stillReversible: boolean;
 };
 
 export interface TradeHistoryGateway

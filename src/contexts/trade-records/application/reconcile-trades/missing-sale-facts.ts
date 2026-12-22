@@ -13,6 +13,8 @@ import type { HistoricalCredit, HistoricalSale, TradeHistoryGateway } from "./tr
 
 export type HistoryReading = { readAt: number; previousReadAt: number | undefined };
 
+export type SaleFindings = { commands: Command[]; awaitedCreditAt?: number };
+
 type Sale = { depositId: number; credit: HistoricalCredit; found: HistoricalSale | undefined; reading: HistoryReading };
 
 export class MissingSaleFacts {
@@ -30,24 +32,27 @@ export class MissingSaleFacts {
         private readonly logger: Logger,
     ) {}
 
-    async of(credit: HistoricalCredit, reading: HistoryReading): Promise<Command[]> {
+    async of(credit: HistoricalCredit, reading: HistoryReading): Promise<SaleFindings> {
         const record = await this.records.findByAssetId(credit.assetId);
         if (!record) return this.alertUnknown(credit);
         const depositId = record.toPrimitives().depositId;
-        if (depositId === null || !MissingSaleFacts.AWAITING_CREDIT.includes(record.getStatus())) return [];
+        if (depositId === null || !MissingSaleFacts.AWAITING_CREDIT.includes(record.getStatus()))
+            return { commands: [] };
         const sale = { depositId, credit, found: await this.history.findSale(depositId), reading };
-        return [...this.saleOf(record, sale), ...this.reversalOf(record, sale), this.creditOf(record, sale)];
+        const untilWindow = [...this.saleOf(record, sale), ...this.reversalOf(record, sale)];
+        if (sale.found?.stillReversible) return { commands: untilWindow, awaitedCreditAt: credit.datedAt };
+        return { commands: [...untilWindow, this.creditOf(record, sale)] };
     }
 
-    private alertUnknown({ assetId, marketHashName }: HistoricalCredit): Command[] {
-        if (this.alertedAssetIds.has(assetId)) return [];
+    private alertUnknown({ assetId, marketHashName }: HistoricalCredit): SaleFindings {
+        if (this.alertedAssetIds.has(assetId)) return { commands: [] };
         this.alertedAssetIds.add(assetId);
         this.logger.error(TRADE_RECORD_LOG_EVENTS.UNKNOWN_CREDIT, {
             assetId,
             marketHashName,
             alert: TRADE_RECORD_ALERT,
         });
-        return [];
+        return { commands: [] };
     }
 
     private saleOf(record: TradeRecord, { depositId, credit, found }: Sale): Command[] {
