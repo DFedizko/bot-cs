@@ -37,9 +37,9 @@ const LATE_AT = REVERSAL_WINDOW_ENDS_AT + MARGIN_MS;
 const LATE_WITHOUT_END_AT = SOLD_AT + LONGEST_WINDOW_MS + MARGIN_MS;
 const OTHER_ACCOUNT_ID = 1;
 
-const checkAt = (now: number, accountId = ACCOUNT_ID) => {
+const checkAt = (now: number, accountId = ACCOUNT_ID, historyRead = true) => {
     jest.spyOn(container.get(CLOCK), "now").mockReturnValue(now);
-    return container.get(LATE_CREDITS_WATCHER).check(accountId);
+    return container.get(LATE_CREDITS_WATCHER).check(accountId, historyRead);
 };
 const alerts = () => alertsOf(container, TRADE_RECORD_ALERT);
 
@@ -67,10 +67,19 @@ describe("LateCreditsWatcher", () => {
                     soldAt: new Date(SOLD_AT).toISOString(),
                     reversalWindowEndsAt: new Date(REVERSAL_WINDOW_ENDS_AT).toISOString(),
                     lateByMs: MARGIN_MS,
+                    historyRead: true,
                     alert: TRADE_RECORD_ALERT,
                 },
             },
         ]);
+    });
+
+    it("Should say when the history could not be read, as the credit may already be there", async () => {
+        await saved(container, reversibleRecord());
+
+        await checkAt(LATE_AT, ACCOUNT_ID, false);
+
+        expect(alerts()[0]?.fields.historyRead).toBe(false);
     });
 
     it("Should stay quiet before the margin ends", async () => {

@@ -17,13 +17,21 @@ export class TradeReconciliationStartup {
     ) {}
 
     async start(accountId: number): Promise<void> {
-        await this.reconciler
-            .reconcile(accountId)
-            .catch((error: unknown) => this.alert(TRADE_RECORD_LOG_EVENTS.RECONCILE_FAILED, accountId, error));
+        const historyRead = await this.reconcileSafely(accountId);
         await this.lateCredits
-            .check(accountId)
+            .check(accountId, historyRead)
             .catch((error: unknown) => this.alert(TRADE_RECORD_LOG_EVENTS.CREDIT_CHECK_FAILED, accountId, error));
         this.timer.defer(() => void this.start(accountId), TradeReconciliationStartup.INTERVAL_MS);
+    }
+
+    private async reconcileSafely(accountId: number): Promise<boolean> {
+        try {
+            await this.reconciler.reconcile(accountId);
+            return true;
+        } catch (error: unknown) {
+            this.alert(TRADE_RECORD_LOG_EVENTS.RECONCILE_FAILED, accountId, error);
+            return false;
+        }
     }
 
     private alert(event: LogEvent, accountId: number, error: unknown): void {

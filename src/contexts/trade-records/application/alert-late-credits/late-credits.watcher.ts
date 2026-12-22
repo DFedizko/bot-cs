@@ -4,6 +4,8 @@ import { ExpectedCredit } from "../../domain/trade-record/expected-credit";
 import { TRADE_RECORD_ALERT, TRADE_RECORD_LOG_EVENTS } from "../trade-record.log-events";
 import type { AwaitedCredit, AwaitedCreditsDao } from "./awaited-credits.dao";
 
+type Run = { accountId: number; historyRead: boolean };
+
 export class LateCreditsWatcher {
     static readonly ALERT_AGAIN_AFTER_MS = 86_400_000;
     private readonly lastAlerts = new Map<number, number>();
@@ -14,12 +16,12 @@ export class LateCreditsWatcher {
         private readonly logger: Logger,
     ) {}
 
-    async check(accountId: number): Promise<void> {
+    async check(accountId: number, historyRead: boolean): Promise<void> {
         const awaited = await this.credits.findAwaited(accountId);
         const now = this.clock.now();
         awaited
             .filter((credit) => ExpectedCredit.of(credit).isLateAt(now) && this.mayAlert(credit, now))
-            .forEach((credit) => this.alert(accountId, credit, now));
+            .forEach((credit) => this.alert({ accountId, historyRead }, credit, now));
     }
 
     private mayAlert({ depositId }: AwaitedCredit, now: number): boolean {
@@ -27,11 +29,11 @@ export class LateCreditsWatcher {
         return lastAlert === undefined || now - lastAlert >= LateCreditsWatcher.ALERT_AGAIN_AFTER_MS;
     }
 
-    private alert(accountId: number, credit: AwaitedCredit, now: number): void {
+    private alert(run: Run, credit: AwaitedCredit, now: number): void {
         const { tradeRecordId, depositId, marketHashName, soldAt, reversalWindowEndsAt } = credit;
         this.lastAlerts.set(depositId, now);
         this.logger.error(TRADE_RECORD_LOG_EVENTS.CREDIT_LATE, {
-            accountId,
+            ...run,
             tradeRecordId,
             depositId,
             marketHashName,

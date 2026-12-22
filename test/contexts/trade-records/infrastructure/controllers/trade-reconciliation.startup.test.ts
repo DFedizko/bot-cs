@@ -67,7 +67,7 @@ describe("TradeReconciliationStartup", () => {
 
         await container.get(TRADE_RECONCILIATION_STARTUP).start(ACCOUNT_ID);
 
-        expect(checkSpy).toHaveBeenCalledWith(ACCOUNT_ID);
+        expect(checkSpy).toHaveBeenCalledWith(ACCOUNT_ID, false);
     });
 
     it("Should alert and keep the schedule when looking for late credits fails", async () => {
