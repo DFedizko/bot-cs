@@ -1,3 +1,4 @@
+import { MAX_PAGE_SIZE } from "@/packages/building-blocks/pagination";
 import { MarketHashName } from "@/contexts/shared-kernel/domain/market-hash-name";
 import { WANTED_ITEM_EXAMPLE } from "./wanted-item.example";
 
@@ -75,5 +76,23 @@ export const ENABLED_FILTER_NOT_BOOLEAN = {
         code: "VALIDATION_ERROR",
         message: "Invalid input: enabled",
         fields: [{ path: "enabled", message: 'Invalid option: expected one of "true"|"false"' }],
+    },
+};
+
+export const BLANK_TEXT_FILTER = {
+    summary: "The text to filter by is blank",
+    value: {
+        code: "VALIDATION_ERROR",
+        message: "Invalid input: q",
+        fields: [{ path: "q", message: "Too small: expected string to have >=1 characters" }],
+    },
+};
+
+export const TOO_MANY_NAMES = {
+    summary: "More names than one page holds",
+    value: {
+        code: "VALIDATION_ERROR",
+        message: "Invalid input: names",
+        fields: [{ path: "names", message: `Too big: expected array to have <=${MAX_PAGE_SIZE} items` }],
     },
 };

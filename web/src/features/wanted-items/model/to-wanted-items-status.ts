@@ -2,10 +2,25 @@ import type { WantedItemsCounts } from "./wanted-items-page";
 
 export type WantedItemsStatus = "loading" | "error" | "empty" | "ready";
 
-type WantedItemsQueryState = { isPending: boolean; isError: boolean; counts: WantedItemsCounts | undefined };
+const NONE = 0;
 
-export function toWantedItemsStatus({ isPending, isError, counts }: WantedItemsQueryState): WantedItemsStatus {
+type WantedItemsQueryState = {
+    isPending: boolean;
+    isError: boolean;
+    isPlaceholderData: boolean;
+    total: number | undefined;
+    counts: WantedItemsCounts | undefined;
+};
+
+export function toWantedItemsStatus({
+    isPending,
+    isError,
+    isPlaceholderData,
+    total,
+    counts,
+}: WantedItemsQueryState): WantedItemsStatus {
     if (isError) return "error";
     if (isPending || !counts) return "loading";
-    return counts.all === 0 ? "empty" : "ready";
+    if (counts.all === NONE) return "empty";
+    return isPlaceholderData && total === NONE ? "loading" : "ready";
 }

@@ -1,5 +1,11 @@
 import { WsServerBunAdapter } from "../../web-socket/server/ws-server.bun-adapter";
-import type { Callback, HttpRequest, HttpResponse, HttpServer } from "../../../infrastructure/http/http-server";
+import type {
+    Callback,
+    HttpRequest,
+    HttpResponse,
+    HttpSearchParams,
+    HttpServer,
+} from "../../../infrastructure/http/http-server";
 import { HttpStatus } from "../../../infrastructure/http/http-status";
 import type { HttpErrorMapper } from "../../../infrastructure/http/http-error.mapper";
 import { HttpErrorMapperByErrorClass } from "../../../infrastructure/http/http-error.mapper.by-error-class";
@@ -80,11 +86,21 @@ export class HttpServerBunAdapter implements HttpServer {
     private async toHttpRequest(req: Bun.BunRequest): Promise<HttpRequest> {
         return {
             params: req.params,
-            searchParams: Object.fromEntries(new URL(req.url).searchParams),
+            searchParams: this.readSearchParams(new URL(req.url).searchParams),
             headers: Object.fromEntries(req.headers),
             cookies: Object.fromEntries(req.cookies),
             body: await this.readBody(req),
         };
+    }
+
+    private readSearchParams(searchParams: URLSearchParams): HttpSearchParams {
+        const names = [...new Set(searchParams.keys())];
+        return Object.fromEntries(names.map((name) => [name, this.readSearchParam(searchParams.getAll(name))]));
+    }
+
+    private readSearchParam(values: string[]): string | string[] {
+        const [value = "", ...others] = values;
+        return others.length === 0 ? value : values;
     }
 
     private respond(req: Bun.BunRequest, res: HttpResponse): Response {

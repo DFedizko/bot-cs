@@ -6,6 +6,10 @@ const PAGE = 2;
 const PAGE_SIZE = 5;
 const NEWEST_FIRST = { field: "addedAt", order: "desc" } as const;
 
+const NAME_WITH_COMMA = "Music Kit | Daniel Sadowski, Crimson Assault";
+
+const namesUpTo = (count: number) => Array.from({ length: count }, (_, position) => `Item ${position}`);
+
 const failingPaths = (input: unknown): string[] =>
     listWantedItemsSchema.safeParse(input).error?.issues.map(({ path }) => path.join(".")) ?? [];
 
@@ -85,5 +89,41 @@ describe("listWantedItemsSchema", () => {
         const paths = failingPaths({ accountId: "-1" });
 
         expect(paths).toEqual(["accountId"]);
+    });
+
+    it("Should read the text to filter by, without the spaces around it", () => {
+        const input = listWantedItemsSchema.parse({ accountId: ACCOUNT_ID, q: " safety ak " });
+
+        expect(input.filters).toEqual({ q: "safety ak" });
+    });
+
+    it("Should reject a blank text", () => {
+        const paths = failingPaths({ accountId: ACCOUNT_ID, q: "  " });
+
+        expect(paths).toEqual(["q"]);
+    });
+
+    it("Should read a single name as a list of one", () => {
+        const input = listWantedItemsSchema.parse({ accountId: ACCOUNT_ID, names: NAME_WITH_COMMA });
+
+        expect(input.filters).toEqual({ names: [NAME_WITH_COMMA] });
+    });
+
+    it("Should read as many names as a page of catalog results can hold", () => {
+        const input = listWantedItemsSchema.parse({ accountId: ACCOUNT_ID, names: namesUpTo(MAX_PAGE_SIZE) });
+
+        expect(input.filters?.names).toHaveLength(MAX_PAGE_SIZE);
+    });
+
+    it.each([[""], [[NAME_WITH_COMMA, " "]]])("Should reject the names %p with a blank one", (names) => {
+        const paths = failingPaths({ accountId: ACCOUNT_ID, names });
+
+        expect(paths).toEqual(["names"]);
+    });
+
+    it("Should reject more names than a page of catalog results can hold", () => {
+        const paths = failingPaths({ accountId: ACCOUNT_ID, names: namesUpTo(MAX_PAGE_SIZE + 1) });
+
+        expect(paths).toEqual(["names"]);
     });
 });

@@ -3,6 +3,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { mswServer } from "@/__setup__/msw-server";
 import { addWantedItemFailureMock } from "@/features/wanted-items/__mocks__/add-wanted-item-failure.mock";
+import { findAddedItemsPendingMock } from "@/features/wanted-items/__mocks__/find-added-items-pending.mock";
 import { toggleWantedItemFailureMock } from "@/features/wanted-items/__mocks__/toggle-wanted-item-failure.mock";
 import { captureBodies } from "./__builders__/capture-bodies";
 import { openAddDialog } from "./__builders__/open-add-dialog";
@@ -10,7 +11,7 @@ import { renderWantedItems } from "./__builders__/render-wanted-items";
 
 const VANILLA_KARAMBIT = "★ Karambit";
 const WANTED_DOPPLER = "★ Karambit | Doppler (Factory New)";
-const ASIIMOV_FT = "AWP | Asiimov (Field-Tested)";
+const FADE_FT = "AWP | Fade (Field-Tested)";
 const ADD_BUTTON = { name: "Add wanted item" };
 const MINUS_SIX = { type: "percentage", value: -6 };
 
@@ -66,18 +67,18 @@ describe("WantedItemsPage add", () => {
         const user = userEvent.setup();
         await renderWantedItems();
         const posts = captureBodies("POST");
-        const dialog = await openAddDialog(user, "asiimov field", ASIIMOV_FT);
+        const dialog = await openAddDialog(user, "awp fade field", FADE_FT);
 
         await submit(user, dialog);
 
-        await waitFor(() => expect(posts.map(({ body }) => body)).toEqual([{ name: ASIIMOV_FT, maxFor: MINUS_SIX }]));
+        await waitFor(() => expect(posts.map(({ body }) => body)).toEqual([{ name: FADE_FT, maxFor: MINUS_SIX }]));
     });
 
     it("Should ask for no wear", async () => {
         const user = userEvent.setup();
         await renderWantedItems();
 
-        const dialog = await openAddDialog(user, "asiimov field", ASIIMOV_FT);
+        const dialog = await openAddDialog(user, "awp fade field", FADE_FT);
 
         expect(
             within(dialog)
@@ -89,6 +90,7 @@ describe("WantedItemsPage add", () => {
     it("Should say when the item is already in the list and keep it from being added", async () => {
         const user = userEvent.setup();
         await renderWantedItems();
+        mswServer.use(findAddedItemsPendingMock());
         const dialog = await openAddDialog(user, "doppler factory", WANTED_DOPPLER);
 
         await submit(user, dialog);

@@ -9,6 +9,7 @@ import { captureBodies } from "./__builders__/capture-bodies";
 import { openAddDialog, searchCatalog } from "./__builders__/open-add-dialog";
 import { findItems, renderWantedItems, WANTED_ITEMS_PATH } from "./__builders__/render-wanted-items";
 
+const SIMPLE = "Sticker | s1mple (Gold) | Stockholm 2021";
 const CROWN = "Sticker | Crown (Foil)";
 const CASE_KEY = "CS:GO Case Key";
 const KILOWATT = "Kilowatt Case";
@@ -60,9 +61,9 @@ describe("WantedItemsPage items that are not skins", () => {
         const user = userEvent.setup();
         await renderWantedItems();
 
-        const dialog = await openAddDialog(user, "crown foil", CROWN);
+        const dialog = await openAddDialog(user, "s1mple gold", SIMPLE);
 
-        expect(within(dialog).getByRole("region", { name: CROWN })).toHaveTextContent("Exotic · Sticker");
+        expect(within(dialog).getByRole("region", { name: SIMPLE })).toHaveTextContent("Extraordinary · Sticker");
         expect(within(dialog).queryByRole("group", WEARS_GROUP)).not.toBeInTheDocument();
     });
 

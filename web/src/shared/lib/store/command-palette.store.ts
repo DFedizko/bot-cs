@@ -4,8 +4,11 @@ const COMMAND_PALETTE_STORE_PORT = "CommandPaletteStore";
 
 export type CommandPaletteState = {
     open: boolean;
+    text: string;
     setOpen: (open: boolean) => void;
     toggleOpen: () => void;
+    openWith: (text: string) => void;
+    changeText: (text: string) => void;
 };
 
 export type UseCommandPaletteStore = <TValue>(selector: (state: CommandPaletteState) => TValue) => TValue;

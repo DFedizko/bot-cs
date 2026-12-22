@@ -9,7 +9,7 @@ const ENABLED_BY_FILTER: Readonly<Record<WantedItemsFilter, boolean | undefined>
     paused: false,
 };
 
-export function toWantedItemsQuery({ filter, sort, page, pageSize }: WantedItemsSearch): WantedItemsQuery {
+export function toWantedItemsQuery({ filter, sort, page, pageSize, q }: WantedItemsSearch): WantedItemsQuery {
     const { sort: field, order } = WANTED_ITEMS_SORT_OPTIONS[sort];
-    return { page, pageSize, sort: field, order, enabled: ENABLED_BY_FILTER[filter] };
+    return { page, pageSize, sort: field, order, enabled: ENABLED_BY_FILTER[filter], q: q || undefined };
 }

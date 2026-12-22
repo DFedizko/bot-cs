@@ -20,6 +20,9 @@ const readPage = (value: unknown) => {
     return Number.isInteger(page) && page >= FIRST_PAGE ? page : FIRST_PAGE;
 };
 
+const readText = (value: unknown) =>
+    typeof value === "string" || typeof value === "number" ? String(value).trim() : DEFAULT_WANTED_ITEMS_SEARCH.q;
+
 export function validateWantedItemsSearch(search: RawWantedItemsSearch): WantedItemsSearch {
     return {
         filter: pickOne(WANTED_ITEMS_FILTERS, search.filter, DEFAULT_WANTED_ITEMS_SEARCH.filter),
@@ -27,5 +30,6 @@ export function validateWantedItemsSearch(search: RawWantedItemsSearch): WantedI
         page: readPage(search.page),
         pageSize: pickOne(WANTED_ITEMS_PAGE_SIZES, Number(search.pageSize), DEFAULT_WANTED_ITEMS_SEARCH.pageSize),
         view: pickOne(VIEW_MODES, search.view, DEFAULT_WANTED_ITEMS_SEARCH.view),
+        q: readText(search.q),
     };
 }

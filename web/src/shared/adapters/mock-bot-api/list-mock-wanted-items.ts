@@ -1,12 +1,17 @@
 import { compareMockWantedItems } from "./compare-mock-wanted-items";
+import { holdsMockText } from "./holds-mock-text";
 import type { MockWantedItem, MockWantedItemsPage, MockWantedItemsQuery } from "./mock-wanted-item";
 
 const FIRST_PAGE = 1;
 const DEFAULT_PAGE_SIZE = 20;
 const ENABLED = "true";
 
-const matchesFilter = (query: MockWantedItemsQuery) => (item: MockWantedItem) =>
-    query.enabled === undefined || item.enabled === (query.enabled === ENABLED);
+const matchesFilter =
+    ({ enabled, q, names }: MockWantedItemsQuery) =>
+    (item: MockWantedItem) =>
+        (enabled === undefined || item.enabled === (enabled === ENABLED)) &&
+        (q === undefined || holdsMockText(item.name, q)) &&
+        (names === undefined || names.includes(item.name));
 
 const countItems = (items: ReadonlyArray<MockWantedItem>) => {
     const enabled = items.filter((item) => item.enabled).length;

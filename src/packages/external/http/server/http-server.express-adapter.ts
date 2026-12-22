@@ -4,7 +4,13 @@ import express, {
     type Request as ExpressRequest,
     type Response as ExpressResponse,
 } from "express";
-import type { Callback, HttpRequest, HttpResponse, HttpServer } from "../../../infrastructure/http/http-server";
+import type {
+    Callback,
+    HttpRequest,
+    HttpResponse,
+    HttpSearchParams,
+    HttpServer,
+} from "../../../infrastructure/http/http-server";
 import { HttpStatus } from "../../../infrastructure/http/http-status";
 import { HttpMethod } from "../../../infrastructure/http/http-method";
 import { createServer, type Server } from "node:http";
@@ -96,7 +102,7 @@ export class HttpServerExpressAdapter implements HttpServer {
             body: expressRequest.body,
             headers: expressRequest.headers as HttpHeaders,
             params: expressRequest.params as Record<string, string>,
-            searchParams: expressRequest.query as Record<string, string>,
+            searchParams: expressRequest.query as HttpSearchParams,
             cookies: expressRequest.cookies ?? {},
         };
     }

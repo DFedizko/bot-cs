@@ -2,11 +2,13 @@ import { toRarityTone } from "@/shared/model/rarity/to-rarity-tone";
 import type { CatalogItem } from "./catalog-item";
 import type { CatalogItemView } from "./catalog-item-view";
 import { describeItemCaption } from "./describe-item-caption";
+import { toAddedMark } from "./to-added-mark";
 import { toItemKind } from "./to-item-kind";
+import type { WantedItem } from "./wanted-item";
 
 const WEAR_SUFFIX = /\s\([^()]*\)$/;
 
-export const toCatalogItemView = (item: CatalogItem): CatalogItemView => {
+export const toCatalogItemView = (item: CatalogItem, wanted?: WantedItem): CatalogItemView => {
     const kind = toItemKind({ name: item.marketHashName, type: item.type, weapon: item.weapon });
     return {
         name: item.marketHashName,
@@ -19,5 +21,6 @@ export const toCatalogItemView = (item: CatalogItem): CatalogItemView => {
         wear: item.wear,
         stattrak: item.stattrak ?? false,
         souvenir: item.souvenir ?? false,
+        added: wanted ? toAddedMark(wanted) : null,
     };
 };

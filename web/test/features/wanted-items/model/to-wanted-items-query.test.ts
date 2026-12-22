@@ -29,6 +29,12 @@ describe("toWantedItemsQuery", () => {
         expect(toWantedItemsQuery({ ...DEFAULT_WANTED_ITEMS_SEARCH, filter: "paused" }).enabled).toBe(false);
     });
 
+    it("Should ask for the text only when there is one", () => {
+        const texts = ["redline", ""].map((q) => toWantedItemsQuery({ ...DEFAULT_WANTED_ITEMS_SEARCH, q }).q);
+
+        expect(texts).toEqual(["redline", undefined]);
+    });
+
     it("Should ask for the page and its size", () => {
         expect(toWantedItemsQuery({ ...DEFAULT_WANTED_ITEMS_SEARCH, page: 2, pageSize: 36 })).toMatchObject({
             page: 2,

@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { openAddDialog } from "./__steps__/open-add-dialog";
 import { openEditDialog } from "./__steps__/open-edit-dialog";
+import { searchCatalog } from "./__steps__/search-catalog";
 import { removeThroughBotApi } from "./__steps__/remove-through-bot-api";
 
 const ACCOUNT_ID = "6528461";
@@ -9,6 +10,7 @@ const ITEM = "AWP | Asiimov (Factory New)";
 const VANILLA_KARAMBIT = "★ Karambit";
 const WANTED_DOPPLER = "★ Karambit | Doppler (Factory New)";
 const ADD = { name: "Add wanted item" };
+const FILTER = { name: "Filter my items" };
 const SAVE = { name: "Save changes" };
 
 test("Should pause a wanted item and change page", async ({ page }) => {
@@ -50,14 +52,40 @@ test("Should add an item with a max value in coins", async ({ page }) => {
     await expect(page.getByRole("article", { name: VANILLA_KARAMBIT, exact: true })).toContainText("10.00");
 });
 
-test("Should say when the item is already in the list", async ({ page }) => {
+test("Should show which results are already added and edit one of them", async ({ page }) => {
     await page.goto(WANTED_ITEMS_PATH);
-    const dialog = await openAddDialog(page, "doppler factory", WANTED_DOPPLER);
+    const results = await searchCatalog(page, "karambit factory");
+    await expect(results.getByRole("option", { name: "★ Karambit | Fade (Factory New)", exact: true })).toBeVisible();
 
-    await dialog.getByRole("button", ADD).click();
+    await results.getByRole("option", { name: `${WANTED_DOPPLER}, added` }).click();
+    const dialog = page.getByRole("dialog", { name: "Edit wanted item" });
+    await dialog.getByRole("button", { name: "−5%" }).click();
+    await dialog.getByRole("button", SAVE).click();
 
-    await expect(dialog.getByText("This item is already in your wanted list")).toBeVisible();
-    await expect(dialog.getByRole("button", ADD)).toBeDisabled();
+    await expect(dialog).toBeHidden();
+    await searchCatalog(page, "karambit doppler factory");
+    await expect(results.getByRole("option", { name: `${WANTED_DOPPLER}, added, max −5%` })).toBeVisible();
+});
+
+test("Should filter the whole list by name and keep the text after a reload", async ({ page }) => {
+    await page.goto(WANTED_ITEMS_PATH);
+
+    await page.getByRole("textbox", FILTER).fill("titan");
+
+    await expect(page.getByRole("article")).toHaveCount(1);
+    await page.reload();
+    await expect(page.getByRole("textbox", FILTER)).toHaveValue("titan");
+    await expect(page.getByRole("article")).toHaveAccessibleName(/Titan/);
+});
+
+test("Should search the catalog for a name the list doesn't have", async ({ page }) => {
+    await page.goto(WANTED_ITEMS_PATH);
+    await page.getByRole("textbox", FILTER).fill("dragon lore");
+
+    await page.getByRole("button", { name: "Search the catalog for “dragon lore”" }).click();
+
+    await expect(page.getByRole("combobox", { name: "Search any item" })).toHaveValue("dragon lore");
+    await expect(page.getByRole("option", { name: /Dragon Lore/ }).first()).toBeVisible();
 });
 
 test("Should remove a wanted item", async ({ page }) => {

@@ -122,6 +122,14 @@ describe.each([
         listen();
         await httpClient.get("/test?id=2&name=John Doe");
     });
+    it("Should receive every value of a search param sent more than once", async () => {
+        httpServer.get("/test", ({ searchParams }) => ({ body: searchParams }));
+        const url = listen();
+
+        const response = await fetch(`${url}/test?id=2&name=John&name=Jane`);
+
+        expect(await response.json()).toEqual({ id: "2", name: ["John", "Jane"] });
+    });
     it("Should send a text body as it is", async () => {
         httpServer.get("/page", () => ({ body: HTML_PAGE, headers: HTML_HEADERS }));
         const url = listen();

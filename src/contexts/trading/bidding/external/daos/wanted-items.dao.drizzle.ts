@@ -2,6 +2,7 @@ import { and, asc, desc, eq, sql, type SQL } from "drizzle-orm";
 import type { DrizzleDatabase } from "@/packages/external/database/drizzle-database";
 import { FIRST_PAGE, type Pagination } from "@/packages/building-blocks/pagination";
 import type { Paginated } from "@/packages/building-blocks/paginated";
+import { MarketNameSearch } from "@/contexts/shared-kernel/domain/market-name-search";
 import { DESCENDING, type SortOrder } from "@/packages/building-blocks/sort";
 import { PaginatorInMemory } from "@/packages/infrastructure/in-memory-query/paginator.in-memory";
 import type { WantedItemsCriteria, WantedItemsDao } from "../../application/list-wanted-items/wanted-items.dao";
@@ -91,8 +92,28 @@ export class WantedItemsDaoDrizzle implements WantedItemsDao {
     }
 
     private matching(accountId: number, filters?: WantedItemsFilters): SQL | undefined {
-        const enabled = filters?.enabled;
-        return and(eq(items.accountId, accountId), enabled === undefined ? undefined : eq(items.enabled, enabled));
+        const { enabled, names, q } = filters ?? {};
+        return and(
+            eq(items.accountId, accountId),
+            enabled === undefined ? undefined : eq(items.enabled, enabled),
+            names === undefined ? undefined : this.namedOneOf(names),
+            q === undefined ? undefined : this.namedOneOf(this.namesHolding(accountId, q)),
+        );
+    }
+
+    private namedOneOf(names: string[]): SQL {
+        return sql`${items.marketHashName} IN (SELECT value FROM json_each(${JSON.stringify(names)}))`;
+    }
+
+    private namesHolding(accountId: number, text: string): string[] {
+        const search = new MarketNameSearch(text);
+        return this.database
+            .select({ name: items.marketHashName })
+            .from(items)
+            .where(eq(items.accountId, accountId))
+            .all()
+            .map(({ name }) => name)
+            .filter((name) => search.matches(MarketNameSearch.normalize(name)));
     }
 
     private async withCatalog(rows: WantedItemListRow[]): Promise<WantedItemEntry[]> {

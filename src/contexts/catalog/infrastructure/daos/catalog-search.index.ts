@@ -1,3 +1,4 @@
+import { MarketNameSearch } from "@/contexts/shared-kernel/domain/market-name-search";
 import type { CatalogRow } from "../sources/catalog.source";
 
 type SearchableRow = { row: CatalogRow; name: string };
@@ -5,43 +6,30 @@ type Match = { row: CatalogRow; startsWithText: boolean };
 
 export class CatalogSearchIndex {
     static readonly RECENT_TEXTS_KEPT = 8;
-    private static readonly IGNORED_SYMBOLS = /[|()]/g;
-    private static readonly WHITESPACE = /\s+/;
-    private static readonly WORD_SEPARATOR = " ";
     private static readonly STARTS_FIRST = -1;
     private static readonly STARTS_LATER = 1;
     private readonly searchable: readonly SearchableRow[];
     private readonly recentMatches = new Map<string, readonly CatalogRow[]>();
 
     constructor(rows: readonly CatalogRow[]) {
-        this.searchable = rows.map((row) => ({ row, name: this.normalize(row.marketHashName) }));
+        this.searchable = rows.map((row) => ({ row, name: MarketNameSearch.normalize(row.marketHashName) }));
     }
 
     matchesOf(text: string): readonly CatalogRow[] {
-        const key = this.normalize(text);
-        const found = this.recentMatches.get(key) ?? this.sortMatches(key);
+        const search = new MarketNameSearch(text);
+        const key = search.getText();
+        const found = this.recentMatches.get(key) ?? this.sortMatches(search);
         this.keepRecent(key, found);
         return found;
     }
 
-    private normalize(text: string): string {
-        return text
-            .toLowerCase()
-            .replace(CatalogSearchIndex.IGNORED_SYMBOLS, CatalogSearchIndex.WORD_SEPARATOR)
-            .split(CatalogSearchIndex.WHITESPACE)
-            .filter((word) => word.length > 0)
-            .join(CatalogSearchIndex.WORD_SEPARATOR);
-    }
-
-    private sortMatches(text: string): readonly CatalogRow[] {
-        const words = text.split(CatalogSearchIndex.WORD_SEPARATOR).filter((word) => word.length > 0);
-        const matches = this.searchable.map((each) => this.matchOf(each, text, words)).filter((match) => !!match);
+    private sortMatches(search: MarketNameSearch): readonly CatalogRow[] {
+        const matches = this.searchable.map((each) => this.matchOf(each, search)).filter((match) => !!match);
         return matches.toSorted((first, second) => this.compare(first, second)).map(({ row }) => row);
     }
 
-    private matchOf({ row, name }: SearchableRow, text: string, words: string[]): Match | undefined {
-        const holdsEveryWord = words.length > 0 && words.every((word) => name.includes(word));
-        return holdsEveryWord ? { row, startsWithText: name.startsWith(text) } : undefined;
+    private matchOf({ row, name }: SearchableRow, search: MarketNameSearch): Match | undefined {
+        return search.matches(name) ? { row, startsWithText: search.startsName(name) } : undefined;
     }
 
     private compare(first: Match, second: Match): number {

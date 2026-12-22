@@ -2,7 +2,7 @@ import { screen } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
 
 export async function searchCatalog(user: UserEvent, text: string) {
-    await user.click(screen.getByRole("button", { name: /Search any item/ }));
+    await user.click(screen.getByRole("button", { name: "Add wanted item" }));
     await user.type(await screen.findByRole("combobox", { name: "Search any item" }), text);
 }
 

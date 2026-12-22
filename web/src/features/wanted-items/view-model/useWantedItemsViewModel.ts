@@ -10,6 +10,7 @@ import { useShortcutModifier } from "@/shared/hooks/useShortcutModifier";
 import { toPaginationState } from "@/shared/lib/pagination/to-pagination-state";
 import { useCommandPaletteStore } from "@/shared/lib/store/command-palette.store";
 import { useCurrencyPreferenceStore } from "@/shared/lib/store/currency-preference.store";
+import { useFilterText } from "./hooks/useFilterText";
 import { useWantedItemsSearchActions } from "./hooks/useWantedItemsSearchActions";
 import { useToggleWantedItemMutation } from "./mutations/useToggleWantedItemMutation";
 import { useWantedItemsService } from "./ports/wanted-items.service";
@@ -29,32 +30,41 @@ export function useWantedItemsViewModel({ accountId, search, onSearchChange }: W
     const service = useWantedItemsService();
     const currency = useCurrencyPreferenceStore((state) => state.currency);
     const query = toWantedItemsQuery(search);
-    const { data, isPending, isError, refetch } = useWantedItemsQuery(service, accountId, query, currency);
+    const { data, isPending, isError, isPlaceholderData, refetch } = useWantedItemsQuery(
+        service,
+        accountId,
+        query,
+        currency,
+    );
     const { mutate: toggle } = useToggleWantedItemMutation(service, accountId);
     const counts = data?.counts;
     const pagination = toPaginationState(data?.total ?? NO_ITEMS, search, WANTED_ITEMS_PAGE_SIZES);
     const setPaletteOpen = useCommandPaletteStore((state) => state.setOpen);
+    const searchCatalog = useCommandPaletteStore((state) => state.openWith);
+    const { applyText, ...searchActions } = useWantedItemsSearchActions(search, onSearchChange);
     const startEditing = useEditWantedItemStore((state) => state.startEditing);
     const toggleItem = (name: string, enabled: boolean) => toggle({ name, enabled });
     const editItem = (name: string) => {
         const item = data?.items.find((wanted) => wanted.name === name);
         if (item) startEditing(item, createEditDraft(item, currency));
     };
-    useLastPageRedirect(search, data ? pagination.pageCount : null, onSearchChange);
+    useLastPageRedirect(search, data && !isPlaceholderData ? pagination.pageCount : null, onSearchChange);
     return {
-        status: toWantedItemsStatus({ isPending, isError, counts }),
+        status: toWantedItemsStatus({ isPending, isError, isPlaceholderData, total: data?.total, counts }),
         search,
         items: data?.items.map(toWantedItemView) ?? [],
         filters: toFilterChoices(counts),
         bidding: counts ? { enabled: counts.enabled, all: counts.all } : null,
         pagination,
-        ...useWantedItemsSearchActions(search, onSearchChange),
+        ...searchActions,
+        ...useFilterText({ accountId, applied: search.q, onApply: applyText }),
         toggleItem,
         editItem,
         ...useRemoveWantedItemViewModel(service, accountId, toggleItem),
         retry: () => void refetch(),
         shortcutModifier: useShortcutModifier(),
         openSearch: () => setPaletteOpen(true),
+        searchCatalog,
     };
 }
 

@@ -10,6 +10,7 @@ const MAIN_PATH = "/accounts/6528461/wanted-items";
 const DISABLED_PAGES = ["Auctions", "Settings"];
 const NAV_ITEMS = ["Dashboard", "Wanted items", "Auctions", "Trades", "Settings"];
 const NAV_LISTS = ["Bot", "App"];
+const ADD = { name: "Add wanted item" };
 const TOGGLE = { name: "Toggle sidebar" };
 
 const MAIN_NAVIGATION = { name: "Main" };
@@ -107,19 +108,25 @@ describe("AccountPage", () => {
         expect(screen.getByRole("button", TOGGLE)).toHaveAttribute("aria-expanded", "false");
     });
 
-    it("Should show the search in the top bar", async () => {
-        await renderShell();
-
-        expect(screen.getByRole("button", { name: /Search any item/ })).toBeInTheDocument();
-    });
-
-    it("Should open the item search from the top bar", async () => {
+    it("Should open the item search only through the add button in the top bar", async () => {
         const user = userEvent.setup();
         await renderShell();
+        expect(screen.queryByRole("button", { name: /Search any item/ })).not.toBeInTheDocument();
 
-        await user.click(screen.getByRole("button", { name: /Search any item/ }));
+        await user.click(screen.getByRole("button", ADD));
 
         expect(await screen.findByRole("dialog", { name: "Search any item" })).toBeInTheDocument();
+    });
+
+    it.each(["trades", "dashboard"])("Should open the item search with ⌘K on the %s page", async (page) => {
+        const user = userEvent.setup();
+        mswServer.use(...mockBotApiMock());
+        renderApp(`/accounts/6528461/${page}`);
+        await screen.findByRole("button", { name: /Switch account/ });
+
+        await user.keyboard("{Meta>}k{/Meta}");
+
+        expect(await screen.findByRole("combobox", { name: "Search any item" })).toHaveFocus();
     });
 
     it("Should open the item search with ⌘K", async () => {
@@ -146,10 +153,10 @@ describe("AccountPage", () => {
     ] as const)("Should show the %s search shortcut as %s", async (shortcutModifier, hint, ariaShortcut) => {
         await renderShell({ shortcutModifier });
 
-        const search = screen.getByRole("button", { name: /Search any item/ });
+        const add = screen.getByRole("button", ADD);
 
-        expect(search).toHaveTextContent(hint);
-        expect(search).toHaveAttribute("aria-keyshortcuts", ariaShortcut);
+        expect(add).toHaveTextContent(hint);
+        expect(add).toHaveAttribute("aria-keyshortcuts", ariaShortcut);
     });
 
     it.each([

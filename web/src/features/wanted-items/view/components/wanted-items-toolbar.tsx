@@ -1,14 +1,24 @@
 import { LayoutGrid, List } from "lucide-react";
+import type { RefObject } from "react";
 import { FilterChip, FilterChipCount, FilterChips } from "@/shared/ui/components/filter-chips";
 import { ViewToggle, ViewToggleItem } from "@/shared/ui/components/view-toggle";
 import type { WantedItemsViewModel } from "../../view-model/useWantedItemsViewModel";
 import { FILTER_LABELS } from "./filter-labels";
 import { WantedItemsSortMenu } from "./wanted-items-sort-menu";
+import { WantedItemsTextFilter } from "./wanted-items-text-filter";
 
 type WantedItemsToolbarProps = Pick<
     WantedItemsViewModel,
-    "search" | "filters" | "bidding" | "selectFilter" | "selectSort" | "selectView"
->;
+    | "search"
+    | "filters"
+    | "bidding"
+    | "filterText"
+    | "selectFilter"
+    | "selectSort"
+    | "selectView"
+    | "changeFilterText"
+    | "clearFilterText"
+> & { filterInput: RefObject<HTMLInputElement | null> };
 
 const ICON_STROKE = 1.7;
 
@@ -16,9 +26,13 @@ export function WantedItemsToolbar({
     search,
     filters,
     bidding,
+    filterText,
     selectFilter,
     selectSort,
     selectView,
+    changeFilterText,
+    clearFilterText,
+    filterInput,
 }: WantedItemsToolbarProps) {
     return (
         <div className="flex flex-wrap items-center gap-2">
@@ -30,6 +44,12 @@ export function WantedItemsToolbar({
                     </FilterChip>
                 ))}
             </FilterChips>
+            <WantedItemsTextFilter
+                inputRef={filterInput}
+                value={filterText}
+                onValueChange={changeFilterText}
+                onClear={clearFilterText}
+            />
             <p className="mr-2 ml-auto text-sm text-muted">
                 {bidding && (
                     <>

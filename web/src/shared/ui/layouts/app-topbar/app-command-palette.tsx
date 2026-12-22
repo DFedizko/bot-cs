@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
 import { useKeyboardShortcut } from "@/shared/hooks/useKeyboardShortcut";
+import { COMMAND_PALETTE_KEY } from "@/shared/lib/keyboard/command-palette-key";
 import { useCommandPaletteStore } from "@/shared/lib/store/command-palette.store";
 import { CommandDialog } from "@/shared/ui/components/command";
 
-const SHORTCUT_KEY = "k";
 const SEARCH_LABEL = "Search any item";
 const SEARCH_DESCRIPTION = "Find a CS2 item to add as a wanted item";
 
@@ -14,7 +14,7 @@ export function AppCommandPalette({ children }: AppCommandPaletteProps) {
     const setOpen = useCommandPaletteStore((state) => state.setOpen);
     const toggleOpen = useCommandPaletteStore((state) => state.toggleOpen);
 
-    useKeyboardShortcut(SHORTCUT_KEY, toggleOpen);
+    useKeyboardShortcut(COMMAND_PALETTE_KEY, toggleOpen);
 
     return (
         <CommandDialog
