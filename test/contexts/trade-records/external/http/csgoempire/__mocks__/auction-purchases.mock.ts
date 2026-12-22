@@ -100,6 +100,19 @@ export const sentWithdrawal = (): Trade => wonWithdrawal({ status: 5, status_mes
 export const cancelledWithdrawal = (): Trade =>
     wonWithdrawal({ status: 8, status_message: "Canceled", metadata: {}, updated_at: "2026-12-19 10:08:00" });
 
+const verifiedAs = (accepted: boolean, overrides: Partial<Trade> = {}): Trade => {
+    const { metadata } = wonWithdrawal();
+    return wonWithdrawal({ metadata: { ...metadata, verified_as_accepted_by_automation: accepted }, ...overrides });
+};
+
+export const acceptedWithdrawal = (): Trade => verifiedAs(true);
+
+export const neverSentWithdrawal = (): Trade =>
+    verifiedAs(false, { status_message: "The receiver was penalized on success trade." });
+
+export const disputedWithdrawal = (): Trade =>
+    verifiedAs(false, { status: 8, status_message: "Canceled", updated_at: "2026-12-19 10:08:00" });
+
 export const settledWithdrawal = (): Trade =>
     wonWithdrawal({ status: 6, status_message: "Completed", updated_at: "2026-12-27 08:00:05" });
 
