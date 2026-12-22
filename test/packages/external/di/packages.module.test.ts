@@ -24,7 +24,11 @@ import {
     QUERY_HANDLER,
     CLOCK,
     STOPWATCH,
+    TERMINAL,
+    OBSERVABILITY_PROBE,
 } from "@/packages/external/di/packages.identifiers";
+import { TerminalStdoutAdapter } from "@/packages/external/terminal/terminal.stdout-adapter";
+import { ObservabilityProbeGrafanaAdapter } from "@/packages/external/observability/observability-probe.grafana-adapter";
 import { ClockSystemAdapter } from "@/packages/external/clock/clock.system-adapter";
 import { StopwatchPerformanceAdapter } from "@/packages/external/clock/stopwatch.performance-adapter";
 import { HttpErrorMapperLoggingDecorator } from "@/packages/infrastructure/http/http-error.mapper.logging-decorator";
@@ -233,6 +237,12 @@ describe.each(ENVIRONMENTS)("PackagesModule in %s", (nodeEnv) => {
         const response = errorMapper.map(new FooNotFoundError());
 
         expect(response.status).toBe(HttpStatus.NOT_FOUND);
+    });
+
+    it("Should bind the terminal to stdout and the observability probe to Grafana", () => {
+        const bound = [container.get(TERMINAL), container.get(OBSERVABILITY_PROBE)];
+
+        expect(bound).toEqual([expect.any(TerminalStdoutAdapter), expect.any(ObservabilityProbeGrafanaAdapter)]);
     });
 
     it("Should bind an http server that records its routes", () => {

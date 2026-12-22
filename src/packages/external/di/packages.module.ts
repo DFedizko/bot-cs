@@ -34,6 +34,8 @@ import { HttpErrorMapperByErrorClass } from "@/packages/infrastructure/http/http
 import { HttpServerRouteRecordingDecorator } from "@/packages/infrastructure/http/http-server.route-recording-decorator";
 import { HttpErrorMapperLoggingDecorator } from "@/packages/infrastructure/http/http-error.mapper.logging-decorator";
 import type { Logger } from "@/packages/application/logger";
+import { ObservabilityProbeGrafanaAdapter } from "../observability/observability-probe.grafana-adapter";
+import { TerminalStdoutAdapter } from "../terminal/terminal.stdout-adapter";
 import {
     ASYNC_EVENT_BUS,
     CLOCK,
@@ -51,9 +53,11 @@ import {
     LOGGER,
     LOG_CONTEXT,
     LOG_DESTINATION,
+    OBSERVABILITY_PROBE,
     PROCESS_EVENTS,
     QUERY_BUS,
     QUERY_HANDLER,
+    TERMINAL,
     UNHANDLED_ERROR_TRAP,
     RECORDING_HTTP_SERVER,
 } from "./packages.identifiers";
@@ -62,6 +66,7 @@ const HTTP_CLIENT_PROVIDER = "axios";
 const NO_CORRELATION: LogCorrelation = {};
 const LOG_DESTINATION_GRACE_MS = 5_000;
 const STDOUT = 1;
+const PROBE_TIMEOUT_MS = 1_000;
 
 export class PackagesModule extends ContainerModule {
     constructor(env: AppEnv, correlation: LogCorrelation = NO_CORRELATION) {
@@ -88,6 +93,12 @@ export class PackagesModule extends ContainerModule {
             .inSingletonScope();
         bind(CLOCK)
             .toResolvedValue(() => new ClockSystemAdapter())
+            .inSingletonScope();
+        bind(TERMINAL)
+            .toResolvedValue(() => new TerminalStdoutAdapter())
+            .inSingletonScope();
+        bind(OBSERVABILITY_PROBE)
+            .toResolvedValue(() => new ObservabilityProbeGrafanaAdapter(PROBE_TIMEOUT_MS))
             .inSingletonScope();
         bind(PROCESS_EVENTS).toConstantValue(process);
         bind(UNHANDLED_ERROR_TRAP)
