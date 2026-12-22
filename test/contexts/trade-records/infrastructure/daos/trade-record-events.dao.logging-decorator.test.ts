@@ -6,6 +6,7 @@ import { OnDepositCreditedRecord } from "@/contexts/trade-records/application/re
 import { RecordCreditCommand } from "@/contexts/trade-records/application/record-credit/record-credit.command";
 import { TradesReconciler } from "@/contexts/trade-records/application/reconcile-trades/trades.reconciler";
 import { TRADE_RECORD_LOG_EVENTS } from "@/contexts/trade-records/application/trade-record.log-events";
+import { TradeRecordStatus } from "@/contexts/trade-records/domain/trade-record/trade-record-status";
 import type { TradeRecord } from "@/contexts/trade-records/domain/trade-record/trade-record";
 import {
     TRADE_RECORD_COMMAND_QUEUE,
@@ -34,6 +35,8 @@ import {
     reversibleRecord,
     receivedRecord,
 } from "../../domain/trade-record/__builders__/trade-record.builder";
+
+const FIRST_VERSION = 1;
 
 const isoOf = (time: number) => new Date(time).toISOString();
 const save = (record: TradeRecord) => container.get(TRADE_RECORD_REPOSITORY).save(record);
@@ -65,6 +68,8 @@ describe("TradeRecordEventsDaoLoggingDecorator", () => {
                     purchaseId: PURCHASE_ID,
                     marketHashName: MARKET_HASH_NAME,
                     fact: "opened",
+                    status: TradeRecordStatus.BOUGHT,
+                    version: FIRST_VERSION,
                     recordedAt: isoOf(LATER),
                 }),
             },

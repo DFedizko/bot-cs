@@ -38,6 +38,8 @@ export class TradeRecordEventsDaoLoggingDecorator implements TradeRecordEventsDa
             accountId: record.accountId,
             tradeRecordId: event.streamId,
             marketHashName: record.marketHashName,
+            status: record.status,
+            version: event.streamVersion,
             fact: event.eventType.replace(TradeRecordEventsDaoLoggingDecorator.EVENT_PREFIX, ""),
             happenedAt: this.isoOf(event.occurredAt),
             recordedAt: this.isoOf(event.recordedAt),
