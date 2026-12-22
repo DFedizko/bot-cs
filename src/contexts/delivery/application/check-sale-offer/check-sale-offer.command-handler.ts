@@ -13,7 +13,7 @@ import type { SaleTradeDTO, SaleTradesGateway } from "../sale-trades.gateway";
 import type { SaleOffersGateway } from "../sale-offers.gateway";
 import type { SaleClock } from "../sale-clock";
 import type { ReportedPhase, SaleOfferWatch, WatchedSaleOffer } from "../sale-offer-watch";
-import { SALE_ALERT } from "../send-sale-offer/send-sale-offer.command-handler";
+import { SALE_ALERT, SALE_LOG_EVENTS } from "../sale.log-events";
 import type { SaleResender } from "./sale-resender";
 import type { SaleCheck } from "./sale-check";
 import { CheckSaleOfferCommand } from "./check-sale-offer.command";
@@ -27,6 +27,8 @@ export type SaleCheckPorts = {
 
 const MS_IN_MINUTE = 60_000;
 const UNKNOWN_DEADLINE = "unknown";
+const NO_LONGER_LISTED = "no_longer_listed";
+const API_KEY_SCAM = "possible_api_key_scam";
 
 type StepAction = (check: SaleCheck) => Promise<void>;
 
@@ -126,11 +128,9 @@ export class CheckSaleOfferCommandHandler implements CommandHandler<CheckSaleOff
     private async announceAccepted({ watched, offer, phase }: SaleCheck): Promise<void> {
         this.ports.watch.unwatch(watched);
         await this.eventBus.publish([new SaleOfferAcceptedEvent({ ...watched, reportedAt: offer.getUpdatedAt() })]);
-        this.logger.log(`The buyer accepted sale offer "${watched.tradeOfferId}" of deposit "${watched.depositId}"`);
+        this.logger.info(SALE_LOG_EVENTS.OFFER_ACCEPTED, this.describe(watched));
         if (phase && CSG_CANCELLATIONS[phase])
-            this.logger.error(
-                `${SALE_ALERT} Sale offer "${watched.tradeOfferId}" of deposit "${watched.depositId}" was accepted after CSGOEmpire ended the trade (${phase})`,
-            );
+            this.logger.error(SALE_LOG_EVENTS.ACCEPTED_AFTER_TRADE_ENDED, this.alert(watched, { phase }));
     }
 
     private async cancelOffer({ watched, phase }: SaleCheck): Promise<void> {
@@ -141,7 +141,7 @@ export class CheckSaleOfferCommandHandler implements CommandHandler<CheckSaleOff
             throw error;
         });
         this.ports.watch.unwatch(watched);
-        this.reportCancel(watched, phase);
+        this.reportCancel(watched, reason, phase);
         const reportedAt = CheckSaleOfferCommandHandler.CANCELLED_BY_US;
         await this.eventBus.publish([new SaleOfferCancelledEvent({ ...watched, reason, reportedAt })]);
     }
@@ -149,22 +149,27 @@ export class CheckSaleOfferCommandHandler implements CommandHandler<CheckSaleOff
     private alertCancelFailed(watched: WatchedSaleOffer, error: unknown): void {
         if (this.failedCancels.has(watched.tradeOfferId)) return;
         this.failedCancels.add(watched.tradeOfferId);
-        const reason = error instanceof Error ? error.message : String(error);
-        this.logger.error(
-            `${SALE_ALERT} Could not cancel open sale offer "${watched.tradeOfferId}" of deposit "${watched.depositId}" after CSGOEmpire ended the trade; retrying: ${reason}`,
-        );
+        this.logger.error(SALE_LOG_EVENTS.CANCEL_FAILED, this.alert(watched), error);
     }
 
-    private reportCancel(watched: WatchedSaleOffer, phase?: SaleTradePhase): void {
-        const offer = `sale offer "${watched.tradeOfferId}" of deposit "${watched.depositId}"`;
-        if (phase) return this.logger.log(`Cancelled ${offer}: CSGOEmpire ${phase} the trade`);
-        this.logger.error(`${SALE_ALERT} Cancelled open ${offer}: CSGOEmpire no longer lists the trade`);
+    private reportCancel(watched: WatchedSaleOffer, reason: string, phase?: SaleTradePhase): void {
+        if (phase) return this.logger.info(SALE_LOG_EVENTS.OFFER_CANCELLED, { ...this.describe(watched), reason });
+        this.logger.error(SALE_LOG_EVENTS.OFFER_CANCELLED, this.alert(watched, { reason }));
+    }
+
+    private describe(watched: WatchedSaleOffer) {
+        return { depositId: watched.depositId, tradeOfferId: watched.tradeOfferId, accountId: watched.accountId };
+    }
+
+    private alert(watched: WatchedSaleOffer, fields: Record<string, unknown> = {}) {
+        return { ...this.describe(watched), ...fields, alert: SALE_ALERT };
     }
 
     private async alertUnknownCancel({ watched, offer }: SaleCheck): Promise<void> {
         this.ports.watch.unwatch(watched);
         this.logger.error(
-            `${SALE_ALERT} Security: sale offer "${watched.tradeOfferId}" of deposit "${watched.depositId}" ended as ${offer.getStatus()} and not by us (possible API-key scam); not re-sending`,
+            SALE_LOG_EVENTS.CANCELLED_BY_UNKNOWN,
+            this.alert(watched, { offerStatus: offer.getStatus(), suspicion: API_KEY_SCAM }),
         );
         await this.eventBus.publish([
             new SaleOfferCancelledEvent({
@@ -179,21 +184,22 @@ export class CheckSaleOfferCommandHandler implements CommandHandler<CheckSaleOff
         if (this.declineAlerts.has(watched.tradeOfferId)) return;
         this.declineAlerts.add(watched.tradeOfferId);
         this.logger.error(
-            `${SALE_ALERT} The buyer declined sale offer "${watched.tradeOfferId}" of deposit "${watched.depositId}" but CSGOEmpire does not ask for a new one; check the trade on CSGOEmpire before the deadline ${trade?.expiresAt ?? UNKNOWN_DEADLINE}`,
+            SALE_LOG_EVENTS.DECLINED_NO_RESEND,
+            this.alert(watched, { deadline: trade?.expiresAt ?? UNKNOWN_DEADLINE }),
         );
     }
 
     private async giveUpTooLate({ watched }: SaleCheck): Promise<void> {
         this.ports.watch.unwatch(watched);
-        this.logger.error(
-            `${SALE_ALERT} The buyer declined sale offer "${watched.tradeOfferId}" of deposit "${watched.depositId}" too close to the deadline to send it again`,
-        );
+        this.logger.error(SALE_LOG_EVENTS.TOO_LATE_TO_RESEND, this.alert(watched));
     }
 
     private async stop({ watched, offer, phase }: SaleCheck): Promise<void> {
         this.ports.watch.unwatch(watched);
-        this.logger.log(
-            `Stopped following sale offer "${watched.tradeOfferId}" of deposit "${watched.depositId}": offer ${offer.getStatus()}, trade ${phase ?? "no longer listed"}`,
-        );
+        this.logger.info(SALE_LOG_EVENTS.FOLLOW_STOPPED, {
+            ...this.describe(watched),
+            offerStatus: offer.getStatus(),
+            tradePhase: phase ?? NO_LONGER_LISTED,
+        });
     }
 }

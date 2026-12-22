@@ -1,3 +1,4 @@
+import { BIDDING_LOG_EVENTS } from "../../application/bidding.log-events";
 import type { WithdrawalDTO, WithdrawalGateway } from "../../application/withdraw-item/withdrawal.gateway";
 import type { Logger } from "@/packages/application/logger";
 
@@ -15,7 +16,7 @@ export class WithdrawalGatewayDryRunAdapter implements WithdrawalGateway {
     }
 
     async withdraw(itemId: number, coinValue: number): Promise<WithdrawalDTO> {
-        this.logger.log(`Dry run: skipped a withdrawal of item "${itemId}" for ${coinValue}`);
+        this.logger.info(BIDDING_LOG_EVENTS.WITHDRAWAL_DRY_RUN, { depositId: itemId, value: coinValue });
         return { tradeId: DRY_RUN_TRADE_ID, tradeOfferId: DRY_RUN_TRADE_OFFER_ID, itemId, value: coinValue };
     }
 }

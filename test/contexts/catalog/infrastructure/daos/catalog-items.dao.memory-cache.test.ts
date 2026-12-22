@@ -1,6 +1,7 @@
+import { logged } from "@/__builders__/logged.builder";
+import { CATALOG_LOG_EVENTS } from "@/contexts/catalog/infrastructure/catalog.log-events";
 import type { Container } from "inversify";
 import { testContainer } from "@/__builders__/test-container.builder";
-import { LOGGER } from "@/packages/external/di/packages.identifiers";
 import type { CatalogRow } from "@/contexts/catalog/infrastructure/sources/catalog.source";
 import { CatalogUnavailableError } from "@/contexts/catalog/application/search-catalog-items/catalog-unavailable.error";
 import { DEFAULT_PAGE_SIZE, FIRST_PAGE, type Pagination } from "@/packages/building-blocks/pagination";
@@ -43,7 +44,6 @@ let container: Container;
 describe("CatalogItemsDaoMemoryCache", () => {
     beforeEach(() => {
         container = testContainer();
-        jest.spyOn(container.get(LOGGER), "log").mockImplementation(() => {});
     });
 
     describe("matching", () => {
@@ -207,20 +207,21 @@ describe("CatalogItemsDaoMemoryCache", () => {
         });
 
         it("Should log how many items it loaded", async () => {
-            const logSpy = jest.spyOn(container.get(LOGGER), "log");
-
             await warmedWith(container, namedRows(ASIIMOV, REDLINE));
 
-            expect(logSpy).toHaveBeenCalledWith("Catalog loaded: 2 items");
+            expect(logged(container).entriesOf(CATALOG_LOG_EVENTS.LOADED)).toEqual([
+                { level: "info", event: CATALOG_LOG_EVENTS.LOADED, fields: { items: 2 } },
+            ]);
         });
 
         it("Should log a failed load instead of throwing", async () => {
-            const logSpy = jest.spyOn(container.get(LOGGER), "log");
             jest.spyOn(container.get(CATALOG_SOURCE), "load").mockRejectedValue(SOURCE_DOWN);
 
             await container.get(CATALOG_CACHE).warmUp();
 
-            expect(logSpy).toHaveBeenCalledWith("Could not load the catalog: The catalog source is down");
+            expect(logged(container).entriesOf(CATALOG_LOG_EVENTS.LOAD_FAILED)).toEqual([
+                { level: "error", event: CATALOG_LOG_EVENTS.LOAD_FAILED, fields: {}, error: SOURCE_DOWN },
+            ]);
         });
 
         it("Should stay unavailable after a failed load", async () => {

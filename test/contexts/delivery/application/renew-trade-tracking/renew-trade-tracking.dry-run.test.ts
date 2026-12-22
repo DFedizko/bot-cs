@@ -1,6 +1,7 @@
+import { logged } from "@/__builders__/logged.builder";
 import type { Container } from "inversify";
 import { testContainer } from "@/__builders__/test-container.builder";
-import { LOGGER } from "@/packages/external/di/packages.identifiers";
+import { DELIVERY_LOG_EVENTS } from "@/contexts/delivery/application/delivery.log-events";
 import { RENEW_TRACKING_HANDLER } from "@/contexts/delivery/external/di/delivery.identifiers";
 import { RenewTradeTrackingCommand } from "@/contexts/delivery/application/renew-trade-tracking/renew-trade-tracking.command";
 import { ACCOUNT_ID } from "@/contexts/delivery/domain/__builders__/delivery.builder";
@@ -17,8 +18,6 @@ let container: Container;
 describe("RenewTradeTrackingCommandHandler in development", () => {
     beforeEach(() => {
         container = testContainer(DRY_RUN_ENV);
-        jest.spyOn(container.get(LOGGER), "log").mockImplementation(() => {});
-        jest.spyOn(container.get(LOGGER), "error").mockImplementation(() => {});
     });
 
     it("Should never send the token to CSGOEmpire", async () => {
@@ -32,11 +31,12 @@ describe("RenewTradeTrackingCommandHandler in development", () => {
 
     it("Should log that it would renew the token", async () => {
         givenTracking(container, { status: NO_TOKEN });
-        const logSpy = jest.spyOn(container.get(LOGGER), "log");
 
         await renewTracking(container);
 
-        expect(logSpy).toHaveBeenCalledWith("[dry-run] Would renew the trade tracking token on CSGOEmpire");
+        expect(logged(container).entriesOf(DELIVERY_LOG_EVENTS.DRY_RUN)).toEqual([
+            { level: "info", event: DELIVERY_LOG_EVENTS.DRY_RUN, fields: { action: "renew_trade_tracking" } },
+        ]);
     });
 
     it("Should plan the next would-be renewal a day later instead of retrying", async () => {

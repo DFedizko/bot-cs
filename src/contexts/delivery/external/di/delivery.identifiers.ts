@@ -1,3 +1,4 @@
+import type { DeliveryJournal } from "../../application/delivery-journal";
 import { identifier } from "@/packages/external/di/identifier";
 import type { CommandHandler } from "@/packages/building-blocks/command-handler";
 import type { EventListener } from "@/packages/application/event-listener";
@@ -100,6 +101,7 @@ export const ON_DELIVERY_CONFIRMED = identifier<EventListener<DeliveryConfirmedE
 
 export const SCHEDULER = identifier<Scheduler>("Scheduler");
 export const CLOCK = identifier<Clock>("Clock");
+export const DELIVERY_JOURNAL = identifier<DeliveryJournal>("DeliveryJournal");
 export const TRACKING_OPTIONS = identifier<TrackingOptions>("TrackingOptions");
 export const DELIVERY_TRACKERS = identifier<DeliveryTrackers>("DeliveryTrackers");
 export const TRACK_DELIVERY_HANDLER = identifier<CommandHandler<TrackDeliveryCommand>>("TrackDeliveryHandler");

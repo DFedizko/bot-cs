@@ -1,7 +1,13 @@
+import { alertsOf } from "@/__builders__/alerts.builder";
+import { logged } from "@/__builders__/logged.builder";
+import {
+    TRADE_RECORD_ALERT,
+    TRADE_RECORD_LOG_EVENTS,
+} from "@/contexts/trade-records/application/trade-record.log-events";
 import { BotAttemptKind } from "@/contexts/trade-records/domain/trade-record/bot-attempt";
 import type { Container } from "inversify";
 import { testContainer } from "@/__builders__/test-container.builder";
-import { CLOCK, LOGGER } from "@/packages/external/di/packages.identifiers";
+import { CLOCK } from "@/packages/external/di/packages.identifiers";
 import {
     TRADE_RECORD_EVENTS_DAO,
     TRADE_RECORD_FAILED_EVENTS_DAO,
@@ -37,6 +43,8 @@ import {
 
 const reconcile = () => container.get(TRADES_RECONCILER).reconcile(ACCOUNT_ID);
 const LONG_AGO = 0;
+const NONE = 0;
+const ONE_CREDIT = 1;
 const PURCHASE_CONFIRMED = "purchase_confirmed";
 const FAILED_ATTEMPTS = 6;
 const DAY_MS = 86_400_000;
@@ -80,7 +88,6 @@ describe("TradesReconciler", () => {
     beforeEach(() => {
         container = testContainer();
         jest.spyOn(container.get(CLOCK), "now").mockReturnValue(NOW);
-        jest.spyOn(container.get(LOGGER), "error").mockImplementation(() => {});
     });
 
     describe("Purchases", () => {
@@ -190,11 +197,12 @@ describe("TradesReconciler", () => {
         it("Should alert about a credit of an item no trade record holds", async () => {
             withHistory(container, { transactions: [creditTransaction()], deposits: [mp7Deposit()] });
             await stoppedAt(LONG_AGO);
-            const errorSpy = jest.spyOn(container.get(LOGGER), "error");
 
             await reconcile();
 
-            expect(errorSpy).toHaveBeenCalledWith(expect.stringMatching(/^\[trade-record-alert\]/));
+            expect(alertsOf(container, TRADE_RECORD_ALERT)).toEqual([
+                expect.objectContaining({ level: "error", event: TRADE_RECORD_LOG_EVENTS.UNKNOWN_CREDIT }),
+            ]);
         });
 
         it("Should alert about the same unknown credit only once", async () => {
@@ -203,12 +211,11 @@ describe("TradesReconciler", () => {
                 deposits: [mp7Deposit()],
             });
             await stoppedAt(LONG_AGO);
-            const errorSpy = jest.spyOn(container.get(LOGGER), "error");
             await reconcile();
 
             await reconcile();
 
-            expect(errorSpy).toHaveBeenCalledTimes(1);
+            expect(alertsOf(container, TRADE_RECORD_ALERT)).toHaveLength(1);
         });
     });
 
@@ -222,6 +229,30 @@ describe("TradesReconciler", () => {
             expect(await container.get(TRADE_RECORD_SYNC_CURSORS_DAO).findLastSyncedAt(ACCOUNT_ID)).toBe(
                 MP7_CREDITED_AT,
             );
+        });
+    });
+
+    describe("Run", () => {
+        it("Should log each run with what it read and how many facts it found missing", async () => {
+            withHistory(container, { transactions: [creditTransaction()] });
+            await stoppedAt(LONG_AGO);
+
+            await reconcile();
+
+            expect(logged(container).entriesOf(TRADE_RECORD_LOG_EVENTS.RECONCILED)).toEqual([
+                {
+                    level: "info",
+                    event: TRADE_RECORD_LOG_EVENTS.RECONCILED,
+                    fields: {
+                        accountId: ACCOUNT_ID,
+                        since: LONG_AGO,
+                        syncedUntil: MP7_CREDITED_AT,
+                        purchasesRead: NONE,
+                        creditsRead: ONE_CREDIT,
+                        missingFacts: NONE,
+                    },
+                },
+            ]);
         });
     });
 });

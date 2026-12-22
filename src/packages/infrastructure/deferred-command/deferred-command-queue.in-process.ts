@@ -1,12 +1,14 @@
 import type { CommandBus } from "../../application/command-bus";
 import type { Clock } from "../../application/clock";
-import type { Logger } from "../../application/logger";
+import { PACKAGES_LOG_EVENTS } from "@/packages/application/log-events";
+import type { LogFields, Logger } from "../../application/logger";
+import type { LogContext } from "../../application/log-context";
 import type { DeferredCommand, DeferredCommandQueue } from "../../application/deferred-command-queue";
 import type { DeferredCommandFailures } from "../../application/deferred-command-failures";
 import type { RetryPolicy } from "./retry-policy";
 import type { Timer } from "./timer";
 
-type Attempt = { deferred: DeferredCommand; number: number; firstFailedAt?: number };
+type Attempt = { deferred: DeferredCommand; number: number; logFields: LogFields; firstFailedAt?: number };
 type FailedAttempt = Attempt & { firstFailedAt: number };
 
 export class DeferredCommandQueueInProcess implements DeferredCommandQueue {
@@ -24,10 +26,11 @@ export class DeferredCommandQueueInProcess implements DeferredCommandQueue {
         private readonly timer: Timer,
         private readonly clock: Clock,
         private readonly logger: Logger,
+        private readonly context: LogContext,
     ) {}
 
     enqueue(deferred: DeferredCommand): void {
-        this.push({ deferred, number: DeferredCommandQueueInProcess.FIRST });
+        this.push({ deferred, number: DeferredCommandQueueInProcess.FIRST, logFields: this.context.fields() });
     }
 
     whenIdle(): Promise<void> {
@@ -45,12 +48,14 @@ export class DeferredCommandQueueInProcess implements DeferredCommandQueue {
     private async drain(): Promise<void> {
         const next = this.pending.shift();
         if (!next) return this.stopDraining();
-        await this.process(next).catch((error: unknown) => this.logLost(next, error));
+        await this.context.restore(next.logFields, () =>
+            this.process(next).catch((error: unknown) => this.logLost(next, error)),
+        );
         return this.drain();
     }
 
     private logLost({ deferred }: Attempt, error: unknown): void {
-        this.logger.error(`Lost the deferred command of "${deferred.eventName}": ${this.reasonOf(error)}`);
+        this.logger.error(PACKAGES_LOG_EVENTS.DEFERRED_COMMAND_LOST, { eventName: deferred.eventName }, error);
     }
 
     private reasonOf(error: unknown): string {

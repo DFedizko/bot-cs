@@ -1,6 +1,8 @@
+import { logged } from "@/__builders__/logged.builder";
+import { DELIVERY_LOG_EVENTS } from "@/contexts/delivery/application/delivery.log-events";
 import type { Container } from "inversify";
 import { testContainer } from "@/__builders__/test-container.builder";
-import { ASYNC_EVENT_BUS, LOGGER } from "@/packages/external/di/packages.identifiers";
+import { ASYNC_EVENT_BUS } from "@/packages/external/di/packages.identifiers";
 import {
     CSG_DELIVERY_HTTP,
     DELIVERY_REPOSITORY,
@@ -18,7 +20,6 @@ let container: Container;
 describe("DisputeDeliveryCommandHandler", () => {
     beforeEach(() => {
         container = testContainer();
-        jest.spyOn(container.get(LOGGER), "log").mockImplementation(() => {});
     });
 
     it("Should dispute the trade on csgoempire", async () => {
@@ -54,11 +55,16 @@ describe("DisputeDeliveryCommandHandler", () => {
 
     it("Should log the dispute", async () => {
         await container.get(DELIVERY_REPOSITORY).save(awaitingDelivery());
-        const loggerSpy = jest.spyOn(container.get(LOGGER), "log");
 
         await container.get(DISPUTE_DELIVERY_HANDLER).handle(new DisputeDeliveryCommand(TRADE_ID));
 
-        expect(loggerSpy).toHaveBeenCalledWith(`Disputed trade "${TRADE_ID}" of account "${ACCOUNT_ID}"`);
+        expect(logged(container).entriesOf(DELIVERY_LOG_EVENTS.DISPUTED)).toEqual([
+            {
+                level: "warn",
+                event: DELIVERY_LOG_EVENTS.DISPUTED,
+                fields: { tradeId: TRADE_ID, accountId: ACCOUNT_ID },
+            },
+        ]);
     });
 
     it("Should not dispute a delivery whose offer was already accepted", async () => {

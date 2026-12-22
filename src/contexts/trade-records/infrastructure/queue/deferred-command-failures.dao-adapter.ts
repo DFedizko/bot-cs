@@ -1,10 +1,9 @@
+import { TRADE_RECORD_ALERT, TRADE_RECORD_LOG_EVENTS } from "../../application/trade-record.log-events";
 import type { Logger } from "@/packages/application/logger";
 import type { DeferredCommandFailure, DeferredCommandFailures } from "@/packages/application/deferred-command-failures";
 import type { TradeRecordFailedEventsDao } from "../daos/trade-record-failed-events.dao";
 
 export class DeferredCommandFailuresDaoAdapter implements DeferredCommandFailures {
-    static readonly ALERT = "[trade-record-alert]";
-
     constructor(
         private readonly failedEvents: TradeRecordFailedEventsDao.Record,
         private readonly logger: Logger,
@@ -15,14 +14,16 @@ export class DeferredCommandFailuresDaoAdapter implements DeferredCommandFailure
         try {
             await this.keep(failure);
         } catch (error: unknown) {
-            this.logger.error(
-                `${DeferredCommandFailuresDaoAdapter.ALERT} Lost "${eventName}": ${this.reasonOf(error)}`,
-            );
+            this.logger.error(TRADE_RECORD_LOG_EVENTS.FACT_LOST, { eventName, alert: TRADE_RECORD_ALERT }, error);
             throw error;
         }
-        this.logger.error(
-            `${DeferredCommandFailuresDaoAdapter.ALERT} Could not record "${eventName}" after ${failure.attempts} attempts: ${failure.reason}`,
-        );
+        this.logger.error(TRADE_RECORD_LOG_EVENTS.FACT_FAILED, {
+            eventName,
+            attempts: failure.attempts,
+            reason: failure.reason,
+            command: failure.deferred.command,
+            alert: TRADE_RECORD_ALERT,
+        });
     }
 
     private keep({ deferred, reason, attempts, firstFailedAt, lastFailedAt }: DeferredCommandFailure): Promise<void> {
@@ -34,9 +35,5 @@ export class DeferredCommandFailuresDaoAdapter implements DeferredCommandFailure
             firstFailedAt,
             lastFailedAt,
         });
-    }
-
-    private reasonOf(error: unknown): string {
-        return error instanceof Error ? error.message : String(error);
     }
 }

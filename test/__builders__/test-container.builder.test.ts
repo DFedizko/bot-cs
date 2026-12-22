@@ -1,3 +1,4 @@
+import type { AuctionGatewayLoggingDecorator } from "@/contexts/trading/bidding/infrastructure/gateways/auction.gateway.logging-decorator";
 import { EventEmitter } from "node:events";
 import { PROCESS_EVENTS } from "@/packages/external/di/packages.identifiers";
 import { testContainer } from "./test-container.builder";
@@ -55,13 +56,15 @@ describe("testContainer", () => {
     it("Should wire the real auction gateway against the fakes by default", () => {
         const auctionGateway = testContainer().get(AUCTION_GATEWAY);
 
-        expect(auctionGateway).toBeInstanceOf(AuctionGatewayCsgoempireAdapter);
+        expect((auctionGateway as AuctionGatewayLoggingDecorator).gateway).toBeInstanceOf(
+            AuctionGatewayCsgoempireAdapter,
+        );
     });
 
     it("Should wire the modules of the given environment", async () => {
         const auctionGateway = await testContainer("development").getAsync(AUCTION_GATEWAY);
 
-        expect(auctionGateway).toBeInstanceOf(AuctionGatewayDryRunAdapter);
+        expect((auctionGateway as AuctionGatewayLoggingDecorator).gateway).toBeInstanceOf(AuctionGatewayDryRunAdapter);
     });
 
     it("Should share one instance of each dependency inside a container", () => {

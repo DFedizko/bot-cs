@@ -1,6 +1,8 @@
+import { logged } from "@/__builders__/logged.builder";
+import { DELIVERY_LOG_EVENTS } from "@/contexts/delivery/application/delivery.log-events";
 import type { Container } from "inversify";
 import { testContainer } from "@/__builders__/test-container.builder";
-import { ASYNC_EVENT_BUS, LOGGER } from "@/packages/external/di/packages.identifiers";
+import { ASYNC_EVENT_BUS } from "@/packages/external/di/packages.identifiers";
 import { CANCEL_OFFER_HANDLER } from "@/contexts/delivery/external/di/delivery.identifiers";
 import { CancelTradeOfferCommand } from "@/contexts/delivery/application/cancel-trade-offer/cancel-trade-offer.command";
 import { TradeOfferCancelledEvent } from "@/contexts/delivery/application/cancel-trade-offer/trade-offer-cancelled.event";
@@ -25,7 +27,6 @@ let container: Container;
 describe("CancelTradeOfferCommandHandler", () => {
     beforeEach(() => {
         container = testContainer();
-        jest.spyOn(container.get(LOGGER), "log").mockImplementation(() => {});
     });
 
     it("Should cancel the offer on steam", async () => {
@@ -53,10 +54,14 @@ describe("CancelTradeOfferCommandHandler", () => {
 
     it("Should log the cancelled offer", async () => {
         await givenDelivery(container, { offers: [scamOfferAskingOurItems()] });
-        const loggerSpy = jest.spyOn(container.get(LOGGER), "log");
 
         await cancelTradeOffer(container);
 
-        expect(loggerSpy).toHaveBeenCalledWith(`Cancelled offer "${OTHER_OFFER_ID}": asks_for_our_items`);
+        expect(logged(container).entriesOf(DELIVERY_LOG_EVENTS.OFFER_CANCELLED)).toEqual([
+            expect.objectContaining({
+                level: "warn",
+                fields: expect.objectContaining({ tradeOfferId: OTHER_OFFER_ID, reasons: ["asks_for_our_items"] }),
+            }),
+        ]);
     });
 });

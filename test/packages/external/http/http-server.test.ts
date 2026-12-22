@@ -4,6 +4,7 @@ import { HttpServerBunAdapter } from "@/packages/external/http/server/http-serve
 import { HttpServerExpressAdapter } from "@/packages/external/http/server/http-server.express-adapter";
 import type { HttpServer } from "@/packages/infrastructure/http/http-server";
 import { listenOnAnyPort } from "@/packages/external/http/__builders__/any-port.builder";
+import { HttpStatus } from "@/packages/infrastructure/http/http-status";
 import { ServerNotListeningError } from "@/packages/infrastructure/http/server-not-listening.error";
 
 let httpServer: HttpServer;
@@ -11,6 +12,7 @@ let httpClient: HttpClient;
 
 const HTML_PAGE = "<!doctype html><title>Docs</title>";
 const HTML_CONTENT_TYPE = "text/html";
+const REFUSAL_BODY = { success: false, message: "Bid too low", data: { next_bid: 1263 } };
 const HTML_HEADERS = { "content-type": HTML_CONTENT_TYPE };
 
 describe.each([
@@ -149,6 +151,14 @@ describe.each([
     });
     it("Should execute a callback passed listing the port", (done) => {
         listenOnAnyPort(httpServer, () => done());
+    });
+    it("Should keep the status and full response body of a refused request", async () => {
+        httpServer.post("/bid", () => ({ status: HttpStatus.BAD_REQUEST, body: REFUSAL_BODY }));
+        listen();
+
+        const refusal = await httpClient.post("/bid").catch((error: unknown) => error);
+
+        expect(refusal).toMatchObject({ httpStatus: HttpStatus.BAD_REQUEST, responseBody: REFUSAL_BODY });
     });
     it("Should throw an error when send request to a non-existent route", async () => {
         listen();

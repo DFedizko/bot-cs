@@ -1,6 +1,8 @@
+import { logged } from "@/__builders__/logged.builder";
+import { DELIVERY_LOG_EVENTS } from "@/contexts/delivery/application/delivery.log-events";
 import type { Container } from "inversify";
 import { testContainer } from "@/__builders__/test-container.builder";
-import { ASYNC_EVENT_BUS, LOGGER } from "@/packages/external/di/packages.identifiers";
+import { ASYNC_EVENT_BUS } from "@/packages/external/di/packages.identifiers";
 import { PurchaseConfirmedEvent } from "@/contexts/shared-kernel/events/purchase-confirmed.event";
 import {
     CSG_DELIVERY_WS_CLIENT,
@@ -53,7 +55,6 @@ let container: Container;
 describe("TradeStatusWsController", () => {
     beforeEach(() => {
         container = testContainer();
-        jest.spyOn(container.get(LOGGER), "log").mockImplementation(() => {});
     });
 
     describe("when a withdrawal was sent", () => {
@@ -206,10 +207,11 @@ describe("TradeStatusWsController", () => {
 
     it("Should log a status it could not handle instead of crashing the socket", async () => {
         const wsClient = await listenTo(container);
-        const loggerSpy = jest.spyOn(container.get(LOGGER), "log");
 
         await wsClient.receive(TRADE_STATUS, tradeStatus({ tradeoffer_id: -1 }));
 
-        expect(loggerSpy).toHaveBeenCalledWith(expect.stringContaining(`Could not handle trade "${TRADE_ID}"`));
+        expect(logged(container).entriesOf(DELIVERY_LOG_EVENTS.TRADE_UNHANDLED)).toEqual([
+            expect.objectContaining({ level: "error", fields: expect.objectContaining({ tradeId: TRADE_ID }) }),
+        ]);
     });
 });

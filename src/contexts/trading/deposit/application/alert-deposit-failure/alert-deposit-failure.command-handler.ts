@@ -1,3 +1,4 @@
+import { DEPOSIT_LOG_EVENTS } from "../deposit.log-events";
 import type { CommandHandler } from "@/packages/building-blocks/command-handler";
 import type { Logger } from "@/packages/application/logger";
 import type { OwnAccount } from "../own-account";
@@ -23,7 +24,11 @@ export class AlertDepositFailureCommandHandler implements CommandHandler<AlertDe
     }
 
     private alert({ itemId, errorKey = UNKNOWN_TEXT, message = UNKNOWN_TEXT }: DepositFailureNotice): void {
-        const item = itemId ?? UNKNOWN_TEXT;
-        this.logger.error(`${DEPOSIT_ALERT} Deposit of item ${item} failed: ${errorKey} (${message})`);
+        this.logger.error(DEPOSIT_LOG_EVENTS.FAILED, {
+            itemId: itemId ?? UNKNOWN_TEXT,
+            errorKey,
+            errorMessage: message,
+            alert: DEPOSIT_ALERT,
+        });
     }
 }

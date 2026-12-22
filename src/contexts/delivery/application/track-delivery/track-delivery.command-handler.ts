@@ -1,3 +1,5 @@
+import type { DeliveryJournal } from "../delivery-journal";
+import { DELIVERY_LOG_EVENTS } from "../delivery.log-events";
 import type { CommandHandler } from "@/packages/building-blocks/command-handler";
 import type { Logger } from "@/packages/application/logger";
 import type { DeliveryRepository } from "../delivery.repository";
@@ -10,6 +12,7 @@ export class TrackDeliveryCommandHandler implements CommandHandler<TrackDelivery
         private readonly repository: DeliveryRepository,
         private readonly trackers: DeliveryTrackers,
         private readonly logger: Logger,
+        private readonly journal: DeliveryJournal,
     ) {}
 
     subscribedTo(): string {
@@ -19,10 +22,14 @@ export class TrackDeliveryCommandHandler implements CommandHandler<TrackDelivery
     async handle(command: TrackDeliveryCommand): Promise<void> {
         const delivery = await this.repository.getByTradeId(new TradeId(command.tradeId));
         if (!delivery.isAwaitingOffer())
-            return this.logger.log(`Not tracking trade "${command.tradeId}": it is ${delivery.getStatus()}`);
+            return this.logger.info(DELIVERY_LOG_EVENTS.NOT_TRACKED, {
+                tradeId: command.tradeId,
+                status: delivery.getStatus(),
+            });
         const tradeId = delivery.getTradeId();
         const accountId = delivery.getAccountId();
-        if (this.trackers.track({ tradeId, accountId, sentAt: command.sentAt }))
-            this.logger.log(`Tracking the offer of trade "${tradeId}" for account "${accountId}"`);
+        if (!this.trackers.track({ tradeId, accountId, sentAt: command.sentAt })) return;
+        this.journal.started(tradeId);
+        this.logger.info(DELIVERY_LOG_EVENTS.TRACKING, { tradeId, accountId });
     }
 }

@@ -1,6 +1,8 @@
+import { logged } from "@/__builders__/logged.builder";
+import { DELIVERY_LOG_EVENTS } from "@/contexts/delivery/application/delivery.log-events";
 import type { Container } from "inversify";
 import { testContainer } from "@/__builders__/test-container.builder";
-import { ASYNC_EVENT_BUS, LOGGER } from "@/packages/external/di/packages.identifiers";
+import { ASYNC_EVENT_BUS } from "@/packages/external/di/packages.identifiers";
 import { CSG_DELIVERY_HTTP, MARK_RECEIVED_HANDLER } from "@/contexts/delivery/external/di/delivery.identifiers";
 import { MarkDeliveryReceivedCommand } from "@/contexts/delivery/application/mark-delivery-received/mark-delivery-received.command";
 import { DeliveryStatus } from "@/contexts/delivery/domain/delivery/delivery-status";
@@ -28,7 +30,6 @@ let container: Container;
 describe("MarkDeliveryReceivedCommandHandler", () => {
     beforeEach(() => {
         container = testContainer();
-        jest.spyOn(container.get(LOGGER), "log").mockImplementation(() => {});
     });
 
     it("Should mark the trade offer as received on csgoempire", async () => {
@@ -73,11 +74,12 @@ describe("MarkDeliveryReceivedCommandHandler", () => {
 
     it("Should log the received delivery", async () => {
         await givenDelivery(container, { tracked: confirmedDelivery(OFFER_ID) });
-        const loggerSpy = jest.spyOn(container.get(LOGGER), "log");
 
         await markDeliveryReceived(container);
 
-        expect(loggerSpy).toHaveBeenCalledWith(`Marked trade "${TRADE_ID}" as received`);
+        expect(logged(container).entriesOf(DELIVERY_LOG_EVENTS.RECEIVED)).toEqual([
+            { level: "info", event: DELIVERY_LOG_EVENTS.RECEIVED, fields: { tradeId: TRADE_ID } },
+        ]);
     });
 
     it("Should mark as received on a second run after a failed one", async () => {

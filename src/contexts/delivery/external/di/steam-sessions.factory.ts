@@ -2,6 +2,7 @@ import SteamUser from "steam-user";
 import SteamCommunity from "steamcommunity";
 import TradeOfferManager from "steam-tradeoffer-manager";
 import type { Logger } from "@/packages/application/logger";
+import type { Stopwatch } from "@/packages/application/stopwatch";
 import type { SteamLogin } from "../../infrastructure/steam/steam-login";
 import { SteamSessionsAdapter } from "../steam/steam-sessions.adapter";
 import { SteamTradeSessionAdapter } from "../steam/steam-trade-session.adapter";
@@ -18,7 +19,7 @@ const LANGUAGE = "en";
 const POLLING_DISABLED = -1;
 
 export class SteamSessionsFactory {
-    static create(logger: Logger): SteamSessionsAdapter {
+    static create(logger: Logger, stopwatch: Stopwatch): SteamSessionsAdapter {
         const retry = new SteamRetry({
             baseDelayMs: STEAM_BASE_DELAY_MS,
             maxAttempts: STEAM_MAX_ATTEMPTS,
@@ -28,6 +29,7 @@ export class SteamSessionsFactory {
             (login: SteamLogin) =>
                 new SteamTradeSessionAdapter(login, {
                     logger,
+                    stopwatch,
                     retry,
                     pause: SteamSessionsFactory.createLoginPause(),
                     libraries: SteamSessionsFactory.createLibraries(),

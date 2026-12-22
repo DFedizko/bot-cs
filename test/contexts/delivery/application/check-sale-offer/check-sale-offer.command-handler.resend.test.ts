@@ -1,6 +1,8 @@
+import { alertsOf } from "@/__builders__/alerts.builder";
+import { SALE_ALERT, SALE_LOG_EVENTS } from "@/contexts/delivery/application/sale.log-events";
 import type { Container } from "inversify";
 import { testContainer } from "@/__builders__/test-container.builder";
-import { ASYNC_EVENT_BUS, COMMAND_BUS, LOGGER } from "@/packages/external/di/packages.identifiers";
+import { ASYNC_EVENT_BUS, COMMAND_BUS } from "@/packages/external/di/packages.identifiers";
 import { SALE_OFFER_WATCH } from "@/contexts/delivery/external/di/delivery.identifiers";
 import { STEAM_OFFER_STATE } from "@/contexts/delivery/infrastructure/steam/steam-trade-offer";
 import type { TradeStatus } from "@/contexts/delivery/infrastructure/http/csgoempire/types/trade-status";
@@ -58,8 +60,6 @@ let container: Container;
 describe("CheckSaleOfferCommandHandler re-sending", () => {
     beforeEach(async () => {
         container = testContainer();
-        jest.spyOn(container.get(LOGGER), "log").mockImplementation(() => {});
-        jest.spyOn(container.get(LOGGER), "error").mockImplementation(() => {});
     });
 
     describe("When the buyer declined while the marketplace still waits for us", () => {
@@ -98,7 +98,6 @@ describe("CheckSaleOfferCommandHandler re-sending", () => {
         it("Should give up with an alert when the re-sends do not go out", async () => {
             await givenDeclined();
             jest.spyOn(steamSession(container), "sendOffer").mockRejectedValue(new Error("OfferLimitExceeded"));
-            const alertSpy = jest.spyOn(container.get(LOGGER), "error");
             await checkSaleOffer(container);
             await SaleResender.ATTEMPT_DELAYS_MS.reduce(
                 (previous, delay) =>
@@ -111,9 +110,9 @@ describe("CheckSaleOfferCommandHandler re-sending", () => {
 
             await checkSaleOffer(container);
 
-            expect([isWatched(container), alertSpy.mock.calls.at(-1)?.[0]]).toEqual([
+            expect([isWatched(container), alertsOf(container, SALE_ALERT).at(-1)?.event]).toEqual([
                 false,
-                expect.stringContaining("Not re-sending"),
+                SALE_LOG_EVENTS.RESEND_REFUSED,
             ]);
         });
 
@@ -148,14 +147,17 @@ describe("CheckSaleOfferCommandHandler re-sending", () => {
 
     it("Should not re-send, and alert, once it is too late before the deadline", async () => {
         await givenDeclined();
-        const alertSpy = jest.spyOn(container.get(LOGGER), "error");
         fakeClock(container).advance(
             DEPOSIT_EXPIRES_AT_SECONDS * MS_IN_SECOND - Sale.SEND_MARGIN_MS - fakeClock(container).now(),
         );
 
         await checkSaleOffer(container);
 
-        expect([await activeOfferIds(), isWatched(container), alertSpy.mock.calls.length]).toEqual([[], false, 1]);
+        expect([await activeOfferIds(), isWatched(container), alertsOf(container, SALE_ALERT).length]).toEqual([
+            [],
+            false,
+            1,
+        ]);
     });
 
     it("Should keep waiting, without re-sending, while the marketplace does not ask for a new offer", async () => {
@@ -168,19 +170,18 @@ describe("CheckSaleOfferCommandHandler re-sending", () => {
 
     it("Should raise one alert naming the deposit and deadline when the marketplace does not ask for a new offer", async () => {
         await givenDeclined({ deposits: [depositIn(SENT)] });
-        const alertSpy = jest.spyOn(container.get(LOGGER), "error");
         await checkSaleOffer(container);
 
         await checkSaleOffer(container);
 
-        expect(alertSpy.mock.calls).toEqual([
-            [
-                expect.stringMatching(
-                    new RegExp(
-                        `declined.*"${DEPOSIT_ID}".*${new Date(DEPOSIT_EXPIRES_AT_SECONDS * MS_IN_SECOND).toISOString()}`,
-                    ),
-                ),
-            ],
+        expect(alertsOf(container, SALE_ALERT)).toEqual([
+            expect.objectContaining({
+                event: SALE_LOG_EVENTS.DECLINED_NO_RESEND,
+                fields: expect.objectContaining({
+                    depositId: DEPOSIT_ID,
+                    deadline: new Date(DEPOSIT_EXPIRES_AT_SECONDS * MS_IN_SECOND).toISOString(),
+                }),
+            }),
         ]);
     });
 

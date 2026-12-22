@@ -1,6 +1,8 @@
+import { logged } from "@/__builders__/logged.builder";
+import { DELIVERY_LOG_EVENTS } from "@/contexts/delivery/application/delivery.log-events";
 import type { Container } from "inversify";
 import { testContainer } from "@/__builders__/test-container.builder";
-import { COMMAND_BUS, ASYNC_EVENT_BUS, LOGGER } from "@/packages/external/di/packages.identifiers";
+import { COMMAND_BUS, ASYNC_EVENT_BUS } from "@/packages/external/di/packages.identifiers";
 import { DELIVERY_COMMAND_BUS } from "@/contexts/delivery/external/di/delivery.identifiers";
 import { ConfirmTradeOfferCommand } from "@/contexts/delivery/application/confirm-trade-offer/confirm-trade-offer.command";
 import { DeliveryStepFailedEvent } from "@/contexts/delivery/application/delivery-step-failed.event";
@@ -23,7 +25,6 @@ let container: Container;
 describe("CommandBusStepFailureDecorator", () => {
     beforeEach(() => {
         container = testContainer();
-        jest.spyOn(container.get(LOGGER), "log").mockImplementation(() => {});
     });
 
     it("Should decorate the shared command bus", async () => {
@@ -59,13 +60,17 @@ describe("CommandBusStepFailureDecorator", () => {
 
     it("Should log the failed step", async () => {
         jest.spyOn(await container.getAsync(COMMAND_BUS), "dispatch").mockRejectedValue(new Error(STEAM_DOWN));
-        const loggerSpy = jest.spyOn(container.get(LOGGER), "log").mockImplementation(() => {});
 
         await (await container.getAsync(DELIVERY_COMMAND_BUS)).dispatch(confirmStep());
 
-        expect(loggerSpy).toHaveBeenCalledWith(
-            `Delivery step "${ConfirmTradeOfferCommand.COMMAND_NAME}" of trade "${TRADE_ID}" failed: ${STEAM_DOWN}`,
-        );
+        expect(logged(container).entriesOf(DELIVERY_LOG_EVENTS.STEP_FAILED)).toEqual([
+            {
+                level: "warn",
+                event: DELIVERY_LOG_EVENTS.STEP_FAILED,
+                fields: { tradeId: TRADE_ID, step: ConfirmTradeOfferCommand.COMMAND_NAME, reason: STEAM_DOWN },
+                error: new Error(STEAM_DOWN),
+            },
+        ]);
     });
 
     it("Should report the failed step with the trade it belongs to", async () => {

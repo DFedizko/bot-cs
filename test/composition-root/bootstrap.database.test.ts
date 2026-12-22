@@ -1,7 +1,7 @@
 import type { Container } from "inversify";
 import { Bootstrap } from "@/composition-root/bootstrap";
 import { testContainer } from "@/__builders__/test-container.builder";
-import { HTTP_SERVER, LOGGER } from "@/packages/external/di/packages.identifiers";
+import { HTTP_SERVER } from "@/packages/external/di/packages.identifiers";
 import { DATABASE_MIGRATOR, DATABASE_STARTUP } from "@/packages/external/database/database.identifiers";
 import { CSG_WS_CLIENT } from "@/contexts/trading/shared/external/di/trading-shared.identifiers";
 import {
@@ -45,7 +45,6 @@ let container: Container;
 describe("Bootstrap database", () => {
     beforeEach(() => {
         container = testContainer(DRY_RUN_ENV);
-        jest.spyOn(container.get(LOGGER), "log").mockImplementation(() => {});
     });
 
     afterEach(async () => {

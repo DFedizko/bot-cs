@@ -1,6 +1,8 @@
+import { alertsOf } from "@/__builders__/alerts.builder";
+import { SALE_ALERT, SALE_LOG_EVENTS } from "@/contexts/delivery/application/sale.log-events";
 import type { Container } from "inversify";
 import { testContainer } from "@/__builders__/test-container.builder";
-import { ASYNC_EVENT_BUS, LOGGER } from "@/packages/external/di/packages.identifiers";
+import { ASYNC_EVENT_BUS } from "@/packages/external/di/packages.identifiers";
 import { STEAM_OFFER_STATE } from "@/contexts/delivery/infrastructure/steam/steam-trade-offer";
 import type { TradeStatus } from "@/contexts/delivery/infrastructure/http/csgoempire/types/trade-status";
 import { SaleOfferAcceptedEvent } from "@/contexts/shared-kernel/events/sale-offer-accepted.event";
@@ -29,8 +31,6 @@ let container: Container;
 describe("CheckSaleOfferCommandHandler", () => {
     beforeEach(() => {
         container = testContainer();
-        jest.spyOn(container.get(LOGGER), "log").mockImplementation(() => {});
-        jest.spyOn(container.get(LOGGER), "error").mockImplementation(() => {});
     });
 
     describe("When the buyer accepted the offer", () => {
@@ -58,11 +58,12 @@ describe("CheckSaleOfferCommandHandler", () => {
 
         it("Should raise an alert when the buyer accepted after the marketplace ended the trade", async () => {
             givenFollowedSale(container, { offerState: STEAM_OFFER_STATE.ACCEPTED, deposits: [depositIn(TIMED_OUT)] });
-            const alertSpy = jest.spyOn(container.get(LOGGER), "error");
 
             await checkSaleOffer(container);
 
-            expect(alertSpy).toHaveBeenCalledTimes(1);
+            expect(alertsOf(container, SALE_ALERT).map(({ event }) => event)).toEqual([
+                SALE_LOG_EVENTS.ACCEPTED_AFTER_TRADE_ENDED,
+            ]);
         });
 
         it("Should announce the acceptance only once when two checks overlap", async () => {
@@ -149,12 +150,11 @@ describe("CheckSaleOfferCommandHandler", () => {
     it("Should raise one alert when cancelling the offer of a cancelled trade keeps failing", async () => {
         givenFollowedSale(container, { deposits: [depositIn(CANCELED)] });
         jest.spyOn(steamSession(container), "cancelOffer").mockRejectedValue(new Error("ECONNRESET"));
-        const alertSpy = jest.spyOn(container.get(LOGGER), "error");
         await checkSaleOffer(container).catch(() => undefined);
 
         await checkSaleOffer(container).catch(() => undefined);
 
-        expect(alertSpy.mock.calls).toEqual([[expect.stringContaining("Could not cancel")]]);
+        expect(alertsOf(container, SALE_ALERT).map(({ event }) => event)).toEqual([SALE_LOG_EVENTS.CANCEL_FAILED]);
     });
 
     it("Should stop following an open offer once the marketplace completed the trade", async () => {
@@ -194,11 +194,12 @@ describe("CheckSaleOfferCommandHandler", () => {
     ])("When someone we don't know %s the offer while the trade is open", (_case, state) => {
         it("Should raise a security alert", async () => {
             givenFollowedSale(container, { offerState: state });
-            const alertSpy = jest.spyOn(container.get(LOGGER), "error");
 
             await checkSaleOffer(container);
 
-            expect(alertSpy).toHaveBeenCalledWith(expect.stringContaining("possible API-key scam"));
+            expect(alertsOf(container, SALE_ALERT).map(({ event }) => event)).toEqual([
+                SALE_LOG_EVENTS.CANCELLED_BY_UNKNOWN,
+            ]);
         });
 
         it("Should announce the offer as cancelled by an unknown party and stop following it", async () => {

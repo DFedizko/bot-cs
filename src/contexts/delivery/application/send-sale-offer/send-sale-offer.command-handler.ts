@@ -1,3 +1,4 @@
+import { SALE_ALERT, SALE_LOG_EVENTS } from "../sale.log-events";
 import type { CommandHandler } from "@/packages/building-blocks/command-handler";
 import type { EventBus } from "@/packages/application/event-bus";
 import type { Logger } from "@/packages/application/logger";
@@ -26,7 +27,6 @@ export type SaleOfferPorts = {
     clock: SaleClock;
 };
 
-export const SALE_ALERT = "[sale-alert]";
 const QUIET_REASONS: readonly SaleOfferNotSentReason[] = [
     SaleOfferNotSentReason.TRADE_NOT_WAITING,
     SaleOfferNotSentReason.ALREADY_DELIVERED,
@@ -58,7 +58,7 @@ export class SendSaleOfferCommandHandler implements CommandHandler<SendSaleOffer
 
     async handle(command: SendSaleOfferCommand): Promise<void> {
         if (this.inProgress.has(command.depositId))
-            return this.logger.log(`Sale offer of deposit "${command.depositId}" is already being sent`);
+            return this.logger.debug(SALE_LOG_EVENTS.SEND_IN_PROGRESS, { depositId: command.depositId });
         this.inProgress.add(command.depositId);
         try {
             await this.sendFor(command);
@@ -139,22 +139,18 @@ export class SendSaleOfferCommandHandler implements CommandHandler<SendSaleOffer
     private async announce(sale: Sale, tradeOfferId: string): Promise<void> {
         const identity = { accountId: sale.getAccountId(), depositId: sale.getDepositId(), tradeOfferId };
         await this.eventBus.publish([new SaleOfferSentEvent(identity)]);
-        this.logger.log(
-            `Sent and confirmed sale offer "${tradeOfferId}" of deposit "${identity.depositId}" to "${sale.getBuyerSteamId()}"`,
-        );
+        this.logger.info(SALE_LOG_EVENTS.OFFER_SENT, { ...identity, buyerSteamId: sale.getBuyerSteamId() });
     }
 
     private async report(command: SendSaleOfferCommand, refusal: Refusal): Promise<void> {
         const { accountId, depositId } = command;
-        const message = `Sale offer of deposit "${depositId}" for account "${accountId}" not sent: ${refusal.reason} ${refusal.details.join(", ")}`;
-        if (QUIET_REASONS.includes(refusal.reason)) this.logger.log(message);
-        else this.logger.error(`${SALE_ALERT} ${message}`);
+        const fields = { accountId, depositId, reason: refusal.reason, details: [...refusal.details] };
+        if (QUIET_REASONS.includes(refusal.reason)) this.logger.info(SALE_LOG_EVENTS.OFFER_NOT_SENT, fields);
+        else this.logger.error(SALE_LOG_EVENTS.OFFER_NOT_SENT, { ...fields, alert: SALE_ALERT });
         try {
             await this.eventBus.publish([new SaleOfferNotSentEvent({ accountId, depositId, ...refusal })]);
         } catch (error) {
-            this.logger.error(
-                `${SALE_ALERT} Could not report the unsent sale offer of deposit "${depositId}": ${this.messageOf(error)}`,
-            );
+            this.logger.error(SALE_LOG_EVENTS.NOT_SENT_UNREPORTED, { depositId, alert: SALE_ALERT }, error);
         }
     }
 

@@ -1,5 +1,5 @@
 import type { Container } from "inversify";
-import { HTTP_SERVER, LOGGER } from "@/packages/external/di/packages.identifiers";
+import { HTTP_SERVER } from "@/packages/external/di/packages.identifiers";
 import { listenOnAnyPort } from "@/packages/external/http/__builders__/any-port.builder";
 import {
     ADD_WANTED_ITEM_CONTROLLER,
@@ -37,7 +37,6 @@ export const enabledPath = (accountId: number | string, itemName: string): strin
 export const itemsPath = (accountId: number | string): string => `/accounts/${accountId}/wanted-items`;
 
 export const startWantedItemsApi = async (container: Container): Promise<WantedItemsApi> => {
-    jest.spyOn(container.get(LOGGER), "log").mockImplementation(() => {});
     await Promise.all(WANTED_ITEM_CONTROLLERS.map((id) => container.getAsync(id)));
     const port = listenOnAnyPort(container.get(HTTP_SERVER));
     const request = async (path: string, init: RequestInit): Promise<ApiResponse> => {

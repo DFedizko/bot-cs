@@ -1,5 +1,8 @@
 import { ContainerModule } from "inversify";
-import { LOGGER } from "@/packages/external/di/packages.identifiers";
+import { LOGGER, STOPWATCH } from "@/packages/external/di/packages.identifiers";
+import type { Stopwatch } from "@/packages/application/stopwatch";
+import type { AuctionJournal } from "../../application/auction-journal";
+import { AuctionGatewayLoggingDecorator } from "../../infrastructure/gateways/auction.gateway.logging-decorator";
 import { SOCKET_METADATA } from "@/contexts/trading/shared/external/di/trading-shared.identifiers";
 import type { GetSocketMetadataIO } from "@/contexts/trading/shared/infrastructure/csgoempire/http/socket-metadata.http";
 import type { Logger } from "@/packages/application/logger";
@@ -13,6 +16,7 @@ import { WithdrawalGatewayCsgAdapter } from "../../infrastructure/gateways/withd
 import { WithdrawalGatewayDryRunAdapter } from "../../infrastructure/gateways/withdrawal.gateway.dry-run-adapter";
 import {
     AUCTION_GATEWAY,
+    AUCTION_JOURNAL,
     CSGOEMPIRE_AUCTION_HTTP,
     CSGOEMPIRE_TRADE_HTTP,
     WITHDRAWAL_GATEWAY,
@@ -26,6 +30,8 @@ export class BiddingDevModule extends ContainerModule {
                     CSGOEMPIRE_AUCTION_HTTP,
                     LOGGER,
                     SOCKET_METADATA,
+                    STOPWATCH,
+                    AUCTION_JOURNAL,
                 ])
                 .inSingletonScope();
             bind(WITHDRAWAL_GATEWAY)
@@ -38,8 +44,15 @@ export class BiddingDevModule extends ContainerModule {
         http: CsgoempireAuctionHttp,
         logger: Logger,
         metadata: GetSocketMetadataIO.Response,
+        stopwatch: Stopwatch,
+        journal: AuctionJournal,
     ): AuctionGateway {
-        return new AuctionGatewayDryRunAdapter(new AuctionGatewayCsgoempireAdapter(http), logger, metadata.user.id);
+        const dryRun = new AuctionGatewayDryRunAdapter(
+            new AuctionGatewayCsgoempireAdapter(http),
+            logger,
+            metadata.user.id,
+        );
+        return new AuctionGatewayLoggingDecorator(dryRun, logger, stopwatch, journal);
     }
 
     private static createDryRunWithdrawal(http: CsgoempireTradeHttp, logger: Logger): WithdrawalGateway {

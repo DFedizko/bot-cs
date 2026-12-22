@@ -5,7 +5,7 @@ import type { SaleTradeDTO } from "../sale-trades.gateway";
 import type { SaleClock } from "../sale-clock";
 import type { SaleOfferWatch, WatchedSaleOffer } from "../sale-offer-watch";
 import { SendSaleOfferCommand } from "../send-sale-offer/send-sale-offer.command";
-import { SALE_ALERT } from "../send-sale-offer/send-sale-offer.command-handler";
+import { SALE_ALERT, SALE_LOG_EVENTS } from "../sale.log-events";
 import type { SaleCheck } from "./sale-check";
 
 type Decline = { seenAt: number; attempts: number };
@@ -31,7 +31,11 @@ export class SaleResender {
         if (delay === undefined) return this.giveUp(watched, `${decline.attempts} re-sends did not go out`);
         if (this.clock.now() < decline.seenAt + delay) return;
         decline.attempts += 1;
-        this.logger.log(`The buyer declined sale offer "${watched.tradeOfferId}", sending it again`);
+        this.logger.info(SALE_LOG_EVENTS.OFFER_RESENT, {
+            depositId: watched.depositId,
+            tradeOfferId: watched.tradeOfferId,
+            attempt: decline.attempts,
+        });
         await this.dispatchSend(watched, trade, watched.tradeOfferId);
     }
 
@@ -41,9 +45,12 @@ export class SaleResender {
 
     private giveUp(watched: WatchedSaleOffer, reason: string): void {
         this.watch.unwatch(watched);
-        this.logger.error(
-            `${SALE_ALERT} Not re-sending declined sale offer "${watched.tradeOfferId}" of deposit "${watched.depositId}": ${reason}`,
-        );
+        this.logger.error(SALE_LOG_EVENTS.RESEND_REFUSED, {
+            depositId: watched.depositId,
+            tradeOfferId: watched.tradeOfferId,
+            reason,
+            alert: SALE_ALERT,
+        });
     }
 
     private declineOf(offerId: string): Decline {

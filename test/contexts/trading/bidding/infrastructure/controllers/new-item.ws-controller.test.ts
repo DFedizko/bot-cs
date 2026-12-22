@@ -1,3 +1,4 @@
+import { PACKAGES_LOG_EVENTS } from "@/packages/application/log-events";
 import type { Container } from "inversify";
 import { listenOnAnyPort } from "@/packages/external/http/__builders__/any-port.builder";
 import { newItem } from "./__mocks__/new-item.mock";
@@ -73,15 +74,17 @@ describe("NewItemWsController", () => {
             .spyOn(container.get(COMMAND_BUS), "dispatch")
             .mockRejectedValueOnce(new Error(FAILURE))
             .mockResolvedValue();
-        const logged = new Promise<string>((resolve) =>
-            jest.spyOn(container.get(LOGGER), "log").mockImplementation(resolve),
+        const logged = new Promise<unknown[]>((resolve) =>
+            jest.spyOn(container.get(LOGGER), "error").mockImplementation((...args) => resolve(args)),
         );
 
         container.get(NEW_ITEM_CONTROLLER);
 
-        expect(await logged).toStartWith(
-            `Command "${EvaluateItemCommand.COMMAND_NAME}" failed (itemId=${FAILING_ITEM!.id}, accountId=${csgWsClient.accountId}): Error: ${FAILURE}`,
-        );
+        expect(await logged).toEqual([
+            PACKAGES_LOG_EVENTS.COMMAND_FAILED,
+            { command: EvaluateItemCommand.COMMAND_NAME, itemId: FAILING_ITEM!.id, accountId: csgWsClient.accountId },
+            new Error(FAILURE),
+        ]);
         expect(dispatchSpy).toHaveBeenCalledTimes(newItem.length);
     });
 });

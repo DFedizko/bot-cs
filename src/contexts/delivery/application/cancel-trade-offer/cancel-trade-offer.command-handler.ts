@@ -1,3 +1,4 @@
+import { DELIVERY_LOG_EVENTS } from "../delivery.log-events";
 import type { CommandHandler } from "@/packages/building-blocks/command-handler";
 import type { EventBus } from "@/packages/application/event-bus";
 import type { Logger } from "@/packages/application/logger";
@@ -26,6 +27,10 @@ export class CancelTradeOfferCommandHandler implements CommandHandler<CancelTrad
                 reasons: [...command.reasons],
             }),
         ]);
-        this.logger.log(`Cancelled offer "${command.offerId}": ${command.reasons.join(", ")}`);
+        this.logger.warn(DELIVERY_LOG_EVENTS.OFFER_CANCELLED, {
+            tradeId: command.tradeId,
+            tradeOfferId: command.offerId,
+            reasons: [...command.reasons],
+        });
     }
 }

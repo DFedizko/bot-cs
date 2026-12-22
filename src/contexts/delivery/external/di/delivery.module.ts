@@ -1,3 +1,4 @@
+import type { DeliveryJournal } from "../../application/delivery-journal";
 import { ContainerModule, type ContainerModuleLoadOptions } from "inversify";
 import {
     COMMAND_BUS,
@@ -6,6 +7,7 @@ import {
     ASYNC_EVENT_BUS,
     ASYNC_EVENT_LISTENER,
     LOGGER,
+    STOPWATCH,
 } from "@/packages/external/di/packages.identifiers";
 import type { CommandBus } from "@/packages/application/command-bus";
 import { CSGOEMPIRE_HTTP_CLIENT } from "@/contexts/trading/shared/external/di/trading-shared.identifiers";
@@ -40,6 +42,7 @@ import {
     CONFIRM_OFFER_HANDLER,
     CSG_DELIVERY_HTTP,
     CSG_TRADES,
+    DELIVERY_JOURNAL,
     DELIVERY_REPOSITORY,
     DELIVERY_COMMAND_BUS,
     DISPUTE_DELIVERY_HANDLER,
@@ -94,7 +97,7 @@ export class DeliveryModule extends ContainerModule {
         bind(CSG_DELIVERY_HTTP)
             .toResolvedValue((client: HttpClient) => new CsgDeliveryHttpAdapter(client), [CSGOEMPIRE_HTTP_CLIENT])
             .inSingletonScope();
-        bind(STEAM_SESSIONS).toResolvedValue(SteamSessionsFactory.create, [LOGGER]).inSingletonScope();
+        bind(STEAM_SESSIONS).toResolvedValue(SteamSessionsFactory.create, [LOGGER, STOPWATCH]).inSingletonScope();
         bind(STEAM_CREDENTIALS)
             .toResolvedValue((env: AppEnv) => new SteamCredentialsEnvAdapter(env.STEAM_ACCOUNTS), [ENV])
             .inSingletonScope();
@@ -118,6 +121,7 @@ export class DeliveryModule extends ContainerModule {
                 OFFER_ACCEPTANCE_GATEWAY,
                 ASYNC_EVENT_BUS,
                 LOGGER,
+                DELIVERY_JOURNAL,
             ])
             .inSingletonScope();
         bind(DISPUTE_DELIVERY_HANDLER)
@@ -187,7 +191,8 @@ export class DeliveryModule extends ContainerModule {
         acceptance: OfferAcceptanceGateway,
         eventBus: EventBus,
         logger: Logger,
+        journal: DeliveryJournal,
     ): AcceptDeliveryOfferCommandHandler {
-        return new AcceptDeliveryOfferCommandHandler(repository, receivedOffers, acceptance, eventBus, logger);
+        return new AcceptDeliveryOfferCommandHandler(repository, receivedOffers, acceptance, eventBus, logger, journal);
     }
 }

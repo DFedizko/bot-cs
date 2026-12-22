@@ -1,6 +1,5 @@
 import type { Container } from "inversify";
 import { testContainer } from "@/__builders__/test-container.builder";
-import { LOGGER } from "@/packages/external/di/packages.identifiers";
 import type { CatalogRow } from "@/contexts/catalog/infrastructure/sources/catalog.source";
 import { CATALOG_CACHE, CATALOG_LOOKUP, CATALOG_SOURCE } from "@/contexts/catalog/external/di/catalog.identifiers";
 import { catalogRow, namedRows } from "../../__builders__/catalog-row.builder";
@@ -30,7 +29,6 @@ let container: Container;
 describe("CatalogItemsDaoMemoryCache as the catalog lookup", () => {
     beforeEach(() => {
         container = testContainer();
-        jest.spyOn(container.get(LOGGER), "log").mockImplementation(() => {});
     });
 
     it("Should find the items of the market names it knows", async () => {

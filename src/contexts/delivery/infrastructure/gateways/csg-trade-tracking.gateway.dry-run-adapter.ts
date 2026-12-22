@@ -1,3 +1,4 @@
+import { DELIVERY_LOG_EVENTS } from "../../application/delivery.log-events";
 import type { Logger } from "@/packages/application/logger";
 import type {
     TradeTrackingGateway,
@@ -5,6 +6,7 @@ import type {
 } from "../../application/renew-trade-tracking/trade-tracking.gateway";
 import type { Clock } from "../tracking/clock";
 
+const RENEW_TRACKING = "renew_trade_tracking";
 const TOKEN_LIFETIME_MS = 24 * 60 * 60 * 1000;
 
 export class CsgTradeTrackingGatewayDryRunAdapter implements TradeTrackingGateway {
@@ -24,6 +26,6 @@ export class CsgTradeTrackingGatewayDryRunAdapter implements TradeTrackingGatewa
 
     async updateToken(): Promise<void> {
         this.wouldBeExpiryMs = this.clock.now() + TOKEN_LIFETIME_MS;
-        this.logger.log("[dry-run] Would renew the trade tracking token on CSGOEmpire");
+        this.logger.info(DELIVERY_LOG_EVENTS.DRY_RUN, { action: RENEW_TRACKING });
     }
 }

@@ -1,4 +1,10 @@
 import z from "zod";
+import {
+    DEFAULT_LOG_DIRECTORY,
+    DEFAULT_LOG_LEVEL,
+    DEFAULT_LOG_RETENTION_DAYS,
+    LOG_LEVELS,
+} from "../logging/log-defaults";
 
 const MIN_PORT = 1;
 const MAX_PORT = 65535;
@@ -13,4 +19,7 @@ export const envSchema = z.object({
     DELIVERY_CHECK_INTERVAL_SECONDS: z.coerce.number().int().min(MIN_CHECK_INTERVAL_SECONDS).optional(),
     DELIVERY_MAX_WAIT_MINUTES: z.coerce.number().int().positive().optional(),
     DATABASE_PATH: z.string().min(1).default(DEFAULT_DATABASE_PATH),
+    LOG_LEVEL: z.enum(LOG_LEVELS).default(DEFAULT_LOG_LEVEL),
+    LOG_DIRECTORY: z.string().min(1).default(DEFAULT_LOG_DIRECTORY),
+    LOG_RETENTION_DAYS: z.coerce.number().int().positive().default(DEFAULT_LOG_RETENTION_DAYS),
 }) satisfies z.ZodType<AppEnv>;

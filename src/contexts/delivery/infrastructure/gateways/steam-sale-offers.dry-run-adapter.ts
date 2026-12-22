@@ -1,3 +1,4 @@
+import { DELIVERY_LOG_EVENTS } from "../../application/delivery.log-events";
 import type { Logger } from "@/packages/application/logger";
 import type { OfferToSendDTO, SaleOffersGateway, SentOfferDTO } from "../../application/sale-offers.gateway";
 import type { SaleInventoryGateway } from "../../application/send-sale-offer/sale-inventory.gateway";
@@ -7,6 +8,9 @@ import { SentOfferStatus } from "../../domain/sale-offer-verification/sent-offer
 type SaleSteamGateways = SaleOffersGateway & SaleInventoryGateway;
 
 const DRY_RUN_OFFER_PREFIX = "dry-run-";
+const SEND = "send_sale_offer";
+const CONFIRM = "confirm_sale_offer";
+const CANCEL = "cancel_sale_offer";
 
 export class SteamSaleOffersDryRunAdapter implements SaleOffersGateway, SaleInventoryGateway {
     private static readonly NEVER_ON_STEAM = null;
@@ -30,22 +34,25 @@ export class SteamSaleOffersDryRunAdapter implements SaleOffersGateway, SaleInve
     async send(accountId: number, offer: OfferToSendDTO): Promise<string> {
         const id = `${DRY_RUN_OFFER_PREFIX}${offer.item.assetId}`;
         this.wouldBeOffers.set(id, this.wouldBeOffer(id, offer));
-        this.logger.log(
-            `[dry-run] Would send account "${accountId}"'s asset "${offer.item.assetId}" to "${offer.partnerSteamId}"`,
-        );
+        this.logger.info(DELIVERY_LOG_EVENTS.DRY_RUN, {
+            action: SEND,
+            accountId,
+            assetId: offer.item.assetId,
+            partnerSteamId: offer.partnerSteamId,
+        });
         return id;
     }
 
     async confirm(accountId: number, offerId: string): Promise<void> {
         const wouldBe = this.wouldBeOffers.get(offerId);
         if (wouldBe) this.wouldBeOffers.set(offerId, { ...wouldBe, status: SentOfferStatus.ACTIVE });
-        this.logger.log(`[dry-run] Would confirm sale offer "${offerId}" for account "${accountId}"`);
+        this.logger.info(DELIVERY_LOG_EVENTS.DRY_RUN, { action: CONFIRM, accountId, tradeOfferId: offerId });
     }
 
     async cancel(accountId: number, offerId: string): Promise<void> {
         const wouldBe = this.wouldBeOffers.get(offerId);
         if (wouldBe) this.wouldBeOffers.set(offerId, { ...wouldBe, status: SentOfferStatus.CANCELLED });
-        this.logger.log(`[dry-run] Would cancel sale offer "${offerId}" for account "${accountId}"`);
+        this.logger.info(DELIVERY_LOG_EVENTS.DRY_RUN, { action: CANCEL, accountId, tradeOfferId: offerId });
     }
 
     holdsTradable(accountId: number, item: SaleItem): Promise<boolean> {

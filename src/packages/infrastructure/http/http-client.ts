@@ -1,4 +1,5 @@
 import type { HttpHeaders } from "./http-headers";
+import type { HttpStatus } from "./http-status";
 
 export type HttpClientOptions = {
     keepAlive?: boolean;
@@ -9,6 +10,7 @@ export type HttpOptions<TBody = unknown, THeaders = HttpHeaders> = {
     body?: TBody;
     headers?: THeaders;
     withCredentials?: boolean;
+    onStatus?: (status: HttpStatus) => void;
 };
 
 export abstract class HttpClient {

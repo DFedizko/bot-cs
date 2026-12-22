@@ -1,6 +1,6 @@
 import type { Container } from "inversify";
 import { testContainer } from "@/__builders__/test-container.builder";
-import { ASYNC_EVENT_BUS, LOGGER } from "@/packages/external/di/packages.identifiers";
+import { ASYNC_EVENT_BUS } from "@/packages/external/di/packages.identifiers";
 import { SEND_SALE_OFFER_HANDLER } from "@/contexts/delivery/external/di/delivery.identifiers";
 import { STEAM_OFFER_STATE } from "@/contexts/delivery/infrastructure/steam/steam-trade-offer";
 import { SaleOfferSentEvent } from "@/contexts/shared-kernel/events/sale-offer-sent.event";
@@ -35,8 +35,6 @@ let container: Container;
 describe("SendSaleOfferCommandHandler re-sending a declined offer", () => {
     beforeEach(() => {
         container = testContainer();
-        jest.spyOn(container.get(LOGGER), "log").mockImplementation(() => {});
-        jest.spyOn(container.get(LOGGER), "error").mockImplementation(() => {});
     });
 
     it("Should send the buyer a new offer in place of the declined one", async () => {

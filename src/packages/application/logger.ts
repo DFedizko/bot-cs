@@ -1,5 +1,10 @@
+export type LogFields = Readonly<Record<string, unknown>>;
+
 export interface Logger {
-    log(message: string): void;
-    debug(message: string): void;
-    error(message: string): void;
+    debug(event: string, fields?: LogFields): void;
+    info(event: string, fields?: LogFields): void;
+    warn(event: string, fields?: LogFields, error?: unknown): void;
+    error(event: string, fields?: LogFields, error?: unknown): void;
+    child(fields: LogFields): Logger;
+    flush(): Promise<void>;
 }

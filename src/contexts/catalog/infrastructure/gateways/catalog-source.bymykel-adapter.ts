@@ -1,3 +1,4 @@
+import { CATALOG_LOG_EVENTS } from "../catalog.log-events";
 import type { Logger } from "@/packages/application/logger";
 import type { CatalogRow, CatalogSource } from "../sources/catalog.source";
 import type { CatalogFileSource } from "./catalog-source.bymykel-file";
@@ -23,11 +24,7 @@ export class CatalogSourceByMykelAdapter implements CatalogSource {
 
     private logIfFailed(result: PromiseSettledResult<CatalogRow[]>, file: CatalogFileSource): void {
         if (result.status === "rejected")
-            this.logger.log(`Could not load the ${file.type} items of the catalog: ${this.describe(result.reason)}`);
-    }
-
-    private describe(reason: unknown): string {
-        return reason instanceof Error ? reason.message : String(reason);
+            this.logger.warn(CATALOG_LOG_EVENTS.FILE_FAILED, { itemType: file.type }, result.reason);
     }
 
     private firstFailureOf(results: PromiseSettledResult<CatalogRow[]>[]): unknown {

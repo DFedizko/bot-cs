@@ -1,5 +1,8 @@
+import { alertsOf } from "@/__builders__/alerts.builder";
+import { DEPOSIT_ALERT } from "@/contexts/trading/deposit/application/deposit-alert";
+import { logged } from "@/__builders__/logged.builder";
 import type { Container } from "inversify";
-import { ASYNC_EVENT_BUS, CLOCK, LOGGER } from "@/packages/external/di/packages.identifiers";
+import { ASYNC_EVENT_BUS, CLOCK } from "@/packages/external/di/packages.identifiers";
 import { PUBLISH_ITEM_SOLD_HANDLER, SALE_PROGRESS } from "@/contexts/trading/deposit/external/di/deposit.identifiers";
 import { PublishItemSoldCommandHandler } from "@/contexts/trading/deposit/application/publish-item-sold/publish-item-sold.command-handler";
 import { PublishItemSoldCommand } from "@/contexts/trading/deposit/application/publish-item-sold/publish-item-sold.command";
@@ -26,7 +29,6 @@ const DEADLINE_MS = DEPOSIT_EXPIRES_AT * MS_IN_SECOND;
 const LISTED = { status: 2, status_message: "Processing" } as const;
 const OTHER_GAME_APP_ID = 570;
 const SENT_OFFER_ID = "7712345678";
-const ALERT_PREFIX = "[DEPOSIT ALERT]";
 const command = (accountId = DEPOSITOR_ACCOUNT_ID) => new PublishItemSoldCommand(accountId, DEPOSIT_ID);
 const withMetadata = (metadata: Partial<ReturnType<typeof activeDeposit>["metadata"]>) =>
     activeDeposit({ metadata: { ...activeDeposit().metadata, ...metadata } });
@@ -35,8 +37,6 @@ let container: Container;
 
 const quietContainer = (scenario: Parameters<typeof depositTestContainer>[0]) => {
     const quiet = depositTestContainer(scenario);
-    jest.spyOn(quiet.get(LOGGER), "log").mockImplementation(() => {});
-    jest.spyOn(quiet.get(LOGGER), "error").mockImplementation(() => {});
     return quiet;
 };
 
@@ -45,7 +45,6 @@ const publishSpyOf = () => jest.spyOn(container.get(ASYNC_EVENT_BUS), "publish")
 describe("PublishItemSoldCommandHandler", () => {
     beforeEach(() => {
         container = depositTestContainer();
-        jest.spyOn(container.get(LOGGER), "error").mockImplementation(() => {});
     });
 
     it("Should announce the sold item with what delivery needs to send it", async () => {
@@ -165,13 +164,11 @@ describe("PublishItemSoldCommandHandler", () => {
 
         it("Should alert once that the deadline passed", async () => {
             container.rebind(CLOCK).toConstantValue(new ClockFakeAdapter(DEADLINE_MS));
-            const alertSpy = jest.spyOn(container.get(LOGGER), "error");
             await container.get(PUBLISH_ITEM_SOLD_HANDLER).handle(command());
 
             await container.get(PUBLISH_ITEM_SOLD_HANDLER).handle(command());
 
-            expect(alertSpy).toHaveBeenCalledTimes(1);
-            expect(alertSpy).toHaveBeenCalledWith(expect.stringContaining(ALERT_PREFIX));
+            expect(alertsOf(container, DEPOSIT_ALERT)).toEqual([expect.objectContaining({ level: "error" })]);
         });
 
         it("Should not announce it when the trade URL's partner isn't the buyer", async () => {
@@ -187,11 +184,10 @@ describe("PublishItemSoldCommandHandler", () => {
         it("Should never log the buyer's trade URL", async () => {
             const url = "https://steamcommunity.com/tradeoffer/new/?partner=1&token=secret-token";
             container = quietContainer({ deposits: [withMetadata({ trade_url: url })] });
-            const alertSpy = jest.spyOn(container.get(LOGGER), "error").mockImplementation(() => {});
 
             await container.get(PUBLISH_ITEM_SOLD_HANDLER).handle(command());
 
-            expect(alertSpy).not.toHaveBeenCalledWith(expect.stringContaining("secret-token"));
+            expect(JSON.stringify(logged(container).entries)).not.toContain("secret-token");
         });
 
         it("Should not announce a sale CSGOEmpire sends no trade URL for", async () => {

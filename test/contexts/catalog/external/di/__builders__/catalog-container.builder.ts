@@ -1,3 +1,4 @@
+import { silentLogs } from "@/__builders__/silent-logs.builder";
 import { Container } from "inversify";
 import { PackagesModule } from "@/packages/external/di/packages.module";
 import { CatalogModule } from "@/contexts/catalog/external/di/catalog.module";
@@ -21,5 +22,5 @@ export const catalogContainer = (nodeEnv: CatalogEnv = "production"): Container 
         new CatalogModule(),
         new CatalogHttpModule(),
     );
-    return container;
+    return silentLogs(container);
 };

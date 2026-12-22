@@ -1,8 +1,10 @@
 import type { Container } from "inversify";
 import { testContainer } from "@/__builders__/test-container.builder";
-import { LOGGER } from "@/packages/external/di/packages.identifiers";
+import { logged } from "@/__builders__/logged.builder";
+import { DELIVERY_LOG_EVENTS } from "@/contexts/delivery/application/delivery.log-events";
 import {
     CSG_DELIVERY_HTTP,
+    DELIVERY_JOURNAL,
     RECEIVED_OFFERS_GATEWAY,
     TRACKING_OPTIONS,
 } from "@/contexts/delivery/external/di/delivery.identifiers";
@@ -28,7 +30,6 @@ let container: Container;
 describe("DeliveryTracker", () => {
     beforeEach(() => {
         container = testContainer();
-        jest.spyOn(container.get(LOGGER), "log").mockImplementation(() => {});
     });
 
     describe("when the max wait passes", () => {
@@ -66,15 +67,14 @@ describe("DeliveryTracker", () => {
         it("Should log a failed dispute so it can be done by hand", async () => {
             await givenDelivery(container, { offers: [] });
             jest.spyOn(container.get(CSG_DELIVERY_HTTP), "disputeTrade").mockRejectedValue(DISPUTE_REFUSED);
-            const loggerSpy = jest.spyOn(container.get(LOGGER), "log");
             await startTracking(container);
             fakeClock(container).advance(container.get(TRACKING_OPTIONS).maxWaitMs);
 
             await fakeScheduler(container).tick();
 
-            expect(loggerSpy).toHaveBeenCalledWith(
-                expect.stringContaining(`Disputing trade "${TRADE_ID}" failed: ${DISPUTE_REFUSED.message}`),
-            );
+            expect(logged(container).entriesOf(DELIVERY_LOG_EVENTS.DISPUTE_FAILED)).toEqual([
+                expect.objectContaining({ level: "error", fields: { tradeId: TRADE_ID }, error: DISPUTE_REFUSED }),
+            ]);
         });
 
         it("Should count the max wait from when csgoempire sent the trade", async () => {
@@ -182,28 +182,43 @@ describe("DeliveryTracker", () => {
         it("Should log the back off", async () => {
             await givenDelivery(container);
             jest.spyOn(container.get(RECEIVED_OFFERS_GATEWAY), "listReceivedActive").mockRejectedValue(RATE_LIMITED);
-            const loggerSpy = jest.spyOn(container.get(LOGGER), "log");
             await startTracking(container);
 
             await fakeScheduler(container).tick();
 
-            expect(loggerSpy).toHaveBeenCalledWith(
-                expect.stringContaining(`Rate limited checking trade "${TRADE_ID}"`),
-            );
+            expect(logged(container).entriesOf(DELIVERY_LOG_EVENTS.RATE_LIMITED)).toEqual([
+                expect.objectContaining({
+                    level: "warn",
+                    fields: expect.objectContaining({ tradeId: TRADE_ID, rateLimits: 1 }),
+                }),
+            ]);
+        });
+
+        it("Should note the rate limit in the delivery's journal", async () => {
+            await givenDelivery(container);
+            jest.spyOn(container.get(RECEIVED_OFFERS_GATEWAY), "listReceivedActive").mockRejectedValue(RATE_LIMITED);
+            const rateLimitedSpy = jest.spyOn(container.get(DELIVERY_JOURNAL), "rateLimited");
+            await startTracking(container);
+
+            await fakeScheduler(container).tick();
+
+            expect(rateLimitedSpy).toHaveBeenCalledWith(TRADE_ID);
         });
 
         it("Should log each check it skips while backing off", async () => {
             await givenDelivery(container);
             jest.spyOn(container.get(RECEIVED_OFFERS_GATEWAY), "listReceivedActive").mockRejectedValue(RATE_LIMITED);
-            const loggerSpy = jest.spyOn(container.get(LOGGER), "log");
             await startTracking(container);
             await fakeScheduler(container).tick();
             fakeClock(container).advance(container.get(TRACKING_OPTIONS).checkIntervalMs);
 
             await fakeScheduler(container).tick();
 
-            expect(loggerSpy).toHaveBeenCalledWith(
-                expect.stringContaining(`Still backing off trade "${TRADE_ID}" after a rate limit`),
+            expect(logged(container).entriesOf(DELIVERY_LOG_EVENTS.CHECK_SKIPPED)).toContainEqual(
+                expect.objectContaining({
+                    level: "debug",
+                    fields: expect.objectContaining({ tradeId: TRADE_ID, reason: "backing_off" }),
+                }),
             );
         });
     });
@@ -211,26 +226,34 @@ describe("DeliveryTracker", () => {
     it("Should log a failed check and keep tracking", async () => {
         await givenDelivery(container);
         jest.spyOn(container.get(RECEIVED_OFFERS_GATEWAY), "listReceivedActive").mockRejectedValue(new Error("boom"));
-        const loggerSpy = jest.spyOn(container.get(LOGGER), "log");
+        const checkFailedSpy = jest.spyOn(container.get(DELIVERY_JOURNAL), "checkFailed");
         await startTracking(container);
 
         await fakeScheduler(container).tick();
 
-        expect([loggerSpy.mock.calls.flat(), fakeScheduler(container).activeIntervals().length]).toEqual([
-            expect.arrayContaining([`Checking the offers of trade "${TRADE_ID}" failed: boom`]),
+        expect([
+            logged(container).entriesOf(DELIVERY_LOG_EVENTS.CHECK_FAILED),
+            checkFailedSpy.mock.calls,
+            fakeScheduler(container).activeIntervals().length,
+        ]).toEqual([
+            expect.arrayContaining([
+                expect.objectContaining({ level: "warn", fields: { tradeId: TRADE_ID }, error: new Error("boom") }),
+            ]),
+            expect.arrayContaining([[TRADE_ID]]),
             1,
         ]);
     });
 
     it("Should log a check it skips because the last one is still running", async () => {
         await givenDelivery(container);
-        const loggerSpy = jest.spyOn(container.get(LOGGER), "log");
         await startTracking(container);
 
         await fakeScheduler(container).tick(CONCURRENT_TICKS);
 
-        expect(loggerSpy).toHaveBeenCalledWith(
-            expect.stringContaining(`Still checking the offers of trade "${TRADE_ID}"`),
+        expect(logged(container).entriesOf(DELIVERY_LOG_EVENTS.CHECK_SKIPPED)).toContainEqual(
+            expect.objectContaining({
+                fields: expect.objectContaining({ tradeId: TRADE_ID, reason: "still_checking" }),
+            }),
         );
     });
 });

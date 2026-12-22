@@ -1,3 +1,8 @@
+import { alertsOf } from "@/__builders__/alerts.builder";
+import {
+    TRADE_RECORD_ALERT,
+    TRADE_RECORD_LOG_EVENTS,
+} from "@/contexts/trade-records/application/trade-record.log-events";
 import type { Container } from "inversify";
 import { testContainer } from "@/__builders__/test-container.builder";
 import {
@@ -7,7 +12,6 @@ import {
 } from "@/contexts/trade-records/external/di/trade-records.identifiers";
 import type { TimerFakeAdapter } from "@/packages/external/scheduling/timer.fake-adapter";
 import { HttpError } from "@/packages/infrastructure/http/errors/http.error";
-import { LOGGER } from "@/packages/external/di/packages.identifiers";
 import {
     CsgTradeHistoryHttpFakeAdapter,
     type CsgTradeHistoryScenario,
@@ -48,7 +52,6 @@ const ALWAYS_RATE_LIMITED = 100;
 const PENDING_AT = MP7_CREDITED_AT - 1;
 const SUGGESTED_IN_CENTS_BY_MISTAKE = 44;
 const ANOTHER_ITEM_ID = 302266626;
-const ALERT_PREFIX = "[trade-record-alert]";
 
 const withHistory = (scenario: CsgTradeHistoryScenario) => {
     const fake = new CsgTradeHistoryHttpFakeAdapter(scenario);
@@ -94,7 +97,6 @@ describe("TradeHistoryGatewayCsgAdapter", () => {
         });
 
         it("Should alert a withdrawal whose item is not the deposit its invoice names", async () => {
-            const errorSpy = jest.spyOn(container.get(LOGGER), "error").mockImplementation(() => {});
             const withdrawal = mp7Withdrawal({ item_id: ANOTHER_ITEM_ID });
             withHistory({
                 transactions: [purchaseTransaction()],
@@ -103,11 +105,15 @@ describe("TradeHistoryGatewayCsgAdapter", () => {
 
             await container.get(TRADE_HISTORY_GATEWAY).readSince(LONG_AGO);
 
-            expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining(ALERT_PREFIX));
+            expect(alertsOf(container, TRADE_RECORD_ALERT)).toEqual([
+                expect.objectContaining({
+                    event: TRADE_RECORD_LOG_EVENTS.INVOICE_MISMATCH,
+                    fields: expect.objectContaining({ itemId: ANOTHER_ITEM_ID, depositId: MP7_ITEM_ID_WHEN_BOUGHT }),
+                }),
+            ]);
         });
 
         it("Should keep the deposit its invoice names when the withdrawal names another item", async () => {
-            jest.spyOn(container.get(LOGGER), "error").mockImplementation(() => {});
             const withdrawal = mp7Withdrawal({ item_id: ANOTHER_ITEM_ID });
             withHistory({
                 transactions: [purchaseTransaction()],
@@ -120,12 +126,11 @@ describe("TradeHistoryGatewayCsgAdapter", () => {
         });
 
         it("Should not alert a withdrawal whose item is the deposit its invoice names", async () => {
-            const errorSpy = jest.spyOn(container.get(LOGGER), "error");
             withHistory({ transactions: [purchaseTransaction()], withdrawals: [mp7Withdrawal()] });
 
             await container.get(TRADE_HISTORY_GATEWAY).readSince(LONG_AGO);
 
-            expect(errorSpy).not.toHaveBeenCalled();
+            expect(alertsOf(container, TRADE_RECORD_ALERT)).toEqual([]);
         });
 
         it("Should ignore outbid bids, tips and purchases CSGOEmpire no longer finds", async () => {

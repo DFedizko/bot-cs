@@ -1,6 +1,8 @@
 import type { Container } from "inversify";
 import { testContainer } from "@/__builders__/test-container.builder";
-import { COMMAND_BUS, LOGGER } from "@/packages/external/di/packages.identifiers";
+import { COMMAND_BUS } from "@/packages/external/di/packages.identifiers";
+import { logged } from "@/__builders__/logged.builder";
+import { BIDDING_LOG_EVENTS } from "@/contexts/trading/bidding/application/bidding.log-events";
 import { ON_DEPOSIT_CREDITED } from "@/contexts/trading/bidding/external/di/bidding.identifiers";
 import { SynchronizeAccountCommand } from "@/contexts/trading/bidding/application/synchronize-account/synchronize-account.command";
 import { DepositCreditedEvent } from "@/contexts/shared-kernel/events/deposit-credited.event";
@@ -36,11 +38,24 @@ describe("OnDepositCreditedSynchronizeAccount", () => {
     });
 
     it("Should not synchronize when the credit is for another account", async () => {
-        jest.spyOn(container.get(LOGGER), "log").mockImplementation(() => {});
         const dispatchSpy = jest.spyOn(container.get(COMMAND_BUS), "dispatch").mockResolvedValue();
 
         await container.get(ON_DEPOSIT_CREDITED).on(credited(OTHER_ACCOUNT_ID));
 
         expect(dispatchSpy).not.toHaveBeenCalled();
+    });
+
+    it("Should log a credit for another account at debug", async () => {
+        jest.spyOn(container.get(COMMAND_BUS), "dispatch").mockResolvedValue();
+
+        await container.get(ON_DEPOSIT_CREDITED).on(credited(OTHER_ACCOUNT_ID));
+
+        expect(logged(container).entriesOf(BIDDING_LOG_EVENTS.ACCOUNT_SYNC_IGNORED)).toEqual([
+            {
+                level: "debug",
+                event: BIDDING_LOG_EVENTS.ACCOUNT_SYNC_IGNORED,
+                fields: { creditedAccountId: OTHER_ACCOUNT_ID },
+            },
+        ]);
     });
 });

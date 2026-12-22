@@ -1,3 +1,4 @@
+import { DEPOSIT_LOG_EVENTS } from "../deposit.log-events";
 import type { CommandHandler } from "@/packages/building-blocks/command-handler";
 import type { EventBus } from "@/packages/application/event-bus";
 import type { Clock } from "@/packages/application/clock";
@@ -76,7 +77,11 @@ export class PublishItemSoldCommandHandler implements CommandHandler<PublishItem
 
     private alertOnce(deposit: ActiveDepositDTO, { key, reason }: Unsafety): void {
         if (!this.progress.claimAlert(`${deposit.depositId}:sold:${key}`)) return;
-        this.logger.error(`${DEPOSIT_ALERT} Not delivering deposit "${deposit.depositId}": ${reason}`);
+        this.logger.error(DEPOSIT_LOG_EVENTS.NOT_DELIVERED, {
+            depositId: deposit.depositId,
+            reason,
+            alert: DEPOSIT_ALERT,
+        });
     }
 
     private async publishOrRelease(accountId: number, deposit: DeliverableSale): Promise<void> {

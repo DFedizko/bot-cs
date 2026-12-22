@@ -1,6 +1,8 @@
+import { alertsOf } from "@/__builders__/alerts.builder";
+import { SALE_ALERT, SALE_LOG_EVENTS } from "@/contexts/delivery/application/sale.log-events";
 import type { Container } from "inversify";
 import { testContainer } from "@/__builders__/test-container.builder";
-import { ASYNC_EVENT_BUS, LOGGER } from "@/packages/external/di/packages.identifiers";
+import { ASYNC_EVENT_BUS } from "@/packages/external/di/packages.identifiers";
 import { CLOCK, SALE_OFFERS, SEND_SALE_OFFER_HANDLER } from "@/contexts/delivery/external/di/delivery.identifiers";
 import { ClockFakeAdapter } from "@/contexts/delivery/external/scheduling/clock.fake-adapter";
 import { STEAM_OFFER_STATE } from "@/contexts/delivery/infrastructure/steam/steam-trade-offer";
@@ -42,8 +44,6 @@ let container: Container;
 describe("SendSaleOfferCommandHandler", () => {
     beforeEach(() => {
         container = testContainer();
-        jest.spyOn(container.get(LOGGER), "log").mockImplementation(() => {});
-        jest.spyOn(container.get(LOGGER), "error").mockImplementation(() => {});
     });
 
     describe("When the sale waits for our offer", () => {
@@ -254,11 +254,15 @@ describe("SendSaleOfferCommandHandler", () => {
         it("Should raise an alert", async () => {
             givenSale(container);
             jest.spyOn(steamSession(container), "sendOffer").mockRejectedValue(new Error(SEND_FAILURE));
-            const alertSpy = jest.spyOn(container.get(LOGGER), "error");
 
             await sendSaleOffer(container);
 
-            expect(alertSpy).toHaveBeenCalledWith(expect.stringContaining(String(DEPOSIT_ID)));
+            expect(alertsOf(container, SALE_ALERT)).toEqual([
+                expect.objectContaining({
+                    event: SALE_LOG_EVENTS.OFFER_NOT_SENT,
+                    fields: expect.objectContaining({ depositId: DEPOSIT_ID, details: [SEND_FAILURE] }),
+                }),
+            ]);
         });
     });
 

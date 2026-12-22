@@ -1,3 +1,4 @@
+import { SALE_LOG_EVENTS } from "../../application/sale.log-events";
 import type { CommandBus } from "@/packages/application/command-bus";
 import type { Logger } from "@/packages/application/logger";
 import type { ReportedPhase, SaleOfferWatch, WatchedSaleOffer } from "../../application/sale-offer-watch";
@@ -89,15 +90,16 @@ export class SaleOfferWatchSchedulerAdapter implements SaleOfferWatch {
             await this.resolveBus().dispatch(new CheckSaleOfferCommand(offer));
             this.rateLimits = NO_RATE_LIMITS;
         } catch (error) {
-            this.onFailedCheck(offer, error instanceof Error ? error.message : String(error));
+            this.onFailedCheck(offer, error);
         }
     }
 
-    private onFailedCheck(offer: WatchedSaleOffer, reason: string): void {
-        this.logger.log(
-            `Checking sale offer "${offer.tradeOfferId}" of deposit "${offer.depositId}" failed: ${reason}`,
-        );
-        if (!RATE_LIMITED.test(reason)) return;
+    private onFailedCheck(offer: WatchedSaleOffer, error: unknown): void {
+        const reason = error instanceof Error ? error.message : String(error);
+        const rateLimited = RATE_LIMITED.test(reason);
+        const fields = { depositId: offer.depositId, tradeOfferId: offer.tradeOfferId, rateLimited };
+        this.logger.warn(SALE_LOG_EVENTS.CHECK_FAILED, fields, error);
+        if (!rateLimited) return;
         this.rateLimits += 1;
         this.pausedUntil = this.clock.now() + this.backoffMs();
     }

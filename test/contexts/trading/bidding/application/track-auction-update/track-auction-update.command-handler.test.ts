@@ -5,7 +5,13 @@ import type { OutbidEvent } from "@/contexts/trading/bidding/application/track-a
 import { AccountId } from "@/contexts/shared-kernel/domain/account-id";
 import { testContainer } from "@/__builders__/test-container.builder";
 import { EVENT_BUS } from "@/packages/external/di/packages.identifiers";
-import { ACCOUNT_REPOSITORY, TRACK_AUCTION_HANDLER } from "@/contexts/trading/bidding/external/di/bidding.identifiers";
+import { logged } from "@/__builders__/logged.builder";
+import { BIDDING_LOG_EVENTS } from "@/contexts/trading/bidding/application/bidding.log-events";
+import {
+    ACCOUNT_REPOSITORY,
+    AUCTION_JOURNAL,
+    TRACK_AUCTION_HANDLER,
+} from "@/contexts/trading/bidding/external/di/bidding.identifiers";
 
 let container: Container;
 
@@ -53,5 +59,35 @@ describe("TrackAuctionUpdateCommandHandler", () => {
         await container.get(TRACK_AUCTION_HANDLER).handle(trackAuctionUpdateCommand());
 
         expect(publishSpy).toHaveBeenCalledTimes(0);
+    });
+    it("Should log an outbid at info with the rival bid and bidder", async () => {
+        const accountRepository = container.get(ACCOUNT_REPOSITORY);
+        const account = (await accountRepository.findById(new AccountId(1))) as Account;
+        account.reserveFor(1, 20000);
+        await accountRepository.save(account);
+        const command = trackAuctionUpdateCommand();
+
+        await container.get(TRACK_AUCTION_HANDLER).handle(command);
+
+        expect(logged(container).entriesOf(BIDDING_LOG_EVENTS.AUCTION_OUTBID)).toEqual([
+            {
+                level: "info",
+                event: BIDDING_LOG_EVENTS.AUCTION_OUTBID,
+                fields: { depositId: command.auctionId, rivalBid: command.value, bidderId: command.bidderId },
+            },
+        ]);
+    });
+    it("Should note every update in the auction journal", async () => {
+        const changedSpy = jest.spyOn(container.get(AUCTION_JOURNAL), "changed");
+        const command = trackAuctionUpdateCommand();
+
+        await container.get(TRACK_AUCTION_HANDLER).handle(command);
+
+        expect(changedSpy).toHaveBeenCalledWith({
+            auctionId: command.auctionId,
+            bidderId: command.bidderId,
+            value: command.value,
+            endsAt: command.endsAt,
+        });
     });
 });

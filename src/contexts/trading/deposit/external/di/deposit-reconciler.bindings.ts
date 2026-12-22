@@ -1,5 +1,11 @@
+import type { LogContext } from "@/packages/application/log-context";
 import type { ContainerModuleLoadOptions } from "inversify";
-import { ASYNC_EVENT_LISTENER, COMMAND_DISPATCHER, LOGGER } from "@/packages/external/di/packages.identifiers";
+import {
+    ASYNC_EVENT_LISTENER,
+    COMMAND_DISPATCHER,
+    LOG_CONTEXT,
+    LOGGER,
+} from "@/packages/external/di/packages.identifiers";
 import { CommandBusInMemory } from "@/packages/infrastructure/command-bus/command-bus.in-memory";
 import type { StrategyContext } from "@/packages/application/strategy/strategy-context";
 import type { DepositStatusChange } from "../../application/track-deposit-update/deposit-status-change";
@@ -60,9 +66,10 @@ export const bindReconciler = ({ bind }: ContainerModuleLoadOptions): void => {
                 strategy: StrategyContext<DepositStatusChange>,
                 timer: Timer,
                 logger: Logger,
+                context: LogContext,
             ) => {
                 const planner = new DepositStepPlanner(progress);
-                return new DepositReconciler(account, deposits, planner, stepBus, strategy, timer, logger);
+                return new DepositReconciler(account, deposits, planner, stepBus, strategy, timer, logger, context);
             },
             [
                 OWN_ACCOUNT,
@@ -72,6 +79,7 @@ export const bindReconciler = ({ bind }: ContainerModuleLoadOptions): void => {
                 DEPOSIT_STATUS_STRATEGY,
                 DEPOSIT_TIMER,
                 LOGGER,
+                LOG_CONTEXT,
             ],
         )
         .inSingletonScope();

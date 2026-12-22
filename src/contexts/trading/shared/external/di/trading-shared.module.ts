@@ -1,5 +1,8 @@
 import { ContainerModule, type ContainerModuleLoadOptions } from "inversify";
-import { ENV, HTTP_CLIENT_FACTORY, LOGGER } from "@/packages/external/di/packages.identifiers";
+import { ENV, HTTP_CLIENT_FACTORY, LOGGER, STOPWATCH } from "@/packages/external/di/packages.identifiers";
+import type { Stopwatch } from "@/packages/application/stopwatch";
+import { HttpClientLoggingDecorator } from "@/packages/infrastructure/http/http-client.logging-decorator";
+import { CSG_LOG_EVENTS } from "../../infrastructure/csgoempire/csg.log-events";
 import type { Logger } from "@/packages/application/logger";
 import type { HttpClientFactory } from "@/packages/external/http/client/http-client.factory";
 import type { HttpClient } from "@/packages/infrastructure/http/http-client";
@@ -27,7 +30,7 @@ export class TradingSharedModule extends ContainerModule {
 
     private static bindAll({ bind }: ContainerModuleLoadOptions): void {
         bind(CSGOEMPIRE_HTTP_CLIENT)
-            .toResolvedValue(TradingSharedModule.createHttpClient, [HTTP_CLIENT_FACTORY, ENV])
+            .toResolvedValue(TradingSharedModule.createHttpClient, [HTTP_CLIENT_FACTORY, ENV, LOGGER, STOPWATCH])
             .inSingletonScope();
         bind(SOCKET_METADATA_HTTP)
             .toResolvedValue(
@@ -44,8 +47,18 @@ export class TradingSharedModule extends ContainerModule {
             .inSingletonScope();
     }
 
-    private static createHttpClient(factory: HttpClientFactory, env: AppEnv): HttpClient {
-        return CsgoempireHttpClientFactory.create(factory, env.CSGOEMPIRE_API_KEY);
+    private static createHttpClient(
+        factory: HttpClientFactory,
+        env: AppEnv,
+        logger: Logger,
+        stopwatch: Stopwatch,
+    ): HttpClient {
+        return new HttpClientLoggingDecorator(
+            CsgoempireHttpClientFactory.create(factory, env.CSGOEMPIRE_API_KEY),
+            logger,
+            stopwatch,
+            { call: CSG_LOG_EVENTS.CALL, callFailed: CSG_LOG_EVENTS.CALL_FAILED },
+        );
     }
 
     private static createWsClient(metadata: GetSocketMetadataIO.Response): CsgWsClient {

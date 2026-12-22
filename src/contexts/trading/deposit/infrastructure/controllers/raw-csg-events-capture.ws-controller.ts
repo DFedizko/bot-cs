@@ -1,3 +1,4 @@
+import { DEPOSIT_LOG_EVENTS } from "../../application/deposit.log-events";
 import type { Clock } from "@/packages/application/clock";
 import type { Logger } from "@/packages/application/logger";
 import type { RawCsgEventsSink } from "../capture/raw-csg-events.sink";
@@ -10,7 +11,6 @@ const DEPOSIT_FAILED = "deposit_failed";
 const AUCTION_UPDATE = "auction_update";
 const DELETED_ITEM = "deleted_item";
 const WITHDRAWAL = "withdrawal";
-const CAPTURE_PREFIX = "[CSG capture]";
 
 export class RawCsgEventsCaptureWsController {
     private readonly ourItemIds = new Set<unknown>();
@@ -54,7 +54,7 @@ export class RawCsgEventsCaptureWsController {
 
     private async capture(event: string, payload: unknown): Promise<void> {
         const accountId = this.wsClient.accountId;
-        this.logger.log(`${CAPTURE_PREFIX} ${event} for account ${accountId}: ${JSON.stringify(payload)}`);
+        this.logger.debug(DEPOSIT_LOG_EVENTS.RAW_EVENT, { accountId, wsEvent: event, payload });
         const capturedAt = new Date(this.clock.now()).toISOString();
         await this.sink
             .append({ capturedAt, accountId, event, payload })
@@ -62,8 +62,7 @@ export class RawCsgEventsCaptureWsController {
     }
 
     private reportFailure(event: string, error: unknown): void {
-        const reason = error instanceof Error ? error.message : String(error);
-        this.logger.log(`${CAPTURE_PREFIX} couldn't write ${event}: ${reason}`);
+        this.logger.warn(DEPOSIT_LOG_EVENTS.RAW_EVENT_LOST, { wsEvent: event }, error);
     }
 
     private onDepositFailed(payload: unknown): Promise<void> {

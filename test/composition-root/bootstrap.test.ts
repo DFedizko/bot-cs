@@ -1,3 +1,4 @@
+import { PACKAGES_LOG_EVENTS } from "@/packages/application/log-events";
 import { buildWantedItem } from "@/contexts/trading/bidding/domain/wanted-item/__builders__/wanted-item.builder";
 import type { Container } from "inversify";
 import { maxForPercentage } from "@/contexts/trading/bidding/domain/wanted-item/__builders__/max-for.builder";
@@ -13,9 +14,7 @@ import {
     EVENT_LISTENER,
     HTTP_SERVER,
     LOGGER,
-    PROCESS_EVENTS,
 } from "@/packages/external/di/packages.identifiers";
-import type { EventEmitter } from "node:events";
 import {
     ACTIVE_WITHDRAWALS_CONTROLLER,
     SALE_OFFERS_STARTUP_CONTROLLER,
@@ -64,8 +63,6 @@ const WANTED_ITEM_ROUTES = [
     ["patch", WANTED_ITEM_ENABLED_PATH],
 ] as const;
 const CS_APP_ID = 730;
-const UNHANDLED_REJECTION = "unhandledRejection";
-const STRAY_FAILURE = "stray failure";
 const BIDDER_BALANCE = 10_000;
 const BIDDER_NAME = "John Doe";
 
@@ -126,7 +123,6 @@ let container: Container;
 describe("Bootstrap", () => {
     beforeEach(() => {
         container = testContainer(DRY_RUN_ENV);
-        jest.spyOn(container.get(LOGGER), "log").mockImplementation(() => {});
     });
 
     afterEach(async () => {
@@ -265,24 +261,19 @@ describe("Bootstrap", () => {
         expect(participation).toBeDefined();
     });
 
-    it("Should log an unhandled rejection that slipped past the entry points", async () => {
-        const logSpy = jest.spyOn(container.get(LOGGER), "log");
-        await new Bootstrap(container).run();
-
-        (container.get(PROCESS_EVENTS) as EventEmitter).emit(UNHANDLED_REJECTION, STRAY_FAILURE);
-
-        expect(logSpy).toHaveBeenCalledWith(`Unhandled rejection: ${STRAY_FAILURE}`);
-    });
-
     it("Should log a bid that failed with its item and account and keep the bot running", async () => {
-        const logSpy = jest.spyOn(container.get(LOGGER), "log").mockImplementation(() => {});
+        const logSpy = jest.spyOn(container.get(LOGGER), "error");
 
         await receiveWithFailingFirstBid(container);
 
         expect(logSpy).toHaveBeenCalledWith(
-            expect.stringContaining(
-                `Command "${EvaluateItemCommand.COMMAND_NAME}" failed (itemId=${FAILING_AUCTION_ID}, accountId=${evaluateItemCommand().accountId}): Error: ${BID_FAILURE}`,
-            ),
+            PACKAGES_LOG_EVENTS.COMMAND_FAILED,
+            {
+                command: EvaluateItemCommand.COMMAND_NAME,
+                itemId: FAILING_AUCTION_ID,
+                accountId: evaluateItemCommand().accountId,
+            },
+            expect.objectContaining({ message: BID_FAILURE }),
         );
     });
 

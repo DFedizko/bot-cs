@@ -1,3 +1,5 @@
+import type { DeliveryJournal } from "../delivery-journal";
+import { DELIVERY_LOG_EVENTS } from "../delivery.log-events";
 import type { CommandHandler } from "@/packages/building-blocks/command-handler";
 import type { EventBus } from "@/packages/application/event-bus";
 import type { Logger } from "@/packages/application/logger";
@@ -10,6 +12,7 @@ export class StopDeliveryTrackingCommandHandler implements CommandHandler<StopDe
         private readonly trackers: DeliveryTrackers,
         private readonly eventBus: EventBus,
         private readonly logger: Logger,
+        private readonly journal: DeliveryJournal,
     ) {}
 
     subscribedTo(): string {
@@ -19,7 +22,8 @@ export class StopDeliveryTrackingCommandHandler implements CommandHandler<StopDe
     async handle(command: StopDeliveryTrackingCommand): Promise<void> {
         const { tradeId, accountId, reason } = command;
         if (!this.trackers.untrack({ tradeId, accountId })) return;
-        this.logger.log(`Stopped tracking trade "${tradeId}" of account "${accountId}": ${reason}`);
+        this.logger.info(DELIVERY_LOG_EVENTS.TRACKING_STOPPED, { tradeId, accountId, reason });
+        this.journal.ended(tradeId, accountId, reason);
         await this.eventBus.publish([new DeliveryTrackingStoppedEvent({ tradeId, accountId, reason })]);
     }
 }

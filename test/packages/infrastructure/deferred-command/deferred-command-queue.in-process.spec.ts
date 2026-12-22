@@ -1,23 +1,34 @@
 import type { CommandBus } from "@/packages/application/command-bus";
 import type { DeferredCommandFailures } from "@/packages/application/deferred-command-failures";
-import type { Logger } from "@/packages/application/logger";
+import { LoggerInMemory } from "@/packages/infrastructure/logger/logger.in-memory";
+import { PACKAGES_LOG_EVENTS } from "@/packages/application/log-events";
 import { DeferredCommandQueueInProcess } from "@/packages/infrastructure/deferred-command/deferred-command-queue.in-process";
 import { RetryPolicy } from "@/packages/infrastructure/deferred-command/retry-policy";
 import { ClockFakeAdapter } from "../../external/clock/clock.fake-adapter";
 import { TimerFakeAdapter } from "../../external/scheduling/timer.fake-adapter";
 import { deferredShipment } from "./__stubs__/ship-order.command";
+import { LogContextAlsAdapter } from "@/packages/external/logging/log-context.als-adapter";
+import type { LogFields } from "@/packages/application/logger";
 
 const FAILED_AT = Date.parse("2026-12-09T12:00:00.000Z");
 const MAX_ATTEMPTS = 3;
 const BASE_DELAY_MS = 1000;
 const REASON = "warehouse closed";
+const TRADE_ID = 111;
+const DEPOSIT_ID = 9;
 const NEVER = new Promise<void>(() => {});
 
 const busStub = () => ({ dispatch: jest.fn(async () => {}), register: jest.fn() }) satisfies CommandBus;
 const failuresStub = () => ({ handOver: jest.fn(async () => {}) }) satisfies DeferredCommandFailures;
-const loggerStub = () => ({ log: jest.fn(), debug: jest.fn(), error: jest.fn() }) satisfies Logger;
+const loggerStub = () => new LoggerInMemory();
 
-const queueWith = (bus: CommandBus, failures = failuresStub(), timer = new TimerFakeAdapter(), logger = loggerStub()) =>
+const queueWith = (
+    bus: CommandBus,
+    failures = failuresStub(),
+    timer = new TimerFakeAdapter(),
+    logger = loggerStub(),
+    context = new LogContextAlsAdapter(),
+) =>
     new DeferredCommandQueueInProcess(
         bus,
         failures,
@@ -25,6 +36,7 @@ const queueWith = (bus: CommandBus, failures = failuresStub(), timer = new Timer
         timer,
         new ClockFakeAdapter(FAILED_AT),
         logger,
+        context,
     );
 
 describe("DeferredCommandQueueInProcess", () => {
@@ -94,14 +106,57 @@ describe("DeferredCommandQueueInProcess", () => {
             const bus = busStub();
             bus.dispatch.mockRejectedValue(new Error(REASON));
             const failures = failuresStub();
-            failures.handOver.mockRejectedValue(new Error("disk full"));
+            const handOverFailure = new Error("disk full");
+            failures.handOver.mockRejectedValue(handOverFailure);
             const logger = loggerStub();
             const queue = queueWith(bus, failures, new TimerFakeAdapter(), logger);
 
             queue.enqueue(deferredShipment());
             await queue.whenIdle();
 
-            expect(logger.error).toHaveBeenCalledWith(expect.stringContaining("disk full"));
+            expect(logger.entriesOf(PACKAGES_LOG_EVENTS.DEFERRED_COMMAND_LOST)).toEqual([
+                {
+                    level: "error",
+                    event: PACKAGES_LOG_EVENTS.DEFERRED_COMMAND_LOST,
+                    fields: { eventName: expect.any(String) },
+                    error: handOverFailure,
+                },
+            ]);
         });
+    });
+
+    it("Should run each command in the log context it was enqueued in, not another's", async () => {
+        const context = new LogContextAlsAdapter();
+        const seen: LogFields[] = [];
+        const bus = busStub();
+        bus.dispatch.mockImplementation(async () => void seen.push(context.fields()));
+        const queue = queueWith(bus, failuresStub(), new TimerFakeAdapter(), loggerStub(), context);
+        context.run({ tradeId: TRADE_ID }, () => queue.enqueue(deferredShipment()));
+        context.run({ depositId: DEPOSIT_ID }, () => queue.enqueue(deferredShipment()));
+
+        await queue.whenIdle();
+
+        expect(seen.map(({ tradeId, depositId }) => ({ tradeId, depositId }))).toEqual([
+            { tradeId: TRADE_ID, depositId: undefined },
+            { tradeId: undefined, depositId: DEPOSIT_ID },
+        ]);
+    });
+
+    it("Should hand a failure over in the log context of the command that failed", async () => {
+        const context = new LogContextAlsAdapter();
+        const bus = busStub();
+        bus.dispatch.mockResolvedValueOnce().mockRejectedValue(new Error(REASON));
+        const failures = failuresStub();
+        const seen: LogFields[] = [];
+        failures.handOver.mockImplementation(async () => void seen.push(context.fields()));
+        const queue = queueWith(bus, failures, new TimerFakeAdapter(), loggerStub(), context);
+        context.run({ tradeId: TRADE_ID }, () => queue.enqueue(deferredShipment()));
+        context.run({ depositId: DEPOSIT_ID }, () => queue.enqueue(deferredShipment()));
+
+        await queue.whenIdle();
+
+        expect(seen.map(({ tradeId, depositId }) => ({ tradeId, depositId }))).toEqual([
+            { tradeId: undefined, depositId: DEPOSIT_ID },
+        ]);
     });
 });

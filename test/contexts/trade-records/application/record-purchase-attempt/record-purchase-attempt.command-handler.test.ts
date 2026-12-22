@@ -1,3 +1,5 @@
+import { logged } from "@/__builders__/logged.builder";
+import { TRADE_RECORD_LOG_EVENTS } from "@/contexts/trade-records/application/trade-record.log-events";
 import type { Container } from "inversify";
 import { testContainer } from "@/__builders__/test-container.builder";
 import {
@@ -81,5 +83,22 @@ describe("RecordPurchaseAttemptCommandHandler", () => {
         await handler.handle(withdrawal());
 
         expect(await attemptsKept()).toHaveLength(1);
+    });
+
+    it("Should log the attempt it recorded with its kind and value", async () => {
+        await container.get(RECORD_PURCHASE_ATTEMPT_HANDLER).handle(withdrawal());
+
+        expect(logged(container).entriesOf(TRADE_RECORD_LOG_EVENTS.ATTEMPT_RECORDED)).toEqual([
+            {
+                level: "info",
+                event: TRADE_RECORD_LOG_EVENTS.ATTEMPT_RECORDED,
+                fields: {
+                    accountId: ACCOUNT_ID,
+                    depositId: BOUGHT_DEPOSIT_ID,
+                    kind: BotAttemptKind.WITHDRAWAL,
+                    valueCents: FIXED_PRICE_CENTS,
+                },
+            },
+        ]);
     });
 });

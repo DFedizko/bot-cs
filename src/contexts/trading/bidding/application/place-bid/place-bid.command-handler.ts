@@ -1,3 +1,4 @@
+import type { AuctionJournal } from "../auction-journal";
 import type { CommandHandler } from "@/packages/building-blocks/command-handler";
 import { PlaceBidCommand } from "./place-bid.command";
 import type { AuctionDTO, AuctionGateway } from "./auction.gateway";
@@ -12,6 +13,7 @@ import type { Logger } from "@/packages/application/logger";
 import type { AuctionParticipationRepository } from "../auction-participation.repository";
 import { AuctionParticipation } from "../../domain/auction-participation/auction-participation";
 import { AuctionId } from "../../domain/auction-participation/auction-id";
+import { BIDDING_LOG_EVENTS } from "../bidding.log-events";
 
 export class PlaceBidCommandHandler implements CommandHandler<PlaceBidCommand> {
     constructor(
@@ -20,6 +22,7 @@ export class PlaceBidCommandHandler implements CommandHandler<PlaceBidCommand> {
         private readonly logger: Logger,
         private readonly auctionGateway: AuctionGateway,
         private readonly eventBus: EventBus,
+        private readonly journal: AuctionJournal,
     ) {}
 
     subscribedTo(): string {
@@ -29,24 +32,11 @@ export class PlaceBidCommandHandler implements CommandHandler<PlaceBidCommand> {
     async handle(command: PlaceBidCommand): Promise<void> {
         const account = await this.accountRepository.findById(new AccountId(command.accountId));
         if (!account) throw new AccountNotFoundError(command.accountId);
-        if (!account.covers(command.bidValue)) {
-            this.logger.log(
-                `Couldn't place bid on auction "${command.auctionId}" because the "${account.getName()}" account has insufficient balance`,
-            );
-            return;
-        }
+        if (!account.covers(command.bidValue)) return this.logUnaffordable(account, command);
         account.reserveFor(command.auctionId, command.bidValue);
         await this.accountRepository.save(account);
         const bidPlaced = await this.placeBid(account, command);
-        if (await this.isFirstBid(command)) {
-            await this.auctionParticipationRepository.save(
-                AuctionParticipation.create({
-                    auctionId: command.auctionId,
-                    accountId: command.accountId,
-                    maxBid: command.maxBid!,
-                }),
-            );
-        }
+        if (await this.isFirstBid(command)) await this.join(command);
         await this.eventBus.publish([
             new BidPlacedEvent({
                 auctionId: bidPlaced.id,
@@ -55,6 +45,21 @@ export class PlaceBidCommandHandler implements CommandHandler<PlaceBidCommand> {
                 bidderId: bidPlaced.bidderId,
             }),
         ]);
+    }
+
+    private logUnaffordable(account: Account, command: PlaceBidCommand): void {
+        this.logger.warn(BIDDING_LOG_EVENTS.BID_UNAFFORDABLE, {
+            ...this.describeBid(command),
+            availableBalance: account.getAvailableAmount(),
+        });
+    }
+
+    private async join(command: PlaceBidCommand): Promise<void> {
+        const { auctionId, accountId, maxBid } = command;
+        await this.auctionParticipationRepository.save(
+            AuctionParticipation.create({ auctionId, accountId, maxBid: maxBid! }),
+        );
+        this.logger.info(BIDDING_LOG_EVENTS.AUCTION_JOINED, { ...this.describeBid(command), maxBid });
     }
 
     private async placeBid(account: Account, command: PlaceBidCommand): Promise<AuctionDTO> {
@@ -70,22 +75,24 @@ export class PlaceBidCommandHandler implements CommandHandler<PlaceBidCommand> {
     private async confirmBid(account: Account, command: PlaceBidCommand, bidError: unknown): Promise<AuctionDTO> {
         const auctions = await this.findActiveAuctions(command, bidError);
         const placedBid = auctions.find((auction) => this.isOurBid(auction, account, command));
-        if (placedBid) {
-            this.logger.log(`${this.describeBid(command)} was confirmed as placed, keeping its reservation`);
-            return placedBid;
-        }
-        this.logger.log(`${this.describeBid(command)} wasn't placed, refunding its reservation`);
+        if (placedBid) return this.confirm(command, placedBid);
+        this.logger.warn(BIDDING_LOG_EVENTS.BID_NOT_PLACED, this.describeBid(command), bidError);
         await this.refund(account, command);
         throw bidError;
+    }
+
+    private confirm(command: PlaceBidCommand, placedBid: AuctionDTO): AuctionDTO {
+        this.logger.info(BIDDING_LOG_EVENTS.BID_CONFIRMED, this.describeBid(command));
+        const { auctionId, bidValue: value } = command;
+        this.journal.confirmed({ auctionId, value, bidderId: placedBid.bidderId, endsAt: placedBid.endsAt.getTime() });
+        return placedBid;
     }
 
     private async findActiveAuctions(command: PlaceBidCommand, bidError: unknown): Promise<AuctionDTO[]> {
         try {
             return await this.auctionGateway.getActiveAuctions();
         } catch {
-            this.logger.log(
-                `Couldn't confirm the bid of ${command.bidValue} on auction "${command.auctionId}", keeping its reservation`,
-            );
+            this.logger.error(BIDDING_LOG_EVENTS.BID_UNCONFIRMED, this.describeBid(command), bidError);
             throw bidError;
         }
     }
@@ -98,8 +105,8 @@ export class PlaceBidCommandHandler implements CommandHandler<PlaceBidCommand> {
         );
     }
 
-    private describeBid(command: PlaceBidCommand): string {
-        return `The bid of ${command.bidValue} on auction "${command.auctionId}"`;
+    private describeBid(command: PlaceBidCommand) {
+        return { depositId: command.auctionId, bidValue: command.bidValue };
     }
 
     private async refund(account: Account, { auctionId, bidValue }: PlaceBidCommand): Promise<void> {

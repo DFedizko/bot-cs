@@ -1,3 +1,5 @@
+import type { Logger } from "@/packages/application/logger";
+import { TRADE_RECORD_LOG_EVENTS } from "../trade-record.log-events";
 import type { CommandHandler } from "@/packages/building-blocks/command-handler";
 import { PurchaseAttemptKind } from "@/contexts/shared-kernel/events/purchase-attempt-kind";
 import { BotAttemptKind } from "../../domain/trade-record/bot-attempt";
@@ -10,14 +12,18 @@ export class RecordPurchaseAttemptCommandHandler implements CommandHandler<Recor
         [PurchaseAttemptKind.WITHDRAWAL]: BotAttemptKind.WITHDRAWAL,
     };
 
-    constructor(private readonly attempts: PurchaseAttemptsDao.Remember) {}
+    constructor(
+        private readonly attempts: PurchaseAttemptsDao.Remember,
+        private readonly logger: Logger,
+    ) {}
 
     subscribedTo(): string {
         return RecordPurchaseAttemptCommand.COMMAND_NAME;
     }
 
-    handle({ accountId, depositId, kind, valueCents, at }: RecordPurchaseAttemptCommand): Promise<void> {
+    async handle({ accountId, depositId, kind, valueCents, at }: RecordPurchaseAttemptCommand): Promise<void> {
         const botKind = RecordPurchaseAttemptCommandHandler.KINDS[kind];
-        return this.attempts.remember({ accountId, depositId, kind: botKind, valueCents, attemptedAt: at });
+        await this.attempts.remember({ accountId, depositId, kind: botKind, valueCents, attemptedAt: at });
+        this.logger.info(TRADE_RECORD_LOG_EVENTS.ATTEMPT_RECORDED, { accountId, depositId, kind: botKind, valueCents });
     }
 }

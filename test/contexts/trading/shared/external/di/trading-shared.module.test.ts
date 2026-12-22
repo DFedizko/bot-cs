@@ -1,3 +1,4 @@
+import { silentLogs } from "@/__builders__/silent-logs.builder";
 import { Container } from "inversify";
 import { PackagesModule } from "@/packages/external/di/packages.module";
 import { TradingSharedModule } from "@/contexts/trading/shared/external/di/trading-shared.module";
@@ -8,7 +9,7 @@ import {
     SOCKET_METADATA,
     SOCKET_METADATA_HTTP,
 } from "@/contexts/trading/shared/external/di/trading-shared.identifiers";
-import { HttpClientAxiosAdapter } from "@/packages/external/http/client/http-client.axios-adapter";
+import { HttpClientLoggingDecorator } from "@/packages/infrastructure/http/http-client.logging-decorator";
 import { SocketMetadataHttpAdapter } from "@/contexts/trading/shared/external/csgoempire/http/socket-metadata.http.adapter";
 import { InitCsgSessionWsController } from "@/contexts/trading/shared/infrastructure/controllers/init-csg-session.ws-controller";
 import {
@@ -37,12 +38,13 @@ describe.each(ENVIRONMENTS)("TradingSharedModule in %s", (nodeEnv) => {
             }),
             new TradingSharedModule(),
         );
+        silentLogs(container);
     });
 
-    it("Should bind the csgoempire http client", () => {
+    it("Should bind the csgoempire http client that logs its calls", () => {
         const httpClient = container.get(CSGOEMPIRE_HTTP_CLIENT);
 
-        expect(httpClient).toBeInstanceOf(HttpClientAxiosAdapter);
+        expect(httpClient).toBeInstanceOf(HttpClientLoggingDecorator);
     });
 
     it("Should bind the csgoempire socket metadata http adapter", () => {

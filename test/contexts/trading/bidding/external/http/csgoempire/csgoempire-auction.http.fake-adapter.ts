@@ -19,6 +19,7 @@ type PlaceBidScenario = { userId?: number; bidFailure?: PlaceBidFailure };
 
 const ONE_BID = 1;
 const LOST_RESPONSE_MESSAGE = "socket hang up";
+export const LOST_RESPONSE_CODE = "ECONNRESET";
 
 export class CsgoempireAuctionHttpFakeAdapter implements CsgoempireAuctionHttp {
     private readonly store: ActiveAuction[];
@@ -44,7 +45,7 @@ export class CsgoempireAuctionHttpFakeAdapter implements CsgoempireAuctionHttp {
         const auction = this.store.find((stored) => stored.id === Number(request.deposit_id));
         if (!auction) throw this.badRequest();
         this.applyBid(auction, request.bid_value);
-        if (this.scenario.bidFailure === "lost-response") throw new HttpError({ message: LOST_RESPONSE_MESSAGE });
+        if (this.scenario.bidFailure === "lost-response") throw this.lostResponse();
         return this.placedBidResponse(auction, request.bid_value);
     }
 
@@ -54,11 +55,17 @@ export class CsgoempireAuctionHttpFakeAdapter implements CsgoempireAuctionHttp {
         if (this.scenario.bidFailure === "server-error") throw new InternalServerError();
     }
 
+    private lostResponse(): HttpError {
+        const cause = Object.assign(new Error(LOST_RESPONSE_MESSAGE), { code: LOST_RESPONSE_CODE });
+        return new HttpError({ message: LOST_RESPONSE_MESSAGE, responded: false, cause });
+    }
+
     private badRequest(): HttpError {
         return new HttpError({
             message: JSON.stringify(placeBidBadRequest),
             code: "BAD_REQUEST",
             status: HttpStatus.BAD_REQUEST,
+            responseBody: placeBidBadRequest,
         });
     }
 

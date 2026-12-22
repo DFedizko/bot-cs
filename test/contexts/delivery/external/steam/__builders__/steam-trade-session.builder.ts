@@ -1,5 +1,5 @@
 import type { Container } from "inversify";
-import { LOGGER } from "@/packages/external/di/packages.identifiers";
+import { LOGGER, STOPWATCH } from "@/packages/external/di/packages.identifiers";
 import { STEAM_SESSIONS } from "@/contexts/delivery/external/di/delivery.identifiers";
 import { SteamSessionsAdapter } from "@/contexts/delivery/external/steam/steam-sessions.adapter";
 import { SteamTradeSessionAdapter } from "@/contexts/delivery/external/steam/steam-trade-session.adapter";
@@ -29,6 +29,7 @@ export const realSteamSession = (
 ): SteamTradeSessionAdapter =>
     new SteamTradeSessionAdapter(steamLogin(), {
         logger: container.get(LOGGER),
+        stopwatch: container.get(STOPWATCH),
         retry: new SteamRetry({ baseDelayMs: RETRY_DELAY_MS, maxAttempts, sleep: async () => {} }),
         pause: new SteamLoginPause({ cooldownMs: LOGIN_COOLDOWN_MS, now: () => NOW }),
         libraries,

@@ -1,3 +1,4 @@
+import { DEPOSIT_LOG_EVENTS } from "../deposit.log-events";
 import type { StrategyHandler } from "@/packages/application/strategy/strategy-handler";
 import type { Logger } from "@/packages/application/logger";
 import type { SaleProgress } from "../sale-progress";
@@ -17,6 +18,11 @@ export class UnknownStatusHandler implements StrategyHandler<DepositStatusChange
         if (status === undefined) return;
         if (!this.progress.claimAlert(`${depositId}:unknown:${status}`)) return;
         const redacted = JSON.stringify(raw).replace(TRADE_URL_TOKEN, REDACTED_TOKEN);
-        this.logger.error(`${DEPOSIT_ALERT} Deposit "${depositId}" has unknown status ${status}: ${redacted}`);
+        this.logger.error(DEPOSIT_LOG_EVENTS.UNKNOWN_STATUS, {
+            depositId,
+            status,
+            rawPayload: redacted,
+            alert: DEPOSIT_ALERT,
+        });
     }
 }

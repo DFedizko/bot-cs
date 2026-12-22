@@ -68,12 +68,20 @@ export class HttpClientAxiosAdapter extends HttpClient {
                 headers: { ...options?.headers, ...(cookie && { cookie }) },
             });
             this.storeCookies(response.headers["set-cookie"] ?? []);
+            options?.onStatus?.(response.status);
             return response.data;
         } catch (error: unknown) {
             if (error instanceof AxiosError)
-                throw new HttpError({ message: error.message, status: error.status, code: error.code });
+                throw new HttpError({
+                    message: error.message,
+                    status: error.status,
+                    code: error.code,
+                    responseBody: error.response?.data,
+                    responded: error.response !== undefined,
+                    cause: error.cause,
+                });
             if (error instanceof HttpError) throw error;
-            if (error instanceof Error) throw new HttpError({ message: error.message });
+            if (error instanceof Error) throw new HttpError({ message: error.message, responded: false, cause: error });
             throw new InternalServerError();
         }
     }

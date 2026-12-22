@@ -1,3 +1,4 @@
+import { TRADE_TRACKING_LOG_EVENTS } from "../../application/trade-tracking.log-events";
 import type { CommandBus } from "@/packages/application/command-bus";
 import type { Logger } from "@/packages/application/logger";
 import { RenewTradeTrackingCommand } from "../../application/renew-trade-tracking/renew-trade-tracking.command";
@@ -12,8 +13,7 @@ export class TradeTrackingStartupController {
         try {
             await this.commandBus.dispatch(new RenewTradeTrackingCommand(accountId));
         } catch (error) {
-            const reason = error instanceof Error ? error.message : String(error);
-            this.logger.error(`Could not start the trade tracking renewal of account "${accountId}": ${reason}`);
+            this.logger.error(TRADE_TRACKING_LOG_EVENTS.START_FAILED, { accountId }, error);
         }
     }
 }

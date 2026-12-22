@@ -1,6 +1,7 @@
+import { logged } from "@/__builders__/logged.builder";
 import type { Container } from "inversify";
 import { testContainer } from "@/__builders__/test-container.builder";
-import { LOGGER } from "@/packages/external/di/packages.identifiers";
+import { TRADE_TRACKING_LOG_EVENTS } from "@/contexts/delivery/application/trade-tracking.log-events";
 import { CLOCK, RENEW_TRACKING_HANDLER } from "@/contexts/delivery/external/di/delivery.identifiers";
 import { RenewTradeTrackingCommand } from "@/contexts/delivery/application/renew-trade-tracking/renew-trade-tracking.command";
 import { ACCOUNT_ID } from "@/contexts/delivery/domain/__builders__/delivery.builder";
@@ -25,8 +26,6 @@ let container: Container;
 describe("RenewTradeTrackingCommandHandler", () => {
     beforeEach(() => {
         container = testContainer();
-        jest.spyOn(container.get(LOGGER), "log").mockImplementation(() => {});
-        jest.spyOn(container.get(LOGGER), "error").mockImplementation(() => {});
     });
 
     it("Should give CSGOEmpire the account's Steam access token when tracking has none", async () => {
@@ -74,22 +73,26 @@ describe("RenewTradeTrackingCommandHandler", () => {
 
     it("Should log the renewal and when the token now expires", async () => {
         givenTracking(container, { status: NO_TOKEN });
-        const logSpy = jest.spyOn(container.get(LOGGER), "log");
 
         await renewTracking(container);
 
-        expect(logSpy).toHaveBeenCalledWith(
-            `Renewed the trade tracking of account "${ACCOUNT_ID}" until ${new Date(container.get(CLOCK).now() + DAY_MS).toISOString()}`,
-        );
+        expect(logged(container).entriesOf(TRADE_TRACKING_LOG_EVENTS.RENEWED)).toEqual([
+            {
+                level: "info",
+                event: TRADE_TRACKING_LOG_EVENTS.RENEWED,
+                fields: {
+                    accountId: ACCOUNT_ID,
+                    expiresAt: new Date(container.get(CLOCK).now() + DAY_MS).toISOString(),
+                },
+            },
+        ]);
     });
 
     it("Should never write the token in any log", async () => {
         givenTracking(container, { status: NO_TOKEN });
-        const logger = container.get(LOGGER);
-        const spies = [jest.spyOn(logger, "log"), jest.spyOn(logger, "error"), jest.spyOn(logger, "debug")];
 
         await renewTracking(container);
 
-        expect(JSON.stringify(spies.map((spy) => spy.mock.calls))).not.toContain(STEAM_ACCESS_TOKEN);
+        expect(JSON.stringify(logged(container).entries)).not.toContain(STEAM_ACCESS_TOKEN);
     });
 });

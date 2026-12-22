@@ -1,11 +1,17 @@
 import { EventEmitter } from "node:events";
-import { PROCESS_EVENTS } from "@/packages/external/di/packages.identifiers";
+import { LOG_CONTEXT, LOGGER, PROCESS_EVENTS, STOPWATCH } from "@/packages/external/di/packages.identifiers";
+import { StopwatchFakeAdapter } from "@/packages/external/clock/stopwatch.fake-adapter";
+import { silentLogs } from "./silent-logs.builder";
+import { LoggerInMemory } from "@/packages/infrastructure/logger/logger.in-memory";
 import type { Container } from "inversify";
 import { CSG_WS_CLIENT, SOCKET_METADATA_HTTP } from "@/contexts/trading/shared/external/di/trading-shared.identifiers";
 import {
+    BIDDING_CLOCK,
+    BIDDING_TIMER,
     CSGOEMPIRE_AUCTION_HTTP,
     CSGOEMPIRE_TRADE_HTTP,
 } from "@/contexts/trading/bidding/external/di/bidding.identifiers";
+import { ClockFakeAdapter as PackagesClockFakeAdapter } from "@/packages/external/clock/clock.fake-adapter";
 import { SocketMetadataHttpFakeAdapter } from "@/contexts/trading/shared/external/csgoempire/http/socket-metadata.http.fake-adapter";
 import { CsgWsClientFakeAdapter } from "@/contexts/trading/shared/external/csgoempire/csg-ws-client.fake-adapter";
 import { CsgoempireAuctionHttpFakeAdapter } from "@/contexts/trading/bidding/external/http/csgoempire/csgoempire-auction.http.fake-adapter";
@@ -50,7 +56,12 @@ import { TimerFakeAdapter } from "@/contexts/trading/deposit/external/scheduling
 const FAKE_WS_URL = "ws://localhost";
 
 export const fakeExternals = (container: Container): Container => {
+    silentLogs(container);
     const clock = new ClockFakeAdapter();
+    container.rebind(LOGGER).toConstantValue(new LoggerInMemory(container.get(LOG_CONTEXT)));
+    container.rebind(STOPWATCH).toConstantValue(new StopwatchFakeAdapter());
+    container.rebind(BIDDING_TIMER).toConstantValue(new HeldTimerFakeAdapter());
+    container.rebind(BIDDING_CLOCK).toConstantValue(new PackagesClockFakeAdapter());
     container.rebind(SOCKET_METADATA_HTTP).toConstantValue(new SocketMetadataHttpFakeAdapter());
     container.rebind(CSG_WS_CLIENT).toConstantValue(new CsgWsClientFakeAdapter(FAKE_WS_URL, { autoConnect: false }));
     container.rebind(CSGOEMPIRE_AUCTION_HTTP).toConstantValue(new CsgoempireAuctionHttpFakeAdapter());

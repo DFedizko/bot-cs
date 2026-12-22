@@ -1,7 +1,9 @@
+import { logged } from "@/__builders__/logged.builder";
+import { DELIVERY_LOG_EVENTS } from "@/contexts/delivery/application/delivery.log-events";
 import type { Container } from "inversify";
 import { testContainer } from "@/__builders__/test-container.builder";
-import { ASYNC_EVENT_BUS, LOGGER } from "@/packages/external/di/packages.identifiers";
-import { ACCEPT_OFFER_HANDLER } from "@/contexts/delivery/external/di/delivery.identifiers";
+import { ASYNC_EVENT_BUS } from "@/packages/external/di/packages.identifiers";
+import { ACCEPT_OFFER_HANDLER, DELIVERY_JOURNAL } from "@/contexts/delivery/external/di/delivery.identifiers";
 import { AcceptDeliveryOfferCommand } from "@/contexts/delivery/application/accept-delivery-offer/accept-delivery-offer.command";
 import { DeliveryOfferNotFoundEvent } from "@/contexts/delivery/application/accept-delivery-offer/delivery-offer-not-found.event";
 import { ScamOffersFoundEvent } from "@/contexts/delivery/application/accept-delivery-offer/scam-offers-found.event";
@@ -36,7 +38,6 @@ let container: Container;
 describe("AcceptDeliveryOfferCommandHandler", () => {
     beforeEach(() => {
         container = testContainer();
-        jest.spyOn(container.get(LOGGER), "log").mockImplementation(() => {});
     });
 
     describe("When exactly one offer matches", () => {
@@ -91,13 +92,44 @@ describe("AcceptDeliveryOfferCommandHandler", () => {
 
         it("Should log the accepted offer", async () => {
             await givenDelivery(container);
-            const loggerSpy = jest.spyOn(container.get(LOGGER), "log");
 
             await acceptDeliveryOffer(container);
 
-            expect(loggerSpy).toHaveBeenCalledWith(
-                `Accepted offer "${OFFER_ID}" for trade "${TRADE_ID}" of account "${ACCOUNT_ID}"`,
-            );
+            expect(logged(container).entriesOf(DELIVERY_LOG_EVENTS.OFFER_ACCEPTED)).toEqual([
+                expect.objectContaining({
+                    level: "info",
+                    fields: expect.objectContaining({
+                        tradeId: TRADE_ID,
+                        accountId: ACCOUNT_ID,
+                        tradeOfferId: OFFER_ID,
+                    }),
+                }),
+            ]);
+        });
+
+        it("Should log each check at debug with how many offers it saw", async () => {
+            await givenDelivery(container);
+
+            await acceptDeliveryOffer(container);
+
+            expect(logged(container).entriesOf(DELIVERY_LOG_EVENTS.OFFERS_CHECKED)).toEqual([
+                {
+                    level: "debug",
+                    event: DELIVERY_LOG_EVENTS.OFFERS_CHECKED,
+                    fields: { tradeId: TRADE_ID, receivedOffers: 1, matchingOffers: 1 },
+                },
+            ]);
+        });
+
+        it("Should note the check and the accepted offer in the delivery's journal", async () => {
+            await givenDelivery(container);
+            const checkedSpy = jest.spyOn(container.get(DELIVERY_JOURNAL), "checked");
+            const acceptedSpy = jest.spyOn(container.get(DELIVERY_JOURNAL), "accepted");
+
+            await acceptDeliveryOffer(container);
+
+            expect(checkedSpy).toHaveBeenCalledWith(TRADE_ID, [{ offerId: OFFER_ID, accepted: true, reasons: [] }]);
+            expect(acceptedSpy).toHaveBeenCalledWith(TRADE_ID, OFFER_ID);
         });
     });
 
@@ -147,28 +179,41 @@ describe("AcceptDeliveryOfferCommandHandler", () => {
 
         it("Should log why it rejected an offer", async () => {
             await givenDelivery(container, { offers: [steamTradeOffer({ partner: OTHER_STEAM_ID })] });
-            const loggerSpy = jest.spyOn(container.get(LOGGER), "log");
 
             await acceptDeliveryOffer(container);
 
-            expect(loggerSpy).toHaveBeenCalledWith(
-                `Rejected offer "${OFFER_ID}" for trade "${TRADE_ID}": unexpected_partner ` +
-                    `(from "${OTHER_STEAM_ID}" giving [${ASSET_ID}@730] for [], ` +
-                    `expected [${ASSET_ID}@730] from "${SELLER_STEAM_ID}")`,
-            );
+            expect(logged(container).entriesOf(DELIVERY_LOG_EVENTS.OFFER_REJECTED)).toEqual([
+                {
+                    level: "info",
+                    event: DELIVERY_LOG_EVENTS.OFFER_REJECTED,
+                    fields: {
+                        tradeId: TRADE_ID,
+                        tradeOfferId: OFFER_ID,
+                        reasons: ["unexpected_partner"],
+                        partnerSteamId: OTHER_STEAM_ID,
+                        itemsToReceive: [`${ASSET_ID}@730`],
+                        itemsToGive: [],
+                        expectedItem: `${ASSET_ID}@730`,
+                        expectedSeller: SELLER_STEAM_ID,
+                    },
+                },
+            ]);
         });
     });
 
     describe("When no single offer matches", () => {
         it("Should say how many received offers steam listed", async () => {
             await givenDelivery(container, { offers: [] });
-            const loggerSpy = jest.spyOn(container.get(LOGGER), "log");
 
             await acceptDeliveryOffer(container);
 
-            expect(loggerSpy).toHaveBeenCalledWith(
-                `No single matching offer for trade "${TRADE_ID}" (0 matched of 0 received active offers), accepting nothing`,
-            );
+            expect(logged(container).entriesOf(DELIVERY_LOG_EVENTS.NO_SINGLE_MATCH)).toEqual([
+                {
+                    level: "info",
+                    event: DELIVERY_LOG_EVENTS.NO_SINGLE_MATCH,
+                    fields: { tradeId: TRADE_ID, matchingOffers: 0, receivedOffers: 0 },
+                },
+            ]);
         });
 
         it.each([

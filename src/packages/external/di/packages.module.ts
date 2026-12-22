@@ -1,6 +1,10 @@
 import { ContainerModule, type ContainerModuleLoadOptions } from "inversify";
 import type { Command } from "@/packages/building-blocks/command";
 import type { CommandHandler } from "@/packages/building-blocks/command-handler";
+import {
+    CommandBusLogContextDecorator,
+    type LogCorrelation,
+} from "@/packages/infrastructure/command-bus/command-bus.log-context-decorator";
 import { CommandBusInMemory } from "@/packages/infrastructure/command-bus/command-bus.in-memory";
 import type { Query } from "@/packages/building-blocks/query";
 import type { QueryHandler } from "@/packages/building-blocks/query-handler";
@@ -10,12 +14,21 @@ import { CommandDispatcherErrorBoundary } from "@/packages/infrastructure/comman
 import type { CommandBus } from "@/packages/application/command-bus";
 import { UnhandledErrorTrapLoggingAdapter } from "@/packages/infrastructure/process/unhandled-error-trap.logging-adapter";
 import type { ProcessEvents } from "@/packages/infrastructure/process/process-events";
-import { LoggerConsoleAdapter } from "@/packages/infrastructure/logger/logger.console-adapter";
+import pino, { type DestinationStream } from "pino";
+import type { LogContext } from "@/packages/application/log-context";
+import { LogContextAlsAdapter } from "../logging/log-context.als-adapter";
+import { LoggerPinoAdapter } from "../logging/logger.pino-adapter";
+import { pinoOptions } from "../logging/pino-options";
+import { logDestinations } from "../logging/log-destinations";
+import { LogDestinationFallbackDecorator } from "../logging/log-destination.fallback-decorator";
+import { PACKAGES_LOG_EVENTS } from "@/packages/application/log-events";
+import { DEFAULT_LOG_DIRECTORY, DEFAULT_LOG_LEVEL, DEFAULT_LOG_RETENTION_DAYS } from "../logging/log-defaults";
 import { EventBusInMemoryAsync } from "../event-bus/event-bus.in-memory-async";
 import { EventBusInMemorySync } from "../event-bus/event-bus.in-memory-sync";
 import { HttpClientFactoryAdapter } from "../http/client/http-client.factory.adapter";
 import { HttpServerBunAdapter } from "../http/server/http-server.bun-adapter";
 import { ClockSystemAdapter } from "../clock/clock.system-adapter";
+import { StopwatchPerformanceAdapter } from "../clock/stopwatch.performance-adapter";
 import type { HttpErrorMapper, HttpErrorMapping } from "@/packages/infrastructure/http/http-error.mapper";
 import { HttpErrorMapperByErrorClass } from "@/packages/infrastructure/http/http-error.mapper.by-error-class";
 import { HttpServerRouteRecordingDecorator } from "@/packages/infrastructure/http/http-server.route-recording-decorator";
@@ -24,6 +37,7 @@ import type { Logger } from "@/packages/application/logger";
 import {
     ASYNC_EVENT_BUS,
     CLOCK,
+    STOPWATCH,
     COMMAND_BUS,
     COMMAND_DISPATCHER,
     COMMAND_HANDLER,
@@ -35,6 +49,8 @@ import {
     HTTP_ROUTE_CATALOG,
     HTTP_SERVER,
     LOGGER,
+    LOG_CONTEXT,
+    LOG_DESTINATION,
     PROCESS_EVENTS,
     QUERY_BUS,
     QUERY_HANDLER,
@@ -43,16 +59,32 @@ import {
 } from "./packages.identifiers";
 
 const HTTP_CLIENT_PROVIDER = "axios";
+const NO_CORRELATION: LogCorrelation = {};
+const LOG_DESTINATION_GRACE_MS = 5_000;
+const STDOUT = 1;
 
 export class PackagesModule extends ContainerModule {
-    constructor(env: AppEnv) {
-        super((options) => PackagesModule.bindAll(options, env));
+    constructor(env: AppEnv, correlation: LogCorrelation = NO_CORRELATION) {
+        super((options) => PackagesModule.bindAll(options, env, correlation));
     }
 
-    private static bindAll({ bind }: ContainerModuleLoadOptions, env: AppEnv): void {
+    private static bindAll({ bind }: ContainerModuleLoadOptions, env: AppEnv, correlation: LogCorrelation): void {
         bind(ENV).toConstantValue(env);
+        bind(LOG_CONTEXT)
+            .toResolvedValue(() => new LogContextAlsAdapter())
+            .inSingletonScope();
+        bind(LOG_DESTINATION)
+            .toResolvedValue(() => PackagesModule.createLogDestination(env))
+            .inSingletonScope();
         bind(LOGGER)
-            .toResolvedValue(() => new LoggerConsoleAdapter())
+            .toResolvedValue(
+                (context: LogContext, destination: DestinationStream) =>
+                    PackagesModule.createLogger(env, context, destination),
+                [LOG_CONTEXT, LOG_DESTINATION],
+            )
+            .inSingletonScope();
+        bind(STOPWATCH)
+            .toResolvedValue(() => new StopwatchPerformanceAdapter())
             .inSingletonScope();
         bind(CLOCK)
             .toResolvedValue(() => new ClockSystemAdapter())
@@ -74,9 +106,11 @@ export class PackagesModule extends ContainerModule {
             .toResolvedValue(() => new HttpClientFactoryAdapter(HTTP_CLIENT_PROVIDER))
             .inSingletonScope();
         bind(COMMAND_BUS)
-            .toResolvedValue(PackagesModule.createCommandBus, [
-                { serviceIdentifier: COMMAND_HANDLER, isMultiple: true, optional: true },
-            ])
+            .toResolvedValue(
+                (handlers: CommandHandler<Command>[] | undefined, context: LogContext) =>
+                    new CommandBusLogContextDecorator(PackagesModule.createCommandBus(handlers), context, correlation),
+                [{ serviceIdentifier: COMMAND_HANDLER, isMultiple: true, optional: true }, LOG_CONTEXT],
+            )
             .inSingletonScope();
         bind(QUERY_BUS)
             .toResolvedValue(PackagesModule.createQueryBus, [
@@ -104,6 +138,32 @@ export class PackagesModule extends ContainerModule {
             .inSingletonScope();
         bind(HTTP_SERVER).toService(RECORDING_HTTP_SERVER);
         bind(HTTP_ROUTE_CATALOG).toService(RECORDING_HTTP_SERVER);
+    }
+
+    private static createLogDestination(env: AppEnv): DestinationStream {
+        const transport = pino.transport(
+            logDestinations({
+                nodeEnv: env.NODE_ENV,
+                level: env.LOG_LEVEL ?? DEFAULT_LOG_LEVEL,
+                directory: env.LOG_DIRECTORY ?? DEFAULT_LOG_DIRECTORY,
+                retentionDays: env.LOG_RETENTION_DAYS ?? DEFAULT_LOG_RETENTION_DAYS,
+            }),
+        );
+        return new LogDestinationFallbackDecorator(transport, {
+            openFallback: () => pino.destination({ dest: STDOUT, sync: true }),
+            report: (error) => PackagesModule.reportLogFailure(error),
+            whenConfirmed: (confirm) => setTimeout(confirm, LOG_DESTINATION_GRACE_MS).unref(),
+        });
+    }
+
+    private static reportLogFailure(error: unknown): void {
+        const message = error instanceof Error ? error.message : String(error);
+        process.stderr.write(`${JSON.stringify({ event: PACKAGES_LOG_EVENTS.LOG_DESTINATION_FAILED, message })}\n`);
+    }
+
+    private static createLogger(env: AppEnv, context: LogContext, destination: DestinationStream): LoggerPinoAdapter {
+        const level = env.LOG_LEVEL ?? DEFAULT_LOG_LEVEL;
+        return new LoggerPinoAdapter(pino(pinoOptions({ level, context }), destination));
     }
 
     private static createErrorMapper(logger: Logger, mappings: HttpErrorMapping[] | undefined): HttpErrorMapper {

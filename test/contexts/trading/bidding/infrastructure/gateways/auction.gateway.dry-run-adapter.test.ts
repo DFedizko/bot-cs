@@ -1,6 +1,7 @@
 import type { Container } from "inversify";
 import { testContainer } from "@/__builders__/test-container.builder";
-import { LOGGER } from "@/packages/external/di/packages.identifiers";
+import { logged } from "@/__builders__/logged.builder";
+import { BIDDING_LOG_EVENTS } from "@/contexts/trading/bidding/application/bidding.log-events";
 import { SOCKET_METADATA } from "@/contexts/trading/shared/external/di/trading-shared.identifiers";
 import { AUCTION_GATEWAY, CSGOEMPIRE_AUCTION_HTTP } from "@/contexts/trading/bidding/external/di/bidding.identifiers";
 import { getSktMetafakeResponse } from "@/contexts/trading/shared/external/csgoempire/http/socket-metadata.http.fake-adapter";
@@ -25,8 +26,6 @@ const dryRunContainer = (): Container => {
     return dryRun;
 };
 
-const silenceLogger = () => jest.spyOn(container.get(LOGGER), "log").mockImplementation(() => {});
-
 describe("AuctionGatewayDryRunAdapter", () => {
     beforeEach(() => {
         container = dryRunContainer();
@@ -43,7 +42,6 @@ describe("AuctionGatewayDryRunAdapter", () => {
 
     describe("placeBid", () => {
         it("Should never place the bid on the marketplace", async () => {
-            silenceLogger();
             const placeBidSpy = jest.spyOn(container.get(CSGOEMPIRE_AUCTION_HTTP), "placeBid");
             const dryRunGateway = await container.getAsync(AUCTION_GATEWAY);
 
@@ -53,7 +51,6 @@ describe("AuctionGatewayDryRunAdapter", () => {
         });
 
         it("Should never call the marketplace to place a bid", async () => {
-            silenceLogger();
             const getAuctionsSpy = jest.spyOn(container.get(CSGOEMPIRE_AUCTION_HTTP), "getActiveAuctions");
             const dryRunGateway = await container.getAsync(AUCTION_GATEWAY);
 
@@ -63,7 +60,6 @@ describe("AuctionGatewayDryRunAdapter", () => {
         });
 
         it("Should bid on an auction the account never bid on", async () => {
-            silenceLogger();
             const dryRunGateway = await container.getAsync(AUCTION_GATEWAY);
 
             const bidPlaced = await dryRunGateway.placeBid(NEW_AUCTION_ID, BID_VALUE);
@@ -77,7 +73,6 @@ describe("AuctionGatewayDryRunAdapter", () => {
         });
 
         it("Should count the earlier dry-run bids on the same auction", async () => {
-            silenceLogger();
             const dryRunGateway = await container.getAsync(AUCTION_GATEWAY);
             await dryRunGateway.placeBid(NEW_AUCTION_ID, BID_VALUE);
 
@@ -87,14 +82,17 @@ describe("AuctionGatewayDryRunAdapter", () => {
         });
 
         it("Should log the skipped bid", async () => {
-            const loggerSpy = silenceLogger();
             const dryRunGateway = await container.getAsync(AUCTION_GATEWAY);
 
             await dryRunGateway.placeBid(NEW_AUCTION_ID, BID_VALUE);
 
-            expect(loggerSpy).toHaveBeenCalledWith(
-                `Dry run: skipped a bid of ${BID_VALUE} on auction "${NEW_AUCTION_ID}"`,
-            );
+            expect(logged(container).entriesOf(BIDDING_LOG_EVENTS.BID_DRY_RUN)).toEqual([
+                {
+                    level: "info",
+                    event: BIDDING_LOG_EVENTS.BID_DRY_RUN,
+                    fields: { depositId: NEW_AUCTION_ID, bidValue: BID_VALUE },
+                },
+            ]);
         });
     });
 });

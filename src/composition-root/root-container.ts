@@ -10,12 +10,13 @@ import { TradeRecordsModule } from "@/contexts/trade-records/external/di/trade-r
 import { DatabaseModule } from "@/packages/external/database/database.module";
 import { ENVIRONMENT_MODULES } from "./environment-modules";
 import { HTTP_MODULES } from "./http-modules";
+import { LOG_CORRELATION } from "./log-correlation";
 
 export class RootContainer extends Container {
     constructor(env: AppEnv) {
         super();
         this.load(
-            new PackagesModule(env),
+            new PackagesModule(env, LOG_CORRELATION),
             new DatabaseModule(),
             new TradingSharedModule(),
             new BiddingModule(),

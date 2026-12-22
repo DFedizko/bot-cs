@@ -1,3 +1,5 @@
+import type { LogContext } from "@/packages/application/log-context";
+import { DEPOSIT_LOG_EVENTS } from "../deposit.log-events";
 import type { CommandBus } from "@/packages/application/command-bus";
 import type { Logger } from "@/packages/application/logger";
 import type { StrategyContext } from "@/packages/application/strategy/strategy-context";
@@ -8,10 +10,9 @@ import type { DepositStatusChange } from "../track-deposit-update/deposit-status
 import type { DepositStepPlanner } from "./deposit-step.planner";
 import type { ScheduledTask, Timer } from "./timer";
 
-const UNKNOWN_REASON = "unknown error";
-
 export class DepositReconciler {
     static readonly INTERVAL_MS = 60_000;
+    private static readonly NO_FIELDS = {};
     private readonly nextPasses = new Map<number, ScheduledTask>();
     private readonly passesInFlight = new Set<number>();
     private readonly rerunsAsked = new Set<number>();
@@ -24,6 +25,7 @@ export class DepositReconciler {
         private readonly strategy: StrategyContext<DepositStatusChange>,
         private readonly timer: Timer,
         private readonly logger: Logger,
+        private readonly context: LogContext,
     ) {}
 
     async reconcile(accountId: number): Promise<void> {
@@ -62,19 +64,19 @@ export class DepositReconciler {
         try {
             return await this.deposits.listActive();
         } catch (error: unknown) {
-            this.logger.log(`Couldn't reconcile the deposits of account ${accountId}: ${this.reasonOf(error)}`);
+            this.logger.warn(DEPOSIT_LOG_EVENTS.RECONCILE_FAILED, { accountId, retrying: true }, error);
             this.keepRunning(accountId);
             return undefined;
         }
     }
 
-    private reasonOf(error: unknown): string {
-        return error instanceof Error ? error.message : UNKNOWN_REASON;
-    }
-
     private keepRunning(accountId: number): void {
         this.stop(accountId);
-        const nextPass = this.timer.after(DepositReconciler.INTERVAL_MS, () => this.passSafely(accountId));
+        const nextPass = this.timer.after(DepositReconciler.INTERVAL_MS, () =>
+            this.context.restore(DepositReconciler.NO_FIELDS, () =>
+                this.context.run({ accountId }, () => this.passSafely(accountId)),
+            ),
+        );
         this.nextPasses.set(accountId, nextPass);
     }
 
@@ -83,7 +85,7 @@ export class DepositReconciler {
         try {
             await this.reconcile(accountId);
         } catch (error: unknown) {
-            this.logger.log(`Deposit reconciliation of account ${accountId} failed: ${this.reasonOf(error)}`);
+            this.logger.error(DEPOSIT_LOG_EVENTS.RECONCILE_FAILED, { accountId }, error);
         }
     }
 
@@ -91,7 +93,7 @@ export class DepositReconciler {
         try {
             await this.stepOf(accountId, deposit);
         } catch (error: unknown) {
-            this.logger.log(`Step of deposit "${deposit.depositId}" failed: ${this.reasonOf(error)}`);
+            this.logger.warn(DEPOSIT_LOG_EVENTS.STEP_FAILED, { accountId, depositId: deposit.depositId }, error);
         }
     }
 

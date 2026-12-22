@@ -1,5 +1,5 @@
 import type { Container } from "inversify";
-import { HTTP_SERVER, LOGGER } from "@/packages/external/di/packages.identifiers";
+import { HTTP_SERVER } from "@/packages/external/di/packages.identifiers";
 import { listenOnAnyPort } from "@/packages/external/http/__builders__/any-port.builder";
 import {
     GET_TRADE_RECORD_CONTROLLER,
@@ -28,7 +28,6 @@ export const TRADE_RECORDS_PATH = "/trade-records";
 export const recordPath = (tradeRecordId: string): string => `${TRADE_RECORDS_PATH}/${tradeRecordId}`;
 
 export const startTradeRecordsApi = async (container: Container): Promise<TradeRecordsApi> => {
-    jest.spyOn(container.get(LOGGER), "log").mockImplementation(() => {});
     await Promise.all(TRADE_RECORD_CONTROLLERS.map((id) => container.getAsync(id)));
     const port = listenOnAnyPort(container.get(HTTP_SERVER));
     return {

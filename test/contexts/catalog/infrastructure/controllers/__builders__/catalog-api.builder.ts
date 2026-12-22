@@ -1,5 +1,5 @@
 import type { Container } from "inversify";
-import { HTTP_SERVER, LOGGER } from "@/packages/external/di/packages.identifiers";
+import { HTTP_SERVER } from "@/packages/external/di/packages.identifiers";
 import { listenOnAnyPort } from "@/packages/external/http/__builders__/any-port.builder";
 import {
     CATALOG_LOADING_CONTROLLER,
@@ -21,7 +21,6 @@ export const loadCatalog = async (container: Container): Promise<void> =>
     (await container.getAsync(CATALOG_LOADING_CONTROLLER)).start();
 
 export const startCatalogApi = async (container: Container): Promise<CatalogApi> => {
-    jest.spyOn(container.get(LOGGER), "log").mockImplementation(() => {});
     await container.getAsync(SEARCH_CATALOG_ITEMS_CONTROLLER);
     await container.getAsync(ITEM_WEARS_CONTROLLER);
     const port = listenOnAnyPort(container.get(HTTP_SERVER));

@@ -1,6 +1,7 @@
+import { logged } from "@/__builders__/logged.builder";
+import { CATALOG_LOG_EVENTS } from "@/contexts/catalog/infrastructure/catalog.log-events";
 import type { Container } from "inversify";
 import { testContainer } from "@/__builders__/test-container.builder";
-import { LOGGER } from "@/packages/external/di/packages.identifiers";
 import { WearName } from "@/contexts/shared-kernel/domain/wear-name";
 import { Rarity } from "@/contexts/shared-kernel/domain/rarity";
 import { ItemType } from "@/contexts/shared-kernel/domain/item-type";
@@ -41,7 +42,6 @@ let container: Container;
 describe("CatalogSourceByMykelSkinsAdapter", () => {
     beforeEach(() => {
         container = testContainer();
-        jest.spyOn(container.get(LOGGER), "log").mockImplementation(() => {});
         sourceServes(container, skinsNotGrouped());
     });
 
@@ -127,18 +127,17 @@ describe("CatalogSourceByMykelSkinsAdapter", () => {
 
     it("Should count the rejected entries in one warning", async () => {
         sourceServes(container, [...BROKEN_ENTRIES, ...skinsNotGrouped()]);
-        const logSpy = jest.spyOn(container.get(LOGGER), "log");
 
         await container.get(CATALOG_SOURCE).load();
 
-        expect(logSpy.mock.calls).toEqual([["Warning: the catalog source has 5 Skin entries the contract rejects"]]);
+        expect(logged(container).entriesOf(CATALOG_LOG_EVENTS.ENTRIES_REJECTED)).toEqual([
+            { level: "warn", event: CATALOG_LOG_EVENTS.ENTRIES_REJECTED, fields: { itemType: "Skin", rejected: 5 } },
+        ]);
     });
 
     it("Should warn about nothing when every entry is valid", async () => {
-        const logSpy = jest.spyOn(container.get(LOGGER), "log");
-
         await container.get(CATALOG_SOURCE).load();
 
-        expect(logSpy).not.toHaveBeenCalled();
+        expect(logged(container).entries).toEqual([]);
     });
 });

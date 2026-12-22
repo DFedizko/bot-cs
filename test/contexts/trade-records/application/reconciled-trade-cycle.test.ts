@@ -1,5 +1,6 @@
+import { logged } from "@/__builders__/logged.builder";
 import type { Container } from "inversify";
-import { ASYNC_EVENT_BUS, ASYNC_EVENT_LISTENER, LOGGER, QUERY_BUS } from "@/packages/external/di/packages.identifiers";
+import { ASYNC_EVENT_BUS, ASYNC_EVENT_LISTENER, QUERY_BUS } from "@/packages/external/di/packages.identifiers";
 import {
     TRADE_RECORD_COMMAND_QUEUE,
     TRADE_RECORD_REPOSITORY,
@@ -97,7 +98,6 @@ const recordWholeCycle = async (captures = mp7CapturedTradeStatuses()) => {
 
 const cycleContainer = async (deposits: ReturnType<typeof mp7ActiveDeposit>[]) => {
     const cycle = depositTestContainer({ deposits });
-    jest.spyOn(cycle.get(LOGGER), "log").mockImplementation(() => {});
     cycle.get(ASYNC_EVENT_BUS).addSubscribers(cycle.getAll(ASYNC_EVENT_LISTENER));
     await cycle
         .get(TRADE_RECORD_SYNC_CURSORS_DAO)
@@ -135,11 +135,9 @@ describe("Recording a real trade cycle through the reconciler and the captured d
     });
 
     it("Should record every captured deposit step live, without a failed fact", async () => {
-        const errorSpy = jest.spyOn(container.get(LOGGER), "error").mockImplementation(() => {});
-
         await recordWholeCycle();
 
-        expect(errorSpy).not.toHaveBeenCalled();
+        expect(logged(container).entries.filter(({ level }) => level === "error")).toEqual([]);
     });
 
     it("Should date the sale when CSGOEmpire reported it, between the listing and the reversal window", async () => {

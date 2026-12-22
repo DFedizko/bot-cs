@@ -1,6 +1,10 @@
+import { alertsOf } from "@/__builders__/alerts.builder";
+import {
+    TRADE_RECORD_ALERT,
+    TRADE_RECORD_LOG_EVENTS,
+} from "@/contexts/trade-records/application/trade-record.log-events";
 import type { Container } from "inversify";
 import { testContainer } from "@/__builders__/test-container.builder";
-import { LOGGER } from "@/packages/external/di/packages.identifiers";
 import {
     TRADE_RECORD_FAILED_EVENTS_DAO,
     TRADE_RECORD_FAILURES,
@@ -14,8 +18,6 @@ const LAST_FAILED_AT = Date.parse("2026-12-09T12:00:00.000Z");
 const ATTEMPTS = 6;
 const DISK_FULL = "disk full";
 const REASON = "No trade record has deposit id 370209840 yet";
-const ALERT = new RegExp(`^\\[trade-record-alert\\] .*${ItemSoldEvent.EVENT_NAME}.*${ATTEMPTS} attempts`);
-const LOST = new RegExp(`^\\[trade-record-alert\\] Lost .*${ItemSoldEvent.EVENT_NAME}.*${DISK_FULL}`);
 
 const saleFailure = (): DeferredCommandFailure => ({
     deferred: {
@@ -33,7 +35,6 @@ let container: Container;
 describe("DeferredCommandFailuresDaoAdapter", () => {
     beforeEach(() => {
         container = testContainer();
-        jest.spyOn(container.get(LOGGER), "error").mockImplementation(() => {});
     });
 
     it("Should keep the failed fact in the failed events table", async () => {
@@ -53,23 +54,32 @@ describe("DeferredCommandFailuresDaoAdapter", () => {
         ]);
     });
 
-    it("Should raise an error-level alert with the trade record alert prefix", async () => {
-        const errorSpy = jest.spyOn(container.get(LOGGER), "error");
-
+    it("Should raise an error-level alert naming the fact and its attempts", async () => {
         await container.get(TRADE_RECORD_FAILURES).handOver(saleFailure());
 
-        expect(errorSpy).toHaveBeenCalledWith(expect.stringMatching(ALERT));
+        expect(alertsOf(container, TRADE_RECORD_ALERT)).toEqual([
+            expect.objectContaining({
+                level: "error",
+                event: TRADE_RECORD_LOG_EVENTS.FACT_FAILED,
+                fields: expect.objectContaining({ eventName: ItemSoldEvent.EVENT_NAME, attempts: ATTEMPTS }),
+            }),
+        ]);
     });
 
     it("Should raise a lost alert when the failed fact cannot be kept", async () => {
         jest.spyOn(container.get(TRADE_RECORD_FAILED_EVENTS_DAO), "record").mockRejectedValue(new Error(DISK_FULL));
-        const errorSpy = jest.spyOn(container.get(LOGGER), "error");
 
         await container
             .get(TRADE_RECORD_FAILURES)
             .handOver(saleFailure())
             .catch(() => undefined);
 
-        expect(errorSpy).toHaveBeenCalledWith(expect.stringMatching(LOST));
+        expect(alertsOf(container, TRADE_RECORD_ALERT)).toEqual([
+            expect.objectContaining({
+                event: TRADE_RECORD_LOG_EVENTS.FACT_LOST,
+                fields: expect.objectContaining({ eventName: ItemSoldEvent.EVENT_NAME }),
+                error: new Error(DISK_FULL),
+            }),
+        ]);
     });
 });

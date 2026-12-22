@@ -1,6 +1,7 @@
 import type { Container } from "inversify";
 import { testContainer } from "@/__builders__/test-container.builder";
-import { LOGGER } from "@/packages/external/di/packages.identifiers";
+import { logged } from "@/__builders__/logged.builder";
+import { DELIVERY_LOG_EVENTS } from "@/contexts/delivery/application/delivery.log-events";
 import {
     CSG_DELIVERY_HTTP,
     CSG_TRADES,
@@ -17,7 +18,6 @@ let container: Container;
 describe("Delivery dry-run gateways", () => {
     beforeEach(() => {
         container = testContainer(DRY_RUN_ENV);
-        jest.spyOn(container.get(LOGGER), "log").mockImplementation(() => {});
     });
 
     it("Should still list the real received offers", async () => {
@@ -45,13 +45,15 @@ describe("Delivery dry-run gateways", () => {
     });
 
     it("Should log the offer it would accept", async () => {
-        const loggerSpy = jest.spyOn(container.get(LOGGER), "log").mockImplementation(() => {});
-
         await container.get(STEAM_TRADE_OFFERS).accept(ACCOUNT_ID, OFFER_ID, TRADE_ID);
 
-        expect(loggerSpy).toHaveBeenCalledWith(
-            `[dry-run] Would accept offer "${OFFER_ID}" for account "${ACCOUNT_ID}"`,
-        );
+        expect(logged(container).entriesOf(DELIVERY_LOG_EVENTS.DRY_RUN)).toEqual([
+            {
+                level: "info",
+                event: DELIVERY_LOG_EVENTS.DRY_RUN,
+                fields: { action: "accept_offer", accountId: ACCOUNT_ID, tradeOfferId: OFFER_ID },
+            },
+        ]);
     });
 
     it.each(["markAsReceived", "dispute"] as const)("Should never %s on csgoempire", async (action) => {

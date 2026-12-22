@@ -1,3 +1,7 @@
+import type { EvaluationTallyLoggingAdapter } from "../../infrastructure/observability/evaluation-tally.logging-adapter";
+import type { AuctionJournal } from "../../application/auction-journal";
+import type { Timer } from "@/packages/infrastructure/deferred-command/timer";
+import type { Clock } from "@/packages/application/clock";
 import { identifier } from "@/packages/external/di/identifier";
 import type { CommandHandler } from "@/packages/building-blocks/command-handler";
 import type { QueryHandler } from "@/packages/building-blocks/query-handler";
@@ -113,6 +117,10 @@ export const REMOVE_WANTED_ITEM_HANDLER =
     identifier<CommandHandler<RemoveWantedItemCommand>>("RemoveWantedItemHandler");
 export const TOGGLE_WANTED_ITEM_HANDLER =
     identifier<CommandHandler<ToggleWantedItemCommand>>("ToggleWantedItemHandler");
+export const EVALUATION_TALLY = identifier<EvaluationTallyLoggingAdapter>("EvaluationTally");
+export const AUCTION_JOURNAL = identifier<AuctionJournal>("AuctionJournal");
+export const BIDDING_TIMER = identifier<Timer>("BiddingTimer");
+export const BIDDING_CLOCK = identifier<Clock>("BiddingClock");
 export const EVALUATE_ITEM_HANDLER = identifier<CommandHandler<EvaluateItemCommand>>("EvaluateItemHandler");
 export const SYNC_ACCOUNT_HANDLER = identifier<CommandHandler<SynchronizeAccountCommand>>("SyncAccountHandler");
 export const PLACE_BID_HANDLER = identifier<CommandHandler<PlaceBidCommand>>("PlaceBidHandler");

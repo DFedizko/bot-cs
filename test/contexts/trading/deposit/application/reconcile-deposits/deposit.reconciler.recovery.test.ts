@@ -1,5 +1,5 @@
 import type { Container } from "inversify";
-import { ASYNC_EVENT_BUS, LOGGER } from "@/packages/external/di/packages.identifiers";
+import { ASYNC_EVENT_BUS } from "@/packages/external/di/packages.identifiers";
 import {
     CSG_DEPOSIT_HTTP,
     DEPOSIT_RECONCILER,
@@ -23,7 +23,6 @@ const publishSpyOf = () => jest.spyOn(container.get(ASYNC_EVENT_BUS), "publish")
 const reconcile = () => container.get(DEPOSIT_RECONCILER).reconcile(DEPOSITOR_ACCOUNT_ID);
 const restartWith = (deposit = SENDING) => {
     container = depositTestContainer({ deposits: [deposit] });
-    jest.spyOn(container.get(LOGGER), "log").mockImplementation(() => {});
 };
 const publishedNames = (spy: ReturnType<typeof publishSpyOf>) =>
     spy.mock.calls.flatMap(([events]) => (events as IntegrationEvent<object>[]).map(({ name }) => name));

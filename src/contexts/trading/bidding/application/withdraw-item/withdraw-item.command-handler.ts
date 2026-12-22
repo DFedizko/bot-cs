@@ -1,3 +1,4 @@
+import { BIDDING_LOG_EVENTS } from "../bidding.log-events";
 import type { CommandHandler } from "@/packages/building-blocks/command-handler";
 import type { EventBus } from "@/packages/application/event-bus";
 import type { Logger } from "@/packages/application/logger";
@@ -25,12 +26,11 @@ export class WithdrawItemCommandHandler implements CommandHandler<WithdrawItemCo
     async handle(command: WithdrawItemCommand): Promise<void> {
         const account = await this.accountRepository.findById(new AccountId(command.accountId));
         if (!account) throw new AccountNotFoundError(command.accountId);
-        if (!account.covers(command.value)) {
-            this.logger.log(
-                `Couldn't withdraw item "${command.itemId}" because the "${account.getName()}" account has insufficient balance`,
-            );
-            return;
-        }
+        if (!account.covers(command.value))
+            return this.logger.warn(BIDDING_LOG_EVENTS.WITHDRAWAL_UNAFFORDABLE, {
+                ...this.describe(command),
+                availableBalance: account.getAvailableAmount(),
+            });
         account.reserveFor(command.itemId, command.value);
         await this.accountRepository.save(account);
         const withdrawal = await this.withdraw(account, command);
@@ -62,10 +62,10 @@ export class WithdrawItemCommandHandler implements CommandHandler<WithdrawItemCo
     ): Promise<WithdrawalDTO> {
         const withdrawal = await this.findWithdrawal(command, withdrawError);
         if (withdrawal) {
-            this.logger.log(`${this.describe(command)} was confirmed, keeping its reservation`);
+            this.logger.info(BIDDING_LOG_EVENTS.WITHDRAWAL_CONFIRMED, this.describe(command));
             return withdrawal;
         }
-        this.logger.log(`${this.describe(command)} wasn't made, refunding its reservation`);
+        this.logger.warn(BIDDING_LOG_EVENTS.WITHDRAWAL_NOT_MADE, this.describe(command), withdrawError);
         await this.refund(account, command.itemId);
         throw withdrawError;
     }
@@ -77,15 +77,13 @@ export class WithdrawItemCommandHandler implements CommandHandler<WithdrawItemCo
         try {
             return await this.withdrawalGateway.findWithdrawal(command.itemId);
         } catch {
-            this.logger.log(
-                `Couldn't confirm the withdrawal of item "${command.itemId}" for ${command.value}, keeping its reservation`,
-            );
+            this.logger.error(BIDDING_LOG_EVENTS.WITHDRAWAL_UNCONFIRMED, this.describe(command), withdrawError);
             throw withdrawError;
         }
     }
 
-    private describe(command: WithdrawItemCommand): string {
-        return `The withdrawal of item "${command.itemId}" for ${command.value}`;
+    private describe(command: WithdrawItemCommand) {
+        return { depositId: command.itemId, value: command.value };
     }
 
     private async refund(account: Account, itemId: number): Promise<void> {

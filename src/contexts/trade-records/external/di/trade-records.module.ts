@@ -2,7 +2,8 @@ import { ContainerModule, type ContainerModuleLoadOptions } from "inversify";
 import type { Clock } from "@/packages/application/clock";
 import type { CommandBus } from "@/packages/application/command-bus";
 import type { Logger } from "@/packages/application/logger";
-import { CLOCK, COMMAND_BUS, LOGGER } from "@/packages/external/di/packages.identifiers";
+import { CLOCK, COMMAND_BUS, LOG_CONTEXT, LOGGER } from "@/packages/external/di/packages.identifiers";
+import type { LogContext } from "@/packages/application/log-context";
 import { DATABASE } from "@/packages/external/database/database.identifiers";
 import type { DrizzleDatabase } from "@/packages/external/database/drizzle-database";
 import type { TradeRecordEventsDao } from "../../infrastructure/daos/trade-record-events.dao";
@@ -128,6 +129,7 @@ export class TradeRecordsModule extends ContainerModule {
                 TRADE_RECORD_TIMER,
                 CLOCK,
                 LOGGER,
+                LOG_CONTEXT,
             ])
             .inSingletonScope();
     }
@@ -139,7 +141,8 @@ export class TradeRecordsModule extends ContainerModule {
         timer: Timer,
         clock: Clock,
         logger: Logger,
+        context: LogContext,
     ): DeferredCommandQueueInProcess {
-        return new DeferredCommandQueueInProcess(commandBus, failures, policy, timer, clock, logger);
+        return new DeferredCommandQueueInProcess(commandBus, failures, policy, timer, clock, logger, context);
     }
 }

@@ -1,3 +1,4 @@
+import { BIDDING_LOG_EVENTS } from "../bidding.log-events";
 import type { CommandHandler } from "@/packages/building-blocks/command-handler";
 import { SynchronizeAccountCommand } from "./synchronize-account.command";
 import type { AuctionGateway } from "../place-bid/auction.gateway";
@@ -5,7 +6,6 @@ import type { ActiveTradesGateway } from "./active-trades.gateway";
 import type { AccountRepository } from "../account.repository";
 import type { Logger } from "@/packages/application/logger";
 import { Account } from "../../domain/account/account";
-import { CoinCent } from "@/contexts/trading/shared/domain/coin-cent";
 
 export class SynchronizeAccountCommandHandler implements CommandHandler<SynchronizeAccountCommand> {
     constructor(
@@ -38,8 +38,11 @@ export class SynchronizeAccountCommandHandler implements CommandHandler<Synchron
             account.reserveFor(activeTrade.itemId, activeTrade.value);
         });
         await this.accountRepo.save(account);
-        this.logger.log(
-            `Account "${account?.getName()}" synchronized successfully with total balance of ${CoinCent(account!.getTotalAmount())}, reserved balance of ${CoinCent(account!.getReservedAmount())}, available balance of ${CoinCent(account!.getAvailableAmount())}`,
-        );
+        this.logger.info(BIDDING_LOG_EVENTS.ACCOUNT_SYNCHRONIZED, {
+            accountName: account.getName(),
+            totalBalance: account.getTotalAmount(),
+            reservedBalance: account.getReservedAmount(),
+            availableBalance: account.getAvailableAmount(),
+        });
     }
 }

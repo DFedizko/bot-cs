@@ -1,3 +1,4 @@
+import { SALE_ALERT, SALE_LOG_EVENTS } from "../../application/sale.log-events";
 import type { CommandBus } from "@/packages/application/command-bus";
 import type { Logger } from "@/packages/application/logger";
 import { CS_APP_ID } from "@/contexts/shared-kernel/domain/cs-app-id";
@@ -7,7 +8,6 @@ import type { SaleClock } from "../../application/sale-clock";
 import { SendSaleOfferCommand } from "../../application/send-sale-offer/send-sale-offer.command";
 import { FollowSaleOfferCommand } from "../../application/follow-sale-offer/follow-sale-offer.command";
 import { CheckSaleOfferCommand } from "../../application/check-sale-offer/check-sale-offer.command";
-import { SALE_ALERT } from "../../application/send-sale-offer/send-sale-offer.command-handler";
 import { SentOffer } from "../../domain/sale-offer-verification/sent-offer";
 import { SaleTradePhase } from "../../domain/sale-offer-follow-up/sale-trade-phase";
 import type { ScheduledTask, Scheduler } from "../tracking/scheduler";
@@ -96,9 +96,10 @@ export class SaleOffersStartupController {
         offers
             .filter((offer) => offer.isOpen() && !trades.some((trade) => offer.givesAsset(trade.assetId)))
             .forEach((offer) =>
-                this.logger.error(
-                    `${SALE_ALERT} Open offer "${offer.getId()}" gives an item of no trade CSGOEmpire lists; not touching it, check it by hand`,
-                ),
+                this.logger.error(SALE_LOG_EVENTS.UNKNOWN_OPEN_OFFER, {
+                    tradeOfferId: offer.getId(),
+                    alert: SALE_ALERT,
+                }),
             );
     }
 
@@ -108,10 +109,9 @@ export class SaleOffersStartupController {
     }
 
     private alertAndRetry(accountId: number, error: unknown): void {
-        const reason = error instanceof Error ? error.message : String(error);
-        const message = `Could not resume the sale offers of account "${accountId}": ${reason}`;
-        if (this.retries.has(accountId)) return this.logger.log(message);
-        this.logger.error(`${SALE_ALERT} ${message}`);
+        if (this.retries.has(accountId))
+            return this.logger.warn(SALE_LOG_EVENTS.RESUME_FAILED, { accountId, retrying: true }, error);
+        this.logger.error(SALE_LOG_EVENTS.RESUME_FAILED, { accountId, alert: SALE_ALERT }, error);
         const retry = this.ports.scheduler.every(SaleOffersStartupController.RETRY_MS, () => this.resume(accountId));
         this.retries.set(accountId, retry);
     }

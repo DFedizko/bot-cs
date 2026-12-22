@@ -1,3 +1,4 @@
+import { DELIVERY_LOG_EVENTS } from "../delivery.log-events";
 import type { CommandHandler } from "@/packages/building-blocks/command-handler";
 import type { EventBus } from "@/packages/application/event-bus";
 import type { Logger } from "@/packages/application/logger";
@@ -23,14 +24,18 @@ export class ConfirmTradeOfferCommandHandler implements CommandHandler<ConfirmTr
         const delivery = await this.repository.getByTradeId(new TradeId(command.tradeId));
         const offerId = delivery.getAcceptedOfferId();
         if (!delivery.canBeConfirmed() || offerId === undefined)
-            return this.logger.log(
-                `Delivery of trade "${command.tradeId}" is ${delivery.getStatus()}, nothing to confirm`,
-            );
+            return this.logger.info(DELIVERY_LOG_EVENTS.NOTHING_TO_CONFIRM, {
+                tradeId: command.tradeId,
+                status: delivery.getStatus(),
+            });
         await this.confirmOnSteam(delivery, offerId);
         delivery.confirm();
         await this.repository.save(delivery);
         await this.eventBus.publish(delivery.pullDomainEvents());
-        this.logger.log(`Confirmed offer "${offerId}" for trade "${delivery.getTradeId()}"`);
+        this.logger.info(DELIVERY_LOG_EVENTS.OFFER_CONFIRMED, {
+            tradeOfferId: offerId,
+            tradeId: delivery.getTradeId(),
+        });
     }
 
     private async confirmOnSteam(delivery: Delivery, offerId: string): Promise<void> {

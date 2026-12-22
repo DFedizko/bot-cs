@@ -1,3 +1,4 @@
+import { silentLogs } from "@/__builders__/silent-logs.builder";
 import { Container } from "inversify";
 import { PackagesModule } from "@/packages/external/di/packages.module";
 import { PackagesDevModule } from "@/packages/external/di/packages.dev-module";
@@ -33,6 +34,7 @@ describe("PackagesDevModule", () => {
     beforeEach(() => {
         container = new Container();
         container.load(new PackagesModule(ENV), new PackagesDevModule());
+        silentLogs(container);
     });
 
     it("Should bind the zod-openapi api document", () => {

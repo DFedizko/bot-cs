@@ -1,3 +1,4 @@
+import { TRADE_RECORD_ALERT, TRADE_RECORD_LOG_EVENTS } from "../../application/trade-record.log-events";
 import type { Logger } from "@/packages/application/logger";
 import type { Timer } from "@/packages/infrastructure/deferred-command/timer";
 import type { TradesReconciler } from "../../application/reconcile-trades/trades.reconciler";
@@ -21,7 +22,6 @@ export class TradeReconciliationStartup {
     }
 
     private alert(accountId: number, error: unknown): void {
-        const reason = error instanceof Error ? error.message : String(error);
-        this.logger.error(`[trade-record-alert] Could not reconcile the trades of account ${accountId}: ${reason}`);
+        this.logger.error(TRADE_RECORD_LOG_EVENTS.RECONCILE_FAILED, { accountId, alert: TRADE_RECORD_ALERT }, error);
     }
 }

@@ -1,3 +1,4 @@
+import { silentLogs } from "@/__builders__/silent-logs.builder";
 import { Container, type ContainerModule } from "inversify";
 import { PackagesModule } from "@/packages/external/di/packages.module";
 import { TradingSharedModule } from "@/contexts/trading/shared/external/di/trading-shared.module";
@@ -29,5 +30,5 @@ export const depositContainer = (nodeEnv: DepositEnv): Container => {
         new DepositModule(),
         DEPOSIT_ENV_MODULES[nodeEnv](),
     );
-    return container;
+    return silentLogs(container);
 };

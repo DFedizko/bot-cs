@@ -1,3 +1,4 @@
+import { silentLogs } from "@/__builders__/silent-logs.builder";
 import { Container } from "inversify";
 import { PackagesModule } from "@/packages/external/di/packages.module";
 import { DatabaseModule } from "@/packages/external/database/database.module";
@@ -35,6 +36,7 @@ describe("DatabaseModule", () => {
             }),
             new DatabaseModule(),
         );
+        silentLogs(container);
     });
 
     it.each(BINDINGS)(

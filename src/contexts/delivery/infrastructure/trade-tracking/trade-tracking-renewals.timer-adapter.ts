@@ -1,3 +1,4 @@
+import { TRADE_TRACKING_LOG_EVENTS } from "../../application/trade-tracking.log-events";
 import type { Command } from "@/packages/building-blocks/command";
 import type { Logger } from "@/packages/application/logger";
 import type { TradeTrackingRenewals } from "../../application/renew-trade-tracking/trade-tracking-renewals";
@@ -54,8 +55,7 @@ export class TradeTrackingRenewalsTimerAdapter implements TradeTrackingRenewals 
         try {
             await this.runtime.dispatch(new RenewTradeTrackingCommand(accountId));
         } catch (error) {
-            const reason = error instanceof Error ? error.message : String(error);
-            this.runtime.logger.error(`Could not run the trade tracking renewal of account "${accountId}": ${reason}`);
+            this.runtime.logger.error(TRADE_TRACKING_LOG_EVENTS.RENEWAL_RUN_FAILED, { accountId }, error);
         }
     }
 

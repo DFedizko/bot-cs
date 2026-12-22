@@ -63,6 +63,7 @@ const createReconciler = (
         sales: new MissingSaleFacts(records, history, logger),
         queue,
         clock,
+        logger,
     });
 
 export const bindTradeRecordReconciler = (options: ContainerModuleLoadOptions): void => {

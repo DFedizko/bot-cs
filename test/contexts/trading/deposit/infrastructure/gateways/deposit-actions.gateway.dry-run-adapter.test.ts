@@ -1,5 +1,6 @@
+import { logged } from "@/__builders__/logged.builder";
+import { DEPOSIT_LOG_EVENTS } from "@/contexts/trading/deposit/application/deposit.log-events";
 import type { Container } from "inversify";
-import { LOGGER } from "@/packages/external/di/packages.identifiers";
 import { CSG_DEPOSIT_HTTP, DEPOSIT_ACTIONS_GATEWAY } from "@/contexts/trading/deposit/external/di/deposit.identifiers";
 import { depositTestContainer } from "../../__builders__/deposit-test-container.builder";
 import { DEPOSIT_ID } from "../../external/http/csgoempire/__mocks__/active-trades.mock";
@@ -25,7 +26,6 @@ const actOnEveryWrite = async (): Promise<void> => {
 describe("DepositActionsGatewayDryRunAdapter", () => {
     beforeEach(() => {
         container = depositTestContainer({}, DEVELOPMENT);
-        jest.spyOn(container.get(LOGGER), "log").mockImplementation(() => {});
     });
 
     it("Should never call CSGOEmpire for a write in development", async () => {
@@ -37,18 +37,17 @@ describe("DepositActionsGatewayDryRunAdapter", () => {
     });
 
     it("Should log each write it skips", async () => {
-        const logSpy = jest.spyOn(container.get(LOGGER), "log");
-
         await actOnEveryWrite();
 
-        expect(logSpy).toHaveBeenCalledTimes(WRITES.length);
+        expect(logged(container).entriesOf(DEPOSIT_LOG_EVENTS.DRY_RUN)).toHaveLength(WRITES.length);
     });
 
     it("Should name the deposit it would have marked as sent", async () => {
-        const logSpy = jest.spyOn(container.get(LOGGER), "log");
-
         await container.get(DEPOSIT_ACTIONS_GATEWAY).markAsSent(DEPOSIT_ID);
 
-        expect(logSpy).toHaveBeenCalledWith(expect.stringContaining(String(DEPOSIT_ID)));
+        expect(logged(container).entriesOf(DEPOSIT_LOG_EVENTS.DRY_RUN)[0]?.fields).toEqual({
+            action: "mark_sent",
+            depositId: DEPOSIT_ID,
+        });
     });
 });

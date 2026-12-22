@@ -5,6 +5,7 @@ import { BidRejectedError } from "@/contexts/trading/bidding/application/place-b
 import { BidOutcomeUnknownError } from "@/contexts/trading/bidding/application/place-bid/bid-outcome-unknown.error";
 import { HttpError } from "@/packages/infrastructure/http/errors/http.error";
 import { HttpStatus } from "@/packages/infrastructure/http/http-status";
+import { auctions } from "@/contexts/trading/bidding/external/http/csgoempire/__mocks__/auctions.mock";
 import {
     CsgoempireAuctionHttpFakeAdapter,
     type PlaceBidFailure,
@@ -14,6 +15,7 @@ const AUCTION_ID = 11204;
 const UNKNOWN_AUCTION_ID = 999999;
 const BID_VALUE = 230;
 const USER_ID = 404220;
+const MS_PER_SECOND = 1000;
 
 let container: Container;
 
@@ -36,6 +38,12 @@ describe("AuctionGatewayCsgoempireAdapter", () => {
         const auction = await container.get(AUCTION_GATEWAY).placeBid(AUCTION_ID, BID_VALUE);
 
         expect(auction).toMatchObject({ id: AUCTION_ID, highestBid: BID_VALUE, bidderId: USER_ID });
+    });
+
+    it("Should read the auction's end time, which CSGOEmpire gives in seconds", async () => {
+        const [auction] = await container.get(AUCTION_GATEWAY).getActiveAuctions();
+
+        expect(auction?.endsAt).toEqual(new Date(auctions.active_auctions[0].auction_ends_at * MS_PER_SECOND));
     });
 
     it("Should reject the bid when CSGOEmpire answers a bad request", async () => {

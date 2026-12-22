@@ -1,3 +1,4 @@
+import { DELIVERY_LOG_EVENTS } from "../../application/delivery.log-events";
 import type { CommandBus } from "@/packages/application/command-bus";
 import type { Logger } from "@/packages/application/logger";
 import { CS_APP_ID } from "@/contexts/shared-kernel/domain/cs-app-id";
@@ -34,8 +35,8 @@ export class WithdrawalTrackingDispatcher {
         try {
             await this.dispatchByStatus(accountId, withdrawal);
         } catch (error) {
-            const reason = error instanceof Error ? error.message : String(error);
-            this.logger.log(`Could not handle trade "${withdrawal.id}" of account "${accountId}": ${reason}`);
+            const fields = { tradeId: withdrawal.id, accountId, status: withdrawal.status_message };
+            this.logger.error(DELIVERY_LOG_EVENTS.TRADE_UNHANDLED, fields, error);
         }
     }
 
@@ -48,7 +49,7 @@ export class WithdrawalTrackingDispatcher {
     private async startTracking(accountId: number, withdrawal: TradeWithdrawal): Promise<void> {
         const assetId = withdrawal.item.asset_id;
         if (assetId === undefined)
-            return this.logger.log(`Not tracking trade "${withdrawal.id}": csgoempire sent no asset id to verify`);
+            return this.logger.warn(DELIVERY_LOG_EVENTS.NO_ASSET_ID, { tradeId: withdrawal.id, accountId });
         await this.commandBus.dispatch(this.startCommand(accountId, withdrawal, String(assetId)));
         await this.commandBus.dispatch(new TrackDeliveryCommand(withdrawal.id, this.sentAtOf(withdrawal)));
     }
