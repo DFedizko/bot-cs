@@ -56,6 +56,11 @@ export class CsgTradeHistoryHttpFakeAdapter implements CsgTradeHistoryHttp {
         deposits.forEach((trade) => this.deposits.set(trade.id, trade));
     }
 
+    knowWithdrawals(...withdrawals: Trade[]): void {
+        this.withdrawals.clear();
+        withdrawals.forEach((trade) => this.withdrawals.set(trade.item_id, trade));
+    }
+
     async getTransactions({ page }: GetTransactions.Request): Promise<GetTransactions.Response> {
         this.answer(`transactions:${page}`);
         return structuredClone(transactionsPage(this.transactions, page));

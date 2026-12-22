@@ -273,6 +273,7 @@ export class TradeHistoryGatewayCsgAdapter implements TradeHistoryGateway {
     }
 
     private receivedAtOf(trade: Trade): number | null {
+        if (trade.metadata.verified_as_accepted_by_automation === false) return null;
         const handedOverAt = this.millisecondsOf(trade.metadata.completed_but_reversible_at);
         if (trade.status === TradeHistoryGatewayCsgAdapter.TRADE_REVERSIBLE) return handedOverAt;
         if (trade.status !== TradeHistoryGatewayCsgAdapter.TRADE_COMPLETED) return null;

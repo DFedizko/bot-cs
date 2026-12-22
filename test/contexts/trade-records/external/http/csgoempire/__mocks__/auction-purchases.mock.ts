@@ -16,6 +16,8 @@ const SECONDS = 1000;
 const FIRST_BID = { invoiceId: 745100001, cents: 478, percent: -11.1, at: WON_AT - 20 * SECONDS };
 const SECOND_BID = { invoiceId: 745100002, cents: 488, percent: -9.14, at: WON_AT - 10 * SECONDS };
 const REVERSED_BID = { invoiceId: 745100009, cents: 515, percent: 0.8, at: WON_AT };
+const WINNING_BID = { invoiceId: WON_INVOICE_ID, cents: WON_CENTS, percent: WON_PERCENT, at: WON_AT };
+export const DISPUTE_REFUNDED_AT = Date.parse("2026-12-19T11:00:00Z");
 export const WITHDRAWAL_CANCELLED_AT = Date.parse("2026-12-19T10:08:00Z");
 export const REVERSED_AT = WON_AT + 60 * SECONDS;
 const AWAITING_REVERSAL_WINDOW = { status: 205, status_name: "Awaiting Reversal Window" } as const;
@@ -48,11 +50,10 @@ const debitAndCredit = (bid: AuctionBid, state: InvoiceState, creditedAt: number
     return [debit, refunded(debit, creditedAt)];
 };
 
-export const auctionWin = (): WithdrawalInvoiceTransaction =>
-    auctionBid(
-        { invoiceId: WON_INVOICE_ID, cents: WON_CENTS, percent: WON_PERCENT, at: WON_AT },
-        AWAITING_REVERSAL_WINDOW,
-    );
+export const auctionWin = (): WithdrawalInvoiceTransaction => auctionBid(WINNING_BID, AWAITING_REVERSAL_WINDOW);
+
+export const refundedWin = (): WithdrawalInvoiceTransaction[] =>
+    debitAndCredit(WINNING_BID, DECLINED, DISPUTE_REFUNDED_AT);
 
 export const declinedBids = (): WithdrawalInvoiceTransaction[] => [
     ...debitAndCredit(FIRST_BID, DECLINED, SECOND_BID.at),
@@ -99,6 +100,22 @@ export const sentWithdrawal = (): Trade => wonWithdrawal({ status: 5, status_mes
 
 export const cancelledWithdrawal = (): Trade =>
     wonWithdrawal({ status: 8, status_message: "Canceled", metadata: {}, updated_at: "2026-12-19 10:08:00" });
+
+const verifiedAs = (accepted: boolean, overrides: Partial<Trade> = {}): Trade => {
+    const { metadata } = wonWithdrawal();
+    return wonWithdrawal({ metadata: { ...metadata, verified_as_accepted_by_automation: accepted }, ...overrides });
+};
+
+export const acceptedWithdrawal = (): Trade => verifiedAs(true);
+
+export const neverSentWithdrawal = (): Trade =>
+    verifiedAs(false, { status_message: "The receiver was penalized on success trade." });
+
+export const disputedWithdrawal = (): Trade =>
+    verifiedAs(false, { status: 8, status_message: "Canceled", updated_at: "2026-12-19 11:00:00" });
+
+export const neverSentSettled = (): Trade =>
+    verifiedAs(false, { status: 6, status_message: "Completed", updated_at: "2026-12-27 08:00:05" });
 
 export const settledWithdrawal = (): Trade =>
     wonWithdrawal({ status: 6, status_message: "Completed", updated_at: "2026-12-27 08:00:05" });
