@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { expectNoScroll } from "./__steps__/expect-no-scroll";
+import { expectEvenCards } from "./__steps__/expect-even-cards";
 import { expectStackedCharts } from "./__steps__/expect-stacked-charts";
 
 const WANTED_ITEMS_PATH = "/accounts/6528461/wanted-items";
@@ -36,5 +37,6 @@ SCREENS.forEach(({ width, height }) => {
 
         await expectNoScroll(page);
         await expectStackedCharts(page);
+        await expectEvenCards(page);
     });
 });
