@@ -134,4 +134,12 @@ describe("LoggerPinoAdapter", () => {
 
         expect(flush).toHaveBeenCalledTimes(1);
     });
+
+    it("Should write no status for an HTTP error that got no response", () => {
+        const { logger, lines } = pinoLines();
+
+        logger.error(EVENT, {}, new HttpError({ message: "socket hang up", responded: false }));
+
+        expect(lines()[0].err).not.toHaveProperty("httpStatus");
+    });
 });

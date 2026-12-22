@@ -12,6 +12,19 @@ const redactLeavingErrToSerializer = ({ err, ...fields }: Record<string, unknown
     return err === undefined ? redacted : { ...redacted, err };
 };
 
+type SerializedError = { responded?: unknown; httpStatus?: unknown; cause?: unknown };
+
+const withoutUnansweredStatus = (serialized: unknown): unknown => {
+    if (typeof serialized !== "object" || serialized === null) return serialized;
+    const { httpStatus, cause, ...rest } = serialized as SerializedError;
+    const keepsStatus = httpStatus !== undefined && (serialized as SerializedError).responded !== false;
+    return {
+        ...rest,
+        ...(keepsStatus && { httpStatus }),
+        ...(cause !== undefined && { cause: withoutUnansweredStatus(cause) }),
+    };
+};
+
 const withRedactedMessage = (args: readonly unknown[]): unknown[] => {
     const [fields, message] = args;
     const err = (fields as { err?: unknown } | undefined)?.err;
@@ -23,7 +36,9 @@ export const pinoOptions = ({ level, context }: PinoOptionsInput): LoggerOptions
     level,
     base: { service: SERVICE_NAME },
     timestamp: pino.stdTimeFunctions.isoTime,
-    serializers: { err: (error: Error) => redactor.redact(pino.stdSerializers.errWithCause(error)) },
+    serializers: {
+        err: (error: Error) => redactor.redact(withoutUnansweredStatus(pino.stdSerializers.errWithCause(error))),
+    },
     formatters: { log: redactLeavingErrToSerializer },
     hooks: {
         logMethod(args, method) {
