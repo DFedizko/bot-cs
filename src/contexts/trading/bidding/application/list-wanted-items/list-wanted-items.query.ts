@@ -14,6 +14,8 @@ export const DEFAULT_WANTED_ITEMS_SORT: WantedItemsSort = { field: "addedAt", or
 
 export type WantedItemsFilters = {
     enabled?: boolean;
+    q?: string;
+    names?: string[];
 };
 
 export type ListWantedItemsOptions = QueryOptions<WantedItemsSortField, WantedItemsFilters>;

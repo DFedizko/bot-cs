@@ -1,4 +1,5 @@
 import z from "zod";
+import { MAX_PAGE_SIZE } from "@/packages/building-blocks/pagination";
 import { MaxForType } from "../../domain/wanted-item/max-for/max-for";
 import { WANTED_ITEM_EXAMPLE } from "../../infrastructure/docs/wanted-item.example";
 import type { MaxForInCurrency } from "../../application/max-for-in-currency";
@@ -89,3 +90,34 @@ export const enabledFilterField = z
     .transform((enabled) => enabled === TRUE)
     .optional()
     .meta({ description: ENABLED_FILTER_DESCRIPTION });
+
+const TEXT_FILTER_DESCRIPTION =
+    "Lists only the items whose name holds every word of this text, in any order, ignoring case and the symbols |, ( and )";
+
+export const textFilterField = z
+    .string()
+    .meta({ description: TEXT_FILTER_DESCRIPTION, examples: [WANTED_ITEM_EXAMPLE.searchText] })
+    .trim()
+    .min(1)
+    .optional()
+    .meta({ description: TEXT_FILTER_DESCRIPTION });
+
+const NAMES_FILTER_DESCRIPTION = `Lists only the items with exactly one of these market names, up to ${MAX_PAGE_SIZE}. Repeat the parameter for each name; ask for a page size that holds them all to get them in one page`;
+
+const BLANK_NAME_MESSAGE = "Expected no blank name";
+
+const toList = (value: unknown): unknown => (typeof value === "string" ? [value] : value);
+
+const holdsNoBlank = (names: string[]): boolean => names.every((name) => name.trim().length > 0);
+
+export const namesFilterField = z
+    .preprocess(
+        toList,
+        z
+            .array(z.string())
+            .max(MAX_PAGE_SIZE)
+            .refine(holdsNoBlank, BLANK_NAME_MESSAGE)
+            .meta({ description: NAMES_FILTER_DESCRIPTION, examples: [[WANTED_ITEM_EXAMPLE.name]] }),
+    )
+    .optional()
+    .meta({ description: NAMES_FILTER_DESCRIPTION });

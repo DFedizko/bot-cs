@@ -18,6 +18,7 @@ const GET = "GET";
 const PATCH = "PATCH";
 const ASIIMOV = "AWP | Asiimov (Field-Tested)";
 const REDLINE = "AK-47 | Redline (Field-Tested)";
+const UNWANTED = "Kilowatt Case";
 const MINUS_THREE_PERCENT = { type: "percentage", value: "-3" };
 const ONE_MINUTE_MS = 60_000;
 const REDLINE_ADDED_AT = ADDED_AT + ONE_MINUTE_MS;
@@ -77,6 +78,28 @@ describe("ListWantedItemsHttpController", () => {
         const response = await api.send(GET, `${itemsPath(ACCOUNT_ID)}?enabled=false`);
 
         expect(JSON.parse(response.body)).toEqual(firstPage([wanted(REDLINE, false)]));
+    });
+
+    it("Should list only the items whose name holds the asked text", async () => {
+        const api = await startWantedItemsApi(container);
+        await addAsiimovAndDisabledRedline(api);
+
+        const response = await api.send(GET, `${itemsPath(ACCOUNT_ID)}?q=${encodeURIComponent("tested (AK")}`);
+
+        expect(JSON.parse(response.body)).toEqual(firstPage([wanted(REDLINE, false)]));
+    });
+
+    it("Should list only the items with one of the asked names", async () => {
+        const api = await startWantedItemsApi(container);
+        await addAsiimovAndDisabledRedline(api);
+        const names = new URLSearchParams([
+            ["names", ASIIMOV],
+            ["names", UNWANTED],
+        ]);
+
+        const response = await api.send(GET, `${itemsPath(ACCOUNT_ID)}?${names}`);
+
+        expect(JSON.parse(response.body)).toEqual(firstPage([wanted(ASIIMOV)]));
     });
 
     it("Should list the asked page", async () => {
@@ -142,6 +165,7 @@ describe("ListWantedItemsHttpController", () => {
         ["an enabled state that is not a boolean", "enabled=maybe"],
         ["a sort field the route doesn't offer", "sort=price"],
         ["the old recent sort", "sort=recent"],
+        ["a blank text", "q="],
         ["an order that is neither asc nor desc", "order=up"],
     ])("Should answer bad request for %s", async (_case, query) => {
         const api = await startWantedItemsApi(container);
