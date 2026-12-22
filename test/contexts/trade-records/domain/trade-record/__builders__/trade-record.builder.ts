@@ -12,6 +12,10 @@ import {
     PURCHASE_ID,
     RECEIVED_AT,
     RECOMMENDED_CENTS,
+    REVERSAL_WINDOW_ENDS_AT,
+    REVERSIBLE_AT,
+    SALE_CENTS,
+    SOLD_AT,
     TRADE_LOCK_ENDS_AT,
     WEAR_FLOAT,
 } from "./trade-record-history.builder";
@@ -42,5 +46,17 @@ export const listedRecord = (): TradeRecord => {
         assetId: ASSET_ID,
         listedCents: LISTED_CENTS,
     });
+    return record;
+};
+
+export const soldRecord = (soldAt = SOLD_AT): TradeRecord => {
+    const record = listedRecord();
+    record.sell(fact(`deposit:${DEPOSIT_ID}:sold`, soldAt), SALE_CENTS);
+    return record;
+};
+
+export const reversibleRecord = (endsAt: number | null = REVERSAL_WINDOW_ENDS_AT): TradeRecord => {
+    const record = soldRecord();
+    record.startReversalWindow(fact(`deposit:${DEPOSIT_ID}:reversible`, REVERSIBLE_AT), endsAt);
     return record;
 };

@@ -1,6 +1,7 @@
 export const TRADE_RECORD_ALERT = "trade-record";
 
 export const TRADE_RECORD_LOG_EVENTS = {
+    FACT_SAVED: "trade_record.fact_saved",
     FACT_FAILED: "trade_record.fact_failed",
     FACT_LOST: "trade_record.fact_lost",
     UNKNOWN_CREDIT: "trade_record.unknown_credit",
