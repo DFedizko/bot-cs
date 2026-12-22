@@ -1,6 +1,7 @@
 import type { Container } from "inversify";
 import { testContainer } from "@/__builders__/test-container.builder";
 import { logged } from "@/__builders__/logged.builder";
+import type { JournalBid } from "@/contexts/trading/bidding/application/auction-journal";
 import { BIDDING_LOG_EVENTS } from "@/contexts/trading/bidding/application/bidding.log-events";
 import {
     AUCTION_JOURNAL,
@@ -25,6 +26,16 @@ const ENDS_AT_SECONDS = START_OF_TEST_MS / 1000 + AUCTION_SECONDS;
 const ENDS_AT_MS = ENDS_AT_SECONDS * 1000;
 const GRACE_MS = 10_000;
 const AFTER_THE_END_MS = AUCTION_SECONDS * 1000 + GRACE_MS;
+
+const EXTENDED_END_MS = ENDS_AT_MS + 60_000;
+const placedFirstBid: JournalBid = {
+    auctionId: AUCTION_ID,
+    value: FIRST_BID,
+    latencyMs: LATENCY_MS,
+    outcome: "placed",
+    highestBid: FIRST_BID,
+    bidderId: ACCOUNT_ID,
+};
 
 const finished = (container: Container) => logged(container).entriesOf(BIDDING_LOG_EVENTS.AUCTION_FINISHED);
 const timerOf = (container: Container) => container.get(BIDDING_TIMER) as HeldTimerFakeAdapter;
@@ -105,6 +116,43 @@ describe("AuctionJournalLoggingAdapter", () => {
         endTheAuction(container);
 
         expect(finished(container)[0].fields).toMatchObject({ outcome: "won", highestBid: COUNTER_BID });
+    });
+
+    it("Should tell it lost when the answer of our bid came after the update of the rival who beat it", () => {
+        const journal = container.get(AUCTION_JOURNAL);
+        journal.approved({ auctionId: AUCTION_ID, accountId: ACCOUNT_ID, itemName: ITEM_NAME, maxBid: MAX_BID });
+        journal.changed({ auctionId: AUCTION_ID, bidderId: RIVAL_ID, value: RIVAL_BID, endsAt: ENDS_AT_MS });
+        journal.bid({ ...placedFirstBid, endsAt: ENDS_AT_MS });
+
+        endTheAuction(container);
+
+        expect(finished(container)[0]?.fields).toMatchObject({ outcome: "lost", highestBid: RIVAL_BID });
+    });
+
+    it("Should wait for the end the last bid extended, not for the earlier one a late answer tells", () => {
+        const journal = container.get(AUCTION_JOURNAL);
+        journal.approved({ auctionId: AUCTION_ID, accountId: ACCOUNT_ID, itemName: ITEM_NAME, maxBid: MAX_BID });
+        journal.changed({ auctionId: AUCTION_ID, bidderId: RIVAL_ID, value: RIVAL_BID, endsAt: EXTENDED_END_MS });
+        journal.bid({ ...placedFirstBid, endsAt: ENDS_AT_MS });
+
+        endTheAuction(container);
+
+        expect(finished(container)).toEqual([]);
+    });
+
+    it("Should tell it won, with every try, when a retry was accepted after the rival's update", () => {
+        const journal = container.get(AUCTION_JOURNAL);
+        journal.approved({ auctionId: AUCTION_ID, accountId: ACCOUNT_ID, itemName: ITEM_NAME, maxBid: MAX_BID });
+        journal.bid({ auctionId: AUCTION_ID, value: FIRST_BID, latencyMs: LATENCY_MS, outcome: "rejected" });
+        journal.changed({ auctionId: AUCTION_ID, bidderId: RIVAL_ID, value: FIRST_BID, endsAt: ENDS_AT_MS });
+        journal.bid({ ...placedFirstBid, value: RIVAL_BID, highestBid: RIVAL_BID, endsAt: ENDS_AT_MS });
+
+        endTheAuction(container);
+
+        expect(finished(container)[0]?.fields).toMatchObject({
+            outcome: "won",
+            bids: { count: 2, values: [FIRST_BID, RIVAL_BID], placed: 1, rejected: 1 },
+        });
     });
 
     it("Should count a bid whose outcome was unknown as placed once it is confirmed", () => {
