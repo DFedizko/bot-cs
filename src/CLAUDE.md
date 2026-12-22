@@ -59,6 +59,17 @@ Use the `@/` alias (`@/packages/...`, `@/contexts/...`) for anything outside the
 - **No generator functions** (`function*`, `yield`) unless there's no reasonable alternative.
 - **Libraries stay behind adapters.** Only `packages/external`, `<context>/external` and domain primitives import third-party libraries or runtime modules. Prefer Bun-native adapters when adding new ones.
 
+## Logging
+
+How and why: [ADR-0011](../adr/0011-structured-logs-read-in-a-local-grafana.md).
+
+- A new behaviour isn't done until its outcomes are logged: what happened, what was refused and why, and what failed. Test the lines someone will rely on.
+- Log an outcome once, where it's decided, with an event from the context's `*.log-events.ts` and its data in fields.
+- `info` is for business steps that happen a few times per trade. Anything that repeats per item, per request or per timer tick is `debug`, or one summary line.
+- Repeated checks log only when something changes.
+- Add the `alert` field only when a person must act.
+- Never log secrets, and never make a bid wait for a log.
+
 ## Bun APIs
 
 - `Bun.serve()` for HTTP and WebSockets (see `http-server.bun-adapter.ts`, `ws-server.bun-adapter.ts`); built-in `WebSocket`, not `ws`.
