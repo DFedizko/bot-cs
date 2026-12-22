@@ -110,6 +110,18 @@ describe("LogRedactor", () => {
         expect(lines()[0].link).toBe("https://steamcommunity.com/tradeoffer/new/?partner=1&token=[REDACTED]");
     });
 
+    it("Should hide the token of a trade URL in the message of an error", () => {
+        const { logger, lines } = pinoLines();
+
+        logger.error(
+            EVENT,
+            {},
+            new Error(`bad url https://steamcommunity.com/tradeoffer/new/?partner=1&token=${SECRET}`),
+        );
+
+        expect(JSON.stringify(lines()[0])).not.toContain(SECRET);
+    });
+
     it("Should cut what is nested deeper than it walks instead of writing it unchecked", () => {
         const { logger, lines } = pinoLines();
         const deep = Array.from({ length: DEEPER_THAN_WALKED }).reduce<object>((inner) => ({ inner }), {
