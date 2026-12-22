@@ -4,6 +4,11 @@ const EVENT = "csgoempire.call_failed";
 const SECRET = "real-secret-value";
 const CENSOR = "[REDACTED]";
 const DEEPER_THAN_WALKED = 12;
+const ISSUED_AT = "2026-12-21T12:00:00.000Z";
+
+class FooHeaders {
+    constructor(readonly Authorization: string) {}
+}
 
 describe("LogRedactor", () => {
     it.each([
@@ -70,6 +75,31 @@ describe("LogRedactor", () => {
         logger.error(EVENT, {}, new Error("bid failed", { cause }));
 
         expect(JSON.stringify(lines()[0])).not.toContain(SECRET);
+    });
+
+    it("Should never write a secret held by a class instance in the fields", () => {
+        const { logger, lines } = pinoLines();
+
+        logger.info(EVENT, { config: { headers: new FooHeaders(SECRET) } });
+
+        expect(JSON.stringify(lines()[0])).not.toContain(SECRET);
+    });
+
+    it("Should never write a secret held by a class instance in the cause of a failure", () => {
+        const { logger, lines } = pinoLines();
+        const cause = Object.assign(new Error("refused"), { config: { headers: new FooHeaders(SECRET) } });
+
+        logger.error(EVENT, {}, new Error("bid failed", { cause }));
+
+        expect(JSON.stringify(lines()[0])).not.toContain(SECRET);
+    });
+
+    it("Should keep a date as a date", () => {
+        const { logger, lines } = pinoLines();
+
+        logger.info(EVENT, { issuedAt: new Date(ISSUED_AT) });
+
+        expect(lines()[0].issuedAt).toBe(ISSUED_AT);
     });
 
     it("Should hide the token of a trade URL logged under any name", () => {

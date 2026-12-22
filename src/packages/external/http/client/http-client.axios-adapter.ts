@@ -78,7 +78,7 @@ export class HttpClientAxiosAdapter extends HttpClient {
                     code: error.code,
                     responseBody: error.response?.data,
                     responded: error.response !== undefined,
-                    cause: error,
+                    cause: error.cause,
                 });
             if (error instanceof HttpError) throw error;
             if (error instanceof Error) throw new HttpError({ message: error.message, responded: false, cause: error });

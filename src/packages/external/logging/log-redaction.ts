@@ -47,17 +47,12 @@ export class LogRedactor {
     static readonly CENSOR = "[REDACTED]";
     static readonly TRUNCATED = "[TRUNCATED]";
     private static readonly MAX_DEPTH = 10;
-    private readonly walkedPrototypes: ReadonlySet<object | null>;
-
-    constructor(serializedPrototypes: readonly object[] = []) {
-        this.walkedPrototypes = new Set([Object.prototype, null, ...serializedPrototypes]);
-    }
 
     redact(value: unknown, depth = 0): unknown {
         if (depth > LogRedactor.MAX_DEPTH) return LogRedactor.TRUNCATED;
         if (typeof value === "string") return this.redactUrlToken(value);
         if (Array.isArray(value)) return value.map((item) => this.redact(item, depth + 1));
-        if (!this.isPlain(value)) return value;
+        if (!this.isWalkable(value)) return value;
         return Object.fromEntries(Object.entries(value).map(([key, field]) => this.redactEntry(key, field, depth)));
     }
 
@@ -65,9 +60,9 @@ export class LogRedactor {
         return text.includes(URL_TOKEN_MARK) ? text.replace(URL_TOKEN, CENSORED_TOKEN) : text;
     }
 
-    private isPlain(value: unknown): value is Plain {
+    private isWalkable(value: unknown): value is Plain {
         if (typeof value !== "object" || value === null) return false;
-        return this.walkedPrototypes.has(Object.getPrototypeOf(value));
+        return !(value instanceof Date) && !ArrayBuffer.isView(value);
     }
 
     private redactEntry(key: string, field: unknown, depth: number): [string, unknown] {

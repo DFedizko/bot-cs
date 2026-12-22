@@ -4,15 +4,29 @@ import type { HttpServer } from "@/packages/infrastructure/http/http-server";
 import { HttpError } from "@/packages/infrastructure/http/errors/http.error";
 import { HttpStatus } from "@/packages/infrastructure/http/http-status";
 import { listenOnAnyPort } from "@/packages/external/http/__builders__/any-port.builder";
+import { HttpClientLoggingDecorator } from "@/packages/infrastructure/http/http-client.logging-decorator";
+import { StopwatchFakeAdapter } from "@/packages/external/clock/stopwatch.fake-adapter";
+import { pinoLines } from "@/packages/external/logging/__builders__/pino-lines.builder";
 
 const UNREACHABLE_URL = "http://localhost:0";
 const PATH = "/bid";
 const NO_KEEP_ALIVE = { keepAlive: false };
+const API_KEY = "fake-api-key-123";
+const SESSION_COOKIE = "session=fake-session-456";
+const EVENTS = { call: "foo.call", callFailed: "foo.call_failed" };
 
 let httpServer: HttpServer;
 
 describe.each([["fetch" as const], ["axios" as const]])("HttpClient %s adapter", (provider) => {
     const clientFor = (url: string) => new HttpClientFactoryAdapter(provider).create(url, NO_KEEP_ALIVE);
+    const loggedClientFor = (url: string) => {
+        const { logger, lines } = pinoLines();
+        const client = new HttpClientFactoryAdapter(provider).create(url, {
+            ...NO_KEEP_ALIVE,
+            defaultHeaders: { Authorization: `Bearer ${API_KEY}` },
+        });
+        return { lines, client: new HttpClientLoggingDecorator(client, logger, new StopwatchFakeAdapter(), EVENTS) };
+    };
 
     beforeEach(() => {
         httpServer = new HttpServerBunAdapter();
@@ -48,5 +62,26 @@ describe.each([["fetch" as const], ["axios" as const]])("HttpClient %s adapter",
         const failure = await client.post(PATH, { body: {} }).catch((error: unknown) => error);
 
         expect(failure).toMatchObject({ responded: true, httpStatus: HttpStatus.BAD_REQUEST });
+    });
+
+    it("Should log a refused call with neither the API key nor the session cookie", async () => {
+        httpServer.post(PATH, () => ({
+            status: HttpStatus.BAD_REQUEST,
+            headers: { "set-cookie": SESSION_COOKIE },
+            body: { success: false },
+        }));
+        const { client, lines } = loggedClientFor(`http://localhost:${listenOnAnyPort(httpServer)}`);
+
+        await client.post(PATH, { body: {} }).catch(() => {});
+
+        expect(JSON.stringify(lines())).not.toMatch(new RegExp(`${API_KEY}|${SESSION_COOKIE}`));
+    });
+
+    it("Should log a call that got no response without the API key", async () => {
+        const { client, lines } = loggedClientFor(UNREACHABLE_URL);
+
+        await client.get(PATH).catch(() => {});
+
+        expect(JSON.stringify(lines())).not.toContain(API_KEY);
     });
 });
