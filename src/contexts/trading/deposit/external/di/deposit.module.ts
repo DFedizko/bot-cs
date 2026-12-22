@@ -8,6 +8,9 @@ import type { CsgDepositHttp } from "../../infrastructure/http/csgoempire/csg-de
 import type { CsgDepositWsClient } from "../../infrastructure/ws/csgoempire/csg-deposit.ws-client";
 import { ActiveDepositsGatewayCsgAdapter } from "../../infrastructure/gateways/active-deposits.gateway.csg-adapter";
 import { OwnAccountWsClientAdapter } from "../../infrastructure/gateways/own-account.ws-client-adapter";
+import { LOGGER } from "@/packages/external/di/packages.identifiers";
+import type { Logger } from "@/packages/application/logger";
+import { DepositStatusJournalLoggingAdapter } from "../../infrastructure/observability/deposit-status.journal.logging-adapter";
 import { SaleProgressInMemory } from "../../infrastructure/stores/sale-progress.in-memory";
 import { CsgDepositHttpAdapter } from "../http/csgoempire/csg-deposit.http.adapter";
 import { bindListingCommands } from "./deposit-commands.bindings";
@@ -22,6 +25,7 @@ import {
     CSG_DEPOSIT_WS_CLIENT,
     OWN_ACCOUNT,
     RAW_CSG_EVENTS_SINK,
+    DEPOSIT_STATUS_JOURNAL,
     SALE_PROGRESS,
 } from "./deposit.identifiers";
 
@@ -61,6 +65,9 @@ export class DepositModule extends ContainerModule {
             .inSingletonScope();
         bind(SALE_PROGRESS)
             .toResolvedValue(() => new SaleProgressInMemory())
+            .inSingletonScope();
+        bind(DEPOSIT_STATUS_JOURNAL)
+            .toResolvedValue((logger: Logger) => new DepositStatusJournalLoggingAdapter(logger), [LOGGER])
             .inSingletonScope();
     }
 }

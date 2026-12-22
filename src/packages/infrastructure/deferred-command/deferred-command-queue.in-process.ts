@@ -3,7 +3,7 @@ import type { Clock } from "../../application/clock";
 import { PACKAGES_LOG_EVENTS } from "@/packages/application/log-events";
 import type { LogFields, Logger } from "../../application/logger";
 import type { LogContext } from "../../application/log-context";
-import type { DeferredCommand, DeferredCommandQueue } from "../../application/deferred-command-queue";
+import { CAUSED_BY, type DeferredCommand, type DeferredCommandQueue } from "../../application/deferred-command-queue";
 import type { DeferredCommandFailures } from "../../application/deferred-command-failures";
 import type { RetryPolicy } from "./retry-policy";
 import type { Timer } from "./timer";
@@ -30,7 +30,8 @@ export class DeferredCommandQueueInProcess implements DeferredCommandQueue {
     ) {}
 
     enqueue(deferred: DeferredCommand): void {
-        this.push({ deferred, number: DeferredCommandQueueInProcess.FIRST, logFields: this.context.fields() });
+        const logFields = { ...this.context.fields(), [CAUSED_BY]: deferred.eventName };
+        this.push({ deferred, number: DeferredCommandQueueInProcess.FIRST, logFields });
     }
 
     whenIdle(): Promise<void> {

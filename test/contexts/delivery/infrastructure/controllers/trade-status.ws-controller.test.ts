@@ -8,6 +8,7 @@ import {
     CSG_DELIVERY_WS_CLIENT,
     DELIVERY_REPOSITORY,
     DELIVERY_TRACKERS,
+    STEAM_SESSIONS,
     TRADE_STATUS_CONTROLLER,
 } from "@/contexts/delivery/external/di/delivery.identifiers";
 import type { DecimalCoins } from "@/contexts/delivery/infrastructure/http/csgoempire/types/decimal-coins";
@@ -22,6 +23,7 @@ import {
     TRADE_ID,
     TRADE_OFFER_ID,
 } from "@/contexts/delivery/domain/__builders__/delivery.builder";
+import { SteamSessionsFakeAdapter } from "../../external/steam/steam-sessions.fake-adapter";
 import { CsgDeliveryWsClientFakeAdapter } from "../../external/ws/csgoempire/csg-delivery.ws-client.fake-adapter";
 import {
     CASE_NAME,
@@ -30,13 +32,20 @@ import {
     SUGGESTED_CENTS,
     tradeWithdrawal,
 } from "../../external/http/csgoempire/__mocks__/trade-withdrawal.mock";
-import { fakeScheduler, flushChecks } from "../../__builders__/tracking.builder";
+import { disputeTimes, fakeScheduler, flushChecks, moveClockTo, tickUntil } from "../../__builders__/tracking.builder";
 import { depositStatus, SENDING, TERMINAL_STATUSES, tradeStatus } from "./__mocks__/trade-status.mock";
 
 const TRADE_STATUS = "trade_status";
 const SENT_AT = "2026-11-21 10:15:30";
 const SENT_AT_UTC = "2026-11-21T10:15:30Z";
 const PURCHASED_AT_UTC = "2025-02-25T01:01:01Z";
+const MS_IN_SECOND = 1000;
+const UNSENT_TRADE = {
+    updatedAt: "2026-12-22 13:04:03",
+    sentAt: Date.parse("2026-12-22T13:04:03Z"),
+    expiresAt: Date.parse("2026-12-22T13:35:07Z"),
+    disputedAt: "2026-12-22T13:30:18.000Z",
+};
 const PRODUCTION_PRICES = [
     { coins: 3.28 as DecimalCoins, paidCents: 327, cents: 328 },
     { coins: 44.3 as DecimalCoins, paidCents: 4024, cents: 4430 },
@@ -160,6 +169,33 @@ describe("TradeStatusWsController", () => {
             await wsClient.receive(TRADE_STATUS, tradeStatus({ updated_at: SENT_AT }));
 
             expect(trackSpy).toHaveBeenCalledWith(expect.objectContaining({ sentAt: Date.parse(SENT_AT_UTC) }));
+        });
+
+        it.each([
+            { reported: 1_798_000_507, expiresAt: 1_798_000_507_000 },
+            { reported: 0, expiresAt: undefined },
+            { reported: undefined, expiresAt: undefined },
+        ])("Should track it until $expiresAt when csgoempire says $reported", async ({ reported, expiresAt }) => {
+            const wsClient = await listenTo(container);
+            const trackSpy = jest.spyOn(container.get(DELIVERY_TRACKERS), "track");
+            const metadata = { ...tradeWithdrawal().metadata, expires_at: reported as number };
+
+            await wsClient.receive(TRADE_STATUS, tradeStatus({ metadata }));
+
+            expect(trackSpy.mock.calls[0][0].expiresAt).toBe(expiresAt);
+        });
+
+        it("Should dispute the unsent trade of 2026-12-22 before csgoempire closes it", async () => {
+            container.rebind(STEAM_SESSIONS).toConstantValue(new SteamSessionsFakeAdapter([]));
+            const wsClient = await listenTo(container);
+            const disputes = disputeTimes(container);
+            const metadata = { ...tradeWithdrawal().metadata, expires_at: UNSENT_TRADE.expiresAt / MS_IN_SECOND };
+            moveClockTo(container, UNSENT_TRADE.sentAt);
+            await wsClient.receive(TRADE_STATUS, tradeStatus({ updated_at: UNSENT_TRADE.updatedAt, metadata }));
+
+            await tickUntil(container, UNSENT_TRADE.expiresAt);
+
+            expect(disputes.map((time) => new Date(time).toISOString())).toEqual([UNSENT_TRADE.disputedAt]);
         });
 
         it("Should start one delivery and one tracker when the status arrives twice", async () => {

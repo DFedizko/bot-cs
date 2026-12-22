@@ -7,6 +7,7 @@ import type { LogContext } from "@/packages/application/log-context";
 import { DATABASE } from "@/packages/external/database/database.identifiers";
 import type { DrizzleDatabase } from "@/packages/external/database/drizzle-database";
 import type { TradeRecordEventsDao } from "../../infrastructure/daos/trade-record-events.dao";
+import { TradeRecordEventsDaoLoggingDecorator } from "../../infrastructure/daos/trade-record-events.dao.logging-decorator";
 import type { TradeRecordsProjectionDao } from "../../infrastructure/daos/trade-records-projection.dao";
 import { UpcasterRegistry } from "@/packages/infrastructure/event-sourcing/upcaster-registry";
 import type { EventUpcaster } from "@/packages/infrastructure/event-sourcing/event-upcaster";
@@ -27,6 +28,7 @@ import { bindTradeRecordListeners } from "./trade-records-listeners.bindings";
 import { bindTradeRecordCommands } from "./trade-records-commands.bindings";
 import { bindTradeRecordQueries } from "./trade-records-queries.bindings";
 import { bindTradeRecordsDashboard } from "./trade-records-dashboard.bindings";
+import { bindLateCredits } from "./trade-records-late-credits.bindings";
 import { bindTradeRecordReconciler } from "./trade-records-reconciler.bindings";
 import { TradeRecordEventsDaoDrizzle } from "../daos/trade-record-events.dao.drizzle";
 import { TradeRecordsProjectionDaoDrizzle } from "../daos/trade-records-projection.dao.drizzle";
@@ -60,13 +62,22 @@ export class TradeRecordsModule extends ContainerModule {
         bindTradeRecordCommands(options);
         bindTradeRecordListeners(options);
         bindTradeRecordReconciler(options);
+        bindLateCredits(options);
         bindTradeRecordQueries(options);
         bindTradeRecordsDashboard(options);
     }
 
     private static bindPersistence({ bind }: ContainerModuleLoadOptions): void {
         bind(TRADE_RECORD_EVENTS_DAO)
-            .toResolvedValue((database: DrizzleDatabase) => new TradeRecordEventsDaoDrizzle(database), [DATABASE])
+            .toResolvedValue(
+                (database: DrizzleDatabase, logger: Logger, context: LogContext) =>
+                    new TradeRecordEventsDaoLoggingDecorator(
+                        new TradeRecordEventsDaoDrizzle(database),
+                        logger,
+                        context,
+                    ),
+                [DATABASE, LOGGER, LOG_CONTEXT],
+            )
             .inSingletonScope();
         bind(TRADE_RECORDS_PROJECTION_DAO)
             .toResolvedValue((database: DrizzleDatabase) => new TradeRecordsProjectionDaoDrizzle(database), [DATABASE])

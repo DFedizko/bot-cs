@@ -16,6 +16,8 @@ const SENT: TradeStatusMessage = "Sent";
 const DATE_TIME_SEPARATOR = " ";
 const ISO_SEPARATOR = "T";
 const UTC_SUFFIX = "Z";
+const MS_IN_SECOND = 1000;
+const NO_DEADLINE = 0;
 
 export class WithdrawalTrackingDispatcher {
     constructor(
@@ -43,7 +45,9 @@ export class WithdrawalTrackingDispatcher {
         if (assetId === undefined)
             return this.logger.warn(DELIVERY_LOG_EVENTS.NO_ASSET_ID, { tradeId: withdrawal.id, accountId });
         await this.commandBus.dispatch(this.startCommand(accountId, withdrawal, String(assetId)));
-        await this.commandBus.dispatch(new TrackDeliveryCommand(withdrawal.id, this.sentAtOf(withdrawal)));
+        await this.commandBus.dispatch(
+            new TrackDeliveryCommand(withdrawal.id, this.sentAtOf(withdrawal), this.expiresAtOf(withdrawal)),
+        );
     }
 
     private async finish(accountId: number, withdrawal: TradeWithdrawal): Promise<void> {
@@ -80,6 +84,10 @@ export class WithdrawalTrackingDispatcher {
 
     private sentAtOf(withdrawal: TradeWithdrawal): number | undefined {
         return this.timeOf(withdrawal.updated_at);
+    }
+
+    private expiresAtOf({ metadata }: TradeWithdrawal): number | undefined {
+        return metadata.expires_at > NO_DEADLINE ? metadata.expires_at * MS_IN_SECOND : undefined;
     }
 
     private timeOf(reported: string): number | undefined {

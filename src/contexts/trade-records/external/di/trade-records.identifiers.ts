@@ -21,6 +21,8 @@ import type { WriteNotesCommand } from "../../application/write-notes/write-note
 import type { CsgTradeHistoryHttp } from "../../infrastructure/http/csgoempire/csg-trade-history.http";
 import type { TradeHistoryGateway } from "../../application/reconcile-trades/trade-history.gateway";
 import type { SyncCursorsDao } from "../../application/reconcile-trades/sync-cursors.dao";
+import type { AwaitedCreditsDao } from "../../application/alert-late-credits/awaited-credits.dao";
+import type { LateCreditsWatcher } from "../../application/alert-late-credits/late-credits.watcher";
 import type { TradesReconciler } from "../../application/reconcile-trades/trades.reconciler";
 import type { TradeReconciliationStartup } from "../../infrastructure/controllers/trade-reconciliation.startup";
 import type { RebuildProjectionCommand } from "../../application/rebuild-projection/rebuild-projection.command";
@@ -59,6 +61,8 @@ export const TRADE_RECORD_FAILED_EVENTS_DAO = identifier<TradeRecordFailedEvents
 export const TRADE_RECORD_RETRY_POLICY = identifier<RetryPolicy>("TradeRecordRetryPolicy");
 export const TRADE_RECORD_TIMER = identifier<Timer>("TradeRecordTimer");
 export const TRADE_RECORD_COMMAND_QUEUE = identifier<DeferredCommandQueueInProcess>("TradeRecordCommandQueue");
+export const AWAITED_CREDITS_DAO = identifier<AwaitedCreditsDao>("AwaitedCreditsDao");
+export const LATE_CREDITS_WATCHER = identifier<LateCreditsWatcher>("LateCreditsWatcher");
 export const TRADE_RECORD_FAILURES = identifier<DeferredCommandFailures>("TradeRecordFailures");
 export const RECORD_PURCHASE_HANDLER = identifier<CommandHandler<RecordPurchaseCommand>>("RecordPurchaseHandler");
 export const ABOVE_RECOMMENDED_HANDLER = identifier<CommandHandler<RecordAboveRecommendedCommand>>(

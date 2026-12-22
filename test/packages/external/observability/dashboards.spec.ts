@@ -4,9 +4,15 @@ import oneDeposit from "@/packages/external/observability/grafana/dashboards/one
 import { StartupUrls } from "@/composition-root/startup-urls";
 import { BIDDING_LOG_EVENTS } from "@/contexts/trading/bidding/application/bidding.log-events";
 import { CSG_LOG_EVENTS } from "@/contexts/trading/shared/infrastructure/csgoempire/csg.log-events";
+import { SALE_ALERT } from "@/contexts/delivery/application/sale.log-events";
+import { DEPOSIT_ALERT } from "@/contexts/trading/deposit/application/deposit-alert";
+import { DEPOSIT_LOG_EVENTS } from "@/contexts/trading/deposit/application/deposit.log-events";
 import { DELIVERY_LOG_EVENTS } from "@/contexts/delivery/application/delivery.log-events";
 import { STEAM_LOG_EVENTS } from "@/contexts/delivery/infrastructure/steam/steam.log-events";
-import { TRADE_RECORD_LOG_EVENTS } from "@/contexts/trade-records/application/trade-record.log-events";
+import {
+    TRADE_RECORD_ALERT,
+    TRADE_RECORD_LOG_EVENTS,
+} from "@/contexts/trade-records/application/trade-record.log-events";
 
 type Transformation = { options: { include?: { names: string[] } } };
 type Panel = { description?: string; targets?: { expr: string }[]; transformations?: Transformation[] };
@@ -19,11 +25,17 @@ const NEXT_BID_FIELD = "nextBid";
 const LOCALHOST = "127.0.0.1";
 const GRAFANA_CONTAINER_PORT = 3000;
 const EVENT_FILTER = /\bevent=~?"([^"]+)"/g;
+const ALERT_FILTER = /\balert=~"([^"]+)"/;
 const EVENT_SEPARATOR = "|";
 const LOG_EVENTS = new Set<string>(
-    [BIDDING_LOG_EVENTS, CSG_LOG_EVENTS, DELIVERY_LOG_EVENTS, STEAM_LOG_EVENTS, TRADE_RECORD_LOG_EVENTS].flatMap(
-        (catalogue) => Object.values(catalogue),
-    ),
+    [
+        BIDDING_LOG_EVENTS,
+        CSG_LOG_EVENTS,
+        DEPOSIT_LOG_EVENTS,
+        DELIVERY_LOG_EVENTS,
+        STEAM_LOG_EVENTS,
+        TRADE_RECORD_LOG_EVENTS,
+    ].flatMap((catalogue) => Object.values(catalogue)),
 );
 
 const eventsIn = (panels: Panel[]): string[] =>
@@ -47,6 +59,18 @@ describe("Grafana dashboards", () => {
 
         expect(names).toContain(NEXT_BID_FIELD);
         expect(table?.targets?.[0]?.expr).toContain(`${NEXT_BID_FIELD}="${NEXT_BID_FIELD}"`);
+    });
+
+    it("Should show the facts of each sale", () => {
+        expect(eventsIn(overview.panels as Panel[])).toContain(TRADE_RECORD_LOG_EVENTS.FACT_SAVED);
+    });
+
+    it("Should show the alerts of deposits, sales and trade records", () => {
+        const expressions = (overview.panels as Panel[]).flatMap((panel) => panel.targets ?? []);
+
+        const shown = expressions.flatMap(({ expr }) => ALERT_FILTER.exec(expr)?.[1].split(EVENT_SEPARATOR) ?? []);
+
+        expect(shown.toSorted()).toEqual([DEPOSIT_ALERT, SALE_ALERT, TRADE_RECORD_ALERT].toSorted());
     });
 
     it("Should be published on localhost only, on the port of the default observability url", () => {

@@ -1,5 +1,5 @@
 import { logged } from "@/__builders__/logged.builder";
-import { DELIVERY_LOG_EVENTS } from "@/contexts/delivery/application/delivery.log-events";
+import { DELIVERY_ALERT, DELIVERY_LOG_EVENTS } from "@/contexts/delivery/application/delivery.log-events";
 import type { Container } from "inversify";
 import { testContainer } from "@/__builders__/test-container.builder";
 import { ASYNC_EVENT_BUS } from "@/packages/external/di/packages.identifiers";
@@ -12,8 +12,16 @@ import { DisputeDeliveryCommand } from "@/contexts/delivery/application/dispute-
 import { DeliveryDisputedEvent } from "@/contexts/delivery/domain/delivery/events/delivery-disputed.event";
 import { DeliveryStatus } from "@/contexts/delivery/domain/delivery/delivery-status";
 import { DeliveryNotFoundError } from "@/contexts/delivery/domain/delivery/errors/delivery-not-found.error";
-import { ACCOUNT_ID, awaitingDelivery, TRADE_ID, TRADE_OFFER_ID } from "../../domain/__builders__/delivery.builder";
+import {
+    ACCOUNT_ID,
+    awaitingDelivery,
+    MARKET_NAME,
+    TRADE_ID,
+    TRADE_OFFER_ID,
+} from "../../domain/__builders__/delivery.builder";
 import { OFFER_ID } from "../../domain/__builders__/received-offer.builder";
+
+const DEADLINE = "2026-12-22T13:35:07.000Z";
 
 let container: Container;
 
@@ -53,16 +61,22 @@ describe("DisputeDeliveryCommandHandler", () => {
         });
     });
 
-    it("Should log the dispute", async () => {
+    it("Should alert that the dispute was opened", async () => {
         await container.get(DELIVERY_REPOSITORY).save(awaitingDelivery());
 
-        await container.get(DISPUTE_DELIVERY_HANDLER).handle(new DisputeDeliveryCommand(TRADE_ID));
+        await container.get(DISPUTE_DELIVERY_HANDLER).handle(new DisputeDeliveryCommand(TRADE_ID, DEADLINE));
 
         expect(logged(container).entriesOf(DELIVERY_LOG_EVENTS.DISPUTED)).toEqual([
             {
-                level: "warn",
+                level: "error",
                 event: DELIVERY_LOG_EVENTS.DISPUTED,
-                fields: { tradeId: TRADE_ID, accountId: ACCOUNT_ID },
+                fields: {
+                    tradeId: TRADE_ID,
+                    accountId: ACCOUNT_ID,
+                    itemName: MARKET_NAME,
+                    deadline: DEADLINE,
+                    alert: DELIVERY_ALERT,
+                },
             },
         ]);
     });

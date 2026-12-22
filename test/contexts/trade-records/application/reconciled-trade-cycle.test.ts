@@ -102,7 +102,7 @@ const cycleContainer = async (deposits: ReturnType<typeof mp7ActiveDeposit>[]) =
     cycle.get(ASYNC_EVENT_BUS).addSubscribers(cycle.getAll(ASYNC_EVENT_LISTENER));
     await cycle
         .get(TRADE_RECORD_SYNC_CURSORS_DAO)
-        .save({ accountId: DEPOSITOR_ACCOUNT_ID, lastSyncedAt: LONG_AGO, updatedAt: LONG_AGO });
+        .save({ accountId: DEPOSITOR_ACCOUNT_ID, lastSyncedAt: LONG_AGO, readAt: LONG_AGO });
     return cycle;
 };
 

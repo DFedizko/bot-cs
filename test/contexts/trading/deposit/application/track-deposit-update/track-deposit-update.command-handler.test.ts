@@ -36,6 +36,19 @@ describe("TrackDepositUpdateCommandHandler", () => {
         expect(executeSpy.mock.calls).toEqual([[statusChange()], [creditedChangeFromDocs()]]);
     });
 
+    it("Should log each status change as live, even when acting on it fails", async () => {
+        stubReconciler();
+        stubStrategy().mockRejectedValueOnce(new Error(FAILURE));
+
+        await container.get(TRACK_DEPOSIT_UPDATE_HANDLER).handle(command());
+
+        const changes = logged(container).entriesOf(DEPOSIT_LOG_EVENTS.STATUS_CHANGED);
+        expect(changes.map(({ fields }) => [fields.previousStatus, fields.status, fields.source])).toEqual([
+            [null, statusChange().status, "live"],
+            [statusChange().status, creditedChangeFromDocs().status, "live"],
+        ]);
+    });
+
     it("Should wake the reconciler of the account once", async () => {
         stubStrategy();
         const reconcileSpy = stubReconciler();

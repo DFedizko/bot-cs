@@ -1,4 +1,6 @@
 import type { Container } from "inversify";
+import { logged } from "@/__builders__/logged.builder";
+import { TRADE_RECORD_LOG_EVENTS } from "@/contexts/trade-records/application/trade-record.log-events";
 import { testContainer } from "@/__builders__/test-container.builder";
 import { CLOCK } from "@/packages/external/di/packages.identifiers";
 import {
@@ -10,6 +12,7 @@ import { TradeRecordStatus } from "@/contexts/trade-records/domain/trade-record/
 import { projectionOf, saved } from "../__builders__/saved-trade-record.builder";
 import {
     auctionWin,
+    declinedAfterWinning,
     REVERSED_AT,
     reversedPurchase,
     WON_PURCHASE_ID,
@@ -19,6 +22,14 @@ import { ACCOUNT_ID } from "../../external/http/csgoempire/__mocks__/transaction
 import { withHistory, wonByBot } from "./__builders__/reconciled-records.builder";
 
 const DAY_MS = 86_400_000;
+const ONE_REVERSAL = 1;
+const OTHER_INVOICE_ID = 745100010;
+const OTHER_DEPOSIT_ID = 371099765;
+const otherCancelledPurchase = () =>
+    declinedAfterWinning().map((payment) => {
+        const metadata = { ...payment.data.metadata, deposit_id: OTHER_DEPOSIT_ID };
+        return { ...payment, data: { ...payment.data, id: OTHER_INVOICE_ID, metadata } };
+    });
 
 const reconcile = () => container.get(TRADES_RECONCILER).reconcile(ACCOUNT_ID);
 const recordedEvents = () => container.get(TRADE_RECORD_EVENTS_DAO).readAll();
@@ -56,6 +67,16 @@ describe("TradesReconciler reversed purchases", () => {
 
         const failed = await container.get(TRADE_RECORD_FAILED_EVENTS_DAO).listUnresolved();
         expect({ events: await recordedEvents(), failed }).toEqual({ events: recorded, failed: [] });
+    });
+
+    it("Should count the reversed purchases it read, but not the cancelled ones", async () => {
+        const transactions = [...reversedPurchase(), ...otherCancelledPurchase()];
+        withHistory(container, { transactions, withdrawals: [wonWithdrawal()] });
+
+        await reconcile();
+
+        const [run] = logged(container).entriesOf(TRADE_RECORD_LOG_EVENTS.RECONCILED);
+        expect(run?.fields.reversalsRead).toBe(ONE_REVERSAL);
     });
 
     it("Should keep the trade when the same item has a purchase that stands", async () => {

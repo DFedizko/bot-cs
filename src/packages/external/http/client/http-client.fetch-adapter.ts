@@ -56,6 +56,7 @@ export class HttpClientFetchAdapter extends HttpClient {
             const cookie = options?.headers?.cookie ?? this.cookieHeader();
             const response = await fetch(`${this.baseUrl}${this.resolvePathPrefix(path)}`, {
                 method: method.toUpperCase(),
+                signal: this.timeoutSignal(options?.timeoutMs),
                 ...(options?.body && { body: JSON.stringify(options.body) }),
                 headers: {
                     ...this.options?.defaultHeaders,

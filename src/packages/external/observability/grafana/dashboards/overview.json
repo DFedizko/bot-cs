@@ -2294,13 +2294,968 @@
             ]
         },
         {
+            "id": 29,
+            "type": "row",
+            "title": "Selling, over the last 14 days",
+            "collapsed": false,
+            "gridPos": {
+                "x": 0,
+                "y": 69,
+                "w": 24,
+                "h": 1
+            },
+            "panels": []
+        },
+        {
+            "id": 30,
+            "type": "table",
+            "title": "Items for sale, at their latest step",
+            "gridPos": {
+                "x": 0,
+                "y": 70,
+                "w": 14,
+                "h": 9
+            },
+            "datasource": {
+                "type": "loki",
+                "uid": "loki"
+            },
+            "targets": [
+                {
+                    "refId": "A",
+                    "datasource": {
+                        "type": "loki",
+                        "uid": "loki"
+                    },
+                    "expr": "{service=\"bot-cs\"} | event=\"trade_record.fact_saved\" | json tradeRecordId=\"tradeRecordId\", marketHashName=\"marketHashName\", fact=\"fact\", status=\"status\", version=\"version\", happenedAt=\"happenedAt\"",
+                    "queryType": "range",
+                    "maxLines": 2000
+                }
+            ],
+            "timeFrom": "14d",
+            "fieldConfig": {
+                "defaults": {
+                    "custom": {
+                        "align": "left",
+                        "filterable": true
+                    },
+                    "noValue": ""
+                },
+                "overrides": [
+                    {
+                        "matcher": {
+                            "id": "byName",
+                            "options": "Since"
+                        },
+                        "properties": [
+                            {
+                                "id": "custom.width",
+                                "value": 165
+                            }
+                        ]
+                    },
+                    {
+                        "matcher": {
+                            "id": "byName",
+                            "options": "Latest step"
+                        },
+                        "properties": [
+                            {
+                                "id": "custom.width",
+                                "value": 190
+                            }
+                        ]
+                    },
+                    {
+                        "matcher": {
+                            "id": "byName",
+                            "options": "Deposit"
+                        },
+                        "properties": [
+                            {
+                                "id": "custom.width",
+                                "value": 110
+                            },
+                            {
+                                "id": "links",
+                                "value": [
+                                    {
+                                        "title": "Everything about this depositId",
+                                        "url": "/d/bot-cs-trace?var-depositId=${__value.raw}&var-tradeId=&var-traceId=&from=now-14d&to=now"
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                ]
+            },
+            "options": {
+                "cellHeight": "sm",
+                "showHeader": true,
+                "sortBy": [
+                    {
+                        "displayName": "Since",
+                        "desc": true
+                    }
+                ]
+            },
+            "description": "One line per item that is listed, sold or in its reversal window. The step is the last fact its trade record saved. Loki keeps 14 days, so an item with no fact since then leaves the list.",
+            "transformations": [
+                {
+                    "id": "extractFields",
+                    "options": {
+                        "source": "labels",
+                        "format": "json",
+                        "replace": false,
+                        "keepTime": false
+                    }
+                },
+                {
+                    "id": "convertFieldType",
+                    "options": {
+                        "conversions": [
+                            {
+                                "targetField": "happenedAt",
+                                "destinationType": "time"
+                            },
+                            {
+                                "targetField": "version",
+                                "destinationType": "number"
+                            }
+                        ]
+                    }
+                },
+                {
+                    "id": "sortBy",
+                    "options": {
+                        "fields": {},
+                        "sort": [
+                            {
+                                "field": "version",
+                                "desc": true
+                            }
+                        ]
+                    }
+                },
+                {
+                    "id": "groupBy",
+                    "options": {
+                        "fields": {
+                            "tradeRecordId": {
+                                "aggregations": [],
+                                "operation": "groupby"
+                            },
+                            "happenedAt": {
+                                "aggregations": ["first"],
+                                "operation": "aggregate"
+                            },
+                            "marketHashName": {
+                                "aggregations": ["first"],
+                                "operation": "aggregate"
+                            },
+                            "fact": {
+                                "aggregations": ["first"],
+                                "operation": "aggregate"
+                            },
+                            "depositId": {
+                                "aggregations": ["first"],
+                                "operation": "aggregate"
+                            },
+                            "status": {
+                                "aggregations": ["first"],
+                                "operation": "aggregate"
+                            }
+                        }
+                    }
+                },
+                {
+                    "id": "filterByValue",
+                    "options": {
+                        "type": "include",
+                        "match": "any",
+                        "filters": [
+                            {
+                                "fieldName": "status (first)",
+                                "config": {
+                                    "id": "equal",
+                                    "options": {
+                                        "value": "listed"
+                                    }
+                                }
+                            },
+                            {
+                                "fieldName": "status (first)",
+                                "config": {
+                                    "id": "equal",
+                                    "options": {
+                                        "value": "sold"
+                                    }
+                                }
+                            },
+                            {
+                                "fieldName": "status (first)",
+                                "config": {
+                                    "id": "equal",
+                                    "options": {
+                                        "value": "reversible"
+                                    }
+                                }
+                            }
+                        ]
+                    }
+                },
+                {
+                    "id": "filterFieldsByName",
+                    "options": {
+                        "include": {
+                            "names": [
+                                "happenedAt (first)",
+                                "marketHashName (first)",
+                                "fact (first)",
+                                "depositId (first)"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "id": "organize",
+                    "options": {
+                        "indexByName": {
+                            "happenedAt (first)": 0,
+                            "marketHashName (first)": 1,
+                            "fact (first)": 2,
+                            "depositId (first)": 3
+                        },
+                        "renameByName": {
+                            "happenedAt (first)": "Since",
+                            "marketHashName (first)": "Item",
+                            "fact (first)": "Latest step",
+                            "depositId (first)": "Deposit"
+                        },
+                        "excludeByName": {}
+                    }
+                }
+            ]
+        },
+        {
+            "id": 31,
+            "type": "table",
+            "title": "Reversal windows that end next",
+            "gridPos": {
+                "x": 14,
+                "y": 70,
+                "w": 10,
+                "h": 9
+            },
+            "datasource": {
+                "type": "loki",
+                "uid": "loki"
+            },
+            "targets": [
+                {
+                    "refId": "A",
+                    "datasource": {
+                        "type": "loki",
+                        "uid": "loki"
+                    },
+                    "expr": "{service=\"bot-cs\"} | event=\"trade_record.fact_saved\" | json tradeRecordId=\"tradeRecordId\", marketHashName=\"marketHashName\", status=\"status\", version=\"version\", reversalWindowEndsAt=\"reversalWindowEndsAt\"",
+                    "queryType": "range",
+                    "maxLines": 2000
+                }
+            ],
+            "timeFrom": "14d",
+            "fieldConfig": {
+                "defaults": {
+                    "custom": {
+                        "align": "left",
+                        "filterable": true
+                    },
+                    "noValue": "–"
+                },
+                "overrides": [
+                    {
+                        "matcher": {
+                            "id": "byName",
+                            "options": "Window ends"
+                        },
+                        "properties": [
+                            {
+                                "id": "custom.width",
+                                "value": 165
+                            }
+                        ]
+                    },
+                    {
+                        "matcher": {
+                            "id": "byName",
+                            "options": "Deposit"
+                        },
+                        "properties": [
+                            {
+                                "id": "custom.width",
+                                "value": 110
+                            },
+                            {
+                                "id": "links",
+                                "value": [
+                                    {
+                                        "title": "Everything about this depositId",
+                                        "url": "/d/bot-cs-trace?var-depositId=${__value.raw}&var-tradeId=&var-traceId=&from=now-14d&to=now"
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                ]
+            },
+            "options": {
+                "cellHeight": "sm",
+                "showHeader": true,
+                "sortBy": [
+                    {
+                        "displayName": "Window ends",
+                        "desc": false
+                    }
+                ]
+            },
+            "description": "Sold items waiting for their credit, the closest end first. No end means CSGOEmpire has not told it.",
+            "transformations": [
+                {
+                    "id": "extractFields",
+                    "options": {
+                        "source": "labels",
+                        "format": "json",
+                        "replace": false,
+                        "keepTime": false
+                    }
+                },
+                {
+                    "id": "convertFieldType",
+                    "options": {
+                        "conversions": [
+                            {
+                                "targetField": "reversalWindowEndsAt",
+                                "destinationType": "time"
+                            },
+                            {
+                                "targetField": "version",
+                                "destinationType": "number"
+                            }
+                        ]
+                    }
+                },
+                {
+                    "id": "sortBy",
+                    "options": {
+                        "fields": {},
+                        "sort": [
+                            {
+                                "field": "version",
+                                "desc": true
+                            }
+                        ]
+                    }
+                },
+                {
+                    "id": "groupBy",
+                    "options": {
+                        "fields": {
+                            "tradeRecordId": {
+                                "aggregations": [],
+                                "operation": "groupby"
+                            },
+                            "reversalWindowEndsAt": {
+                                "aggregations": ["first"],
+                                "operation": "aggregate"
+                            },
+                            "marketHashName": {
+                                "aggregations": ["first"],
+                                "operation": "aggregate"
+                            },
+                            "depositId": {
+                                "aggregations": ["first"],
+                                "operation": "aggregate"
+                            },
+                            "status": {
+                                "aggregations": ["first"],
+                                "operation": "aggregate"
+                            }
+                        }
+                    }
+                },
+                {
+                    "id": "filterByValue",
+                    "options": {
+                        "type": "include",
+                        "match": "any",
+                        "filters": [
+                            {
+                                "fieldName": "status (first)",
+                                "config": {
+                                    "id": "equal",
+                                    "options": {
+                                        "value": "reversible"
+                                    }
+                                }
+                            }
+                        ]
+                    }
+                },
+                {
+                    "id": "filterFieldsByName",
+                    "options": {
+                        "include": {
+                            "names": ["reversalWindowEndsAt (first)", "marketHashName (first)", "depositId (first)"]
+                        }
+                    }
+                },
+                {
+                    "id": "organize",
+                    "options": {
+                        "indexByName": {
+                            "reversalWindowEndsAt (first)": 0,
+                            "marketHashName (first)": 1,
+                            "depositId (first)": 2
+                        },
+                        "renameByName": {
+                            "reversalWindowEndsAt (first)": "Window ends",
+                            "marketHashName (first)": "Item",
+                            "depositId (first)": "Deposit"
+                        },
+                        "excludeByName": {}
+                    }
+                }
+            ]
+        },
+        {
+            "id": 32,
+            "type": "table",
+            "title": "Credits received",
+            "gridPos": {
+                "x": 0,
+                "y": 79,
+                "w": 12,
+                "h": 8
+            },
+            "datasource": {
+                "type": "loki",
+                "uid": "loki"
+            },
+            "targets": [
+                {
+                    "refId": "A",
+                    "datasource": {
+                        "type": "loki",
+                        "uid": "loki"
+                    },
+                    "expr": "{service=\"bot-cs\"} | event=\"trade_record.fact_saved\" | json marketHashName=\"marketHashName\", fact=\"fact\", happenedAt=\"happenedAt\", creditedCents=\"creditedCents\", source=\"source\" | fact=\"credited\" | label_format coins=`{{ divf .creditedCents 100 }}`",
+                    "queryType": "range",
+                    "maxLines": 500
+                }
+            ],
+            "timeFrom": "14d",
+            "fieldConfig": {
+                "defaults": {
+                    "custom": {
+                        "align": "left",
+                        "filterable": true
+                    },
+                    "noValue": ""
+                },
+                "overrides": [
+                    {
+                        "matcher": {
+                            "id": "byName",
+                            "options": "Credited"
+                        },
+                        "properties": [
+                            {
+                                "id": "custom.width",
+                                "value": 165
+                            }
+                        ]
+                    },
+                    {
+                        "matcher": {
+                            "id": "byName",
+                            "options": "Coins"
+                        },
+                        "properties": [
+                            {
+                                "id": "custom.width",
+                                "value": 90
+                            },
+                            {
+                                "id": "unit",
+                                "value": "none"
+                            }
+                        ]
+                    },
+                    {
+                        "matcher": {
+                            "id": "byName",
+                            "options": "Source"
+                        },
+                        "properties": [
+                            {
+                                "id": "custom.width",
+                                "value": 110
+                            }
+                        ]
+                    },
+                    {
+                        "matcher": {
+                            "id": "byName",
+                            "options": "Deposit"
+                        },
+                        "properties": [
+                            {
+                                "id": "custom.width",
+                                "value": 110
+                            },
+                            {
+                                "id": "links",
+                                "value": [
+                                    {
+                                        "title": "Everything about this depositId",
+                                        "url": "/d/bot-cs-trace?var-depositId=${__value.raw}&var-tradeId=&var-traceId=&from=now-14d&to=now"
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                ]
+            },
+            "options": {
+                "cellHeight": "sm",
+                "showHeader": true,
+                "sortBy": [
+                    {
+                        "displayName": "Credited",
+                        "desc": true
+                    }
+                ]
+            },
+            "description": "Live: CSGOEmpire announced it. Reconciler: the bot found it later in the account's history.",
+            "transformations": [
+                {
+                    "id": "extractFields",
+                    "options": {
+                        "source": "labels",
+                        "format": "json",
+                        "replace": false,
+                        "keepTime": false
+                    }
+                },
+                {
+                    "id": "convertFieldType",
+                    "options": {
+                        "conversions": [
+                            {
+                                "targetField": "happenedAt",
+                                "destinationType": "time"
+                            },
+                            {
+                                "targetField": "coins",
+                                "destinationType": "number"
+                            }
+                        ]
+                    }
+                },
+                {
+                    "id": "filterFieldsByName",
+                    "options": {
+                        "include": {
+                            "names": ["happenedAt", "marketHashName", "coins", "source", "depositId"]
+                        }
+                    }
+                },
+                {
+                    "id": "organize",
+                    "options": {
+                        "indexByName": {
+                            "happenedAt": 0,
+                            "marketHashName": 1,
+                            "coins": 2,
+                            "source": 3,
+                            "depositId": 4
+                        },
+                        "renameByName": {
+                            "happenedAt": "Credited",
+                            "marketHashName": "Item",
+                            "coins": "Coins",
+                            "source": "Source",
+                            "depositId": "Deposit"
+                        },
+                        "excludeByName": {}
+                    }
+                }
+            ]
+        },
+        {
+            "id": 33,
+            "type": "table",
+            "title": "Late credits",
+            "gridPos": {
+                "x": 12,
+                "y": 79,
+                "w": 12,
+                "h": 8
+            },
+            "datasource": {
+                "type": "loki",
+                "uid": "loki"
+            },
+            "targets": [
+                {
+                    "refId": "A",
+                    "datasource": {
+                        "type": "loki",
+                        "uid": "loki"
+                    },
+                    "expr": "{service=\"bot-cs\"} | event=\"trade_record.credit_late\" | json marketHashName=\"marketHashName\", reversalWindowEndsAt=\"reversalWindowEndsAt\", lateByMs=\"lateByMs\"",
+                    "queryType": "range",
+                    "maxLines": 500
+                }
+            ],
+            "timeFrom": "14d",
+            "fieldConfig": {
+                "defaults": {
+                    "custom": {
+                        "align": "left",
+                        "filterable": true
+                    },
+                    "noValue": "–"
+                },
+                "overrides": [
+                    {
+                        "matcher": {
+                            "id": "byName",
+                            "options": "Time"
+                        },
+                        "properties": [
+                            {
+                                "id": "custom.width",
+                                "value": 165
+                            }
+                        ]
+                    },
+                    {
+                        "matcher": {
+                            "id": "byName",
+                            "options": "Window ended"
+                        },
+                        "properties": [
+                            {
+                                "id": "custom.width",
+                                "value": 165
+                            }
+                        ]
+                    },
+                    {
+                        "matcher": {
+                            "id": "byName",
+                            "options": "Late by"
+                        },
+                        "properties": [
+                            {
+                                "id": "custom.width",
+                                "value": 100
+                            },
+                            {
+                                "id": "unit",
+                                "value": "ms"
+                            }
+                        ]
+                    },
+                    {
+                        "matcher": {
+                            "id": "byName",
+                            "options": "Deposit"
+                        },
+                        "properties": [
+                            {
+                                "id": "custom.width",
+                                "value": 110
+                            },
+                            {
+                                "id": "links",
+                                "value": [
+                                    {
+                                        "title": "Everything about this depositId",
+                                        "url": "/d/bot-cs-trace?var-depositId=${__value.raw}&var-tradeId=&var-traceId=&from=now-14d&to=now"
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                ]
+            },
+            "options": {
+                "cellHeight": "sm",
+                "showHeader": true,
+                "sortBy": [
+                    {
+                        "displayName": "Time",
+                        "desc": true
+                    }
+                ]
+            },
+            "description": "Sold items whose credit is still missing hours after the reversal window ended: check them on CSGOEmpire. Repeats once a day.",
+            "transformations": [
+                {
+                    "id": "extractFields",
+                    "options": {
+                        "source": "labels",
+                        "format": "json",
+                        "replace": false,
+                        "keepTime": false
+                    }
+                },
+                {
+                    "id": "convertFieldType",
+                    "options": {
+                        "conversions": [
+                            {
+                                "targetField": "reversalWindowEndsAt",
+                                "destinationType": "time"
+                            },
+                            {
+                                "targetField": "lateByMs",
+                                "destinationType": "number"
+                            }
+                        ]
+                    }
+                },
+                {
+                    "id": "filterFieldsByName",
+                    "options": {
+                        "include": {
+                            "names": ["Time", "marketHashName", "reversalWindowEndsAt", "lateByMs", "depositId"]
+                        }
+                    }
+                },
+                {
+                    "id": "organize",
+                    "options": {
+                        "indexByName": {
+                            "Time": 0,
+                            "marketHashName": 1,
+                            "reversalWindowEndsAt": 2,
+                            "lateByMs": 3,
+                            "depositId": 4
+                        },
+                        "renameByName": {
+                            "Time": "Time",
+                            "marketHashName": "Item",
+                            "reversalWindowEndsAt": "Window ended",
+                            "lateByMs": "Late by",
+                            "depositId": "Deposit"
+                        },
+                        "excludeByName": {}
+                    }
+                }
+            ]
+        },
+        {
+            "id": 34,
+            "type": "table",
+            "title": "Other alerts from deposits, sales and trade records",
+            "gridPos": {
+                "x": 0,
+                "y": 87,
+                "w": 24,
+                "h": 8
+            },
+            "datasource": {
+                "type": "loki",
+                "uid": "loki"
+            },
+            "targets": [
+                {
+                    "refId": "A",
+                    "datasource": {
+                        "type": "loki",
+                        "uid": "loki"
+                    },
+                    "expr": "{service=\"bot-cs\"} | alert=~\"deposit|sale|trade-record\" | event!=\"trade_record.credit_late\" | json marketHashName=\"marketHashName\", reason=\"reason\", status=\"status\", statusName=\"statusName\", invoiceId=\"invoiceId\", error=\"err.message\"",
+                    "queryType": "range",
+                    "maxLines": 500
+                }
+            ],
+            "timeFrom": "14d",
+            "fieldConfig": {
+                "defaults": {
+                    "custom": {
+                        "align": "left",
+                        "filterable": true
+                    },
+                    "noValue": ""
+                },
+                "overrides": [
+                    {
+                        "matcher": {
+                            "id": "byName",
+                            "options": "Time"
+                        },
+                        "properties": [
+                            {
+                                "id": "custom.width",
+                                "value": 190
+                            }
+                        ]
+                    },
+                    {
+                        "matcher": {
+                            "id": "byName",
+                            "options": "Alert"
+                        },
+                        "properties": [
+                            {
+                                "id": "custom.width",
+                                "value": 110
+                            }
+                        ]
+                    },
+                    {
+                        "matcher": {
+                            "id": "byName",
+                            "options": "Event"
+                        },
+                        "properties": [
+                            {
+                                "id": "custom.width",
+                                "value": 270
+                            }
+                        ]
+                    },
+                    {
+                        "matcher": {
+                            "id": "byName",
+                            "options": "Status"
+                        },
+                        "properties": [
+                            {
+                                "id": "custom.width",
+                                "value": 80
+                            }
+                        ]
+                    },
+                    {
+                        "matcher": {
+                            "id": "byName",
+                            "options": "Invoice"
+                        },
+                        "properties": [
+                            {
+                                "id": "custom.width",
+                                "value": 110
+                            }
+                        ]
+                    },
+                    {
+                        "matcher": {
+                            "id": "byName",
+                            "options": "Deposit"
+                        },
+                        "properties": [
+                            {
+                                "id": "custom.width",
+                                "value": 110
+                            },
+                            {
+                                "id": "links",
+                                "value": [
+                                    {
+                                        "title": "Everything about this depositId",
+                                        "url": "/d/bot-cs-trace?var-depositId=${__value.raw}&var-tradeId=&var-traceId=&from=now-14d&to=now"
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                ]
+            },
+            "options": {
+                "cellHeight": "sm",
+                "showHeader": true,
+                "sortBy": [
+                    {
+                        "displayName": "Time",
+                        "desc": true
+                    }
+                ]
+            },
+            "description": "They need a person. Click a deposit to see its whole story.",
+            "transformations": [
+                {
+                    "id": "extractFields",
+                    "options": {
+                        "source": "labels",
+                        "format": "json",
+                        "replace": false,
+                        "keepTime": false
+                    }
+                },
+                {
+                    "id": "filterFieldsByName",
+                    "options": {
+                        "include": {
+                            "names": [
+                                "Time",
+                                "alert",
+                                "event",
+                                "marketHashName",
+                                "reason",
+                                "status",
+                                "statusName",
+                                "invoiceId",
+                                "error",
+                                "depositId"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "id": "organize",
+                    "options": {
+                        "indexByName": {
+                            "Time": 0,
+                            "alert": 1,
+                            "event": 2,
+                            "marketHashName": 3,
+                            "reason": 4,
+                            "status": 5,
+                            "statusName": 6,
+                            "invoiceId": 7,
+                            "error": 8,
+                            "depositId": 9
+                        },
+                        "renameByName": {
+                            "Time": "Time",
+                            "alert": "Alert",
+                            "event": "Event",
+                            "marketHashName": "Item",
+                            "reason": "Reason",
+                            "status": "Status",
+                            "statusName": "Status name",
+                            "invoiceId": "Invoice",
+                            "error": "Error",
+                            "depositId": "Deposit"
+                        },
+                        "excludeByName": {}
+                    }
+                }
+            ]
+        },
+        {
             "id": 26,
             "type": "row",
             "title": "Rate limits, errors and alerts",
             "collapsed": false,
             "gridPos": {
                 "x": 0,
-                "y": 69,
+                "y": 95,
                 "w": 24,
                 "h": 1
             },
@@ -2312,7 +3267,7 @@
             "title": "Rate limits (429)",
             "gridPos": {
                 "x": 0,
-                "y": 70,
+                "y": 96,
                 "w": 6,
                 "h": 11
             },
@@ -2410,7 +3365,7 @@
             "title": "Recent warnings, errors and alerts",
             "gridPos": {
                 "x": 6,
-                "y": 70,
+                "y": 96,
                 "w": 18,
                 "h": 11
             },

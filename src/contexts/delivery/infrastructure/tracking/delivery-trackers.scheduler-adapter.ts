@@ -15,7 +15,11 @@ export class DeliveryTrackersSchedulerAdapter implements DeliveryTrackers {
 
     track(delivery: TrackedDelivery): boolean {
         const key = this.keyOf(delivery);
-        if (this.running.has(key)) return false;
+        const running = this.running.get(key);
+        if (running) {
+            running.tracker.renewDeadline(delivery.expiresAt);
+            return false;
+        }
         const tracker = this.createTracker(delivery);
         this.running.set(key, { tracker, task: this.scheduler.every(this.checkIntervalMs, () => tracker.tick()) });
         void tracker.tick();

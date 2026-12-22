@@ -60,7 +60,7 @@ const botBid = (bidCents: number) =>
         attemptedAt: LONG_AGO,
     });
 const stoppedAt = (at: number) =>
-    container.get(TRADE_RECORD_SYNC_CURSORS_DAO).save({ accountId: ACCOUNT_ID, lastSyncedAt: at, updatedAt: at });
+    container.get(TRADE_RECORD_SYNC_CURSORS_DAO).save({ accountId: ACCOUNT_ID, lastSyncedAt: at, readAt: at });
 
 const failedBotPurchase = () => ({
     eventName: PURCHASE_CONFIRMED,
@@ -226,7 +226,7 @@ describe("TradesReconciler", () => {
 
             await reconcile();
 
-            expect(await container.get(TRADE_RECORD_SYNC_CURSORS_DAO).findLastSyncedAt(ACCOUNT_ID)).toBe(
+            expect((await container.get(TRADE_RECORD_SYNC_CURSORS_DAO).find(ACCOUNT_ID))?.lastSyncedAt).toBe(
                 MP7_CREDITED_AT,
             );
         });
@@ -248,6 +248,7 @@ describe("TradesReconciler", () => {
                         since: LONG_AGO,
                         syncedUntil: MP7_CREDITED_AT,
                         purchasesRead: NONE,
+                        reversalsRead: NONE,
                         creditsRead: ONE_CREDIT,
                         missingFacts: NONE,
                     },

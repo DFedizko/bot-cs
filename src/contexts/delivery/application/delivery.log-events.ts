@@ -1,3 +1,5 @@
+export const DELIVERY_ALERT = "delivery";
+
 export const DELIVERY_LOG_EVENTS = {
     STARTED: "delivery.started",
     ALREADY_STARTED: "delivery.already_started",
@@ -8,7 +10,7 @@ export const DELIVERY_LOG_EVENTS = {
     CHECK_SKIPPED: "delivery.check_skipped",
     CHECK_FAILED: "delivery.check_failed",
     RATE_LIMITED: "delivery.rate_limited",
-    MAX_WAIT_PASSED: "delivery.max_wait_passed",
+    DEADLINE_PASSED: "delivery.deadline_passed",
     DISPUTE_FAILED: "delivery.dispute_failed",
     OFFER_ACCEPTED: "delivery.offer_accepted",
     OFFER_REJECTED: "delivery.offer_rejected",

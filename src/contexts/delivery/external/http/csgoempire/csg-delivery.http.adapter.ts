@@ -6,6 +6,7 @@ import type { GetTrade } from "../../../infrastructure/http/csgoempire/get-trade
 import type { MarkAsReceived } from "../../../infrastructure/http/csgoempire/mark-as-received";
 
 const ACTIVE_TRADES_PATH = "/trading/user/trades";
+const DISPUTE_TIMEOUT_MS = 20_000;
 
 export class CsgDeliveryHttpAdapter implements CsgDeliveryHttp {
     constructor(private readonly httpClient: HttpClient) {}
@@ -15,7 +16,9 @@ export class CsgDeliveryHttpAdapter implements CsgDeliveryHttp {
     }
 
     disputeTrade(request: DisputeTrade.Request): Promise<DisputeTrade.Response> {
-        return this.httpClient.post<DisputeTrade.Response>(`/trading/deposit/${request.tradeoffer_id}/dispute`);
+        return this.httpClient.post<DisputeTrade.Response>(`/trading/deposit/${request.tradeoffer_id}/dispute`, {
+            timeoutMs: DISPUTE_TIMEOUT_MS,
+        });
     }
 
     getActiveTrades(): Promise<GetActiveTrades.Response> {
