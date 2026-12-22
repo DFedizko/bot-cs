@@ -7,12 +7,14 @@ import { awaitingDelivery, TRADE_ID } from "@/contexts/delivery/domain/__builder
 import { STEAM_LOG_EVENTS } from "@/contexts/delivery/infrastructure/steam/steam.log-events";
 import { FAKE_ELAPSED_MS } from "@/packages/external/clock/stopwatch.fake-adapter";
 import { RATE_LIMITED_ERROR, SteamLibrariesFakeAdapter } from "./steam-libraries.fake-adapter";
-import { givenRealSteam, RETRY_DELAY_MS } from "./__builders__/steam-trade-session.builder";
+import { givenRealSteam, realSteamSession, RETRY_DELAY_MS } from "./__builders__/steam-trade-session.builder";
+import { offerToSend } from "./__mocks__/steam-trade-offer.mock";
 
 const TWO_ATTEMPTS = 2;
 const STEAM_DOWN = "ECONNRESET";
 const STEAM_ACCOUNT = "buyer";
 const GET_OFFERS = "getOffers";
+const UNKNOWN_OFFER_ID = "7712345678";
 
 const checkOffers = async (container: Container, failure?: string, maxAttempts = TWO_ATTEMPTS): Promise<void> => {
     givenRealSteam(container, new SteamLibrariesFakeAdapter([], { offersFailWith: failure }), maxAttempts);
@@ -81,5 +83,30 @@ describe("SteamTradeSessionAdapter logs", () => {
                 error: expect.objectContaining({ message: RATE_LIMITED_ERROR }),
             },
         ]);
+    });
+
+    it("Should log a sale offer steam refused to send as a failed call, with its error", async () => {
+        await realSteamSession(container)
+            .sendOffer(offerToSend())
+            .catch(() => {});
+
+        expect(logged(container).entriesOf(STEAM_LOG_EVENTS.CALL_FAILED)).toEqual([
+            expect.objectContaining({
+                level: "error",
+                fields: expect.objectContaining({ step: "send", steamAccount: STEAM_ACCOUNT }),
+                error: expect.any(Error),
+            }),
+        ]);
+    });
+
+    it("Should name the trade offer of a call about one offer", async () => {
+        await realSteamSession(container)
+            .getOffer(UNKNOWN_OFFER_ID)
+            .catch(() => {});
+
+        expect(logged(container).entriesOf(STEAM_LOG_EVENTS.CALL_FAILED)[0]?.fields).toMatchObject({
+            step: "getOffer",
+            tradeOfferId: UNKNOWN_OFFER_ID,
+        });
     });
 });

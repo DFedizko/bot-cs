@@ -1,6 +1,7 @@
 import SteamTotp from "steam-totp";
 import TradeOfferManager from "steam-tradeoffer-manager";
-import type { Logger } from "@/packages/application/logger";
+import type { LogFields, Logger } from "@/packages/application/logger";
+import { describeCall, NO_SUMMARY, summarizeSent, summarizeStatus, type SteamCallScope } from "./steam-call-scope";
 import type { Stopwatch } from "@/packages/application/stopwatch";
 import { STEAM_LOG_EVENTS } from "../../infrastructure/steam/steam.log-events";
 import type { SteamLogin } from "../../infrastructure/steam/steam-login";
@@ -73,22 +74,18 @@ export class SteamTradeSessionAdapter implements SteamTradeSession {
     }
 
     getReceivedActiveOffers(context?: SteamCallContext): Promise<SteamTradeOffer[]> {
-        return this.withSession(
-            "getOffers",
-            async () => {
-                const offers = await this.call.run<SteamLibraryOffer[]>("getOffers", (resolve, reject) =>
-                    this.manager.getOffers(TradeOfferManager.EOfferFilter.ActiveOnly, (error, _sent, received) =>
-                        error ? reject(error) : resolve(received),
-                    ),
-                );
-                return offers.map(mapLibraryOffer);
-            },
-            context,
-        );
+        return this.withSession("getOffers", { context }, async () => {
+            const offers = await this.call.run<SteamLibraryOffer[]>("getOffers", (resolve, reject) =>
+                this.manager.getOffers(TradeOfferManager.EOfferFilter.ActiveOnly, (error, _sent, received) =>
+                    error ? reject(error) : resolve(received),
+                ),
+            );
+            return offers.map(mapLibraryOffer);
+        });
     }
 
     getSentOffersSince(since: Date): Promise<SteamTradeOffer[]> {
-        return this.withSession("getOffers", async () => {
+        return this.withSession("getOffers", {}, async () => {
             const offers = await this.call.run<SteamLibraryOffer[]>("getOffers", (resolve, reject) =>
                 this.manager.getOffers(TradeOfferManager.EOfferFilter.ActiveOnly, since, (error, sent) =>
                     error ? reject(error) : resolve(sent),
@@ -99,12 +96,12 @@ export class SteamTradeSessionAdapter implements SteamTradeSession {
     }
 
     async getOffer(offerId: string): Promise<SteamTradeOffer> {
-        const offer = await this.withSession("getOffer", () => this.findOffer(offerId));
+        const offer = await this.withSession("getOffer", { tradeOfferId: offerId }, () => this.findOffer(offerId));
         return mapLibraryOffer(offer);
     }
 
     getTradableItems(appId: number, contextId: string): Promise<SteamEconItem[]> {
-        return this.withSession("getInventoryContents", async () => {
+        return this.withSession("getInventoryContents", {}, async () => {
             const items = await this.call.run<SteamLibraryItem[]>("getInventoryContents", (resolve, reject) =>
                 this.manager.getInventoryContents(appId, Number(contextId), TRADABLE_ONLY, (error, inventory) =>
                     error ? reject(error) : resolve(inventory),
@@ -116,6 +113,10 @@ export class SteamTradeSessionAdapter implements SteamTradeSession {
 
     async sendOffer(toSend: SteamOfferToSend): Promise<SteamOfferSent> {
         await this.openSession();
+        return this.logFailure("send", {}, () => this.send(toSend), summarizeSent);
+    }
+
+    private async send(toSend: SteamOfferToSend): Promise<SteamOfferSent> {
         const offer = this.manager.createOffer(toSend.tradeUrl);
         if (offer.partner.getSteamID64() !== toSend.partnerSteamId) throw new SteamTradeError(PARTNER_MISMATCH);
         if (!offer.addMyItem(toSend.item as SteamLibraryItem)) throw new SteamTradeError(ITEM_NOT_ADDED);
@@ -127,22 +128,29 @@ export class SteamTradeSessionAdapter implements SteamTradeSession {
     }
 
     async getOfferState(offerId: string, context?: SteamCallContext): Promise<SteamOfferState> {
-        const offer = await this.withSession("getOffer", () => this.findOffer(offerId), context);
+        const scope = { context, tradeOfferId: offerId };
+        const offer = await this.withSession("getOffer", scope, () => this.findOffer(offerId));
         return offer.state as SteamOfferState;
     }
 
     async acceptOffer(offerId: string, context?: SteamCallContext): Promise<SteamAcceptStatus> {
-        const offer = await this.withSession("getOffer", () => this.findOffer(offerId), context);
-        return this.logFailure("accept", context, () =>
-            this.call.run<SteamAcceptStatus>("accept", (resolve, reject) =>
-                offer.accept(false, (error, status) => (error ? reject(error) : resolve(status))),
-            ),
+        const scope = { context, tradeOfferId: offerId };
+        const offer = await this.withSession("getOffer", scope, () => this.findOffer(offerId));
+        return this.logFailure(
+            "accept",
+            scope,
+            () =>
+                this.call.run<SteamAcceptStatus>("accept", (resolve, reject) =>
+                    offer.accept(false, (error, status) => (error ? reject(error) : resolve(status))),
+                ),
+            summarizeStatus,
         );
     }
 
     async cancelOffer(offerId: string): Promise<void> {
-        const offer = await this.withSession("getOffer", () => this.findOffer(offerId));
-        await this.logFailure("decline", undefined, () =>
+        const scope = { tradeOfferId: offerId };
+        const offer = await this.withSession("getOffer", scope, () => this.findOffer(offerId));
+        await this.logFailure("decline", scope, () =>
             this.call.run<void>("decline", (resolve, reject) =>
                 offer.decline((error) => (error ? reject(error) : resolve())),
             ),
@@ -150,7 +158,7 @@ export class SteamTradeSessionAdapter implements SteamTradeSession {
     }
 
     confirmOffer(offerId: string): Promise<void> {
-        return this.withSession("confirm", () =>
+        return this.withSession("confirm", { tradeOfferId: offerId }, () =>
             this.call.run<void>("confirm", (resolve, reject) =>
                 this.community.acceptConfirmationForObject(this.login.identitySecret, offerId, (error) =>
                     error ? reject(error) : resolve(),
@@ -170,44 +178,49 @@ export class SteamTradeSessionAdapter implements SteamTradeSession {
         if (!this.loggingIn) this.forgetSession();
     }
 
-    private withSession<T>(step: string, action: () => Promise<T>, context?: SteamCallContext): Promise<T> {
-        return this.logFailure(step, context, () =>
+    private withSession<T>(step: string, scope: SteamCallScope, action: () => Promise<T>): Promise<T> {
+        return this.logFailure(step, scope, () =>
             this.retry.run(
                 async () => {
                     await this.ensureSession();
                     return action();
                 },
-                (error, delayMs) => this.onRetry(step, context, error, delayMs),
+                (error, delayMs) => this.onRetry(step, scope, error, delayMs),
             ),
         );
     }
 
-    private async logFailure<T>(step: string, context: SteamCallContext | undefined, action: () => Promise<T>) {
+    private async logFailure<T>(
+        step: string,
+        scope: SteamCallScope,
+        action: () => Promise<T>,
+        summarize: (result: T) => LogFields = NO_SUMMARY,
+    ): Promise<T> {
         const elapsedMs = this.stopwatch.start();
         try {
             const result = await action();
-            this.logger.debug(STEAM_LOG_EVENTS.CALL, { ...this.describe(step, context), latencyMs: elapsedMs() });
+            const fields = {
+                ...describeCall(step, this.login.accountName, scope),
+                latencyMs: elapsedMs(),
+                ...summarize(result),
+            };
+            this.logger.debug(STEAM_LOG_EVENTS.CALL, fields);
             return result;
         } catch (error) {
-            const fields = { ...this.describe(step, context), latencyMs: elapsedMs() };
+            const fields = { ...describeCall(step, this.login.accountName, scope), latencyMs: elapsedMs() };
             this.logger.error(STEAM_LOG_EVENTS.CALL_FAILED, fields, error);
             throw error;
         }
     }
 
-    private onRetry(step: string, context: SteamCallContext | undefined, error: Error, delayMs: number): void {
+    private onRetry(step: string, scope: SteamCallScope, error: Error, delayMs: number): void {
         this.forgetExpiredSession(error);
         const event = RATE_LIMITED.test(error.message) ? STEAM_LOG_EVENTS.RATE_LIMITED : STEAM_LOG_EVENTS.CALL_RETRY;
-        this.logger.warn(event, { ...this.describe(step, context), delayMs }, error);
-    }
-
-    private describe(step: string, context: SteamCallContext | undefined) {
-        const tradeId = context === undefined ? {} : { tradeId: context.tradeId };
-        return { step, steamAccount: this.login.accountName, ...tradeId };
+        this.logger.warn(event, { ...describeCall(step, this.login.accountName, scope), delayMs }, error);
     }
 
     private openSession(): Promise<void> {
-        return this.withSession("login", () => Promise.resolve());
+        return this.withSession("login", {}, () => Promise.resolve());
     }
 
     private ensureSession(): Promise<void> {
