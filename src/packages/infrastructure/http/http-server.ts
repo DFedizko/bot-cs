@@ -12,9 +12,11 @@ export type Cookie = {
     sameSite?: "strict" | "lax" | "none";
 };
 
+export type HttpSearchParams = Record<string, string | string[]>;
+
 export type HttpRequest = {
     params: Record<string, string>;
-    searchParams: Record<string, string>;
+    searchParams: HttpSearchParams;
     headers: HttpHeaders;
     cookies: Record<string, string>;
     body: unknown;
