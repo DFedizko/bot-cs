@@ -45,6 +45,8 @@ export const NEXT_STATUSES: Readonly<Record<TradeRecordStatus, readonly TradeRec
     [TradeRecordStatus.REVERSED]: [],
 };
 
+export const ARRIVING_STATUSES: readonly TradeRecordStatus[] = [TradeRecordStatus.BOUGHT, TradeRecordStatus.RECEIVING];
+
 export const HELD_STATUSES: readonly TradeRecordStatus[] = [
     TradeRecordStatus.BOUGHT,
     TradeRecordStatus.RECEIVING,

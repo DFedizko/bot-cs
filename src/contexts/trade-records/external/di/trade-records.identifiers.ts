@@ -1,3 +1,7 @@
+import type { PurchaseRecordOpener } from "../../application/record-purchase/purchase-record.opener";
+import type { RecordPurchaseCancellationCommand } from "../../application/record-purchase-cancellation/record-purchase-cancellation.command";
+import type { PurchaseEndedEvent } from "@/contexts/shared-kernel/events/purchase-ended.event";
+import type { EventListener } from "@/packages/application/event-listener";
 import { identifier } from "@/packages/external/di/identifier";
 import type { CommandHandler } from "@/packages/building-blocks/command-handler";
 import type { RecordPurchaseCommand } from "../../application/record-purchase/record-purchase.command";
@@ -59,6 +63,11 @@ export const RECORD_PURCHASE_HANDLER = identifier<CommandHandler<RecordPurchaseC
 export const ABOVE_RECOMMENDED_HANDLER = identifier<CommandHandler<RecordAboveRecommendedCommand>>(
     "RecordAboveRecommendedHandler",
 );
+export const PURCHASE_RECORD_OPENER = identifier<PurchaseRecordOpener>("PurchaseRecordOpener");
+export const PURCHASE_CANCEL_HANDLER = identifier<CommandHandler<RecordPurchaseCancellationCommand>>(
+    "RecordPurchaseCancellationHandler",
+);
+export const ON_PURCHASE_ENDED_RECORD = identifier<EventListener<PurchaseEndedEvent>>("OnPurchaseEndedRecord");
 export const PURCHASE_REVERSAL_HANDLER = identifier<CommandHandler<RecordPurchaseReversalCommand>>(
     "RecordPurchaseReversalHandler",
 );
