@@ -42,7 +42,8 @@ export class MissingPurchaseFacts {
 
     async ofOverdue(accountId: number, purchaseId: number): Promise<Command[]> {
         const purchase = await this.history.findPurchaseById(purchaseId);
-        if (!purchase || purchase.cancelledAt === null) return [];
+        if (!purchase) return [];
+        if (purchase.cancelledAt === null) return this.receiptOf(purchase);
         return this.cancellationOf(accountId, purchase, purchase.cancelledAt);
     }
 

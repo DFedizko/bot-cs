@@ -97,6 +97,15 @@ describe("TradesReconciler cancelled purchases", () => {
         expect(await statuses()).toEqual([TradeRecordStatus.CANCELLED]);
     });
 
+    it("Should receive a record stuck on its way whose trade did complete", async () => {
+        withHistory(container, { withdrawals: [wonWithdrawal()] });
+        await saved(container, wonOnItsWay());
+
+        await reconcile();
+
+        expect(await statuses()).toEqual([TradeRecordStatus.TRADE_LOCKED]);
+    });
+
     it("Should keep a stuck record when the trade found under its id is another one", async () => {
         const unrelated = { ...cancelledWithdrawal(), id: WON_PURCHASE_ID + 1 };
         withHistory(container, { withdrawalsUnderDeposit: [[WON_PURCHASE_ID, unrelated]] });
