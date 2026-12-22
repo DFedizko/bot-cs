@@ -6,7 +6,7 @@ import { purchaseTransaction } from "./transactions.mock";
 export const CASE_NAME = "Dreams & Nightmares Case";
 export const CASE_PURCHASE_ID = 31402877;
 export const CASE_PURCHASE_CENTS = 88;
-const CASE_DEPOSIT_ID = 372114093;
+export const CASE_DEPOSIT_ID = 372114093;
 const CASE_ASSET_ID = 44810233671;
 
 export const caseTransaction = (): WithdrawalInvoiceTransaction =>

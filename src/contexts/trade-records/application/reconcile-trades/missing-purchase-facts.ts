@@ -6,28 +6,42 @@ import { RecordAboveRecommendedCommand } from "../record-above-recommended/recor
 import { RecordReceiptCommand } from "../record-receipt/record-receipt.command";
 import type { TradeRecordRepository } from "../trade-record.repository";
 import type { FailedPurchasesDao } from "./failed-purchases.dao";
-import type { HistoricalPurchase } from "./trade-history.gateway";
+import type { HistoricalPurchase, PurchaseInvoice, TradeHistoryGateway } from "./trade-history.gateway";
 
 export class MissingPurchaseFacts {
     private static readonly AWAITING_RECEIPT = [TradeRecordStatus.BOUGHT, TradeRecordStatus.RECEIVING];
     private static readonly UNKNOWN_TRADE_LOCK_END = null;
+    private readonly purchaseIds = new Map<number, number>();
 
     constructor(
         private readonly records: TradeRecordRepository.FindByPurchaseId,
         private readonly failedPurchases: FailedPurchasesDao,
+        private readonly history: TradeHistoryGateway.FindPurchase,
     ) {}
 
-    async of(accountId: number, purchase: HistoricalPurchase): Promise<Command[]> {
+    async of(accountId: number, invoice: PurchaseInvoice): Promise<Command[]> {
+        const purchaseId = this.purchaseIds.get(invoice.invoiceId);
+        if (purchaseId === undefined) return this.lookUp(accountId, invoice);
+        const record = await this.records.findByPurchaseId(purchaseId);
+        if (!record && (await this.failedPurchases.holds(purchaseId))) return [];
+        if (this.awaitsReceipt(record)) return this.lookUp(accountId, invoice);
+        return this.aboveRecommendedOf(record, purchaseId, invoice);
+    }
+
+    private async lookUp(accountId: number, invoice: PurchaseInvoice): Promise<Command[]> {
+        const purchase = await this.history.findPurchase(invoice.depositId);
+        if (!purchase) return [];
+        this.purchaseIds.set(invoice.invoiceId, purchase.purchaseId);
         const record = await this.records.findByPurchaseId(purchase.purchaseId);
         if (!record && (await this.failedPurchases.holds(purchase.purchaseId))) return [];
         return [
-            ...(record ? [] : [this.purchaseOf(accountId, purchase)]),
-            ...(this.lacksAboveRecommended(record) ? this.aboveRecommendedOf(purchase) : []),
+            ...(record ? [] : [this.purchaseOf(accountId, purchase, invoice)]),
+            ...this.aboveRecommendedOf(record, purchase.purchaseId, invoice),
             ...(this.awaitsReceipt(record) ? this.receiptOf(purchase) : []),
         ];
     }
 
-    private purchaseOf(accountId: number, purchase: HistoricalPurchase): Command {
+    private purchaseOf(accountId: number, purchase: HistoricalPurchase, { boughtAt }: PurchaseInvoice): Command {
         return new RecordPurchaseCommand({
             accountId,
             purchaseId: purchase.purchaseId,
@@ -36,17 +50,21 @@ export class MissingPurchaseFacts {
             purchaseCents: purchase.purchaseCents,
             recommendedCents: purchase.recommendedCents,
             wearFloat: purchase.wearFloat,
-            at: purchase.boughtAt,
+            at: boughtAt,
         });
     }
 
-    private lacksAboveRecommended(record: TradeRecord | undefined): boolean {
-        return !record || record.toPrimitives().aboveRecommendedBps === null;
+    private aboveRecommendedOf(
+        record: TradeRecord | undefined,
+        purchaseId: number,
+        { aboveRecommendedBps, boughtAt }: PurchaseInvoice,
+    ): Command[] {
+        if (aboveRecommendedBps === null || this.knowsAboveRecommended(record)) return [];
+        return [new RecordAboveRecommendedCommand({ purchaseId, aboveRecommendedBps, at: boughtAt })];
     }
 
-    private aboveRecommendedOf({ purchaseId, aboveRecommendedBps, boughtAt }: HistoricalPurchase): Command[] {
-        if (aboveRecommendedBps === null) return [];
-        return [new RecordAboveRecommendedCommand({ purchaseId, aboveRecommendedBps, at: boughtAt })];
+    private knowsAboveRecommended(record: TradeRecord | undefined): boolean {
+        return record !== undefined && record.toPrimitives().aboveRecommendedBps !== null;
     }
 
     private awaitsReceipt(record: TradeRecord | undefined): boolean {

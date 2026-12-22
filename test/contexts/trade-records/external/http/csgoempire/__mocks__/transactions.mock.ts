@@ -11,6 +11,7 @@ export const MP7_NAME = "StatTrak™ MP7 | Armor Core (Field-Tested)";
 export const MP7_ITEM_ID_WHEN_BOUGHT = 302266625;
 export const MP7_BOUGHT_AT = 1745975028303;
 export const MP7_PURCHASE_CENTS = 44;
+export const MP7_PURCHASE_INVOICE_ID = 141351701;
 export const MP7_ASSET_ID = 43610773102;
 export const MP7_EXPECTED_PRICE = 326;
 export const MP7_PARTIALLY_PAID_AT = 1796222784000;
@@ -49,7 +50,7 @@ export const purchaseTransaction = (
     type: `P2P Withdrawal - ${overrides.name ?? MP7_NAME}`,
     ...moneyOf(overrides.at ?? MP7_BOUGHT_AT, -(overrides.cents ?? MP7_PURCHASE_CENTS)),
     data: {
-        id: 141351701,
+        id: MP7_PURCHASE_INVOICE_ID,
         processor_id: 3,
         processor_name: "Steam",
         ...COMPLETE,

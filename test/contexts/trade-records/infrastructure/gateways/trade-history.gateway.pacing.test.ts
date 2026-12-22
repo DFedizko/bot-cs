@@ -45,6 +45,12 @@ const trackLookupsInFlight = (fake: CsgTradeHistoryHttpFakeAdapter): number[] =>
     return inFlight;
 };
 
+const lookUpAll = async () => {
+    const history = container.get(TRADE_HISTORY_GATEWAY);
+    const { purchases } = await history.readSince(LONG_AGO);
+    await Promise.all(purchases.map(({ depositId }) => history.findPurchase(depositId)));
+};
+
 let container: Container;
 
 describe("TradeHistoryGatewayCsgAdapter pacing", () => {
@@ -55,7 +61,7 @@ describe("TradeHistoryGatewayCsgAdapter pacing", () => {
     it("Should look the purchases up one at a time", async () => {
         const inFlight = trackLookupsInFlight(withThreePurchases());
 
-        await container.get(TRADE_HISTORY_GATEWAY).readSince(LONG_AGO);
+        await lookUpAll();
 
         expect(inFlight).toEqual([1, 1, 1]);
     });
@@ -63,7 +69,7 @@ describe("TradeHistoryGatewayCsgAdapter pacing", () => {
     it("Should wait the pace before each request to CSGOEmpire", async () => {
         withThreePurchases();
 
-        await container.get(TRADE_HISTORY_GATEWAY).readSince(LONG_AGO);
+        await lookUpAll();
 
         const timer = container.get(TRADE_HISTORY_PACE_TIMER) as TimerFakeAdapter;
         expect(timer.delays).toEqual(Array(ONE_PAGE_AND_THREE_TRADES).fill(CsgTradeHistoryHttpPaced.PACE_MS));

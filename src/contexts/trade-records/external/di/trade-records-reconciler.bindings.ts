@@ -59,7 +59,7 @@ const createReconciler = (
     new TradesReconciler({
         history,
         cursors,
-        purchases: new MissingPurchaseFacts(records, failedPurchases),
+        purchases: new MissingPurchaseFacts(records, failedPurchases, history),
         sales: new MissingSaleFacts(records, history, logger),
         queue,
         clock,

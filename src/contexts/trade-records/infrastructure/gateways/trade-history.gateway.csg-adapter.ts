@@ -3,6 +3,7 @@ import type {
     HistoricalCredit,
     HistoricalPurchase,
     HistoricalSale,
+    PurchaseInvoice,
     TradeHistory,
     TradeHistoryGateway,
 } from "../../application/reconcile-trades/trade-history.gateway";
@@ -47,11 +48,25 @@ export class TradeHistoryGatewayCsgAdapter implements TradeHistoryGateway {
 
     async readSince(since: number): Promise<TradeHistory> {
         const transactions = await this.readPagesFrom(TradeHistoryGatewayCsgAdapter.FIRST_PAGE, since);
-        const purchases = await this.purchasesIn(transactions);
         return {
-            purchases,
+            purchases: this.purchasesIn(transactions),
             credits: this.creditsIn(transactions),
             syncedUntil: this.syncedUntil(transactions, since),
+        };
+    }
+
+    async findPurchase(depositId: number): Promise<HistoricalPurchase | undefined> {
+        const trade = this.tradeOf(await this.http.getTrade({ id: depositId, type: "withdrawal" }));
+        if (!trade) return undefined;
+        this.alertUnlikeDeposit(trade, depositId);
+        return {
+            purchaseId: trade.id,
+            depositId,
+            marketHashName: trade.item.market_name,
+            wearFloat: trade.item.wear ?? null,
+            purchaseCents: trade.total_value,
+            recommendedCents: RecommendedPrice.centsFromCoins(trade.item.suggested_price, trade.total_value),
+            receivedAt: this.receivedAtOf(trade),
         };
     }
 
@@ -74,11 +89,10 @@ export class TradeHistoryGatewayCsgAdapter implements TradeHistoryGateway {
         return [...recent, ...(await this.readPagesFrom(page + 1, since))];
     }
 
-    private async purchasesIn(transactions: Transaction[]): Promise<HistoricalPurchase[]> {
-        const invoices = transactions.filter((transaction) => this.isPurchase(transaction));
-        const purchases = await Promise.all(invoices.map((invoice) => this.purchaseOf(invoice)));
-        return purchases
-            .filter((purchase): purchase is HistoricalPurchase => purchase !== undefined)
+    private purchasesIn(transactions: Transaction[]): PurchaseInvoice[] {
+        return transactions
+            .filter((transaction) => this.isPurchase(transaction))
+            .map((transaction) => this.invoiceOf(transaction))
             .toSorted((earlier, later) => earlier.boughtAt - later.boughtAt);
     }
 
@@ -94,49 +108,18 @@ export class TradeHistoryGatewayCsgAdapter implements TradeHistoryGateway {
         return transaction.key === TradeHistoryGatewayCsgAdapter.WITHDRAWAL_INVOICES;
     }
 
-    private async purchaseOf(invoice: WithdrawalInvoiceTransaction): Promise<HistoricalPurchase | undefined> {
-        const request = { id: invoice.data.metadata.deposit_id, type: "withdrawal" } as const;
-        const trade = this.tradeOf(await this.http.getTrade(request));
-        if (!trade) return undefined;
-        this.alertUnlikeDeposit(trade, request.id);
+    private invoiceOf({ data, timestamp_raw }: WithdrawalInvoiceTransaction): PurchaseInvoice {
         return {
-            purchaseId: trade.id,
-            depositId: invoice.data.metadata.deposit_id,
-            marketHashName: trade.item.market_name,
-            wearFloat: trade.item.wear ?? null,
-            purchaseCents: trade.total_value,
-            recommendedCents: RecommendedPrice.centsFromCoins(trade.item.suggested_price, trade.total_value),
-            aboveRecommendedBps: this.basisPointsOf(invoice.data.metadata.above_recommended_price),
-            boughtAt: invoice.timestamp_raw,
-            receivedAt: this.receivedAtOf(trade),
+            invoiceId: data.id,
+            depositId: data.metadata.deposit_id,
+            aboveRecommendedBps: this.basisPointsOf(data.metadata.above_recommended_price),
+            boughtAt: timestamp_raw,
         };
     }
 
     private basisPointsOf(percent: number | null | undefined): number | null {
         if (percent === null || percent === undefined) return null;
         return Math.round(percent * TradeHistoryGatewayCsgAdapter.BASIS_POINTS_PER_PERCENT);
-    }
-
-    private alertUnlikeDeposit(trade: Trade, depositId: number): void {
-        if (trade.item_id === depositId) return;
-        this.logger.error(TRADE_RECORD_LOG_EVENTS.INVOICE_MISMATCH, {
-            purchaseId: trade.id,
-            itemId: trade.item_id,
-            depositId,
-            alert: TRADE_RECORD_ALERT,
-        });
-    }
-
-    private tradeOf(response: GetTrade.Response | GetTrade.NotFoundResponse): Trade | undefined {
-        const data = response.data;
-        return data && "id" in data ? data : undefined;
-    }
-
-    private receivedAtOf(trade: Trade): number | null {
-        const handedOverAt = this.millisecondsOf(trade.metadata.completed_but_reversible_at);
-        if (trade.status === TradeHistoryGatewayCsgAdapter.TRADE_REVERSIBLE) return handedOverAt;
-        if (trade.status !== TradeHistoryGatewayCsgAdapter.TRADE_COMPLETED) return null;
-        return handedOverAt ?? Date.parse(`${trade.updated_at.replace(" ", "T")}Z`);
     }
 
     private creditsIn(transactions: Transaction[]): HistoricalCredit[] {
@@ -177,6 +160,28 @@ export class TradeHistoryGatewayCsgAdapter implements TradeHistoryGateway {
     private isPendingWithdrawal(transaction: Transaction): boolean {
         if (!this.isWithdrawal(transaction)) return false;
         return !TradeHistoryGatewayCsgAdapter.FINAL_STATUSES.includes(transaction.data.status);
+    }
+
+    private tradeOf(response: GetTrade.Response | GetTrade.NotFoundResponse): Trade | undefined {
+        const data = response.data;
+        return data && "id" in data ? data : undefined;
+    }
+
+    private alertUnlikeDeposit(trade: Trade, depositId: number): void {
+        if (trade.item_id === depositId) return;
+        this.logger.error(TRADE_RECORD_LOG_EVENTS.INVOICE_MISMATCH, {
+            purchaseId: trade.id,
+            itemId: trade.item_id,
+            depositId,
+            alert: TRADE_RECORD_ALERT,
+        });
+    }
+
+    private receivedAtOf(trade: Trade): number | null {
+        const handedOverAt = this.millisecondsOf(trade.metadata.completed_but_reversible_at);
+        if (trade.status === TradeHistoryGatewayCsgAdapter.TRADE_REVERSIBLE) return handedOverAt;
+        if (trade.status !== TradeHistoryGatewayCsgAdapter.TRADE_COMPLETED) return null;
+        return handedOverAt ?? Date.parse(`${trade.updated_at.replace(" ", "T")}Z`);
     }
 
     private millisecondsOf(seconds: number | undefined): number | null {

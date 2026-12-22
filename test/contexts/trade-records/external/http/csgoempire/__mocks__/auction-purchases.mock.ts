@@ -61,8 +61,9 @@ export const reversedPurchase = (): WithdrawalInvoiceTransaction[] =>
     debitAndCredit(REVERSED_BID, REVERSAL_DONE, REVERSED_BID.at + REVERSED_LATER_MS);
 
 export const fixedPricePurchase = (): WithdrawalInvoiceTransaction => {
-    const { above_recommended_price: _unreported, ...metadata } = auctionWin().data.metadata;
     const purchase = auctionWin();
+    const { deposit_id, id, payment_method, penalty } = purchase.data.metadata;
+    const metadata = { deposit_id, id, payment_method, penalty };
     return { ...purchase, type: `P2P Withdrawal - ${MP7_NAME}`, data: { ...purchase.data, metadata } };
 };
 

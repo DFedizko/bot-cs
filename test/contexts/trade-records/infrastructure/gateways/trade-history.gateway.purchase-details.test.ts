@@ -5,8 +5,7 @@ import {
     TRADE_HISTORY_GATEWAY,
 } from "@/contexts/trade-records/external/di/trade-records.identifiers";
 import { CsgTradeHistoryHttpFakeAdapter } from "../../external/http/csgoempire/csg-trade-history.http.fake-adapter";
-import { caseTransaction, caseWithdrawal } from "../../external/http/csgoempire/__mocks__/case-purchase.mock";
-import { mp7Withdrawal } from "../../external/http/csgoempire/__mocks__/trades.mock";
+import { CASE_DEPOSIT_ID, caseWithdrawal } from "../../external/http/csgoempire/__mocks__/case-purchase.mock";
 import { purchaseReporting } from "../../external/http/csgoempire/__mocks__/transactions.mock";
 
 const LONG_AGO = 0;
@@ -21,7 +20,7 @@ const NOT_REPORTED = [undefined, null];
 const NO_FLOAT = [{ wear: null }, {}];
 
 const purchasesReporting = async (percent: number | null | undefined) => {
-    const scenario = { transactions: [purchaseReporting(percent)], withdrawals: [mp7Withdrawal()] };
+    const scenario = { transactions: [purchaseReporting(percent)] };
     container.rebind(CSG_TRADE_HISTORY_HTTP).toConstantValue(new CsgTradeHistoryHttpFakeAdapter(scenario));
     return (await container.get(TRADE_HISTORY_GATEWAY).readSince(LONG_AGO)).purchases;
 };
@@ -49,11 +48,11 @@ describe("TradeHistoryGatewayCsgAdapter purchase details", () => {
     });
 
     it.each(NO_FLOAT)("Should read a case, sent with the float %j, as an item without a float", async (float) => {
-        const scenario = { transactions: [caseTransaction()], withdrawals: [caseWithdrawal(float)] };
+        const scenario = { withdrawals: [caseWithdrawal(float)] };
         container.rebind(CSG_TRADE_HISTORY_HTTP).toConstantValue(new CsgTradeHistoryHttpFakeAdapter(scenario));
 
-        const { purchases } = await container.get(TRADE_HISTORY_GATEWAY).readSince(LONG_AGO);
+        const purchase = await container.get(TRADE_HISTORY_GATEWAY).findPurchase(CASE_DEPOSIT_ID);
 
-        expect(purchases[0].wearFloat).toBeNull();
+        expect(purchase?.wearFloat).toBeNull();
     });
 });
