@@ -30,7 +30,8 @@ const SALE_DAY = MP7_REVERSIBLE_AT;
 const READ_IN_WINDOW_AT = SALE_DAY + HOUR_MS;
 const READ_AFTER_CREDIT_AT = MP7_CREDITED_AT + 5 * MINUTE_MS;
 const COMPLETED_AT = Date.parse("2026-12-09T15:06:40Z");
-const NO_WINDOW = { metadata: {} };
+const SALE_DAY_TEXT = new Date(SALE_DAY).toISOString().slice(0, 19).replace("T", " ");
+const NO_WINDOW = { metadata: { ...mp7Deposit().metadata, trade_protection_end_at: undefined } };
 
 const reconcileAt = async (now: number, transactions: Transaction[], deposits: Trade[] = [mp7Deposit()]) => {
     jest.spyOn(container.get(CLOCK), "now").mockReturnValue(now);
@@ -107,6 +108,26 @@ describe("TradesReconciler credit dating", () => {
                 reversalWindowEndsAt: MP7_REVERSAL_WINDOW_ENDS_AT,
                 creditedAt: COMPLETED_AT,
             });
+        });
+
+        it("Should not take the sale day when the window's end is unknown and the bot never saw it pending", async () => {
+            await reconcileAt(READ_AFTER_CREDIT_AT, [completeSaleInvoice(SALE_DAY)], [mp7Deposit(NO_WINDOW)]);
+
+            expect((await recorded()).creditedAt).toBe(COMPLETED_AT);
+        });
+
+        it("Should date it when the bot read it if the deposit's own time is still the sale day", async () => {
+            const deposit = mp7Deposit({ updated_at: SALE_DAY_TEXT });
+
+            await reconcileAt(READ_AFTER_CREDIT_AT, [completeSaleInvoice(SALE_DAY)], [deposit]);
+
+            expect((await recorded()).creditedAt).toBe(READ_AFTER_CREDIT_AT);
+        });
+
+        it("Should date it when the bot read it if nothing tells when the item was sold", async () => {
+            await reconcileAt(READ_AFTER_CREDIT_AT, [completeSaleInvoice(SALE_DAY)], []);
+
+            expect((await recorded()).creditedAt).toBe(READ_AFTER_CREDIT_AT);
         });
     });
 });

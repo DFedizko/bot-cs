@@ -1,6 +1,7 @@
 import { TRADE_RECORD_ALERT, TRADE_RECORD_LOG_EVENTS } from "../trade-record.log-events";
 import type { Command } from "@/packages/building-blocks/command";
 import type { Logger } from "@/packages/application/logger";
+import { EarliestCredit } from "../../domain/trade-record/earliest-credit";
 import { TradeRecordStatus } from "../../domain/trade-record/trade-record-status";
 import type { TradeRecord } from "../../domain/trade-record/trade-record";
 import { RecordSaleCommand } from "../record-sale/record-sale.command";
@@ -15,7 +16,6 @@ export type HistoryReading = { readAt: number; previousReadAt: number | undefine
 type Sale = { depositId: number; credit: HistoricalCredit; found: HistoricalSale | undefined; reading: HistoryReading };
 
 export class MissingSaleFacts {
-    private static readonly CREDIT_LEAD_MS = 3_600_000;
     private static readonly AWAITING_CREDIT = [
         TradeRecordStatus.LISTED,
         TradeRecordStatus.SOLD,
@@ -77,17 +77,21 @@ export class MissingSaleFacts {
 
     private creditedAtOf(record: TradeRecord, sale: Sale): number {
         const { credit, found, reading } = sale;
-        if (this.wasPendingBefore(sale) || this.precedesWindowEnd(record, sale))
-            return found?.completedAt ?? reading.readAt;
-        return credit.datedAt;
+        const earliest = this.earliestCreditOf(record, found);
+        if (earliest.allows(credit.datedAt) && !this.wasPendingBefore(sale)) return credit.datedAt;
+        const completedAt = found?.completedAt ?? null;
+        return completedAt !== null && earliest.allows(completedAt) ? completedAt : reading.readAt;
+    }
+
+    private earliestCreditOf(record: TradeRecord, found: HistoricalSale | undefined): EarliestCredit {
+        const known = record.toPrimitives();
+        return EarliestCredit.of({
+            soldAt: found?.soldAt ?? found?.reversibleAt ?? known.soldAt,
+            reversalWindowEndsAt: found?.reversalWindowEndsAt ?? known.reversalWindowEndsAt,
+        });
     }
 
     private wasPendingBefore({ credit, reading }: Sale): boolean {
         return reading.previousReadAt !== undefined && credit.datedAt < reading.previousReadAt;
-    }
-
-    private precedesWindowEnd(record: TradeRecord, { credit, found }: Sale): boolean {
-        const endsAt = found?.reversalWindowEndsAt ?? record.toPrimitives().reversalWindowEndsAt;
-        return endsAt !== null && credit.datedAt < endsAt - MissingSaleFacts.CREDIT_LEAD_MS;
     }
 }
