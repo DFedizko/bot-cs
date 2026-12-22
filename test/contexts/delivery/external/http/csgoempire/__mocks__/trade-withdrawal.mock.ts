@@ -1,4 +1,7 @@
-import type { TradeWithdrawal } from "@/contexts/delivery/infrastructure/http/csgoempire/types/trade-withdrawal";
+import type {
+    TradeWithdrawal,
+    TradeWithdrawalItem,
+} from "@/contexts/delivery/infrastructure/http/csgoempire/types/trade-withdrawal";
 import type { DecimalCoins } from "@/contexts/delivery/infrastructure/http/csgoempire/types/decimal-coins";
 import type {
     GetActiveTrades,
@@ -14,6 +17,7 @@ import {
 
 export const SUGGESTED_COINS = 6.52 as DecimalCoins;
 export const SUGGESTED_CENTS = 652;
+export const CASE_NAME = "Dreams & Nightmares Case";
 export const DEPOSIT_ID = 4209852853;
 
 export const tradeWithdrawal = (overrides: Partial<TradeWithdrawal> = {}): TradeWithdrawal => ({
@@ -58,6 +62,19 @@ export const tradeWithdrawal = (overrides: Partial<TradeWithdrawal> = {}): Trade
     created_at: "2025-02-25 01:01:01",
     updated_at: "2025-02-25 02:02:02",
     ...overrides,
+});
+
+export const caseItem = (): TradeWithdrawalItem => ({
+    asset_id: Number(ASSET_ID),
+    icon_url: "case-icon",
+    id: DEPOSIT_ID,
+    is_commodity: false,
+    market_name: CASE_NAME,
+    market_value: 88,
+    name_color: "D2D2D2",
+    price_is_unreliable: false,
+    suggested_price: 0.93 as DecimalCoins,
+    type: "Base Grade Container",
 });
 
 export const activeTrades = (withdrawals: TradeWithdrawal[] = [], deposits: GetActiveTradesDeposit[] = []) =>

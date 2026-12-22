@@ -24,6 +24,8 @@ import {
 } from "@/contexts/delivery/domain/__builders__/delivery.builder";
 import { CsgDeliveryWsClientFakeAdapter } from "../../external/ws/csgoempire/csg-delivery.ws-client.fake-adapter";
 import {
+    CASE_NAME,
+    caseItem,
     DEPOSIT_ID,
     SUGGESTED_CENTS,
     tradeWithdrawal,
@@ -89,6 +91,19 @@ describe("TradeStatusWsController", () => {
                         wearFloat: withdrawal.item.wear,
                         reportedAt: Date.parse(PURCHASED_AT_UTC),
                     }),
+                }),
+            );
+        });
+
+        it("Should confirm the purchase of a case without a float, never a zero", async () => {
+            const wsClient = await listenTo(container);
+            const publishSpy = jest.spyOn(container.get(ASYNC_EVENT_BUS), "publish");
+
+            await wsClient.receive(TRADE_STATUS, tradeStatus({ item: caseItem() }));
+
+            expect(publishSpy.mock.calls.flatMap(([events]) => events)).toContainEqual(
+                expect.objectContaining({
+                    payload: expect.objectContaining({ marketHashName: CASE_NAME, wearFloat: null }),
                 }),
             );
         });
