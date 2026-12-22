@@ -141,4 +141,22 @@ describe("DeferredCommandQueueInProcess", () => {
             { tradeId: undefined, depositId: DEPOSIT_ID },
         ]);
     });
+
+    it("Should hand a failure over in the log context of the command that failed", async () => {
+        const context = new LogContextAlsAdapter();
+        const bus = busStub();
+        bus.dispatch.mockResolvedValueOnce().mockRejectedValue(new Error(REASON));
+        const failures = failuresStub();
+        const seen: LogFields[] = [];
+        failures.handOver.mockImplementation(async () => void seen.push(context.fields()));
+        const queue = queueWith(bus, failures, new TimerFakeAdapter(), loggerStub(), context);
+        context.run({ tradeId: TRADE_ID }, () => queue.enqueue(deferredShipment()));
+        context.run({ depositId: DEPOSIT_ID }, () => queue.enqueue(deferredShipment()));
+
+        await queue.whenIdle();
+
+        expect(seen.map(({ tradeId, depositId }) => ({ tradeId, depositId }))).toEqual([
+            { tradeId: undefined, depositId: DEPOSIT_ID },
+        ]);
+    });
 });

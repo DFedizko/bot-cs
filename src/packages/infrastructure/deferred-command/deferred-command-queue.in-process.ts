@@ -48,7 +48,9 @@ export class DeferredCommandQueueInProcess implements DeferredCommandQueue {
     private async drain(): Promise<void> {
         const next = this.pending.shift();
         if (!next) return this.stopDraining();
-        await this.process(next).catch((error: unknown) => this.logLost(next, error));
+        await this.context.restore(next.logFields, () =>
+            this.process(next).catch((error: unknown) => this.logLost(next, error)),
+        );
         return this.drain();
     }
 
@@ -71,7 +73,7 @@ export class DeferredCommandQueueInProcess implements DeferredCommandQueue {
 
     private async process(attempt: Attempt): Promise<void> {
         try {
-            await this.context.restore(attempt.logFields, () => this.commandBus.dispatch(attempt.deferred.command));
+            await this.commandBus.dispatch(attempt.deferred.command);
         } catch (error: unknown) {
             await this.handleFailure({ ...attempt, firstFailedAt: attempt.firstFailedAt ?? this.clock.now() }, error);
         }
