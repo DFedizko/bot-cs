@@ -35,7 +35,11 @@ import type { EditWantedItemCommand } from "../../application/edit-wanted-item/e
 import type { EvaluateItemCommand } from "../../application/evaluate-item/evaluate-item.command";
 import type { ItemApprovedInAuctionEvent } from "../../application/evaluate-item/item-approved-in-auction.event";
 import type { ItemApprovedOffAuctionEvent } from "../../application/evaluate-item/item-approved-off-auction.event";
-import type { LeaveAuctionCommand } from "../../application/leave-auction/leave-auction.command";
+import type { ParticipationEnder } from "../../application/end-auction-participation/participation.ender";
+import type { EndParticipationsCommand } from "../../application/end-auction-participation/end-participations.command";
+import type { SweepParticipationsCommand } from "../../application/end-auction-participation/sweep-participations.command";
+import type { AuctionParticipationDao } from "../../infrastructure/daos/auction-participation.dao";
+import type { AuctionParticipationRepositoryCached } from "../../infrastructure/repositories/auction-participation.repository.cached";
 import type { WithdrawItemCommand } from "../../application/withdraw-item/withdraw-item.command";
 import type { PlaceBidCommand } from "../../application/place-bid/place-bid.command";
 import type { RemoveWantedItemCommand } from "../../application/remove-wanted-item/remove-wanted-item.command";
@@ -87,6 +91,9 @@ export const WANTED_ITEM_REPOSITORY = identifier<WantedItemRepository>("WantedIt
 export const WANTED_ITEMS_DAO = identifier<WantedItemsDao>("WantedItemsDao");
 export const CATALOG_DETAILS_GATEWAY = identifier<CatalogDetailsGateway>("CatalogDetailsGateway");
 export const AUCTION_PARTICIPATION_REPO = identifier<AuctionParticipationRepository>("AuctionParticipationRepository");
+export const PARTICIPATION_DAO = identifier<AuctionParticipationDao>("AuctionParticipationDao");
+export const PARTICIPATION_REPO_DAO_IMPL = identifier<AuctionParticipationRepository>("ParticipationRepositoryDaoImpl");
+export const PARTICIPATION_CACHE = identifier<AuctionParticipationRepositoryCached>("ParticipationRepositoryCached");
 export const NEW_ITEM_CONTROLLER = identifier<NewItemWsController>("NewItemWsController");
 export const AUCTION_UPDATE_CONTROLLER = identifier<AuctionUpdateWsController>("AuctionUpdateWsController");
 export const ADD_WANTED_ITEM_CONTROLLER = identifier<AddWantedItemHttpController>("AddWantedItemHttpController");
@@ -125,7 +132,11 @@ export const EVALUATE_ITEM_HANDLER = identifier<CommandHandler<EvaluateItemComma
 export const SYNC_ACCOUNT_HANDLER = identifier<CommandHandler<SynchronizeAccountCommand>>("SyncAccountHandler");
 export const PLACE_BID_HANDLER = identifier<CommandHandler<PlaceBidCommand>>("PlaceBidHandler");
 export const WITHDRAW_ITEM_HANDLER = identifier<CommandHandler<WithdrawItemCommand>>("WithdrawItemHandler");
-export const LEAVE_AUCTION_HANDLER = identifier<CommandHandler<LeaveAuctionCommand>>("LeaveAuctionHandler");
+export const PARTICIPATION_ENDER = identifier<ParticipationEnder>("ParticipationEnder");
+export const END_PARTICIPATIONS_HANDLER =
+    identifier<CommandHandler<EndParticipationsCommand>>("EndParticipationsHandler");
+export const SWEEP_PARTICIPATIONS_HANDLER =
+    identifier<CommandHandler<SweepParticipationsCommand>>("SweepParticipationsHandler");
 export const TRACK_AUCTION_HANDLER = identifier<CommandHandler<TrackAuctionUpdateCommand>>("TrackAuctionUpdateHandler");
 
 export const ON_APPROVED_IN_AUCTION = identifier<EventListener<ItemApprovedInAuctionEvent>>(

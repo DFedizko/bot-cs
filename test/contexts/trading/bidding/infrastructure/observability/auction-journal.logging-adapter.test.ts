@@ -139,6 +139,12 @@ describe("AuctionJournalLoggingAdapter", () => {
         expect(finished(container)[0].fields).toMatchObject({ outcome: "left", leftReason: "next_bid_above_max" });
     });
 
+    it("Should finish at once as cancelled, not won, when the auction closed before its end", () => {
+        joinAndCounterBid(container).cancelled(AUCTION_ID);
+
+        expect(finished(container)[0]?.fields).toMatchObject({ outcome: "cancelled" });
+    });
+
     it("Should tell an approved auction it never joined", () => {
         container
             .get(AUCTION_JOURNAL)

@@ -22,4 +22,5 @@ export interface AuctionJournal {
     confirmed(bid: ConfirmedBid): void;
     changed(change: AuctionChange): void;
     left(auctionId: number, reason: string): void;
+    cancelled(auctionId: number): void;
 }

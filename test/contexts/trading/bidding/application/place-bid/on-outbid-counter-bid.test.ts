@@ -2,9 +2,10 @@ import type { Container } from "inversify";
 import { outbidEvent } from "../track-auction-update/__mocks__/outbid.event.mock";
 import type { PlaceBidCommand } from "@/contexts/trading/bidding/application/place-bid/place-bid.command";
 import { BidIncrementer } from "@/contexts/trading/bidding/domain/bid-incrementer";
-import { AuctionParticipation } from "@/contexts/trading/bidding/domain/auction-participation/auction-participation";
+import { buildParticipation } from "../../domain/auction-participation/__builders__/participation.builder";
 import { AuctionId } from "@/contexts/trading/bidding/domain/auction-participation/auction-id";
-import type { LeaveAuctionCommand } from "@/contexts/trading/bidding/application/leave-auction/leave-auction.command";
+import { EndParticipationsCommand } from "@/contexts/trading/bidding/application/end-auction-participation/end-participations.command";
+import { ParticipationEnding } from "@/contexts/trading/bidding/domain/auction-participation/participation-ending";
 import { testContainer } from "@/__builders__/test-container.builder";
 import { COMMAND_BUS } from "@/packages/external/di/packages.identifiers";
 import { logged } from "@/__builders__/logged.builder";
@@ -30,7 +31,7 @@ describe("OnOutbidCounterBid", () => {
         const outbid = outbidEvent();
         const auctionParticipationRepo = container.get(AUCTION_PARTICIPATION_REPO);
         await auctionParticipationRepo.save(
-            AuctionParticipation.create({
+            buildParticipation({
                 auctionId: outbid.payload.auctionId,
                 accountId: 2,
                 maxBid: 3766,
@@ -66,7 +67,7 @@ describe("OnOutbidCounterBid", () => {
     it("Shouldn't counter bid when the next bid value is less than the maximum bid value and dispatch a leave auction command", async () => {
         const outbid = outbidEvent({ bidValue: 3766 });
         await container.get(AUCTION_PARTICIPATION_REPO).save(
-            AuctionParticipation.create({
+            buildParticipation({
                 auctionId: outbid.payload.auctionId,
                 accountId: 2,
                 maxBid: 3765,
@@ -76,17 +77,15 @@ describe("OnOutbidCounterBid", () => {
 
         await container.get(ON_OUTBID).on(outbid);
 
-        const [command] = dispatchSpy.mock.calls[0] as [LeaveAuctionCommand];
-        expect(dispatchSpy).toHaveBeenCalledTimes(1);
-        expect(command.auctionId).toBe(outbid.payload.auctionId);
+        expect(dispatchSpy.mock.calls).toEqual([
+            [new EndParticipationsCommand([outbid.payload.auctionId], ParticipationEnding.LEFT)],
+        ]);
     });
     describe("Logging", () => {
         const participate = async (maxBid: number) => {
             await container
                 .get(AUCTION_PARTICIPATION_REPO)
-                .save(
-                    AuctionParticipation.create({ auctionId: outbidEvent().payload.auctionId, accountId: 2, maxBid }),
-                );
+                .save(buildParticipation({ auctionId: outbidEvent().payload.auctionId, accountId: 2, maxBid }));
             jest.spyOn(container.get(COMMAND_BUS), "dispatch").mockResolvedValue();
         };
 

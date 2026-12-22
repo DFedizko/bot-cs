@@ -1,3 +1,4 @@
+import type { Clock } from "@/packages/application/clock";
 import type { AuctionJournal } from "../auction-journal";
 import type { CommandHandler } from "@/packages/building-blocks/command-handler";
 import { PlaceBidCommand } from "./place-bid.command";
@@ -23,6 +24,7 @@ export class PlaceBidCommandHandler implements CommandHandler<PlaceBidCommand> {
         private readonly auctionGateway: AuctionGateway,
         private readonly eventBus: EventBus,
         private readonly journal: AuctionJournal,
+        private readonly clock: Clock,
     ) {}
 
     subscribedTo(): string {
@@ -36,7 +38,7 @@ export class PlaceBidCommandHandler implements CommandHandler<PlaceBidCommand> {
         account.reserveFor(command.auctionId, command.bidValue);
         await this.accountRepository.save(account);
         const bidPlaced = await this.placeBid(account, command);
-        if (await this.isFirstBid(command)) await this.join(command);
+        await this.participate(command, bidPlaced);
         await this.eventBus.publish([
             new BidPlacedEvent({
                 auctionId: bidPlaced.id,
@@ -54,10 +56,21 @@ export class PlaceBidCommandHandler implements CommandHandler<PlaceBidCommand> {
         });
     }
 
-    private async join(command: PlaceBidCommand): Promise<void> {
-        const { auctionId, accountId, maxBid } = command;
+    private async participate(command: PlaceBidCommand, bidPlaced: AuctionDTO): Promise<void> {
+        const endsAt = Math.max(bidPlaced.endsAt.getTime(), this.clock.now());
+        const known = await this.auctionParticipationRepository.findByAuctionId(new AuctionId(command.auctionId));
+        if (known) return this.extend(known, endsAt);
+        if (command.maxBid !== undefined) await this.join(command, command.maxBid, endsAt);
+    }
+
+    private async extend(participation: AuctionParticipation, endsAt: number): Promise<void> {
+        if (participation.extendTo(endsAt)) await this.auctionParticipationRepository.save(participation);
+    }
+
+    private async join(command: PlaceBidCommand, maxBid: number, endsAt: number): Promise<void> {
+        const { auctionId, accountId } = command;
         await this.auctionParticipationRepository.save(
-            AuctionParticipation.create({ auctionId, accountId, maxBid: maxBid! }),
+            AuctionParticipation.create({ auctionId, accountId, maxBid, endsAt }),
         );
         this.logger.info(BIDDING_LOG_EVENTS.AUCTION_JOINED, { ...this.describeBid(command), maxBid });
     }
@@ -112,12 +125,5 @@ export class PlaceBidCommandHandler implements CommandHandler<PlaceBidCommand> {
     private async refund(account: Account, { auctionId, bidValue }: PlaceBidCommand): Promise<void> {
         account.refundBid(auctionId, bidValue);
         await this.accountRepository.save(account);
-    }
-
-    private async isFirstBid(command: PlaceBidCommand): Promise<boolean> {
-        return (
-            !(await this.auctionParticipationRepository.findByAuctionId(new AuctionId(command.auctionId))) &&
-            command.maxBid !== undefined
-        );
     }
 }

@@ -12,7 +12,7 @@ import type {
 import { BIDDING_LOG_EVENTS } from "../../application/bidding.log-events";
 
 type RivalBid = { value: number; bidderId: number; at: string };
-type Outcome = "won" | "lost" | "left" | "not_joined";
+type Outcome = "won" | "lost" | "left" | "cancelled" | "not_joined";
 
 type AuctionRecord = ApprovedAuction & {
     startedAt: number;
@@ -72,6 +72,11 @@ export class AuctionJournalLoggingAdapter implements AuctionJournal {
     left(auctionId: number, reason: string): void {
         const record = this.records.get(auctionId);
         if (record) this.finish(record, "left", reason);
+    }
+
+    cancelled(auctionId: number): void {
+        const record = this.records.get(auctionId);
+        if (record) this.finish(record, "cancelled");
     }
 
     private checkIn(auctionId: number, delayMs: number): void {

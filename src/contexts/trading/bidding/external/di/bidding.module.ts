@@ -22,7 +22,6 @@ import type { EventBus } from "@/packages/application/event-bus";
 import type { Logger } from "@/packages/application/logger";
 import type { HttpClient } from "@/packages/infrastructure/http/http-client";
 import type { AccountRepository } from "../../application/account.repository";
-import type { AuctionParticipationRepository } from "../../application/auction-participation.repository";
 import type { WantedItemRepository } from "../../application/wanted-item.repository";
 import type { AuctionGateway } from "../../application/place-bid/auction.gateway";
 import type { ActiveTradesGateway } from "../../application/synchronize-account/active-trades.gateway";
@@ -36,11 +35,10 @@ import { EvaluateItemCommandHandler } from "../../application/evaluate-item/eval
 import { SynchronizeAccountCommandHandler } from "../../application/synchronize-account/synchronize-account.command-handler";
 import { PlaceBidCommandHandler } from "../../application/place-bid/place-bid.command-handler";
 import { WithdrawItemCommandHandler } from "../../application/withdraw-item/withdraw-item.command-handler";
-import { LeaveAuctionCommandHandler } from "../../application/leave-auction/leave-auction.command-handler";
 import { TrackAuctionUpdateCommandHandler } from "../../application/track-auction-update/track-auction-update.command-handler";
 import { ActiveTradesGatewayCsgAdapter } from "../../infrastructure/gateways/active-trades.gateway.csg-adapter";
 import { AccountRepositoryInMemory } from "../../infrastructure/repositories/account.repository.in-memory";
-import { AuctionParticipationRepositoryInMemory } from "../../infrastructure/repositories/auction-participation.repository.in-memory";
+import { bindParticipations } from "./bidding-participations.bindings";
 import { WantedItemRepositoryCached } from "../../infrastructure/repositories/wanted-item.repository.cached";
 import { AccountStoreInMemory } from "../../infrastructure/stores/account.store.in-memory";
 import { WantedItemDaoDrizzle } from "../daos/wanted-item.dao.drizzle";
@@ -69,7 +67,7 @@ import {
     EVALUATE_ITEM_HANDLER,
     EVALUATION_TALLY,
     AUCTION_JOURNAL,
-    LEAVE_AUCTION_HANDLER,
+    BIDDING_CLOCK,
     NEW_ITEM_CONTROLLER,
     PLACE_BID_HANDLER,
     REMOVE_WANTED_ITEM_HANDLER,
@@ -93,7 +91,6 @@ const COMMAND_HANDLERS = [
     REMOVE_WANTED_ITEM_HANDLER,
     TOGGLE_WANTED_ITEM_HANDLER,
     PLACE_BID_HANDLER,
-    LEAVE_AUCTION_HANDLER,
     TRACK_AUCTION_HANDLER,
     WITHDRAW_ITEM_HANDLER,
 ];
@@ -113,6 +110,7 @@ export class BiddingModule extends ContainerModule {
         bindCoreListeners(options);
         bindDepositCredits(options);
         bindBiddingObservability(options);
+        bindParticipations(options);
         BiddingModule.bindControllers(options);
     }
 
@@ -154,9 +152,6 @@ export class BiddingModule extends ContainerModule {
             )
             .inSingletonScope();
         bind(WANTED_ITEM_REPOSITORY).toService(WANTED_ITEM_CACHE);
-        bind(AUCTION_PARTICIPATION_REPO)
-            .toResolvedValue(() => new AuctionParticipationRepositoryInMemory())
-            .inSingletonScope();
     }
 
     private static bindWantedItemHandlers({ bind }: ContainerModuleLoadOptions): void {
@@ -225,6 +220,7 @@ export class BiddingModule extends ContainerModule {
                 AUCTION_GATEWAY,
                 EVENT_BUS,
                 AUCTION_JOURNAL,
+                BIDDING_CLOCK,
             ])
             .inSingletonScope();
         bind(WITHDRAW_ITEM_HANDLER)
@@ -234,12 +230,6 @@ export class BiddingModule extends ContainerModule {
                 LOGGER,
                 EVENT_BUS,
             ])
-            .inSingletonScope();
-        bind(LEAVE_AUCTION_HANDLER)
-            .toResolvedValue(
-                (repo: AuctionParticipationRepository) => new LeaveAuctionCommandHandler(repo),
-                [AUCTION_PARTICIPATION_REPO],
-            )
             .inSingletonScope();
         bind(TRACK_AUCTION_HANDLER)
             .toResolvedValue(

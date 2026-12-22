@@ -5,6 +5,7 @@ import { AuctionParticipation } from "../domain/auction-participation/auction-pa
 export interface AuctionParticipationRepository {
     findByAuctionId(auctionId: AuctionId): Promise<AuctionParticipation | undefined>;
     findManyByAccountId(accountId: AccountId): Promise<AuctionParticipation[]>;
+    findAll(): Promise<AuctionParticipation[]>;
     save(auctionParticipation: AuctionParticipation): Promise<void>;
     removeByAuctionId(auctionId: AuctionId): Promise<void>;
 }
