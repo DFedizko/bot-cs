@@ -2,6 +2,7 @@ import type { Container } from "inversify";
 import { testContainer } from "@/__builders__/test-container.builder";
 import { CLOCK } from "@/packages/external/di/packages.identifiers";
 import {
+    TRADE_HISTORY_PACE_TIMER,
     TRADE_RECORD_SYNC_CURSORS_DAO,
     TRADES_RECONCILER,
 } from "@/contexts/trade-records/external/di/trade-records.identifiers";
@@ -15,6 +16,7 @@ import {
     wonWithdrawal,
 } from "../../external/http/csgoempire/__mocks__/auction-purchases.mock";
 import { ACCOUNT_ID, creditTransaction } from "../../external/http/csgoempire/__mocks__/transactions.mock";
+import type { CsgTradeHistoryScenario } from "../../external/http/csgoempire/csg-trade-history.http.fake-adapter";
 import { withHistory } from "./__builders__/reconciled-records.builder";
 
 const DAY_MS = 86_400_000;
@@ -24,6 +26,9 @@ const CURSOR = WON_AT;
 const LATER_ROWS = 20;
 const FIRST_PAGE_ONLY = 1;
 const BOTH_PAGES = 2;
+const MORE_THAN_A_BLOCK = 100;
+const PAGES_OF_MANY = 5;
+const LOOKUPS_UNTIL_LIMIT = 5;
 const PAGES = ["transactions:1", "transactions:2"];
 const PAGES_AND_LOOKUP: string[] = [...PAGES, `withdrawal:${WON_DEPOSIT_ID}`];
 
@@ -41,6 +46,27 @@ const limitedAfter = (callsBeforeLimit: number) => {
         rateLimitedCalls: 1,
     });
 };
+
+const manyWins = (): CsgTradeHistoryScenario => ({
+    transactions: Array.from({ length: MORE_THAN_A_BLOCK }, (_, index) => {
+        const win = auctionWin();
+        const metadata = { ...win.data.metadata, deposit_id: WON_DEPOSIT_ID + index };
+        return { ...win, data: { ...win.data, id: win.data.id + index, metadata } };
+    }),
+    callsBeforeLimit: PAGES_OF_MANY + LOOKUPS_UNTIL_LIMIT - 1,
+    rateLimitedCalls: 1,
+});
+const passTimeWhilePacing = () => {
+    let now = NOW;
+    const timer = container.get(TRADE_HISTORY_PACE_TIMER);
+    jest.spyOn(container.get(CLOCK), "now").mockImplementation(() => now);
+    jest.spyOn(timer, "defer").mockImplementation((task, delayMs) => {
+        now += delayMs;
+        queueMicrotask(task);
+    });
+};
+const lookupsOf = (calls: string[]) => calls.filter((call) => call.startsWith("withdrawal:")).length;
+const settle = () => new Promise((resolve) => setImmediate(resolve));
 
 let container: Container;
 
@@ -62,6 +88,16 @@ describe("TradesReconciler under CSGOEmpire's rate limit", () => {
         await expect(reconcile()).rejects.toBeInstanceOf(HttpError);
 
         expect({ calls: history.calls, cursor: await cursor() }).toEqual({ calls, cursor: CURSOR });
+    });
+
+    it("Should drop the lookups left when it stops, even once the block is over", async () => {
+        const history = withHistory(container, manyWins());
+        passTimeWhilePacing();
+
+        await reconcile().catch(() => undefined);
+        await settle();
+
+        expect(lookupsOf(history.calls)).toBe(LOOKUPS_UNTIL_LIMIT);
     });
 
     it("Should send nothing while CSGOEmpire still blocks the account", async () => {
