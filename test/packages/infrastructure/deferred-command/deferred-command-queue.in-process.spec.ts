@@ -7,18 +7,28 @@ import { RetryPolicy } from "@/packages/infrastructure/deferred-command/retry-po
 import { ClockFakeAdapter } from "../../external/clock/clock.fake-adapter";
 import { TimerFakeAdapter } from "../../external/scheduling/timer.fake-adapter";
 import { deferredShipment } from "./__stubs__/ship-order.command";
+import { LogContextAlsAdapter } from "@/packages/external/logging/log-context.als-adapter";
+import type { LogFields } from "@/packages/application/logger";
 
 const FAILED_AT = Date.parse("2026-12-09T12:00:00.000Z");
 const MAX_ATTEMPTS = 3;
 const BASE_DELAY_MS = 1000;
 const REASON = "warehouse closed";
+const TRADE_ID = 111;
+const DEPOSIT_ID = 9;
 const NEVER = new Promise<void>(() => {});
 
 const busStub = () => ({ dispatch: jest.fn(async () => {}), register: jest.fn() }) satisfies CommandBus;
 const failuresStub = () => ({ handOver: jest.fn(async () => {}) }) satisfies DeferredCommandFailures;
 const loggerStub = () => new LoggerInMemory();
 
-const queueWith = (bus: CommandBus, failures = failuresStub(), timer = new TimerFakeAdapter(), logger = loggerStub()) =>
+const queueWith = (
+    bus: CommandBus,
+    failures = failuresStub(),
+    timer = new TimerFakeAdapter(),
+    logger = loggerStub(),
+    context = new LogContextAlsAdapter(),
+) =>
     new DeferredCommandQueueInProcess(
         bus,
         failures,
@@ -26,6 +36,7 @@ const queueWith = (bus: CommandBus, failures = failuresStub(), timer = new Timer
         timer,
         new ClockFakeAdapter(FAILED_AT),
         logger,
+        context,
     );
 
 describe("DeferredCommandQueueInProcess", () => {
@@ -112,5 +123,22 @@ describe("DeferredCommandQueueInProcess", () => {
                 },
             ]);
         });
+    });
+
+    it("Should run each command in the log context it was enqueued in, not another's", async () => {
+        const context = new LogContextAlsAdapter();
+        const seen: LogFields[] = [];
+        const bus = busStub();
+        bus.dispatch.mockImplementation(async () => void seen.push(context.fields()));
+        const queue = queueWith(bus, failuresStub(), new TimerFakeAdapter(), loggerStub(), context);
+        context.run({ tradeId: TRADE_ID }, () => queue.enqueue(deferredShipment()));
+        context.run({ depositId: DEPOSIT_ID }, () => queue.enqueue(deferredShipment()));
+
+        await queue.whenIdle();
+
+        expect(seen.map(({ tradeId, depositId }) => ({ tradeId, depositId }))).toEqual([
+            { tradeId: TRADE_ID, depositId: undefined },
+            { tradeId: undefined, depositId: DEPOSIT_ID },
+        ]);
     });
 });

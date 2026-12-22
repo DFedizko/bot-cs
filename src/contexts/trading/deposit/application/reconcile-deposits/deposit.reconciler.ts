@@ -1,3 +1,4 @@
+import type { LogContext } from "@/packages/application/log-context";
 import { DEPOSIT_LOG_EVENTS } from "../deposit.log-events";
 import type { CommandBus } from "@/packages/application/command-bus";
 import type { Logger } from "@/packages/application/logger";
@@ -23,6 +24,7 @@ export class DepositReconciler {
         private readonly strategy: StrategyContext<DepositStatusChange>,
         private readonly timer: Timer,
         private readonly logger: Logger,
+        private readonly context: LogContext,
     ) {}
 
     async reconcile(accountId: number): Promise<void> {
@@ -69,7 +71,9 @@ export class DepositReconciler {
 
     private keepRunning(accountId: number): void {
         this.stop(accountId);
-        const nextPass = this.timer.after(DepositReconciler.INTERVAL_MS, () => this.passSafely(accountId));
+        const nextPass = this.timer.after(DepositReconciler.INTERVAL_MS, () =>
+            this.context.restore({ accountId }, () => this.passSafely(accountId)),
+        );
         this.nextPasses.set(accountId, nextPass);
     }
 

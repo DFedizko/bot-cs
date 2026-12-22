@@ -11,7 +11,11 @@ export type LogEntry = {
 };
 
 const NO_FIELDS: LogFields = {};
-const NO_CONTEXT: LogContext = { run: (_fields, work) => work(), fields: () => NO_FIELDS };
+const NO_CONTEXT: LogContext = {
+    run: (_fields, work) => work(),
+    restore: (_fields, work) => work(),
+    fields: () => NO_FIELDS,
+};
 
 export class LoggerInMemory implements Logger {
     constructor(

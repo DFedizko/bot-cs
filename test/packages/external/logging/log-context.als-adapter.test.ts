@@ -85,4 +85,14 @@ describe("LogContextAlsAdapter", () => {
 
         expect(inner).toMatchObject({ spanId: expect.stringMatching(SPAN_ID_PATTERN), parentSpanId: outer.spanId });
     });
+
+    it("Should run restored work with exactly the restored fields, whatever the caller's", () => {
+        const context = new LogContextAlsAdapter();
+
+        const fields = context.run({ tradeId: TRADE_ID }, () =>
+            context.restore({ depositId: DEPOSIT_ID }, () => context.fields()),
+        );
+
+        expect(fields).toEqual({ depositId: DEPOSIT_ID });
+    });
 });

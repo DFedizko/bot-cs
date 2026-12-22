@@ -1,5 +1,8 @@
 import type { Container } from "inversify";
+import { LOG_CONTEXT } from "@/packages/external/di/packages.identifiers";
+import type { LogFields } from "@/packages/application/logger";
 import {
+    ACTIVE_DEPOSITS_GATEWAY,
     CSG_DEPOSIT_HTTP,
     DEPOSIT_RECONCILER,
     DEPOSIT_STATUS_STRATEGY,
@@ -19,6 +22,7 @@ import { activeDeposit, DEPOSIT_ID, DEPOSIT_VALUE } from "../../external/http/cs
 const OTHER_ACCOUNT_ID = 1;
 const OTHER_DEPOSIT_ID = 292732111;
 const TRADE_OFFER_ID = "7712345678";
+const WAKING_TRADE_ID = 26124023;
 const LISTED = { status: 2, status_message: "Processing" } as const;
 const CREDITED_FROM_DOCS = { status: 10, status_message: "Credited" } as const;
 const TIMED_OUT_FROM_DOCS = { status: 9, status_message: "Timed Out" } as const;
@@ -69,6 +73,21 @@ describe("DepositReconciler", () => {
                 .pending()
                 .map(({ delayMs }) => delayMs),
         ).toEqual([DepositReconciler.INTERVAL_MS]);
+    });
+
+    it("Should run its later passes in a log context of their own, not the one that woke it", async () => {
+        container = depositTestContainer({ deposits: [activeDeposit(LISTED)] });
+        stubBus();
+        const context = container.get(LOG_CONTEXT);
+        const gateway = container.get(ACTIVE_DEPOSITS_GATEWAY);
+        const listActive = gateway.listActive.bind(gateway);
+        const seen: LogFields[] = [];
+        jest.spyOn(gateway, "listActive").mockImplementation(() => (seen.push(context.fields()), listActive()));
+        await context.run({ tradeId: WAKING_TRADE_ID }, () => reconcile());
+
+        await timer().fireAll();
+
+        expect(seen[1]).toEqual({ accountId: DEPOSITOR_ACCOUNT_ID });
     });
 
     it("Should keep a single pending pass however often it is woken", async () => {

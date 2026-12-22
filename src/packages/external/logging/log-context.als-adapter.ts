@@ -14,6 +14,10 @@ export class LogContextAlsAdapter implements LogContext {
         return this.storage.run(this.nestUnder(this.fields(), fields), work);
     }
 
+    restore<T>(fields: LogFields, work: () => T): T {
+        return this.storage.run(fields, work);
+    }
+
     fields(): LogFields {
         return this.storage.getStore() ?? NO_FIELDS;
     }
