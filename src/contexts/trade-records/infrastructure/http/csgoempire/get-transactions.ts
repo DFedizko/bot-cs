@@ -23,7 +23,7 @@ export namespace GetTransactions {
 
 export type Transaction = DepositInvoiceTransaction | WithdrawalInvoiceTransaction | OtherTransaction;
 
-export type InvoiceStatus = 200 | 300 | 301 | (number & {});
+export type InvoiceStatus = 200 | 205 | 300 | 301 | 403 | (number & {});
 
 export interface TransactionBase {
     id: number;
@@ -98,7 +98,7 @@ export interface WithdrawalInvoiceMetadata {
     depositor_id?: number;
     buy_order_id?: number | null;
     reversed?: boolean;
-    above_recommended_price?: number;
+    above_recommended_price?: number | null;
     auction_highest_bid?: number;
     auction_highest_bidder?: number;
     auction_number_of_bids?: number;

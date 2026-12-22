@@ -18,6 +18,7 @@ export class TradeRecordsDaoDrizzle implements TradeRecordsDao {
     private static readonly SORT_COLUMNS: Record<TradeRecordsSortField, SQLWrapper> = {
         boughtAt: records.boughtAt,
         soldAt: records.soldAt,
+        aboveRecommended: records.purchaseAboveRecommendedBps,
         return: records.returnBps,
         dailyReturn: records.dailyReturnPpm,
     };

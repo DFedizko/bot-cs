@@ -16,7 +16,13 @@ export function TradeTableRow({ row }: TradeTableRowProps) {
             <TableCell>
                 <TradeSkin name={row.name} imageUrl={row.imageUrl} rarityName={row.rarityName} tone={row.tone} />
             </TableCell>
+            <TableCell className={NUMBER_CELL}>
+                <TradeText text={row.wearFloat} />
+            </TableCell>
             <TableCell className="text-muted">{row.origin}</TableCell>
+            <TableCell className={NUMBER_CELL}>
+                <TradeText text={row.aboveRecommended} />
+            </TableCell>
             <TableCell className={NUMBER_CELL}>
                 <TradeMoney money={row.cost} />
             </TableCell>

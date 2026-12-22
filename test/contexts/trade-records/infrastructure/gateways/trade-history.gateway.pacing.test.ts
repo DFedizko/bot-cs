@@ -6,7 +6,6 @@ import {
     TRADE_HISTORY_PACE_TIMER,
 } from "@/contexts/trade-records/external/di/trade-records.identifiers";
 import type { TimerFakeAdapter } from "@/packages/external/scheduling/timer.fake-adapter";
-import { CsgTradeHistoryHttpPaced } from "@/contexts/trade-records/infrastructure/http/csgoempire/csg-trade-history.http.paced";
 import { CsgTradeHistoryHttpFakeAdapter } from "../../external/http/csgoempire/csg-trade-history.http.fake-adapter";
 import { mp7Withdrawal } from "../../external/http/csgoempire/__mocks__/trades.mock";
 import { MP7_BOUGHT_AT, purchaseTransaction } from "../../external/http/csgoempire/__mocks__/transactions.mock";
@@ -18,7 +17,8 @@ const PURCHASES = [
     { itemId: 502, purchaseId: 602 },
     { itemId: 503, purchaseId: 603 },
 ];
-const ONE_PAGE_AND_THREE_TRADES = 4;
+const PAGE_PACE_MS = 10_000;
+const TRADE_PACE_MS = 1_000;
 
 const withThreePurchases = () => {
     const fake = new CsgTradeHistoryHttpFakeAdapter({
@@ -45,6 +45,12 @@ const trackLookupsInFlight = (fake: CsgTradeHistoryHttpFakeAdapter): number[] =>
     return inFlight;
 };
 
+const lookUpAll = async () => {
+    const history = container.get(TRADE_HISTORY_GATEWAY);
+    const { purchases } = await history.readSince(LONG_AGO);
+    await Promise.all(purchases.map(({ depositId }) => history.findPurchase(depositId)));
+};
+
 let container: Container;
 
 describe("TradeHistoryGatewayCsgAdapter pacing", () => {
@@ -55,17 +61,17 @@ describe("TradeHistoryGatewayCsgAdapter pacing", () => {
     it("Should look the purchases up one at a time", async () => {
         const inFlight = trackLookupsInFlight(withThreePurchases());
 
-        await container.get(TRADE_HISTORY_GATEWAY).readSince(LONG_AGO);
+        await lookUpAll();
 
         expect(inFlight).toEqual([1, 1, 1]);
     });
 
-    it("Should wait the pace before each request to CSGOEmpire", async () => {
+    it("Should wait longer before a page of the history than before a trade", async () => {
         withThreePurchases();
 
-        await container.get(TRADE_HISTORY_GATEWAY).readSince(LONG_AGO);
+        await lookUpAll();
 
         const timer = container.get(TRADE_HISTORY_PACE_TIMER) as TimerFakeAdapter;
-        expect(timer.delays).toEqual(Array(ONE_PAGE_AND_THREE_TRADES).fill(CsgTradeHistoryHttpPaced.PACE_MS));
+        expect(timer.delays).toEqual([PAGE_PACE_MS, TRADE_PACE_MS, TRADE_PACE_MS, TRADE_PACE_MS]);
     });
 });

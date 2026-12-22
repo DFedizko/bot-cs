@@ -56,6 +56,7 @@ const RETURN = PROFIT_CENTS / MP7_PURCHASE_CENTS;
 const CYCLE_STEPS = [
     "trade_record.opened",
     "trade_record.receiving_started",
+    "trade_record.above_recommended_reported",
     "trade_record.received",
     "trade_record.unlocked",
     "trade_record.listed",

@@ -22,6 +22,12 @@ import {
     MP7_NAME,
     MP7_PURCHASE_CENTS,
 } from "../../../external/http/csgoempire/__mocks__/transactions.mock";
+import {
+    HANDED_OVER_AT,
+    WON_AT,
+    WON_CENTS,
+    WON_PURCHASE_ID,
+} from "../../../external/http/csgoempire/__mocks__/auction-purchases.mock";
 
 const factOf = (key: string, at: number) => Fact.of({ key, at });
 
@@ -52,5 +58,19 @@ export const mp7Listed = (): TradeRecord => {
         assetId: String(MP7_ASSET_ID),
         listedCents: MP7_EXPECTED_PRICE,
     });
+    return record;
+};
+
+export const wonByBot = (): TradeRecord => {
+    const purchase = {
+        accountId: ACCOUNT_ID,
+        marketHashName: MP7_NAME,
+        wearFloat: MP7_WEAR,
+        purchaseId: WON_PURCHASE_ID,
+        purchaseCents: WON_CENTS,
+        recommendedCents: null,
+    };
+    const record = TradeRecord.open(purchase, factOf(`purchase:${WON_PURCHASE_ID}:opened`, WON_AT));
+    record.receive(factOf(`purchase:${WON_PURCHASE_ID}:received`, HANDED_OVER_AT), null);
     return record;
 };

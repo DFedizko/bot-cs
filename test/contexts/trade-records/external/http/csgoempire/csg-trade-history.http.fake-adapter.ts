@@ -16,6 +16,7 @@ export type CsgTradeHistoryScenario = {
     withdrawals?: Trade[];
     deposits?: Trade[];
     withdrawalsUnderDeposit?: [number, Trade][];
+    callsBeforeLimit?: number;
     rateLimitedCalls?: number;
 };
 
@@ -24,6 +25,7 @@ export class CsgTradeHistoryHttpFakeAdapter implements CsgTradeHistoryHttp {
     private transactions: Transaction[];
     private readonly withdrawals: Map<number, Trade>;
     private readonly deposits: Map<number, Trade>;
+    private readonly callsBeforeLimit: number;
     private rateLimitedCalls: number;
 
     constructor(scenario: CsgTradeHistoryScenario = {}) {
@@ -34,6 +36,7 @@ export class CsgTradeHistoryHttpFakeAdapter implements CsgTradeHistoryHttp {
             ...(scenario.withdrawalsUnderDeposit ?? []),
         ]);
         this.deposits = new Map((scenario.deposits ?? []).map((trade) => [trade.id, trade]));
+        this.callsBeforeLimit = scenario.callsBeforeLimit ?? 0;
         this.rateLimitedCalls = scenario.rateLimitedCalls ?? 0;
     }
 
@@ -41,6 +44,11 @@ export class CsgTradeHistoryHttpFakeAdapter implements CsgTradeHistoryHttp {
         this.transactions = [...this.transactions, ...structuredClone(transactions)].toSorted(
             (newer, older) => older.timestamp_raw - newer.timestamp_raw,
         );
+    }
+
+    replaceWith(...transactions: Transaction[]): void {
+        this.transactions = [];
+        this.append(...transactions);
     }
 
     async getTransactions({ page }: GetTransactions.Request): Promise<GetTransactions.Response> {
@@ -56,7 +64,7 @@ export class CsgTradeHistoryHttpFakeAdapter implements CsgTradeHistoryHttp {
 
     private answer(call: string): void {
         this.calls.push(call);
-        if (this.rateLimitedCalls === 0) return;
+        if (this.calls.length <= this.callsBeforeLimit || this.rateLimitedCalls === 0) return;
         this.rateLimitedCalls -= 1;
         throw new HttpError({ code: "TOO_MANY_REQUESTS", status: HttpStatus.TOO_MANY_REQUESTS });
     }

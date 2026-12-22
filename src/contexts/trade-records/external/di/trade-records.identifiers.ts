@@ -1,6 +1,8 @@
 import { identifier } from "@/packages/external/di/identifier";
 import type { CommandHandler } from "@/packages/building-blocks/command-handler";
 import type { RecordPurchaseCommand } from "../../application/record-purchase/record-purchase.command";
+import type { RecordPurchaseReversalCommand } from "../../application/record-purchase-reversal/record-purchase-reversal.command";
+import type { RecordAboveRecommendedCommand } from "../../application/record-above-recommended/record-above-recommended.command";
 import type { RecordReceiptCommand } from "../../application/record-receipt/record-receipt.command";
 import type { RecordListingCommand } from "../../application/record-listing/record-listing.command";
 import type { RecordSaleCommand } from "../../application/record-sale/record-sale.command";
@@ -54,6 +56,12 @@ export const TRADE_RECORD_TIMER = identifier<Timer>("TradeRecordTimer");
 export const TRADE_RECORD_COMMAND_QUEUE = identifier<DeferredCommandQueueInProcess>("TradeRecordCommandQueue");
 export const TRADE_RECORD_FAILURES = identifier<DeferredCommandFailures>("TradeRecordFailures");
 export const RECORD_PURCHASE_HANDLER = identifier<CommandHandler<RecordPurchaseCommand>>("RecordPurchaseHandler");
+export const ABOVE_RECOMMENDED_HANDLER = identifier<CommandHandler<RecordAboveRecommendedCommand>>(
+    "RecordAboveRecommendedHandler",
+);
+export const PURCHASE_REVERSAL_HANDLER = identifier<CommandHandler<RecordPurchaseReversalCommand>>(
+    "RecordPurchaseReversalHandler",
+);
 export const RECORD_RECEIPT_HANDLER = identifier<CommandHandler<RecordReceiptCommand>>("RecordReceiptHandler");
 export const RECORD_LISTING_HANDLER = identifier<CommandHandler<RecordListingCommand>>("RecordListingHandler");
 export const RECORD_SALE_HANDLER = identifier<CommandHandler<RecordSaleCommand>>("RecordSaleHandler");
@@ -69,7 +77,6 @@ export const PURCHASE_ATTEMPTS_DAO = identifier<PurchaseAttemptsDao>("TradeRecor
 export const SET_COST_HANDLER = identifier<CommandHandler<SetCostCommand>>("SetCostHandler");
 export const WRITE_NOTES_HANDLER = identifier<CommandHandler<WriteNotesCommand>>("WriteNotesHandler");
 export const CSG_TRADE_HISTORY_HTTP = identifier<CsgTradeHistoryHttp>("CsgTradeHistoryHttp");
-export const TRADE_HISTORY_BACKOFF = identifier<RetryPolicy>("TradeHistoryBackoff");
 export const TRADE_HISTORY_GATEWAY = identifier<TradeHistoryGateway>("TradeHistoryGateway");
 export const TRADE_RECORD_SYNC_CURSORS_DAO = identifier<SyncCursorsDao>("TradeRecordSyncCursorsDao");
 export const TRADES_RECONCILER = identifier<TradesReconciler>("TradesReconciler");

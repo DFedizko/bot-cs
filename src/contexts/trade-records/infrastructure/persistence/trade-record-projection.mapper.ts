@@ -17,6 +17,7 @@ export class TradeRecordProjectionMapper {
             depositId: record.depositId,
             purchaseCents: record.purchaseCents,
             purchaseRecommendedCents: record.recommendedCents,
+            purchaseAboveRecommendedBps: record.aboveRecommendedBps,
             listedCents: record.listedCents,
             saleCents: record.saleCents,
             creditedCents: record.creditedCents,

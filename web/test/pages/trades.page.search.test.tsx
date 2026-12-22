@@ -8,12 +8,15 @@ import { bodyRows, renderTrades, rowWith, tradesTable } from "./__builders__/ren
 const TRADE_RECORDS_PATH = "/trade-records";
 const MAIN_ACCOUNT_ID = "6528461";
 const KARAMBIT = "★ Karambit | Doppler (Factory New)";
+const MOST_ABOVE_RECOMMENDED = "+2.15%";
 const NAME_TAG = "Name Tag";
 
 const lastListQuery = (urls: Array<URL>) =>
     urls.filter(({ pathname }) => pathname === TRADE_RECORDS_PATH).at(-1)?.searchParams;
 
 const returnHeader = () => within(tradesTable()).getByRole("columnheader", { name: /Return/ });
+
+const percentOffHeader = () => within(tradesTable()).getByRole("columnheader", { name: "% off" });
 
 describe("TradesPage filters, sorting and pages", () => {
     afterEach(() => mswServer.events.removeAllListeners());
@@ -76,6 +79,16 @@ describe("TradesPage filters, sorting and pages", () => {
 
         await waitFor(() => expect(returnHeader()).toHaveAttribute("aria-sort", "descending"));
         expect(router.state.location.search).toEqual({ sort: "return" });
+    });
+
+    it("Should sort by % off from its column header, the furthest above recommended first", async () => {
+        const user = userEvent.setup();
+        const { router } = await renderTrades();
+
+        await user.click(within(percentOffHeader()).getByRole("button"));
+
+        await waitFor(() => expect(bodyRows()[0]).toHaveTextContent(MOST_ABOVE_RECOMMENDED));
+        expect(router.state.location.search).toEqual({ sort: "aboveRecommended" });
     });
 
     it("Should flip the order when the sorted column is clicked again", async () => {

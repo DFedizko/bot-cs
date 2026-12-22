@@ -36,6 +36,13 @@
             "when": 1797893790677,
             "tag": "0004_record_each_bot_attempt",
             "breakpoints": true
+        },
+        {
+            "idx": 5,
+            "version": "6",
+            "when": 1797900588327,
+            "tag": "0005_add_above_recommended_at_purchase",
+            "breakpoints": true
         }
     ]
 }

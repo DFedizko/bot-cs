@@ -1,3 +1,16 @@
+export type PurchaseInvoice = {
+    invoiceId: number;
+    depositId: number;
+    aboveRecommendedBps: number | null;
+    boughtAt: number;
+};
+
+export type PurchaseReversal = {
+    invoiceId: number;
+    depositId: number;
+    reversedAt: number;
+};
+
 export type HistoricalPurchase = {
     purchaseId: number;
     depositId: number;
@@ -5,7 +18,6 @@ export type HistoricalPurchase = {
     wearFloat: number | null;
     purchaseCents: number;
     recommendedCents: number | null;
-    boughtAt: number;
     receivedAt: number | null;
 };
 
@@ -17,7 +29,8 @@ export type HistoricalCredit = {
 };
 
 export type TradeHistory = {
-    purchases: HistoricalPurchase[];
+    purchases: PurchaseInvoice[];
+    reversals: PurchaseReversal[];
     credits: HistoricalCredit[];
     syncedUntil: number;
 };
@@ -30,11 +43,16 @@ export type HistoricalSale = {
     reversalWindowEndsAt: number | null;
 };
 
-export interface TradeHistoryGateway extends TradeHistoryGateway.ReadSince, TradeHistoryGateway.FindSale {}
+export interface TradeHistoryGateway
+    extends TradeHistoryGateway.ReadSince, TradeHistoryGateway.FindPurchase, TradeHistoryGateway.FindSale {}
 
 export namespace TradeHistoryGateway {
     export interface ReadSince {
         readSince(since: number): Promise<TradeHistory>;
+    }
+
+    export interface FindPurchase {
+        findPurchase(depositId: number): Promise<HistoricalPurchase | undefined>;
     }
 
     export interface FindSale {

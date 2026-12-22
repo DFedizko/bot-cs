@@ -53,9 +53,19 @@ export class TradesReconciler {
         return stoppedAt ?? this.ports.clock.now() - TradesReconciler.FIRST_LOOKBACK_MS;
     }
 
-    private async missingFacts(accountId: number, { purchases, credits }: TradeHistory): Promise<Command[]> {
-        const bought = await Promise.all(purchases.map((purchase) => this.ports.purchases.of(accountId, purchase)));
-        const sold = await Promise.all(credits.map((credit) => this.ports.sales.of(credit)));
-        return [...bought.flat(), ...sold.flat()];
+    private async missingFacts(accountId: number, { purchases, reversals, credits }: TradeHistory): Promise<Command[]> {
+        const { purchases: bought, sales } = this.ports;
+        return [
+            ...(await this.oneByOne(purchases, (purchase) => bought.of(accountId, purchase))),
+            ...(await this.oneByOne(reversals, (reversal) => bought.ofReversal(reversal))),
+            ...(await this.oneByOne(credits, (credit) => sales.of(credit))),
+        ];
+    }
+
+    private oneByOne<T>(items: T[], factsOf: (item: T) => Promise<Command[]>): Promise<Command[]> {
+        return items.reduce<Promise<Command[]>>(
+            async (previous, item) => [...(await previous), ...(await factsOf(item))],
+            Promise.resolve([]),
+        );
     }
 }

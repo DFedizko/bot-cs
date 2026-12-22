@@ -10,7 +10,9 @@ export type TradeRecord = {
     marketHashName: string;
     status: TradeStatus;
     origin: TradeOrigin;
+    wearFloat: number | null;
     costCents: number | null;
+    aboveRecommendedBps: number | null;
     saleCents: number | null;
     profitCents: number | null;
     returnBps: number | null;

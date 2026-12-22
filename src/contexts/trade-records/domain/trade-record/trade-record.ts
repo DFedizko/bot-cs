@@ -3,13 +3,15 @@ import type { Fact } from "@/packages/building-blocks/fact";
 import { TradeRecordId } from "./trade-record-id";
 import { TradeRecordOrigin } from "./trade-record-origin";
 import type { TradeRecordState } from "./trade-record-state";
-import { NEXT_STATUSES, TradeRecordStatus } from "./trade-record-status";
+import { HELD_STATUSES, NEXT_STATUSES, TradeRecordStatus } from "./trade-record-status";
 import { TradeRecordEvolution } from "./trade-record-evolution";
 import { InvalidTradeRecordTransitionError } from "./errors/invalid-trade-record-transition.error";
+import { FractionalBasisPointsError } from "./errors/fractional-basis-points.error";
 import { NegativeCentsError } from "./errors/negative-cents.error";
 import { TradeRecordNotOpenedError } from "./errors/trade-record-not-opened.error";
 import type { TradeRecordEvent } from "./events/trade-record.event";
 import { TradeRecordOpenedEvent, type TradeRecordOpenedPayload } from "./events/trade-record-opened.event";
+import { TradeRecordAboveRecommendedReportedEvent } from "./events/trade-record-above-recommended-reported.event";
 import { TradeRecordReceivingStartedEvent } from "./events/trade-record-receiving-started.event";
 import { TradeRecordReceivedEvent } from "./events/trade-record-received.event";
 import { TradeRecordUnlockedEvent } from "./events/trade-record-unlocked.event";
@@ -103,6 +105,14 @@ export class TradeRecord extends EventSourcedAggregateRoot<TradeRecordId, TradeR
         return { ...this.state, id: this.id.getValue(), version: this.getVersion() };
     }
 
+    reportAboveRecommended(fact: Fact, aboveRecommendedBps: number): void {
+        if (this.hasRecorded(fact)) return;
+        if (!Number.isInteger(aboveRecommendedBps))
+            throw new FractionalBasisPointsError("above recommended at purchase", aboveRecommendedBps);
+        const reported = { factKey: fact.getKey(), aboveRecommendedBps };
+        this.recordThat(new TradeRecordAboveRecommendedReportedEvent(this.id, reported, fact.getAt().getValue()));
+    }
+
     startReceiving(fact: Fact): void {
         this.transition(fact, TradeRecordStatus.RECEIVING, () => {
             return new TradeRecordReceivingStartedEvent(this.id, { factKey: fact.getKey() }, fact.getAt().getValue());
@@ -188,6 +198,13 @@ export class TradeRecord extends EventSourcedAggregateRoot<TradeRecordId, TradeR
         this.transition(fact, TradeRecordStatus.REVERSED, () => {
             return new TradeRecordReversedEvent(this.id, { factKey: fact.getKey() }, fact.getAt().getValue());
         });
+    }
+
+    reversePurchase(fact: Fact): void {
+        if (this.hasRecorded(fact)) return;
+        if (!HELD_STATUSES.includes(this.state.status))
+            throw new InvalidTradeRecordTransitionError(this.state.status, TradeRecordStatus.REVERSED, fact.getKey());
+        this.recordThat(new TradeRecordReversedEvent(this.id, { factKey: fact.getKey() }, fact.getAt().getValue()));
     }
 
     cancel(fact: Fact): void {

@@ -13,6 +13,7 @@ export type TradeRecordRow = {
     depositId: number | null;
     purchaseCents: number | null;
     purchaseRecommendedCents: number | null;
+    purchaseAboveRecommendedBps: number | null;
     listedCents: number | null;
     saleCents: number | null;
     creditedCents: number | null;

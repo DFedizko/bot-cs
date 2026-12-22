@@ -8,10 +8,7 @@ import { testContainer } from "@/__builders__/test-container.builder";
 import {
     CSG_TRADE_HISTORY_HTTP,
     TRADE_HISTORY_GATEWAY,
-    TRADE_RECORD_TIMER,
 } from "@/contexts/trade-records/external/di/trade-records.identifiers";
-import type { TimerFakeAdapter } from "@/packages/external/scheduling/timer.fake-adapter";
-import { HttpError } from "@/packages/infrastructure/http/errors/http.error";
 import {
     CsgTradeHistoryHttpFakeAdapter,
     type CsgTradeHistoryScenario,
@@ -29,6 +26,12 @@ import {
     mp7Withdrawal,
 } from "../../external/http/csgoempire/__mocks__/trades.mock";
 import {
+    auctionWin,
+    declinedBids,
+    reversedPurchase,
+    WON_AT,
+} from "../../external/http/csgoempire/__mocks__/auction-purchases.mock";
+import {
     creditTransaction,
     MP7_ASSET_ID,
     MP7_BOUGHT_AT,
@@ -37,6 +40,7 @@ import {
     MP7_ITEM_ID_WHEN_BOUGHT,
     MP7_NAME,
     MP7_PURCHASE_CENTS,
+    MP7_PURCHASE_INVOICE_ID,
     outbidTransaction,
     partialCreditTransaction,
     pendingPurchaseTransaction,
@@ -45,10 +49,10 @@ import {
 } from "../../external/http/csgoempire/__mocks__/transactions.mock";
 
 const LONG_AGO = 0;
+const AFTER_THE_WIN = WON_AT + 3_600_000;
+const MP7_ABOVE_RECOMMENDED_BPS = -373;
 const UNKNOWN_DEPOSIT_ID = 1;
 const PAGE_SIZE = 20;
-const RATE_LIMITED_TWICE = 2;
-const ALWAYS_RATE_LIMITED = 100;
 const PENDING_AT = MP7_CREDITED_AT - 1;
 const SUGGESTED_IN_CENTS_BY_MISTAKE = 44;
 const ANOTHER_ITEM_ID = 302266626;
@@ -67,74 +71,23 @@ describe("TradeHistoryGatewayCsgAdapter", () => {
     });
 
     describe("readSince", () => {
-        it("Should read a completed purchase with the details of its withdrawal", async () => {
-            withHistory({ transactions: [purchaseTransaction()], withdrawals: [mp7Withdrawal()] });
+        it("Should read a completed purchase from its invoice", async () => {
+            withHistory({ transactions: [purchaseTransaction()] });
 
             const { purchases } = await container.get(TRADE_HISTORY_GATEWAY).readSince(LONG_AGO);
 
             expect(purchases).toEqual([
                 {
-                    purchaseId: MP7_PURCHASE_ID,
+                    invoiceId: MP7_PURCHASE_INVOICE_ID,
                     depositId: MP7_ITEM_ID_WHEN_BOUGHT,
-                    marketHashName: MP7_NAME,
-                    wearFloat: MP7_WEAR,
-                    purchaseCents: MP7_PURCHASE_CENTS,
-                    recommendedCents: MP7_RECOMMENDED_CENTS,
+                    aboveRecommendedBps: MP7_ABOVE_RECOMMENDED_BPS,
                     boughtAt: MP7_BOUGHT_AT,
-                    receivedAt: MP7_RECEIVED_AT,
                 },
             ]);
         });
 
-        it("Should leave unknown a recommended price implausible next to the price paid", async () => {
-            const withdrawal = mp7Withdrawal();
-            const item = { ...withdrawal.item, suggested_price: SUGGESTED_IN_CENTS_BY_MISTAKE };
-            withHistory({ transactions: [purchaseTransaction()], withdrawals: [mp7Withdrawal({ item })] });
-
-            const { purchases } = await container.get(TRADE_HISTORY_GATEWAY).readSince(LONG_AGO);
-
-            expect(purchases).toEqual([expect.objectContaining({ recommendedCents: null })]);
-        });
-
-        it("Should alert a withdrawal whose item is not the deposit its invoice names", async () => {
-            const withdrawal = mp7Withdrawal({ item_id: ANOTHER_ITEM_ID });
-            withHistory({
-                transactions: [purchaseTransaction()],
-                withdrawalsUnderDeposit: [[MP7_ITEM_ID_WHEN_BOUGHT, withdrawal]],
-            });
-
-            await container.get(TRADE_HISTORY_GATEWAY).readSince(LONG_AGO);
-
-            expect(alertsOf(container, TRADE_RECORD_ALERT)).toEqual([
-                expect.objectContaining({
-                    event: TRADE_RECORD_LOG_EVENTS.INVOICE_MISMATCH,
-                    fields: expect.objectContaining({ itemId: ANOTHER_ITEM_ID, depositId: MP7_ITEM_ID_WHEN_BOUGHT }),
-                }),
-            ]);
-        });
-
-        it("Should keep the deposit its invoice names when the withdrawal names another item", async () => {
-            const withdrawal = mp7Withdrawal({ item_id: ANOTHER_ITEM_ID });
-            withHistory({
-                transactions: [purchaseTransaction()],
-                withdrawalsUnderDeposit: [[MP7_ITEM_ID_WHEN_BOUGHT, withdrawal]],
-            });
-
-            const { purchases } = await container.get(TRADE_HISTORY_GATEWAY).readSince(LONG_AGO);
-
-            expect(purchases).toEqual([expect.objectContaining({ depositId: MP7_ITEM_ID_WHEN_BOUGHT })]);
-        });
-
-        it("Should not alert a withdrawal whose item is the deposit its invoice names", async () => {
-            withHistory({ transactions: [purchaseTransaction()], withdrawals: [mp7Withdrawal()] });
-
-            await container.get(TRADE_HISTORY_GATEWAY).readSince(LONG_AGO);
-
-            expect(alertsOf(container, TRADE_RECORD_ALERT)).toEqual([]);
-        });
-
-        it("Should ignore outbid bids, tips and purchases CSGOEmpire no longer finds", async () => {
-            withHistory({ transactions: [outbidTransaction(), tipTransaction(), purchaseTransaction()] });
+        it("Should ignore outbid bids and tips", async () => {
+            withHistory({ transactions: [outbidTransaction(), tipTransaction()] });
 
             const history = await container.get(TRADE_HISTORY_GATEWAY).readSince(LONG_AGO);
 
@@ -189,6 +142,23 @@ describe("TradeHistoryGatewayCsgAdapter", () => {
             expect(syncedUntil).toBe(PENDING_AT);
         });
 
+        it("Should not sync past a purchase still in its reversal window", async () => {
+            withHistory({ transactions: [auctionWin(), tipTransaction(), creditTransaction({ at: AFTER_THE_WIN })] });
+
+            const { syncedUntil } = await container.get(TRADE_HISTORY_GATEWAY).readSince(LONG_AGO);
+
+            expect(syncedUntil).toBe(WON_AT);
+        });
+
+        it("Should sync past declined and reversed purchases, which never change again", async () => {
+            const settled = [...declinedBids(), ...reversedPurchase()];
+            withHistory({ transactions: [...settled, creditTransaction({ at: AFTER_THE_WIN })] });
+
+            const { syncedUntil } = await container.get(TRADE_HISTORY_GATEWAY).readSince(LONG_AGO);
+
+            expect(syncedUntil).toBe(AFTER_THE_WIN);
+        });
+
         it("Should keep the cursor when nothing new happened", async () => {
             withHistory({});
 
@@ -196,20 +166,74 @@ describe("TradeHistoryGatewayCsgAdapter", () => {
 
             expect(syncedUntil).toBe(MP7_CREDITED_AT);
         });
+    });
 
-        it("Should back off and try again while CSGOEmpire rate limits the account", async () => {
-            withHistory({ transactions: [creditTransaction()], rateLimitedCalls: RATE_LIMITED_TWICE });
+    describe("findPurchase", () => {
+        it("Should read the details of the withdrawal of a purchase", async () => {
+            withHistory({ withdrawals: [mp7Withdrawal()] });
 
-            const { credits } = await container.get(TRADE_HISTORY_GATEWAY).readSince(LONG_AGO);
+            const purchase = await container.get(TRADE_HISTORY_GATEWAY).findPurchase(MP7_ITEM_ID_WHEN_BOUGHT);
 
-            const timer = container.get(TRADE_RECORD_TIMER) as TimerFakeAdapter;
-            expect({ credits: credits.length, waits: timer.delays }).toEqual({ credits: 1, waits: [1_000, 2_000] });
+            expect(purchase).toEqual({
+                purchaseId: MP7_PURCHASE_ID,
+                depositId: MP7_ITEM_ID_WHEN_BOUGHT,
+                marketHashName: MP7_NAME,
+                wearFloat: MP7_WEAR,
+                purchaseCents: MP7_PURCHASE_CENTS,
+                recommendedCents: MP7_RECOMMENDED_CENTS,
+                receivedAt: MP7_RECEIVED_AT,
+            });
         });
 
-        it("Should give up when the rate limit never ends", async () => {
-            withHistory({ rateLimitedCalls: ALWAYS_RATE_LIMITED });
+        it("Should leave unknown a recommended price implausible next to the price paid", async () => {
+            const withdrawal = mp7Withdrawal();
+            const item = { ...withdrawal.item, suggested_price: SUGGESTED_IN_CENTS_BY_MISTAKE };
+            withHistory({ withdrawals: [mp7Withdrawal({ item })] });
 
-            await expect(container.get(TRADE_HISTORY_GATEWAY).readSince(LONG_AGO)).rejects.toBeInstanceOf(HttpError);
+            const purchase = await container.get(TRADE_HISTORY_GATEWAY).findPurchase(MP7_ITEM_ID_WHEN_BOUGHT);
+
+            expect(purchase).toEqual(expect.objectContaining({ recommendedCents: null }));
+        });
+
+        it("Should alert a withdrawal whose item is not the deposit its invoice names", async () => {
+            const withdrawal = mp7Withdrawal({ item_id: ANOTHER_ITEM_ID });
+            withHistory({
+                withdrawalsUnderDeposit: [[MP7_ITEM_ID_WHEN_BOUGHT, withdrawal]],
+            });
+
+            await container.get(TRADE_HISTORY_GATEWAY).findPurchase(MP7_ITEM_ID_WHEN_BOUGHT);
+
+            expect(alertsOf(container, TRADE_RECORD_ALERT)).toEqual([
+                expect.objectContaining({
+                    event: TRADE_RECORD_LOG_EVENTS.INVOICE_MISMATCH,
+                    fields: expect.objectContaining({ itemId: ANOTHER_ITEM_ID, depositId: MP7_ITEM_ID_WHEN_BOUGHT }),
+                }),
+            ]);
+        });
+
+        it("Should keep the deposit its invoice names when the withdrawal names another item", async () => {
+            const withdrawal = mp7Withdrawal({ item_id: ANOTHER_ITEM_ID });
+            withHistory({
+                withdrawalsUnderDeposit: [[MP7_ITEM_ID_WHEN_BOUGHT, withdrawal]],
+            });
+
+            const purchase = await container.get(TRADE_HISTORY_GATEWAY).findPurchase(MP7_ITEM_ID_WHEN_BOUGHT);
+
+            expect(purchase).toEqual(expect.objectContaining({ depositId: MP7_ITEM_ID_WHEN_BOUGHT }));
+        });
+
+        it("Should not alert a withdrawal whose item is the deposit its invoice names", async () => {
+            withHistory({ withdrawals: [mp7Withdrawal()] });
+
+            await container.get(TRADE_HISTORY_GATEWAY).findPurchase(MP7_ITEM_ID_WHEN_BOUGHT);
+
+            expect(alertsOf(container, TRADE_RECORD_ALERT)).toEqual([]);
+        });
+
+        it("Should find no purchase for a deposit CSGOEmpire does not know", async () => {
+            withHistory({});
+
+            expect(await container.get(TRADE_HISTORY_GATEWAY).findPurchase(UNKNOWN_DEPOSIT_ID)).toBeUndefined();
         });
     });
 
