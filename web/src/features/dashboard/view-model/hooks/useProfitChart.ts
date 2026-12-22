@@ -39,6 +39,7 @@ export function useProfitChart({ service, accountId, request, currency, summary 
         bucketLabel: BUCKET_SIZE_LABELS[data?.bucketSize ?? DEFAULT_BUCKET],
         zeroOffset: findZeroOffset(values),
         lineTone: toLineTone(values),
+        currency: data?.currency ?? currency,
         retry: () => void refetch(),
     };
 }

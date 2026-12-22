@@ -52,6 +52,7 @@ export function useCapitalForecast({ service, accountId, request, months, curren
         months: String(months),
         monthOptions: FORECAST_MONTH_OPTIONS,
         selectMonths: (value: string) => onMonthsChange(readForecastMonths(value)),
+        currency: data?.currency ?? currency,
         retry: () => void refetch(),
     };
 }
