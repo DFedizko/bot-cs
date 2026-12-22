@@ -1,12 +1,18 @@
 import type { Command } from "@/packages/building-blocks/command";
-import { TradeRecordStatus } from "../../domain/trade-record/trade-record-status";
+import { HELD_STATUSES, TradeRecordStatus } from "../../domain/trade-record/trade-record-status";
 import type { TradeRecord } from "../../domain/trade-record/trade-record";
 import { RecordPurchaseCommand } from "../record-purchase/record-purchase.command";
 import { RecordAboveRecommendedCommand } from "../record-above-recommended/record-above-recommended.command";
+import { RecordPurchaseReversalCommand } from "../record-purchase-reversal/record-purchase-reversal.command";
 import { RecordReceiptCommand } from "../record-receipt/record-receipt.command";
 import type { TradeRecordRepository } from "../trade-record.repository";
 import type { FailedPurchasesDao } from "./failed-purchases.dao";
-import type { HistoricalPurchase, PurchaseInvoice, TradeHistoryGateway } from "./trade-history.gateway";
+import type {
+    HistoricalPurchase,
+    PurchaseInvoice,
+    PurchaseReversal,
+    TradeHistoryGateway,
+} from "./trade-history.gateway";
 
 export class MissingPurchaseFacts {
     private static readonly AWAITING_RECEIPT = [TradeRecordStatus.BOUGHT, TradeRecordStatus.RECEIVING];
@@ -28,10 +34,18 @@ export class MissingPurchaseFacts {
         return this.aboveRecommendedOf(record, purchaseId, invoice);
     }
 
+    async ofReversal({ invoiceId, depositId, reversedAt }: PurchaseReversal): Promise<Command[]> {
+        const purchaseId =
+            this.purchaseIds.get(invoiceId) ?? (await this.findPurchase(invoiceId, depositId))?.purchaseId;
+        if (purchaseId === undefined) return [];
+        const record = await this.records.findByPurchaseId(purchaseId);
+        if (!record || !HELD_STATUSES.includes(record.getStatus())) return [];
+        return [new RecordPurchaseReversalCommand({ purchaseId, at: reversedAt })];
+    }
+
     private async lookUp(accountId: number, invoice: PurchaseInvoice): Promise<Command[]> {
-        const purchase = await this.history.findPurchase(invoice.depositId);
+        const purchase = await this.findPurchase(invoice.invoiceId, invoice.depositId);
         if (!purchase) return [];
-        this.purchaseIds.set(invoice.invoiceId, purchase.purchaseId);
         const record = await this.records.findByPurchaseId(purchase.purchaseId);
         if (!record && (await this.failedPurchases.holds(purchase.purchaseId))) return [];
         return [
@@ -39,6 +53,12 @@ export class MissingPurchaseFacts {
             ...this.aboveRecommendedOf(record, purchase.purchaseId, invoice),
             ...(this.awaitsReceipt(record) ? this.receiptOf(purchase) : []),
         ];
+    }
+
+    private async findPurchase(invoiceId: number, depositId: number): Promise<HistoricalPurchase | undefined> {
+        const purchase = await this.history.findPurchase(depositId);
+        if (purchase) this.purchaseIds.set(invoiceId, purchase.purchaseId);
+        return purchase;
     }
 
     private purchaseOf(accountId: number, purchase: HistoricalPurchase, { boughtAt }: PurchaseInvoice): Command {

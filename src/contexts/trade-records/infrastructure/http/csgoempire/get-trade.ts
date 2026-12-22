@@ -40,8 +40,8 @@ export interface TradeItem {
 export interface TradeMetadata {
     expires_at?: number;
     seller_clicked_send_at?: number;
-    completed_but_reversible_at?: number;
-    trade_protection_end_at?: number;
+    completed_but_reversible_at?: number | null;
+    trade_protection_end_at?: number | null;
     verified_as_accepted_by_automation?: boolean;
     item_inspected?: boolean;
     auction_highest_bid?: number;

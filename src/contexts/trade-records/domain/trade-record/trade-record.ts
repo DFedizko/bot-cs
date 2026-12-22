@@ -3,7 +3,7 @@ import type { Fact } from "@/packages/building-blocks/fact";
 import { TradeRecordId } from "./trade-record-id";
 import { TradeRecordOrigin } from "./trade-record-origin";
 import type { TradeRecordState } from "./trade-record-state";
-import { NEXT_STATUSES, TradeRecordStatus } from "./trade-record-status";
+import { HELD_STATUSES, NEXT_STATUSES, TradeRecordStatus } from "./trade-record-status";
 import { TradeRecordEvolution } from "./trade-record-evolution";
 import { InvalidTradeRecordTransitionError } from "./errors/invalid-trade-record-transition.error";
 import { FractionalBasisPointsError } from "./errors/fractional-basis-points.error";
@@ -198,6 +198,13 @@ export class TradeRecord extends EventSourcedAggregateRoot<TradeRecordId, TradeR
         this.transition(fact, TradeRecordStatus.REVERSED, () => {
             return new TradeRecordReversedEvent(this.id, { factKey: fact.getKey() }, fact.getAt().getValue());
         });
+    }
+
+    reversePurchase(fact: Fact): void {
+        if (this.hasRecorded(fact)) return;
+        if (!HELD_STATUSES.includes(this.state.status))
+            throw new InvalidTradeRecordTransitionError(this.state.status, TradeRecordStatus.REVERSED, fact.getKey());
+        this.recordThat(new TradeRecordReversedEvent(this.id, { factKey: fact.getKey() }, fact.getAt().getValue()));
     }
 
     cancel(fact: Fact): void {

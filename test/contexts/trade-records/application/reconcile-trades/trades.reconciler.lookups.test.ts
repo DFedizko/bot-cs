@@ -1,7 +1,9 @@
 import type { Container } from "inversify";
 import { testContainer } from "@/__builders__/test-container.builder";
+import { DATABASE } from "@/packages/external/database/database.identifiers";
 import { CLOCK } from "@/packages/external/di/packages.identifiers";
 import {
+    TRADE_RECORD_EVENTS_DAO,
     TRADE_RECORD_FAILED_EVENTS_DAO,
     TRADES_RECONCILER,
 } from "@/contexts/trade-records/external/di/trade-records.identifiers";
@@ -11,6 +13,7 @@ import {
     auctionWin,
     fixedPricePurchase,
     sentWithdrawal,
+    settledWin,
     WON_ABOVE_RECOMMENDED_BPS,
     WON_AT,
     WON_CENTS,
@@ -28,6 +31,8 @@ const HISTORY_READ = "transactions:1";
 const PURCHASE_LOOKUP = `withdrawal:${WON_DEPOSIT_ID}`;
 
 const reconcile = () => container.get(TRADES_RECONCILER).reconcile(ACCOUNT_ID);
+
+const recordedEvents = () => container.get(TRADE_RECORD_EVENTS_DAO).readAll();
 
 const secondRunCalls = async (scenario: CsgTradeHistoryScenario): Promise<string[]> => {
     const history = withHistory(container, scenario);
@@ -73,6 +78,35 @@ describe("TradesReconciler purchase lookups", () => {
         const calls = await secondRunCalls({ transactions: [transaction], withdrawals: [wonWithdrawal()] });
 
         expect(calls).toEqual([HISTORY_READ]);
+    });
+
+    it("Should add nothing when a recorded purchase settles", async () => {
+        const history = withHistory(container, { transactions: [auctionWin()], withdrawals: [wonWithdrawal()] });
+        await reconcile();
+        const recorded = await recordedEvents();
+        history.replaceWith(settledWin());
+
+        await reconcile();
+
+        expect(await recordedEvents()).toEqual(recorded);
+    });
+
+    it("Should add nothing after a restart, looking the purchase up once", async () => {
+        const scenario = { transactions: [auctionWin()], withdrawals: [wonWithdrawal()] };
+        withHistory(container, scenario);
+        await reconcile();
+        const recorded = await recordedEvents();
+        const database = container.get(DATABASE);
+        container = testContainer();
+        container.rebind(DATABASE).toConstantValue(database);
+        const history = withHistory(container, scenario);
+
+        await reconcile();
+
+        expect({ events: await recordedEvents(), calls: history.calls }).toEqual({
+            events: recorded,
+            calls: [HISTORY_READ, PURCHASE_LOOKUP],
+        });
     });
 
     it("Should look up again a purchase whose item has not arrived", async () => {

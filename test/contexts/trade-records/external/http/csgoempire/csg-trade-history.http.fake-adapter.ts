@@ -43,6 +43,11 @@ export class CsgTradeHistoryHttpFakeAdapter implements CsgTradeHistoryHttp {
         );
     }
 
+    replaceWith(...transactions: Transaction[]): void {
+        this.transactions = [];
+        this.append(...transactions);
+    }
+
     async getTransactions({ page }: GetTransactions.Request): Promise<GetTransactions.Response> {
         this.answer(`transactions:${page}`);
         return structuredClone(transactionsPage(this.transactions, page));

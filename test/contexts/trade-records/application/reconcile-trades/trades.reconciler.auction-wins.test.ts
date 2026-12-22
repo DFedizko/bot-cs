@@ -21,6 +21,7 @@ import {
     WON_CENTS,
     WON_PURCHASE_ID,
     wonWithdrawal,
+    wonWithoutHandover,
 } from "../../external/http/csgoempire/__mocks__/auction-purchases.mock";
 import { ACCOUNT_ID } from "../../external/http/csgoempire/__mocks__/transactions.mock";
 import { withHistory, wonByBot } from "./__builders__/reconciled-records.builder";
@@ -111,6 +112,21 @@ describe("TradesReconciler auction wins", () => {
         const [row] = await projectionOf(container);
         expect(row).toMatchObject({ status: TradeRecordStatus.TRADE_LOCKED, receivedAt: HANDED_OVER_AT });
     });
+
+    it.each([{}, { completed_but_reversible_at: null }])(
+        "Should leave the receipt unknown while CSGOEmpire reports the handover as %j",
+        async (handedOver) => {
+            withHistory(container, {
+                transactions: [auctionWin()],
+                withdrawals: [wonWithoutHandover(handedOver)],
+            });
+
+            await reconcile();
+
+            const [row] = await projectionOf(container);
+            expect(row).toMatchObject({ status: TradeRecordStatus.RECEIVING, receivedAt: null });
+        },
+    );
 
     it("Should not take an item the seller only sent as received", async () => {
         withHistory(container, { transactions: [auctionWin()], withdrawals: [sentWithdrawal()] });

@@ -5,6 +5,7 @@ import type { Clock } from "@/packages/application/clock";
 import type { TradeRecordRepository } from "../../application/trade-record.repository";
 import { RecordPurchaseCommandHandler } from "../../application/record-purchase/record-purchase.command-handler";
 import { RecordAboveRecommendedCommandHandler } from "../../application/record-above-recommended/record-above-recommended.command-handler";
+import { RecordPurchaseReversalCommandHandler } from "../../application/record-purchase-reversal/record-purchase-reversal.command-handler";
 import { RecordReceiptCommandHandler } from "../../application/record-receipt/record-receipt.command-handler";
 import { RecordListingCommandHandler } from "../../application/record-listing/record-listing.command-handler";
 import { RecordSaleCommandHandler } from "../../application/record-sale/record-sale.command-handler";
@@ -23,6 +24,7 @@ import type { ProjectionRebuilder } from "../../application/rebuild-projection/p
 import { RebuildProjectionCommandHandler } from "../../application/rebuild-projection/rebuild-projection.command-handler";
 import {
     ABOVE_RECOMMENDED_HANDLER,
+    PURCHASE_REVERSAL_HANDLER,
     REBUILD_PROJECTION_HANDLER,
     TRADE_RECORDS_REBUILDER,
     PURCHASE_ATTEMPTS_DAO,
@@ -45,6 +47,7 @@ type RecordingHandler = new (repository: TradeRecordRepository) => object;
 const RECORDING_HANDLERS: [symbol, RecordingHandler][] = [
     [RECORD_LISTING_HANDLER, RecordListingCommandHandler],
     [ABOVE_RECOMMENDED_HANDLER, RecordAboveRecommendedCommandHandler],
+    [PURCHASE_REVERSAL_HANDLER, RecordPurchaseReversalCommandHandler],
     [RECORD_RECEIPT_HANDLER, RecordReceiptCommandHandler],
     [RECORD_SALE_HANDLER, RecordSaleCommandHandler],
     [RECORD_DELIVERY_HANDLER, RecordDeliveryCommandHandler],

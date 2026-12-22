@@ -1,6 +1,7 @@
 import { identifier } from "@/packages/external/di/identifier";
 import type { CommandHandler } from "@/packages/building-blocks/command-handler";
 import type { RecordPurchaseCommand } from "../../application/record-purchase/record-purchase.command";
+import type { RecordPurchaseReversalCommand } from "../../application/record-purchase-reversal/record-purchase-reversal.command";
 import type { RecordAboveRecommendedCommand } from "../../application/record-above-recommended/record-above-recommended.command";
 import type { RecordReceiptCommand } from "../../application/record-receipt/record-receipt.command";
 import type { RecordListingCommand } from "../../application/record-listing/record-listing.command";
@@ -57,6 +58,9 @@ export const TRADE_RECORD_FAILURES = identifier<DeferredCommandFailures>("TradeR
 export const RECORD_PURCHASE_HANDLER = identifier<CommandHandler<RecordPurchaseCommand>>("RecordPurchaseHandler");
 export const ABOVE_RECOMMENDED_HANDLER = identifier<CommandHandler<RecordAboveRecommendedCommand>>(
     "RecordAboveRecommendedHandler",
+);
+export const PURCHASE_REVERSAL_HANDLER = identifier<CommandHandler<RecordPurchaseReversalCommand>>(
+    "RecordPurchaseReversalHandler",
 );
 export const RECORD_RECEIPT_HANDLER = identifier<CommandHandler<RecordReceiptCommand>>("RecordReceiptHandler");
 export const RECORD_LISTING_HANDLER = identifier<CommandHandler<RecordListingCommand>>("RecordListingHandler");

@@ -4,6 +4,7 @@ import type {
     HistoricalPurchase,
     HistoricalSale,
     PurchaseInvoice,
+    PurchaseReversal,
     TradeHistory,
     TradeHistoryGateway,
 } from "../../application/reconcile-trades/trade-history.gateway";
@@ -48,8 +49,10 @@ export class TradeHistoryGatewayCsgAdapter implements TradeHistoryGateway {
 
     async readSince(since: number): Promise<TradeHistory> {
         const transactions = await this.readPagesFrom(TradeHistoryGatewayCsgAdapter.FIRST_PAGE, since);
+        const purchases = this.purchasesIn(transactions);
         return {
-            purchases: this.purchasesIn(transactions),
+            purchases,
+            reversals: this.reversalsIn(transactions, purchases),
             credits: this.creditsIn(transactions),
             syncedUntil: this.syncedUntil(transactions, since),
         };
@@ -98,9 +101,15 @@ export class TradeHistoryGatewayCsgAdapter implements TradeHistoryGateway {
 
     private isPurchase(transaction: Transaction): transaction is WithdrawalInvoiceTransaction {
         return (
-            this.isWithdrawal(transaction) &&
-            TradeHistoryGatewayCsgAdapter.PURCHASE_TYPES.some((type) => transaction.type.startsWith(type)) &&
+            this.isItemWithdrawal(transaction) &&
             TradeHistoryGatewayCsgAdapter.BOUGHT_STATUSES.includes(transaction.data.status)
+        );
+    }
+
+    private isItemWithdrawal(transaction: Transaction): transaction is WithdrawalInvoiceTransaction {
+        return (
+            this.isWithdrawal(transaction) &&
+            TradeHistoryGatewayCsgAdapter.PURCHASE_TYPES.some((type) => transaction.type.startsWith(type))
         );
     }
 
@@ -120,6 +129,31 @@ export class TradeHistoryGatewayCsgAdapter implements TradeHistoryGateway {
     private basisPointsOf(percent: number | null | undefined): number | null {
         if (percent === null || percent === undefined) return null;
         return Math.round(percent * TradeHistoryGatewayCsgAdapter.BASIS_POINTS_PER_PERCENT);
+    }
+
+    private reversalsIn(transactions: Transaction[], purchases: PurchaseInvoice[]): PurchaseReversal[] {
+        const standing = new Set(purchases.map(({ depositId }) => depositId));
+        const reversed = transactions
+            .filter((transaction) => this.isReversedPurchase(transaction))
+            .filter((transaction) => !standing.has(transaction.data.metadata.deposit_id));
+        const byInvoice = Map.groupBy(reversed, (transaction) => transaction.data.id);
+        return [...byInvoice.values()].map((payments) => this.reversalOf(payments));
+    }
+
+    private isReversedPurchase(transaction: Transaction): transaction is WithdrawalInvoiceTransaction {
+        return (
+            this.isItemWithdrawal(transaction) &&
+            transaction.data.status === TradeHistoryGatewayCsgAdapter.REVERSAL_DONE
+        );
+    }
+
+    private reversalOf(payments: WithdrawalInvoiceTransaction[]): PurchaseReversal {
+        const [{ data }] = payments;
+        return {
+            invoiceId: data.id,
+            depositId: data.metadata.deposit_id,
+            reversedAt: Math.max(...payments.map((payment) => payment.timestamp_raw)),
+        };
     }
 
     private creditsIn(transactions: Transaction[]): HistoricalCredit[] {
@@ -184,7 +218,7 @@ export class TradeHistoryGatewayCsgAdapter implements TradeHistoryGateway {
         return handedOverAt ?? Date.parse(`${trade.updated_at.replace(" ", "T")}Z`);
     }
 
-    private millisecondsOf(seconds: number | undefined): number | null {
-        return seconds === undefined ? null : seconds * TradeHistoryGatewayCsgAdapter.MS_PER_SECOND;
+    private millisecondsOf(seconds: number | null | undefined): number | null {
+        return seconds === undefined || seconds === null ? null : seconds * TradeHistoryGatewayCsgAdapter.MS_PER_SECOND;
     }
 }

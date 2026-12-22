@@ -5,6 +5,12 @@ export type PurchaseInvoice = {
     boughtAt: number;
 };
 
+export type PurchaseReversal = {
+    invoiceId: number;
+    depositId: number;
+    reversedAt: number;
+};
+
 export type HistoricalPurchase = {
     purchaseId: number;
     depositId: number;
@@ -24,6 +30,7 @@ export type HistoricalCredit = {
 
 export type TradeHistory = {
     purchases: PurchaseInvoice[];
+    reversals: PurchaseReversal[];
     credits: HistoricalCredit[];
     syncedUntil: number;
 };

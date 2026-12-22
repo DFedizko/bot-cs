@@ -16,7 +16,7 @@ const SECONDS = 1000;
 const FIRST_BID = { invoiceId: 745100001, cents: 478, percent: -11.1, at: WON_AT - 20 * SECONDS };
 const SECOND_BID = { invoiceId: 745100002, cents: 488, percent: -9.14, at: WON_AT - 10 * SECONDS };
 const REVERSED_BID = { invoiceId: 745100009, cents: 515, percent: 0.8, at: WON_AT };
-const REVERSED_LATER_MS = 60 * SECONDS;
+export const REVERSED_AT = WON_AT + 60 * SECONDS;
 const AWAITING_REVERSAL_WINDOW = { status: 205, status_name: "Awaiting Reversal Window" } as const;
 const DECLINED = { status: 301, status_name: "Declined" } as const;
 const REVERSAL_DONE = { status: 403, status_name: "Reversal Done (Cancelable)" } as const;
@@ -58,7 +58,7 @@ export const declinedBids = (): WithdrawalInvoiceTransaction[] => [
 ];
 
 export const reversedPurchase = (): WithdrawalInvoiceTransaction[] =>
-    debitAndCredit(REVERSED_BID, REVERSAL_DONE, REVERSED_BID.at + REVERSED_LATER_MS);
+    debitAndCredit(REVERSED_BID, REVERSAL_DONE, REVERSED_AT);
 
 export const fixedPricePurchase = (): WithdrawalInvoiceTransaction => {
     const purchase = auctionWin();
@@ -87,3 +87,11 @@ export const sentWithdrawal = (): Trade => wonWithdrawal({ status: 5, status_mes
 
 export const settledWithdrawal = (): Trade =>
     wonWithdrawal({ status: 6, status_message: "Completed", updated_at: "2026-12-27 08:00:05" });
+
+export const wonWithoutHandover = (handedOver: { completed_but_reversible_at?: null }): Trade =>
+    wonWithdrawal({ metadata: handedOver });
+
+export const settledWin = (): WithdrawalInvoiceTransaction => {
+    const win = auctionWin();
+    return { ...win, data: { ...win.data, status: 300, status_name: "Complete" } };
+};
