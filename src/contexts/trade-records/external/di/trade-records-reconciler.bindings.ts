@@ -20,6 +20,7 @@ import type { SyncCursorsDao } from "../../application/reconcile-trades/sync-cur
 import type { FactQueue } from "../../application/reconcile-trades/fact-queue";
 import { MissingPurchaseFacts } from "../../application/reconcile-trades/missing-purchase-facts";
 import { MissingSaleFacts } from "../../application/reconcile-trades/missing-sale-facts";
+import type { LateCreditsWatcher } from "../../application/alert-late-credits/late-credits.watcher";
 import { TradesReconciler } from "../../application/reconcile-trades/trades.reconciler";
 import { TradeRecordSyncCursorsDaoDrizzle } from "../daos/trade-record-sync-cursors.dao.drizzle";
 import { TimerTimeoutAdapter } from "@/packages/external/scheduling/timer.timeout-adapter";
@@ -27,6 +28,7 @@ import { TradeRecordFailedPurchasesDaoDrizzle } from "../daos/trade-record-faile
 import { CsgTradeHistoryHttpPaced } from "../../infrastructure/http/csgoempire/csg-trade-history.http.paced";
 import { TradeReconciliationStartup } from "../../infrastructure/controllers/trade-reconciliation.startup";
 import {
+    LATE_CREDITS_WATCHER,
     TRADE_HISTORY_PACE_TIMER,
     TRADE_RECORD_FAILED_PURCHASES_DAO,
     TRADE_RECORD_OVERDUE_DAO,
@@ -94,9 +96,9 @@ export const bindTradeRecordReconciler = (options: ContainerModuleLoadOptions): 
         .inSingletonScope();
     bind(TRADE_RECONCILIATION_STARTUP)
         .toResolvedValue(
-            (reconciler: TradesReconciler, timer: Timer, logger: Logger) =>
-                new TradeReconciliationStartup(reconciler, timer, logger),
-            [TRADES_RECONCILER, TRADE_RECONCILIATION_TIMER, LOGGER],
+            (reconciler: TradesReconciler, lateCredits: LateCreditsWatcher, timer: Timer, logger: Logger) =>
+                new TradeReconciliationStartup(reconciler, lateCredits, timer, logger),
+            [TRADES_RECONCILER, LATE_CREDITS_WATCHER, TRADE_RECONCILIATION_TIMER, LOGGER],
         )
         .inSingletonScope();
 };

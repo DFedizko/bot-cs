@@ -4,6 +4,8 @@ export const TRADE_RECORD_LOG_EVENTS = {
     FACT_SAVED: "trade_record.fact_saved",
     FACT_FAILED: "trade_record.fact_failed",
     FACT_LOST: "trade_record.fact_lost",
+    CREDIT_LATE: "trade_record.credit_late",
+    CREDIT_CHECK_FAILED: "trade_record.credit_check_failed",
     UNKNOWN_CREDIT: "trade_record.unknown_credit",
     INVOICE_MISMATCH: "trade_record.invoice_mismatch",
     RECONCILED: "trade_record.reconciled",

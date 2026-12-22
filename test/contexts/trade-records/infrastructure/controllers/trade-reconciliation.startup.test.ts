@@ -6,6 +6,7 @@ import {
 import type { Container } from "inversify";
 import { testContainer } from "@/__builders__/test-container.builder";
 import {
+    LATE_CREDITS_WATCHER,
     TRADE_RECONCILIATION_STARTUP,
     TRADE_RECONCILIATION_TIMER,
     TRADES_RECONCILER,
@@ -41,6 +42,45 @@ describe("TradeReconciliationStartup", () => {
 
         expect({ runs: reconcileSpy.mock.calls.length, delays: timer().delays }).toEqual({
             runs: 2,
+            delays: [TradeReconciliationStartup.INTERVAL_MS],
+        });
+    });
+
+    it("Should look for late credits only after the reconciliation had its chance to record them", async () => {
+        const order: string[] = [];
+        jest.spyOn(container.get(TRADES_RECONCILER), "reconcile").mockImplementation(async () => {
+            await settle();
+            order.push("reconciled");
+        });
+        jest.spyOn(container.get(LATE_CREDITS_WATCHER), "check").mockImplementation(async () => {
+            order.push("checked");
+        });
+
+        await container.get(TRADE_RECONCILIATION_STARTUP).start(ACCOUNT_ID);
+
+        expect(order).toEqual(["reconciled", "checked"]);
+    });
+
+    it("Should still look for late credits when the reconciliation fails", async () => {
+        jest.spyOn(container.get(TRADES_RECONCILER), "reconcile").mockRejectedValue(new Error("CSGOEmpire down"));
+        const checkSpy = jest.spyOn(container.get(LATE_CREDITS_WATCHER), "check").mockResolvedValue();
+
+        await container.get(TRADE_RECONCILIATION_STARTUP).start(ACCOUNT_ID);
+
+        expect(checkSpy).toHaveBeenCalledWith(ACCOUNT_ID);
+    });
+
+    it("Should alert and keep the schedule when looking for late credits fails", async () => {
+        jest.spyOn(container.get(TRADES_RECONCILER), "reconcile").mockResolvedValue();
+        jest.spyOn(container.get(LATE_CREDITS_WATCHER), "check").mockRejectedValue(new Error("database is locked"));
+
+        await container.get(TRADE_RECONCILIATION_STARTUP).start(ACCOUNT_ID);
+
+        expect({
+            events: alertsOf(container, TRADE_RECORD_ALERT).map(({ event }) => event),
+            delays: timer().delays,
+        }).toEqual({
+            events: [TRADE_RECORD_LOG_EVENTS.CREDIT_CHECK_FAILED],
             delays: [TradeReconciliationStartup.INTERVAL_MS],
         });
     });

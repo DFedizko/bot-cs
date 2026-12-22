@@ -28,6 +28,7 @@ import { bindTradeRecordListeners } from "./trade-records-listeners.bindings";
 import { bindTradeRecordCommands } from "./trade-records-commands.bindings";
 import { bindTradeRecordQueries } from "./trade-records-queries.bindings";
 import { bindTradeRecordsDashboard } from "./trade-records-dashboard.bindings";
+import { bindLateCredits } from "./trade-records-late-credits.bindings";
 import { bindTradeRecordReconciler } from "./trade-records-reconciler.bindings";
 import { TradeRecordEventsDaoDrizzle } from "../daos/trade-record-events.dao.drizzle";
 import { TradeRecordsProjectionDaoDrizzle } from "../daos/trade-records-projection.dao.drizzle";
@@ -61,6 +62,7 @@ export class TradeRecordsModule extends ContainerModule {
         bindTradeRecordCommands(options);
         bindTradeRecordListeners(options);
         bindTradeRecordReconciler(options);
+        bindLateCredits(options);
         bindTradeRecordQueries(options);
         bindTradeRecordsDashboard(options);
     }
