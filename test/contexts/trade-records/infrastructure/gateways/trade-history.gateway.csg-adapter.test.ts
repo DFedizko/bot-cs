@@ -48,6 +48,7 @@ import {
     tipTransaction,
 } from "../../external/http/csgoempire/__mocks__/transactions.mock";
 
+const MP7_COMPLETED_AT = Date.parse("2026-12-09T15:06:40Z");
 const MP7_TRADE_CREATED_AT = "2025-04-30T01:03:57Z";
 const LONG_AGO = 0;
 const AFTER_THE_WIN = WON_AT + 3_600_000;
@@ -105,7 +106,7 @@ describe("TradeHistoryGatewayCsgAdapter", () => {
                     assetId: String(MP7_ASSET_ID),
                     marketHashName: MP7_NAME,
                     creditedCents: MP7_EXPECTED_PRICE,
-                    creditedAt: MP7_CREDITED_AT,
+                    datedAt: MP7_CREDITED_AT,
                 },
             ]);
         });
@@ -252,6 +253,9 @@ describe("TradeHistoryGatewayCsgAdapter", () => {
                 soldAt: MP7_SELLER_CLICKED_SEND_AT,
                 reversibleAt: MP7_REVERSIBLE_AT,
                 reversalWindowEndsAt: MP7_REVERSAL_WINDOW_ENDS_AT,
+                completedAt: MP7_COMPLETED_AT,
+                paid: true,
+                ending: null,
             });
         });
 

@@ -1,10 +1,10 @@
-export type SyncCursor = { accountId: number; lastSyncedAt: number; updatedAt: number };
+export type SyncCursor = { accountId: number; lastSyncedAt: number; readAt: number };
 
-export interface SyncCursorsDao extends SyncCursorsDao.FindLastSyncedAt, SyncCursorsDao.Save {}
+export interface SyncCursorsDao extends SyncCursorsDao.Find, SyncCursorsDao.Save {}
 
 export namespace SyncCursorsDao {
-    export interface FindLastSyncedAt {
-        findLastSyncedAt(accountId: number): Promise<number | undefined>;
+    export interface Find {
+        find(accountId: number): Promise<SyncCursor | undefined>;
     }
 
     export interface Save {

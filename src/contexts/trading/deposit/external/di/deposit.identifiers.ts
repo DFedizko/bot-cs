@@ -31,6 +31,7 @@ import type { ActiveDepositsGateway } from "../../application/active-deposits.ga
 import type { DepositActionsGateway } from "../../application/deposit-actions.gateway";
 import type { OwnAccount } from "../../application/own-account";
 import type { SaleProgress } from "../../application/sale-progress";
+import type { DepositStatusJournal } from "../../application/deposit-status.journal";
 import type { CsgDepositHttp } from "../../infrastructure/http/csgoempire/csg-deposit.http";
 import type { CsgDepositWsClient } from "../../infrastructure/ws/csgoempire/csg-deposit.ws-client";
 import type { RawCsgEventsSink } from "../../infrastructure/capture/raw-csg-events.sink";
@@ -46,6 +47,7 @@ export const ACTIVE_DEPOSITS_GATEWAY = identifier<ActiveDepositsGateway>("Active
 export const DEPOSIT_ACTIONS_GATEWAY = identifier<DepositActionsGateway>("DepositActionsGateway");
 export const OWN_ACCOUNT = identifier<OwnAccount>("OwnAccount");
 export const SALE_PROGRESS = identifier<SaleProgress>("SaleProgress");
+export const DEPOSIT_STATUS_JOURNAL = identifier<DepositStatusJournal>("DepositStatusJournal");
 export const DEPOSIT_ITEMS_HANDLER = identifier<DepositItemsCommandHandler>("DepositItemsCommandHandler");
 export const UPDATE_DEPOSIT_PRICE_HANDLER = identifier<UpdateDepositPriceCommandHandler>(
     "UpdateDepositPriceCommandHandler",

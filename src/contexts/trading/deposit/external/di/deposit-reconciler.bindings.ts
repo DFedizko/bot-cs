@@ -18,6 +18,7 @@ import type { CsgDepositWsClient } from "../../infrastructure/ws/csgoempire/csg-
 import { DepositsWsController } from "../../infrastructure/controllers/deposits.ws-controller";
 import type { ActiveDepositsGateway } from "../../application/active-deposits.gateway";
 import type { OwnAccount } from "../../application/own-account";
+import type { DepositStatusJournal } from "../../application/deposit-status.journal";
 import type { SaleProgress } from "../../application/sale-progress";
 import type { Timer } from "../../application/reconcile-deposits/timer";
 import { DepositStepPlanner } from "../../application/reconcile-deposits/deposit-step.planner";
@@ -30,6 +31,7 @@ import {
     CSG_DEPOSIT_WS_CLIENT,
     DEPOSITS_WS_CONTROLLER,
     DEPOSIT_RECONCILER,
+    DEPOSIT_STATUS_JOURNAL,
     DEPOSIT_STATUS_STRATEGY,
     DEPOSIT_STEP_BUS,
     MARK_SALE_SENT_HANDLER,
@@ -64,12 +66,23 @@ export const bindReconciler = ({ bind }: ContainerModuleLoadOptions): void => {
                 progress: SaleProgress,
                 stepBus: CommandBus,
                 strategy: StrategyContext<DepositStatusChange>,
+                journal: DepositStatusJournal,
                 timer: Timer,
                 logger: Logger,
                 context: LogContext,
             ) => {
                 const planner = new DepositStepPlanner(progress);
-                return new DepositReconciler(account, deposits, planner, stepBus, strategy, timer, logger, context);
+                return new DepositReconciler(
+                    account,
+                    deposits,
+                    planner,
+                    stepBus,
+                    strategy,
+                    journal,
+                    timer,
+                    logger,
+                    context,
+                );
             },
             [
                 OWN_ACCOUNT,
@@ -77,6 +90,7 @@ export const bindReconciler = ({ bind }: ContainerModuleLoadOptions): void => {
                 SALE_PROGRESS,
                 DEPOSIT_STEP_BUS,
                 DEPOSIT_STATUS_STRATEGY,
+                DEPOSIT_STATUS_JOURNAL,
                 DEPOSIT_TIMER,
                 LOGGER,
                 LOG_CONTEXT,

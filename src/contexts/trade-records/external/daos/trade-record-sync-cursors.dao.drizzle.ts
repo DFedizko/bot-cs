@@ -6,23 +6,16 @@ import { tradeRecordSyncCursors as cursors } from "../persistence/trade-record-s
 export class TradeRecordSyncCursorsDaoDrizzle implements SyncCursorsDao {
     constructor(private readonly database: DrizzleDatabase) {}
 
-    async findLastSyncedAt(accountId: number): Promise<number | undefined> {
-        const cursor = this.database
-            .select({ lastSyncedAt: cursors.lastSyncedAt })
-            .from(cursors)
-            .where(eq(cursors.accountId, accountId))
-            .get();
-        return cursor?.lastSyncedAt;
+    async find(accountId: number): Promise<SyncCursor | undefined> {
+        const cursor = this.database.select().from(cursors).where(eq(cursors.accountId, accountId)).get();
+        return cursor && { accountId, lastSyncedAt: cursor.lastSyncedAt, readAt: cursor.updatedAt };
     }
 
-    async save(cursor: SyncCursor): Promise<void> {
+    async save({ accountId, lastSyncedAt, readAt }: SyncCursor): Promise<void> {
         this.database
             .insert(cursors)
-            .values(cursor)
-            .onConflictDoUpdate({
-                target: cursors.accountId,
-                set: { lastSyncedAt: cursor.lastSyncedAt, updatedAt: cursor.updatedAt },
-            })
+            .values({ accountId, lastSyncedAt, updatedAt: readAt })
+            .onConflictDoUpdate({ target: cursors.accountId, set: { lastSyncedAt, updatedAt: readAt } })
             .run();
     }
 }

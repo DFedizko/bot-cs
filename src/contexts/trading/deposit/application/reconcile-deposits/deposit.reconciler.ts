@@ -4,6 +4,7 @@ import type { CommandBus } from "@/packages/application/command-bus";
 import type { Logger } from "@/packages/application/logger";
 import type { StrategyContext } from "@/packages/application/strategy/strategy-context";
 import type { ActiveDepositDTO, ActiveDepositsGateway } from "../active-deposits.gateway";
+import { DepositStatusSource, type DepositStatusJournal } from "../deposit-status.journal";
 import type { OwnAccount } from "../own-account";
 import { ENDED_STATUSES } from "../deposit-status";
 import type { DepositStatusChange } from "../track-deposit-update/deposit-status-change";
@@ -23,6 +24,7 @@ export class DepositReconciler {
         private readonly planner: DepositStepPlanner,
         private readonly stepBus: CommandBus,
         private readonly strategy: StrategyContext<DepositStatusChange>,
+        private readonly journal: DepositStatusJournal,
         private readonly timer: Timer,
         private readonly logger: Logger,
         private readonly context: LogContext,
@@ -90,11 +92,17 @@ export class DepositReconciler {
     }
 
     private async runNextStep(accountId: number, deposit: ActiveDepositDTO): Promise<void> {
+        this.journal.observe(this.observedIn(accountId, deposit), DepositStatusSource.RECONCILER);
         try {
             await this.stepOf(accountId, deposit);
         } catch (error: unknown) {
             this.logger.warn(DEPOSIT_LOG_EVENTS.STEP_FAILED, { accountId, depositId: deposit.depositId }, error);
         }
+    }
+
+    private observedIn(accountId: number, deposit: ActiveDepositDTO): DepositStatusChange {
+        const { marketHashName: marketName, reportedAt } = deposit;
+        return { ...this.changeOf(accountId, deposit), marketName, reportedAt };
     }
 
     private stepOf(accountId: number, deposit: ActiveDepositDTO): Promise<void> {

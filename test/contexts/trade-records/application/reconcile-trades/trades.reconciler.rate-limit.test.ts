@@ -33,7 +33,7 @@ const PAGES = ["transactions:1", "transactions:2"];
 const PAGES_AND_LOOKUP: string[] = [...PAGES, `withdrawal:${WON_DEPOSIT_ID}`];
 
 const reconcile = () => container.get(TRADES_RECONCILER).reconcile(ACCOUNT_ID);
-const cursor = () => container.get(TRADE_RECORD_SYNC_CURSORS_DAO).findLastSyncedAt(ACCOUNT_ID);
+const cursor = async () => (await container.get(TRADE_RECORD_SYNC_CURSORS_DAO).find(ACCOUNT_ID))?.lastSyncedAt;
 const at = (now: number) => jest.spyOn(container.get(CLOCK), "now").mockReturnValue(now);
 const limitedAfter = (callsBeforeLimit: number) => {
     const later = Array.from({ length: LATER_ROWS }, (_, index) =>
@@ -76,7 +76,7 @@ describe("TradesReconciler under CSGOEmpire's rate limit", () => {
         at(NOW);
         await container
             .get(TRADE_RECORD_SYNC_CURSORS_DAO)
-            .save({ accountId: ACCOUNT_ID, lastSyncedAt: CURSOR, updatedAt: CURSOR });
+            .save({ accountId: ACCOUNT_ID, lastSyncedAt: CURSOR, readAt: CURSOR });
     });
 
     it.each([

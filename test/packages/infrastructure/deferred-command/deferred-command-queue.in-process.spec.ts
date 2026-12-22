@@ -2,6 +2,7 @@ import type { CommandBus } from "@/packages/application/command-bus";
 import type { DeferredCommandFailures } from "@/packages/application/deferred-command-failures";
 import { LoggerInMemory } from "@/packages/infrastructure/logger/logger.in-memory";
 import { PACKAGES_LOG_EVENTS } from "@/packages/application/log-events";
+import { CAUSED_BY } from "@/packages/application/deferred-command-queue";
 import { DeferredCommandQueueInProcess } from "@/packages/infrastructure/deferred-command/deferred-command-queue.in-process";
 import { RetryPolicy } from "@/packages/infrastructure/deferred-command/retry-policy";
 import { ClockFakeAdapter } from "../../external/clock/clock.fake-adapter";
@@ -140,6 +141,19 @@ describe("DeferredCommandQueueInProcess", () => {
             { tradeId: TRADE_ID, depositId: undefined },
             { tradeId: undefined, depositId: DEPOSIT_ID },
         ]);
+    });
+
+    it("Should tell the command's log context which event caused it", async () => {
+        const context = new LogContextAlsAdapter();
+        const seen: LogFields[] = [];
+        const bus = busStub();
+        bus.dispatch.mockImplementation(async () => void seen.push(context.fields()));
+        const queue = queueWith(bus, failuresStub(), new TimerFakeAdapter(), loggerStub(), context);
+        queue.enqueue(deferredShipment());
+
+        await queue.whenIdle();
+
+        expect(seen).toEqual([{ [CAUSED_BY]: deferredShipment().eventName }]);
     });
 
     it("Should hand a failure over in the log context of the command that failed", async () => {

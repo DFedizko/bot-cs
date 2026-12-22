@@ -1,12 +1,17 @@
+import { DepositEnding } from "@/contexts/shared-kernel/events/deposit-ending";
 import { TRADE_RECORD_ALERT, TRADE_RECORD_LOG_EVENTS } from "../../application/trade-record.log-events";
-import type {
-    HistoricalCredit,
-    HistoricalPurchase,
-    HistoricalSale,
-    PurchaseInvoice,
-    PurchaseRefund,
-    TradeHistory,
-    TradeHistoryGateway,
+import { CsgInvoiceStatuses, type InvoiceTransaction } from "./csg-invoice-statuses";
+import {
+    InvoiceKind,
+    type HistoricalCredit,
+    type HistoricalPurchase,
+    type HistoricalSale,
+    type PurchaseInvoice,
+    type PurchaseRefund,
+    type TradeHistory,
+    type TradeHistoryGateway,
+    type SaleEnding,
+    type UnknownInvoice,
 } from "../../application/reconcile-trades/trade-history.gateway";
 import type { CsgTradeHistoryHttp } from "../http/csgoempire/csg-trade-history.http";
 import type { Logger } from "@/packages/application/logger";
@@ -14,33 +19,32 @@ import { RecommendedPrice } from "@/contexts/shared-kernel/domain/recommended-pr
 import type { GetTrade, Trade } from "../http/csgoempire/get-trade";
 import type {
     DepositInvoiceTransaction,
-    InvoiceStatus,
     Transaction,
+    TransactionItem,
     WithdrawalInvoiceTransaction,
 } from "../http/csgoempire/get-transactions";
 
+type InvoiceSubject = Pick<UnknownInvoice, "kind" | "depositId" | "assetId" | "marketHashName">;
+
 export class TradeHistoryGatewayCsgAdapter implements TradeHistoryGateway {
     private static readonly FIRST_PAGE = 1;
-    private static readonly AWAITING_REVERSAL_WINDOW = 205;
-    private static readonly COMPLETE = 300;
-    private static readonly DECLINED = 301;
-    private static readonly REVERSAL_DONE = 403;
-    private static readonly BOUGHT_STATUSES: InvoiceStatus[] = [
-        TradeHistoryGatewayCsgAdapter.AWAITING_REVERSAL_WINDOW,
-        TradeHistoryGatewayCsgAdapter.COMPLETE,
-    ];
-    private static readonly FINAL_STATUSES: InvoiceStatus[] = [
-        TradeHistoryGatewayCsgAdapter.COMPLETE,
-        TradeHistoryGatewayCsgAdapter.DECLINED,
-        TradeHistoryGatewayCsgAdapter.REVERSAL_DONE,
-    ];
     private static readonly TRADE_COMPLETED = 6;
+    private static readonly TRADE_CREDITED = 10;
+    private static readonly PAID_TRADES: number[] = [
+        TradeHistoryGatewayCsgAdapter.TRADE_COMPLETED,
+        TradeHistoryGatewayCsgAdapter.TRADE_CREDITED,
+    ];
     private static readonly TRADE_REVERSIBLE = 13;
     private static readonly TRADE_ERROR = -1;
     private static readonly TRADE_DECLINED = 7;
     private static readonly TRADE_CANCELED = 8;
     private static readonly TRADE_TIMED_OUT = 9;
+    private static readonly TRADE_DISPUTED = 11;
     private static readonly TRADE_REVERSED = 14;
+    private static readonly SALE_ENDINGS = new Map<number, DepositEnding>([
+        [TradeHistoryGatewayCsgAdapter.TRADE_DISPUTED, DepositEnding.DISPUTED],
+        [TradeHistoryGatewayCsgAdapter.TRADE_REVERSED, DepositEnding.REVERSED],
+    ]);
     private static readonly TIMED_OUT_REVERSIBLE = 15;
     private static readonly CANCELLED_TRADES: number[] = [
         TradeHistoryGatewayCsgAdapter.TRADE_ERROR,
@@ -52,8 +56,6 @@ export class TradeHistoryGatewayCsgAdapter implements TradeHistoryGateway {
     ];
     private static readonly MS_PER_SECOND = 1000;
     private static readonly BASIS_POINTS_PER_PERCENT = 100;
-    private static readonly DEPOSIT_INVOICES = "deposit_invoices";
-    private static readonly WITHDRAWAL_INVOICES = "withdrawal_invoices";
     private static readonly PURCHASE_TYPES = ["P2P Withdrawal", "P2P Auction Bid"];
 
     constructor(
@@ -68,6 +70,7 @@ export class TradeHistoryGatewayCsgAdapter implements TradeHistoryGateway {
             purchases,
             refunds: this.refundsIn(transactions, purchases),
             credits: this.creditsIn(transactions),
+            unknownInvoices: this.unknownInvoicesIn(transactions),
             syncedUntil: this.syncedUntil(transactions, since),
         };
     }
@@ -93,7 +96,23 @@ export class TradeHistoryGatewayCsgAdapter implements TradeHistoryGateway {
             soldAt: this.millisecondsOf(trade.metadata.seller_clicked_send_at),
             reversibleAt: this.millisecondsOf(trade.metadata.completed_but_reversible_at),
             reversalWindowEndsAt: this.millisecondsOf(trade.metadata.trade_protection_end_at),
+            completedAt: this.completedAtOf(trade),
+            paid: this.isPaid(trade),
+            ending: this.endingOf(trade),
         };
+    }
+
+    private completedAtOf(trade: Trade): number | null {
+        return this.isPaid(trade) ? this.timeOf(trade.updated_at) : null;
+    }
+
+    private isPaid({ status }: Trade): boolean {
+        return TradeHistoryGatewayCsgAdapter.PAID_TRADES.includes(status);
+    }
+
+    private endingOf(trade: Trade): SaleEnding | null {
+        const ending = TradeHistoryGatewayCsgAdapter.SALE_ENDINGS.get(trade.status);
+        return ending === undefined ? null : { as: ending, at: this.timeOf(trade.updated_at) };
     }
 
     private purchaseOf(trade: Trade, depositId: number): HistoricalPurchase {
@@ -125,21 +144,14 @@ export class TradeHistoryGatewayCsgAdapter implements TradeHistoryGateway {
     }
 
     private isPurchase(transaction: Transaction): transaction is WithdrawalInvoiceTransaction {
-        return (
-            this.isItemWithdrawal(transaction) &&
-            TradeHistoryGatewayCsgAdapter.BOUGHT_STATUSES.includes(transaction.data.status)
-        );
+        return this.isItemWithdrawal(transaction) && CsgInvoiceStatuses.isBought(transaction);
     }
 
     private isItemWithdrawal(transaction: Transaction): transaction is WithdrawalInvoiceTransaction {
         return (
-            this.isWithdrawal(transaction) &&
+            CsgInvoiceStatuses.isWithdrawal(transaction) &&
             TradeHistoryGatewayCsgAdapter.PURCHASE_TYPES.some((type) => transaction.type.startsWith(type))
         );
-    }
-
-    private isWithdrawal(transaction: Transaction): transaction is WithdrawalInvoiceTransaction {
-        return transaction.key === TradeHistoryGatewayCsgAdapter.WITHDRAWAL_INVOICES;
     }
 
     private invoiceOf({ data, timestamp_raw }: WithdrawalInvoiceTransaction): PurchaseInvoice {
@@ -169,8 +181,8 @@ export class TradeHistoryGatewayCsgAdapter implements TradeHistoryGateway {
 
     private isRefundedPurchase(payments: WithdrawalInvoiceTransaction[]): boolean {
         const [{ data }] = payments;
-        if (data.status === TradeHistoryGatewayCsgAdapter.REVERSAL_DONE) return true;
-        return data.status === TradeHistoryGatewayCsgAdapter.DECLINED && this.isRefundedAfterAuction(payments);
+        if (data.status === CsgInvoiceStatuses.REVERSAL_DONE) return true;
+        return data.status === CsgInvoiceStatuses.DECLINED && this.isRefundedAfterAuction(payments);
     }
 
     private isRefundedAfterAuction(payments: WithdrawalInvoiceTransaction[]): boolean {
@@ -183,7 +195,7 @@ export class TradeHistoryGatewayCsgAdapter implements TradeHistoryGateway {
         return {
             invoiceId: data.id,
             depositId: data.metadata.deposit_id,
-            reversed: data.status === TradeHistoryGatewayCsgAdapter.REVERSAL_DONE,
+            reversed: data.status === CsgInvoiceStatuses.REVERSAL_DONE,
             refundedAt: this.lastPaidAt(payments),
         };
     }
@@ -197,15 +209,11 @@ export class TradeHistoryGatewayCsgAdapter implements TradeHistoryGateway {
         const byInvoice = Map.groupBy(payments, (payment) => payment.data.id);
         return [...byInvoice.values()]
             .map((invoices) => this.creditOf(invoices))
-            .toSorted((earlier, later) => earlier.creditedAt - later.creditedAt);
+            .toSorted((earlier, later) => earlier.datedAt - later.datedAt);
     }
 
     private isCreditPayment(transaction: Transaction): transaction is DepositInvoiceTransaction {
-        if (transaction.key !== TradeHistoryGatewayCsgAdapter.DEPOSIT_INVOICES) return false;
-        const deposit = transaction as DepositInvoiceTransaction;
-        const blocked = deposit.data.metadata.partial_payment?.blocked_at;
-        const stillBlocked = blocked != null && deposit.data.metadata.partial_payment?.unblocked_at == null;
-        return deposit.data.status === TradeHistoryGatewayCsgAdapter.COMPLETE && !stillBlocked;
+        return CsgInvoiceStatuses.isDeposit(transaction) && CsgInvoiceStatuses.isCredited(transaction);
     }
 
     private creditOf(payments: DepositInvoiceTransaction[]): HistoricalCredit {
@@ -216,20 +224,37 @@ export class TradeHistoryGatewayCsgAdapter implements TradeHistoryGateway {
             assetId: String(last.data.metadata.item.asset_id),
             marketHashName: last.data.metadata.item.market_name,
             creditedCents: last.data.metadata.expected_price,
-            creditedAt: last.timestamp_raw,
+            datedAt: last.timestamp_raw,
         };
     }
 
     private syncedUntil(transactions: Transaction[], since: number): number {
         const times = transactions.map((transaction) => transaction.timestamp_raw);
-        const pending = transactions.filter((transaction) => this.isPendingWithdrawal(transaction));
+        const pending = transactions.filter((transaction) => CsgInvoiceStatuses.isPending(transaction));
         if (pending.length > 0) return Math.min(...pending.map((transaction) => transaction.timestamp_raw));
         return Math.max(since, ...times);
     }
 
-    private isPendingWithdrawal(transaction: Transaction): boolean {
-        if (!this.isWithdrawal(transaction)) return false;
-        return !TradeHistoryGatewayCsgAdapter.FINAL_STATUSES.includes(transaction.data.status);
+    private unknownInvoicesIn(transactions: Transaction[]): UnknownInvoice[] {
+        return transactions
+            .filter((transaction) => CsgInvoiceStatuses.isInvoice(transaction))
+            .filter((invoice) => !CsgInvoiceStatuses.isKnown(invoice))
+            .map((invoice) => ({
+                ...this.subjectOf(invoice),
+                invoiceId: invoice.data.id,
+                status: invoice.data.status,
+                statusName: invoice.data.status_name,
+            }));
+    }
+
+    private subjectOf(invoice: InvoiceTransaction): InvoiceSubject {
+        if (CsgInvoiceStatuses.isWithdrawal(invoice)) {
+            const depositId = invoice.data.metadata.deposit_id ?? null;
+            return { kind: InvoiceKind.WITHDRAWAL, depositId, assetId: null, marketHashName: null };
+        }
+        const item = invoice.data.metadata.item as TransactionItem | undefined;
+        const assetId = item ? String(item.asset_id) : null;
+        return { kind: InvoiceKind.DEPOSIT, depositId: null, assetId, marketHashName: item?.market_name ?? null };
     }
 
     private tradeOf(response: GetTrade.Response | GetTrade.NotFoundResponse): Trade | undefined {

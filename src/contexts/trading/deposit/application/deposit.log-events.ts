@@ -1,4 +1,6 @@
 export const DEPOSIT_LOG_EVENTS = {
+    STATUS_CHANGED: "deposit.status_changed",
+    RAW_STATUS: "deposit.raw_status",
     NOT_MARKED_SENT: "deposit.not_marked_sent",
     MARKED_SENT: "deposit.marked_sent",
     MARK_DEADLINE_PASSED: "deposit.mark_deadline_passed",
