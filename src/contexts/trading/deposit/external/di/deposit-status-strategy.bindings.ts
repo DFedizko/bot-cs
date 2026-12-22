@@ -3,6 +3,7 @@ import { ASYNC_EVENT_BUS, COMMAND_HANDLER, LOGGER } from "@/packages/external/di
 import type { EventBus } from "@/packages/application/event-bus";
 import type { Logger } from "@/packages/application/logger";
 import type { StrategyHandler } from "@/packages/application/strategy/strategy-handler";
+import type { DepositStatusJournal } from "../../application/deposit-status.journal";
 import type { SaleProgress } from "../../application/sale-progress";
 import { DepositStatus } from "../../application/deposit-status";
 import type { DepositStatusChange } from "../../application/track-deposit-update/deposit-status-change";
@@ -27,6 +28,7 @@ import {
     ALERT_DEPOSIT_FAILURE_HANDLER,
     ALERT_OUTCOME_STATUS_HANDLER,
     DEPOSIT_RECONCILER,
+    DEPOSIT_STATUS_JOURNAL,
     OWN_ACCOUNT,
     TRACK_DEPOSIT_UPDATE_HANDLER,
     CREDITED_STATUS_HANDLER,
@@ -131,9 +133,10 @@ export const bindStatusStrategy = ({ bind }: ContainerModuleLoadOptions): void =
                 account: OwnAccount,
                 strategy: StrategyContext<DepositStatusChange>,
                 reconciler: DepositReconciler,
+                journal: DepositStatusJournal,
                 logger: Logger,
-            ) => new TrackDepositUpdateCommandHandler(account, strategy, reconciler, logger),
-            [OWN_ACCOUNT, DEPOSIT_STATUS_STRATEGY, DEPOSIT_RECONCILER, LOGGER],
+            ) => new TrackDepositUpdateCommandHandler(account, strategy, reconciler, journal, logger),
+            [OWN_ACCOUNT, DEPOSIT_STATUS_STRATEGY, DEPOSIT_RECONCILER, DEPOSIT_STATUS_JOURNAL, LOGGER],
         )
         .inSingletonScope();
     bind(ALERT_DEPOSIT_FAILURE_HANDLER)

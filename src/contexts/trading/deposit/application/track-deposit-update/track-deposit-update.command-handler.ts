@@ -2,6 +2,7 @@ import { DEPOSIT_LOG_EVENTS } from "../deposit.log-events";
 import type { CommandHandler } from "@/packages/building-blocks/command-handler";
 import type { Logger } from "@/packages/application/logger";
 import type { StrategyContext } from "@/packages/application/strategy/strategy-context";
+import { DepositStatusSource, type DepositStatusJournal } from "../deposit-status.journal";
 import type { OwnAccount } from "../own-account";
 import type { DepositReconciler } from "../reconcile-deposits/deposit.reconciler";
 import type { DepositStatusChange } from "./deposit-status-change";
@@ -12,6 +13,7 @@ export class TrackDepositUpdateCommandHandler implements CommandHandler<TrackDep
         private readonly ownAccount: OwnAccount,
         private readonly strategy: StrategyContext<DepositStatusChange>,
         private readonly reconciler: DepositReconciler,
+        private readonly journal: DepositStatusJournal,
         private readonly logger: Logger,
     ) {}
 
@@ -21,6 +23,7 @@ export class TrackDepositUpdateCommandHandler implements CommandHandler<TrackDep
 
     async handle({ accountId, changes }: TrackDepositUpdateCommand): Promise<void> {
         this.ownAccount.verify(accountId);
+        changes.forEach((change) => this.journal.observe(change, DepositStatusSource.LIVE));
         await Promise.all(changes.map((change) => this.executeSafely(change)));
         await this.wakeReconciler(accountId);
     }
