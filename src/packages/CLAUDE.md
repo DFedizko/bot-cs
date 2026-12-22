@@ -21,6 +21,7 @@
 - Add something here only when a second context (or a second subdomain) needs it, or when it is clearly generic infrastructure. Otherwise keep it next to its only user.
 - The interface belongs to whoever uses it: ports used by use cases live in `application/`, contracts used by interface adapters live in `infrastructure/`, and implementations that use a library or the outside world live in `external/<concern>/` named `<port>.<implementation>-adapter.ts` (`http-client.axios-adapter.ts`, `ws-server.bun-adapter.ts`). Adding a provider means adding an adapter, never editing the port's users.
 - Errors carry an `UPPER_SNAKE_CASE` `code`. Domain errors extend `DomainError`; protocol errors extend `HttpError` with an `HttpStatus`.
+- Log event names live in each context's `*.log-events.ts` catalogue. Renaming an event, or a field a dashboard reads, breaks the Grafana dashboards in `external/observability/grafana/dashboards/`: update them in the same change. A test checks the event names, not the fields.
 - `types/` holds only generic type utilities with no domain meaning, named after what they do (`subset.ts`).
 - Every context depends on this folder: run the whole test suite (`bun test`) after changing it, and keep public signatures backwards compatible unless the change is the point of the task.
 - Tests mirror the folders under `test/packages/` (see `test/CLAUDE.md`).
