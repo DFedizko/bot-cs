@@ -207,7 +207,12 @@ export class SteamTradeSessionAdapter implements SteamTradeSession {
             this.logger.debug(STEAM_LOG_EVENTS.CALL, fields);
             return result;
         } catch (error) {
-            const fields = { ...describeCall(step, this.login.accountName, scope), latencyMs: elapsedMs() };
+            const rateLimited = error instanceof Error && RATE_LIMITED.test(error.message);
+            const fields = {
+                ...describeCall(step, this.login.accountName, scope),
+                latencyMs: elapsedMs(),
+                rateLimited,
+            };
             this.logger.error(STEAM_LOG_EVENTS.CALL_FAILED, fields, error);
             throw error;
         }

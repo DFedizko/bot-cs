@@ -67,7 +67,7 @@ describe("SteamTradeSessionAdapter logs", () => {
         ]);
     });
 
-    it("Should log which step of the trade failed for good at error, with its latency and error", async () => {
+    it("Should log which step of the trade failed for good at error, with its latency, error and whether steam rate limited it", async () => {
         await checkOffers(container, RATE_LIMITED_ERROR);
 
         expect(logged(container).entriesOf(STEAM_LOG_EVENTS.CALL_FAILED)).toEqual([
@@ -79,6 +79,7 @@ describe("SteamTradeSessionAdapter logs", () => {
                     steamAccount: STEAM_ACCOUNT,
                     tradeId: TRADE_ID,
                     latencyMs: FAKE_ELAPSED_MS,
+                    rateLimited: true,
                 },
                 error: expect.objectContaining({ message: RATE_LIMITED_ERROR }),
             },
