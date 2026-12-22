@@ -14,8 +14,15 @@ export function TradesTable({ rows, sortDirectionOf, sortBy }: TradesTableProps)
                 <TableRow className="hover:bg-transparent">
                     <TableHead className="text-muted">Status</TableHead>
                     <TableHead className="text-muted">Skin</TableHead>
+                    <TableHead className={NUMBER_HEAD}>Float</TableHead>
                     <TableHead className="text-muted">Origin</TableHead>
                     <TableHead className={NUMBER_HEAD}>Cost</TableHead>
+                    <TradesSortHead
+                        direction={sortDirectionOf("aboveRecommended")}
+                        onSort={() => sortBy("aboveRecommended")}
+                    >
+                        % off
+                    </TradesSortHead>
                     <TableHead className={NUMBER_HEAD}>Sale</TableHead>
                     <TableHead className={NUMBER_HEAD}>Profit</TableHead>
                     <TradesSortHead direction={sortDirectionOf("return")} onSort={() => sortBy("return")}>

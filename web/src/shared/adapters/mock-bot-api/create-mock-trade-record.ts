@@ -14,6 +14,7 @@ export const createMockTradeRecord = (seed: MockTradeRecordSeed): MockTradeRecor
     assetId: null,
     purchaseCents: null,
     recommendedCents: null,
+    aboveRecommendedBps: null,
     listedCents: null,
     saleCents: null,
     creditedCents: null,

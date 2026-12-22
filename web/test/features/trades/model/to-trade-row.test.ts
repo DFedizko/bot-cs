@@ -5,7 +5,9 @@ import { tradeRecordBuilder } from "../__builders__/trade-record.builder";
 const UNKNOWN_TRADE = tradeRecordBuilder({
     status: "listed",
     origin: "unknown",
+    wearFloat: null,
     costCents: null,
+    aboveRecommendedBps: null,
     saleCents: null,
     profitCents: null,
     returnBps: null,
@@ -24,7 +26,9 @@ describe("toTradeRow", () => {
             name: "AWP | Asiimov (Field-Tested)",
             rarityName: "Covert",
             tone: "covert",
+            wearFloat: "0.266",
             cost: { text: "92.00", coin: true },
+            aboveRecommended: { text: "-3.73%", tone: "positive" },
             sale: { text: "105.00", coin: true },
             profit: { value: { text: "+13.00", coin: true }, tone: "positive" },
             return: { text: "+14.13%", tone: "positive" },
@@ -43,9 +47,26 @@ describe("toTradeRow", () => {
         ]);
     });
 
+    it.each([
+        [-600, { text: "-6.00%", tone: "positive" }],
+        [842, { text: "+8.42%", tone: "negative" }],
+        [0, { text: "0.00%", tone: null }],
+    ] as const)("Should take a purchase %p basis points above recommended as %p", (aboveRecommendedBps, shown) => {
+        expect(toTradeRow(tradeRecordBuilder({ aboveRecommendedBps })).aboveRecommended).toEqual(shown);
+    });
+
+    it.each([
+        [0.07, "0.07"],
+        [0.3712345678, "0.3712345678"],
+    ])("Should show the float %p with the precision CSGOEmpire gave", (wearFloat, shown) => {
+        expect(toTradeRow(tradeRecordBuilder({ wearFloat })).wearFloat).toBe(shown);
+    });
+
     it("Should leave every value it doesn't know empty", () => {
         expect(toTradeRow(UNKNOWN_TRADE)).toMatchObject({
+            wearFloat: null,
             cost: null,
+            aboveRecommended: null,
             sale: null,
             profit: null,
             return: null,

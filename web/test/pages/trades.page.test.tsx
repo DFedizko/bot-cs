@@ -21,18 +21,18 @@ describe("TradesPage", () => {
         expect(bodyRows()).toHaveLength(PAGE_SIZE);
     });
 
-    it("Should show a credited trade's status, skin, origin, amounts, returns, cycle time and dates", async () => {
+    it("Should show a credited trade's status, skin, float, origin, amounts, % off, returns, cycle time and dates", async () => {
         await renderTrades();
 
         expect(rowWith(ASIIMOV)).toHaveTextContent(
-            /Credited.*AWP \| Asiimov \(Field-Tested\).*Covert.*Bot.*92\.00.*105\.00.*\+13\.00.*\+14\.13%.*9d 4h.*\+1\.48%.*Dec 1, 2026.*Dec 6, 2026/,
+            /Credited.*AWP \| Asiimov \(Field-Tested\).*Covert.*0\.266.*Bot.*92\.00.*-3\.16%.*105\.00.*\+13\.00.*\+14\.13%.*9d 4h.*\+1\.48%.*Dec 1, 2026.*Dec 6, 2026/,
         );
     });
 
-    it("Should show a losing trade's profit and returns as negative", async () => {
+    it("Should show a purchase above recommended and a losing trade's profit and returns with their signs", async () => {
         await renderTrades();
 
-        expect(rowWith(REDLINE)).toHaveTextContent(/Manual.*31\.00.*29\.50.*-1\.50.*-4\.84%.*12d.*-0\.41%/);
+        expect(rowWith(REDLINE)).toHaveTextContent(/Manual.*31\.00.*\+2\.15%.*29\.50.*-1\.50.*-4\.84%.*12d.*-0\.41%/);
     });
 
     it("Should show the skin's picture from Steam", async () => {
@@ -48,7 +48,7 @@ describe("TradesPage", () => {
 
         const cells = within(rowWith(NAME_TAG) as HTMLElement).getAllByRole("cell");
 
-        expect(cells.filter((cell) => cell.textContent === DASH)).toHaveLength(8);
+        expect(cells.filter((cell) => cell.textContent === DASH)).toHaveLength(10);
     });
 
     it("Should say there are no trades yet when the account has none", async () => {

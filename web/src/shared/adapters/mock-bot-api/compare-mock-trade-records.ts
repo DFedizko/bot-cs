@@ -11,6 +11,7 @@ const timeOf = (value: string | null) => (value === null ? null : Date.parse(val
 const VALUE_BY_FIELD: Readonly<Record<SortField, (record: MockTradeRecord) => number | null>> = {
     boughtAt: ({ boughtAt }) => timeOf(boughtAt),
     soldAt: ({ soldAt }) => timeOf(soldAt),
+    aboveRecommended: ({ aboveRecommendedBps }) => aboveRecommendedBps,
     return: ({ returnBps }) => returnBps,
     dailyReturn: ({ dailyReturnPpm }) => dailyReturnPpm ?? null,
 };

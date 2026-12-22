@@ -10,7 +10,9 @@ export type TradeRow = {
     tone: RarityTone | null;
     status: string;
     origin: string;
+    wearFloat: string | null;
     cost: FormattedMoney | null;
+    aboveRecommended: TonedText | null;
     sale: FormattedMoney | null;
     profit: TonedValue<FormattedMoney> | null;
     return: TonedText | null;
