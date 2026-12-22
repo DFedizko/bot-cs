@@ -10,7 +10,7 @@ const ACCOUNT_ID = 303119;
 const OFFER_ID = "7712001";
 const SCAM_OFFER_ID = "7712002";
 const RECEIVED = "delivery.received";
-const MAX_WAIT_PASSED = "max_wait_passed";
+const DEADLINE_PASSED = "deadline_passed";
 const CHECK_INTERVAL_MS = 45_000;
 const WRONG_ITEM = "wrong_item";
 
@@ -65,12 +65,12 @@ describe("DeliveryJournalLoggingAdapter", () => {
         const journal = container.get(DELIVERY_JOURNAL);
         journal.started(TRADE_ID);
 
-        journal.ended(TRADE_ID, ACCOUNT_ID, MAX_WAIT_PASSED);
+        journal.ended(TRADE_ID, ACCOUNT_ID, DEADLINE_PASSED);
 
         expect(finished(container)).toEqual([
             expect.objectContaining({
                 level: "warn",
-                fields: expect.objectContaining({ outcome: MAX_WAIT_PASSED, checks: 0, offersSeen: 0 }),
+                fields: expect.objectContaining({ outcome: DEADLINE_PASSED, checks: 0, offersSeen: 0 }),
             }),
         ]);
     });
