@@ -179,7 +179,7 @@
                 "graphMode": "none",
                 "textMode": "value"
             },
-            "description": "The outcome is unknown: any other status or no answer (event bid.failed)."
+            "description": "The outcome is unknown: any other status or no answer (event bid.failed). Some turn out to be placed: see Confirmed later in Bids over time."
         },
         {
             "id": 5,
@@ -451,7 +451,7 @@
                         "type": "loki",
                         "uid": "loki"
                     },
-                    "expr": "sum by (event) (count_over_time({service=\"bot-cs\"} | event=~\"bid.placed|bid.rejected|bid.failed\" [$__auto]))",
+                    "expr": "sum by (event) (count_over_time({service=\"bot-cs\"} | event=~\"bid.placed|bid.confirmed|bid.rejected|bid.failed\" [$__auto]))",
                     "queryType": "range",
                     "legendFormat": "{{event}}"
                 }
@@ -528,6 +528,25 @@
                                 "value": "Failed"
                             }
                         ]
+                    },
+                    {
+                        "matcher": {
+                            "id": "byName",
+                            "options": "bid.confirmed"
+                        },
+                        "properties": [
+                            {
+                                "id": "color",
+                                "value": {
+                                    "mode": "fixed",
+                                    "fixedColor": "blue"
+                                }
+                            },
+                            {
+                                "id": "displayName",
+                                "value": "Confirmed later"
+                            }
+                        ]
                     }
                 ]
             },
@@ -542,6 +561,7 @@
                     "sort": "desc"
                 }
             },
+            "description": "Confirmed later: a failed bid that CSGOEmpire's active auctions showed as placed after all. The same bid also counts as failed.",
             "interval": "5m",
             "maxDataPoints": 80
         },
@@ -663,9 +683,9 @@
                         "type": "loki",
                         "uid": "loki"
                     },
-                    "expr": "{service=\"bot-cs\"} | event=~\"bid.rejected|bid.failed\" | json status=\"status\", responseBody=\"responseBody\", networkError=\"networkError\", bidValue=\"bidValue\", latencyMs=\"latencyMs\"",
+                    "expr": "{service=\"bot-cs\"} | event=~\"bid.rejected|bid.failed\" | json status=\"status\", responseBody=\"responseBody\", networkError=\"networkError\", bidValue=\"bidValue\", latencyMs=\"latencyMs\", error=\"err.message\" | label_format noAnswer=`{{ if .responseBody }}{{ else if .networkError }}{{ .networkError }}{{ else }}{{ .error }}{{ end }}`",
                     "queryType": "range",
-                    "maxLines": 500
+                    "maxLines": 5000
                 }
             ],
             "fieldConfig": {
@@ -697,7 +717,7 @@
                         "properties": [
                             {
                                 "id": "custom.width",
-                                "value": 115
+                                "value": 110
                             }
                         ]
                     },
@@ -709,19 +729,19 @@
                         "properties": [
                             {
                                 "id": "custom.width",
-                                "value": 80
+                                "value": 85
                             }
                         ]
                     },
                     {
                         "matcher": {
                             "id": "byName",
-                            "options": "Network error"
+                            "options": "No answer, because"
                         },
                         "properties": [
                             {
                                 "id": "custom.width",
-                                "value": 130
+                                "value": 180
                             }
                         ]
                     },
@@ -733,7 +753,7 @@
                         "properties": [
                             {
                                 "id": "custom.width",
-                                "value": 130
+                                "value": 145
                             }
                         ]
                     },
@@ -745,7 +765,7 @@
                         "properties": [
                             {
                                 "id": "custom.width",
-                                "value": 110
+                                "value": 130
                             }
                         ]
                     },
@@ -757,7 +777,7 @@
                         "properties": [
                             {
                                 "id": "custom.width",
-                                "value": 120
+                                "value": 110
                             },
                             {
                                 "id": "links",
@@ -778,7 +798,7 @@
                         "properties": [
                             {
                                 "id": "custom.width",
-                                "value": 130
+                                "value": 90
                             },
                             {
                                 "id": "links",
@@ -795,6 +815,25 @@
                         "matcher": {
                             "id": "byName",
                             "options": "Response body"
+                        },
+                        "properties": [
+                            {
+                                "id": "custom.cellOptions",
+                                "value": {
+                                    "type": "auto",
+                                    "wrapText": true
+                                }
+                            },
+                            {
+                                "id": "custom.inspect",
+                                "value": true
+                            }
+                        ]
+                    },
+                    {
+                        "matcher": {
+                            "id": "byName",
+                            "options": "No answer, because"
                         },
                         "properties": [
                             {
@@ -884,7 +923,7 @@
                                 "event",
                                 "status",
                                 "responseBody",
-                                "networkError",
+                                "noAnswer",
                                 "bidValue",
                                 "latencyMs",
                                 "depositId",
@@ -901,7 +940,7 @@
                             "event": 1,
                             "status": 2,
                             "responseBody": 3,
-                            "networkError": 4,
+                            "noAnswer": 4,
                             "bidValue": 5,
                             "latencyMs": 6,
                             "depositId": 7,
@@ -912,7 +951,7 @@
                             "event": "Event",
                             "status": "Status",
                             "responseBody": "Response body",
-                            "networkError": "Network error",
+                            "noAnswer": "No answer, because",
                             "bidValue": "Bid (coin cents)",
                             "latencyMs": "Latency (ms)",
                             "depositId": "Deposit",
@@ -944,7 +983,7 @@
                         "type": "loki",
                         "uid": "loki"
                     },
-                    "expr": "sort_desc(sum by (event, status, networkError, responseBody) (count_over_time({service=\"bot-cs\"} | event=~\"bid.rejected|bid.failed\" | json status=\"status\", responseBody=\"responseBody\", networkError=\"networkError\", bidValue=\"bidValue\", latencyMs=\"latencyMs\" [$__range])))",
+                    "expr": "sort_desc(sum by (event, status, noAnswer, responseBody) (count_over_time({service=\"bot-cs\"} | event=~\"bid.rejected|bid.failed\" | json status=\"status\", responseBody=\"responseBody\", networkError=\"networkError\", bidValue=\"bidValue\", latencyMs=\"latencyMs\", error=\"err.message\" | label_format noAnswer=`{{ if .responseBody }}{{ else if .networkError }}{{ .networkError }}{{ else }}{{ .error }}{{ end }}` [$__range])))",
                     "queryType": "instant"
                 }
             ],
@@ -995,12 +1034,12 @@
                     {
                         "matcher": {
                             "id": "byName",
-                            "options": "Network error"
+                            "options": "No answer, because"
                         },
                         "properties": [
                             {
                                 "id": "custom.width",
-                                "value": 160
+                                "value": 200
                             }
                         ]
                     },
@@ -1041,14 +1080,14 @@
                             "Value #A": 0,
                             "event": 1,
                             "status": 2,
-                            "networkError": 3,
+                            "noAnswer": 3,
                             "responseBody": 4
                         },
                         "renameByName": {
                             "Value #A": "Times",
                             "event": "Event",
                             "status": "Status",
-                            "networkError": "Network error",
+                            "noAnswer": "No answer, because",
                             "responseBody": "Response body"
                         }
                     }
@@ -1355,7 +1394,7 @@
                     }
                 ]
             },
-            "description": "Lost: a rival held the highest bid at the end. Left: the next bid would pass our max. Not joined: our bids were rejected or failed. Values in coin cents.",
+            "description": "Lost: a rival held the highest bid at the end. Left: the next bid would pass our max. Not joined: our bids were rejected or failed. Values in coin cents. The latest 500.",
             "transformations": [
                 {
                     "id": "extractFields",
@@ -1986,7 +2025,7 @@
                     "mode": "single"
                 }
             },
-            "description": "Counted at every check, so an offer that stays open counts more than once.",
+            "description": "Counted at every check, so an offer that stays open counts more than once. An offer with several reasons shows them together in one bar.",
             "transformations": [
                 {
                     "id": "merge",
@@ -2178,6 +2217,7 @@
                     }
                 ]
             },
+            "description": "The latest 500.",
             "transformations": [
                 {
                     "id": "extractFields",
@@ -2563,7 +2603,7 @@
                     }
                 ]
             },
-            "description": "Every line at warn or error, and every line with an alert field. Click an id to see its whole story.",
+            "description": "Every line at warn or error, and every line with an alert field. Click an id to see its whole story. The latest 500.",
             "transformations": [
                 {
                     "id": "extractFields",
