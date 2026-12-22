@@ -10,6 +10,8 @@ const SUMMARY = "summary";
 const CREDITED_AT = Date.parse("2026-12-10T12:00:00.000Z");
 const CREDITED_CENTS = 1200;
 const OPEN_COST = 700;
+const EUR_OPEN_COST = 393;
+const EUR = "EUR";
 
 let container: Container;
 
@@ -33,6 +35,23 @@ describe("TradesSummaryHttpController", () => {
         expect([status, body]).toEqual([
             HttpStatus.OK,
             expect.objectContaining({ creditedTrades: 1, openTradesCostCents: OPEN_COST }),
+        ]);
+    });
+
+    it("Should answer the amounts in the asked currency and name it", async () => {
+        await savedLedger(container, [openTrade(2, OPEN_COST)]);
+
+        const { body } = await askDashboard(container, dashboardPath(SUMMARY, { ...PERIOD, currency: EUR }));
+
+        expect(body).toMatchObject({ openTradesCostCents: EUR_OPEN_COST, currency: EUR });
+    });
+
+    it("Should answer bad request for a currency the bot doesn't show", async () => {
+        const { status, body } = await askDashboard(container, dashboardPath(SUMMARY, { ...PERIOD, currency: "BRL" }));
+
+        expect([status, body.fields]).toEqual([
+            HttpStatus.BAD_REQUEST,
+            [expect.objectContaining({ path: "currency" })],
         ]);
     });
 

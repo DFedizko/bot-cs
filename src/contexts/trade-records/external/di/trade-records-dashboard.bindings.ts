@@ -12,6 +12,8 @@ import { ShowProfitOverTimeQueryHandler } from "../../application/show-profit-ov
 import { ForecastCapitalQueryHandler } from "../../application/forecast-capital/forecast-capital.query-handler";
 import { AccountBalanceGatewayBiddingAdapter } from "../../infrastructure/gateways/account-balance.gateway.bidding-adapter";
 import { TradesPerformanceDaoDrizzle } from "../daos/trades-performance.dao.drizzle";
+import type { CoinCentsConverter } from "../../application/coin-cents.converter";
+import { COIN_CENTS_CONVERTER } from "./trade-records.identifiers";
 import {
     ACCOUNT_BALANCE_GATEWAY,
     FORECAST_CAPITAL_HANDLER,
@@ -36,19 +38,24 @@ const bindReading = ({ bind }: ContainerModuleLoadOptions): void => {
 
 const bindHandlers = ({ bind }: ContainerModuleLoadOptions): void => {
     bind(SUMMARIZE_TRADES_HANDLER)
-        .toResolvedValue((dao: TradesPerformanceDao) => new SummarizeTradesQueryHandler(dao), [TRADES_PERFORMANCE_DAO])
+        .toResolvedValue(
+            (dao: TradesPerformanceDao, coinCents: CoinCentsConverter) =>
+                new SummarizeTradesQueryHandler(dao, coinCents),
+            [TRADES_PERFORMANCE_DAO, COIN_CENTS_CONVERTER],
+        )
         .inSingletonScope();
     bind(SHOW_PROFIT_OVER_TIME_HANDLER)
         .toResolvedValue(
-            (dao: TradesPerformanceDao) => new ShowProfitOverTimeQueryHandler(dao),
-            [TRADES_PERFORMANCE_DAO],
+            (dao: TradesPerformanceDao, coinCents: CoinCentsConverter) =>
+                new ShowProfitOverTimeQueryHandler(dao, coinCents),
+            [TRADES_PERFORMANCE_DAO, COIN_CENTS_CONVERTER],
         )
         .inSingletonScope();
     bind(FORECAST_CAPITAL_HANDLER)
         .toResolvedValue(
-            (dao: TradesPerformanceDao, balances: AccountBalanceGateway, clock: Clock) =>
-                new ForecastCapitalQueryHandler(dao, balances, clock),
-            [TRADES_PERFORMANCE_DAO, ACCOUNT_BALANCE_GATEWAY, CLOCK],
+            (dao: TradesPerformanceDao, balances: AccountBalanceGateway, clock: Clock, coinCents: CoinCentsConverter) =>
+                new ForecastCapitalQueryHandler(dao, balances, clock, coinCents),
+            [TRADES_PERFORMANCE_DAO, ACCOUNT_BALANCE_GATEWAY, CLOCK, COIN_CENTS_CONVERTER],
         )
         .inSingletonScope();
     QUERY_HANDLERS.forEach((handler) => bind(QUERY_HANDLER).toService(handler));

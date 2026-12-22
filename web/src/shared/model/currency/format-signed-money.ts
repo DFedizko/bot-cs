@@ -1,6 +1,6 @@
-import type { Currency } from "@/shared/model/currency/currency";
-import { formatMoney } from "@/shared/model/currency/format-money";
-import type { FormattedMoney } from "@/shared/model/currency/formatted-money";
+import type { Currency } from "./currency";
+import { formatMoney } from "./format-money";
+import type { FormattedMoney } from "./formatted-money";
 
 const PLUS = "+";
 const MINUS = "-";

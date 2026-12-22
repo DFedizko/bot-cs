@@ -1,3 +1,5 @@
+import type { UserCurrency } from "@/contexts/shared-kernel/domain/user-currency";
+
 export type TradesPeriod = {
     from: number;
     to: number;
@@ -6,4 +8,8 @@ export type TradesPeriod = {
 
 export type AccountPeriod = TradesPeriod & {
     accountId: number;
+};
+
+export type DashboardOptions = AccountPeriod & {
+    currency?: UserCurrency;
 };

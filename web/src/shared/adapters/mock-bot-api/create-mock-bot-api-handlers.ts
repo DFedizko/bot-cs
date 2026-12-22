@@ -21,6 +21,11 @@ import { listMockTradeRecords } from "./list-mock-trade-records";
 import type { MockTradeRecord } from "./mock-trade-record";
 import { readMockTradeRecordsQuery } from "./read-mock-trade-records-query";
 import { toMockWantedItem } from "./to-mock-wanted-item";
+import { chartMockProfit } from "./chart-mock-profit";
+import { forecastMockCapital } from "./forecast-mock-capital";
+import { readMockDashboardPeriod } from "./read-mock-dashboard-period";
+import { SHOW_MOCK_DASHBOARD_IN } from "./show-mock-dashboard-in";
+import { summarizeMockTrades } from "./summarize-mock-trades";
 
 export type MockBotApiData = {
     accounts?: ReadonlyArray<MockAccount>;
@@ -34,6 +39,8 @@ const NOT_FOUND = { code: "WANTED_ITEM_NOT_FOUND", message: "The account doesn't
 const MALFORMED_BODY = { code: "MALFORMED_BODY", message: "The request body is not valid JSON" };
 const ALREADY_EXISTS = { code: "WANTED_ITEM_ALREADY_EXISTS", message: "The account already wants the item" };
 const NO_CHANGES = { code: "EMPTY_WANTED_ITEM_CHANGES", message: "A wanted item edit needs a max for" };
+const DEFAULT_FORECAST_MONTHS = 12;
+const BALANCE_UNKNOWN = { code: "ACCOUNT_BALANCE_UNKNOWN", message: "The bot doesn't know the account's balance yet" };
 const QUERY_KEYS = ["page", "pageSize", "sort", "order", "enabled"] as const;
 
 const defaultWantedItems = (accounts: ReadonlyArray<MockAccount>) =>
@@ -92,6 +99,40 @@ export function createMockBotApiHandlers(baseUrl: string, data: MockBotApiData =
             return response(200).json(
                 listMockTradeRecords(tradeRecords, listQuery, readCurrency(query.get("currency"))),
             );
+        }),
+        http.get("/accounts/{accountId}/trade-records/summary", async ({ params, query, response }) => {
+            await wait();
+            const summary = summarizeMockTrades(
+                tradeRecords,
+                readMockDashboardPeriod(params.accountId, (key) => query.get(key)),
+            );
+            const currency = readCurrency(query.get("currency"));
+            return response(200).json(currency ? SHOW_MOCK_DASHBOARD_IN.summary(summary, currency) : summary);
+        }),
+        http.get("/accounts/{accountId}/trade-records/profit-over-time", async ({ params, query, response }) => {
+            await wait();
+            const timeline = chartMockProfit(
+                tradeRecords,
+                readMockDashboardPeriod(params.accountId, (key) => query.get(key)),
+            );
+            const currency = readCurrency(query.get("currency"));
+            return response(200).json(currency ? SHOW_MOCK_DASHBOARD_IN.profit(timeline, currency) : timeline);
+        }),
+        http.get("/accounts/{accountId}/trade-records/capital-forecast", async ({ params, query, response }) => {
+            await wait();
+            const account = accounts.find(({ id }) => id === params.accountId);
+            if (!account) return response(404).json(BALANCE_UNKNOWN);
+            const forecast = forecastMockCapital(
+                tradeRecords,
+                readMockDashboardPeriod(params.accountId, (key) => query.get(key)),
+                {
+                    freeBalanceCents: account.balance.available,
+                    months: Number(query.get("months") ?? DEFAULT_FORECAST_MONTHS),
+                    now: new Date(),
+                },
+            );
+            const currency = readCurrency(query.get("currency"));
+            return response(200).json(currency ? SHOW_MOCK_DASHBOARD_IN.forecast(forecast, currency) : forecast);
         }),
         http.get("/catalog/items", async ({ query, response }) => {
             await wait();

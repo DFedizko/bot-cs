@@ -15,6 +15,8 @@ const BALANCE_CENTS = 100_000;
 const CREDITED_AT = Date.parse("2026-12-10T12:00:00.000Z");
 const CREDITED_CENTS = 1200;
 const SIX_MONTHS = 6;
+const EUR = "EUR";
+const EUR_BALANCE_CENTS = 56_176;
 
 const withAccount = () =>
     container
@@ -56,6 +58,14 @@ describe("CapitalForecastHttpController", () => {
             bars: [],
             gap: ForecastGap.NO_CREDITED_TRADE_WITH_COST,
         });
+    });
+
+    it("Should answer the starting capital in the asked currency and name it", async () => {
+        await withAccount();
+
+        const { body } = await askDashboard(container, dashboardPath(CAPITAL_FORECAST, { ...PERIOD, currency: EUR }));
+
+        expect(body).toMatchObject({ startingCapitalCents: EUR_BALANCE_CENTS, currency: EUR });
     });
 
     it("Should answer bad request for a number of months it doesn't offer", async () => {

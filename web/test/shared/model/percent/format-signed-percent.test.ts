@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { formatSignedPercent } from "@/features/trades/model/format-signed-percent";
+import { formatSignedPercent } from "@/shared/model/percent/format-signed-percent";
 
 describe("formatSignedPercent", () => {
     it.each([

@@ -1,0 +1,12 @@
+export { DashboardScreen } from "./dashboard.screen";
+export { DashboardHttpService } from "./view-model/adapters/dashboard.http-service";
+export { BrowserUserCalendar } from "./view-model/adapters/browser-user-calendar";
+export { DashboardServiceProvider } from "./view-model/ports/dashboard.service";
+export type { DashboardService } from "./view-model/ports/dashboard.service";
+export { UserCalendarProvider } from "./view-model/ports/user-calendar";
+export type { UserCalendar } from "./view-model/ports/user-calendar";
+export type { WeekDay } from "./model/week-day";
+export { validateDashboardSearch } from "./model/validate-dashboard-search";
+export type { RawDashboardSearch } from "./model/validate-dashboard-search";
+export { DEFAULT_DASHBOARD_SEARCH } from "./model/default-dashboard-search";
+export type { DashboardSearch } from "./model/dashboard-search";
