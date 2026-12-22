@@ -11,17 +11,11 @@ import { pinoLines } from "@/packages/external/logging/__builders__/pino-lines.b
 const UNREACHABLE_URL = "http://localhost:0";
 const PATH = "/bid";
 const NO_KEEP_ALIVE = { keepAlive: false };
-const TIME_LIMIT_MS = 50;
-const PIECE_EVERY_MS = 10;
-const ONE_PIECE = new TextEncoder().encode("a");
-const ANY_PORT = 0;
 const API_KEY = "fake-api-key-123";
 const SESSION_COOKIE = "session=fake-session-456";
 const EVENTS = { call: "foo.call", callFailed: "foo.call_failed" };
 
 let httpServer: HttpServer;
-let trickleServer: Bun.Server<undefined> | undefined;
-let trickling: Timer | undefined;
 
 describe.each([["fetch" as const], ["axios" as const]])("HttpClient %s adapter", (provider) => {
     const clientFor = (url: string) => new HttpClientFactoryAdapter(provider).create(url, NO_KEEP_ALIVE);
@@ -40,9 +34,6 @@ describe.each([["fetch" as const], ["axios" as const]])("HttpClient %s adapter",
 
     afterEach(async () => {
         await httpServer.close();
-        clearInterval(trickling);
-        await trickleServer?.stop(true);
-        trickleServer = undefined;
     });
 
     it("Should report the status of a successful response", async () => {
@@ -62,34 +53,6 @@ describe.each([["fetch" as const], ["axios" as const]])("HttpClient %s adapter",
 
         expect(failure).toMatchObject({ responded: false, cause: expect.any(Error) });
         expect(failure).toBeInstanceOf(HttpError);
-    });
-
-    it("Should give up, as a call that got no response, on an answer slower than its time limit", async () => {
-        httpServer.post(PATH, () => new Promise(() => {}));
-        const client = clientFor(`http://localhost:${listenOnAnyPort(httpServer)}`);
-
-        const failure = await client
-            .post(PATH, { body: {}, timeoutMs: TIME_LIMIT_MS })
-            .catch((error: unknown) => error);
-
-        expect(failure).toMatchObject({ responded: false });
-    });
-
-    it("Should give up on an answer that trickles past its time limit", async () => {
-        const trickle = new ReadableStream({
-            start: (stream) => {
-                stream.enqueue(ONE_PIECE);
-                trickling = setInterval(() => stream.enqueue(ONE_PIECE), PIECE_EVERY_MS);
-            },
-            cancel: () => clearInterval(trickling),
-        });
-        trickleServer = Bun.serve({ port: ANY_PORT, fetch: () => new Response(trickle) });
-
-        const failure = await clientFor(trickleServer.url.origin)
-            .get(PATH, { timeoutMs: TIME_LIMIT_MS })
-            .catch((error: unknown) => error);
-
-        expect(failure).toMatchObject({ responded: false });
     });
 
     it("Should keep a refused response marked as answered", async () => {

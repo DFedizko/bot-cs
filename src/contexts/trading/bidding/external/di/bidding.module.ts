@@ -28,8 +28,8 @@ import { EditWantedItemCommandHandler } from "../../application/edit-wanted-item
 import { RemoveWantedItemCommandHandler } from "../../application/remove-wanted-item/remove-wanted-item.command-handler";
 import { ToggleWantedItemCommandHandler } from "../../application/toggle-wanted-item/toggle-wanted-item.command-handler";
 import { EvaluateItemCommandHandler } from "../../application/evaluate-item/evaluate-item.command-handler";
+import { PlaceBidCommandHandler } from "../../application/place-bid/place-bid.command-handler";
 import { WithdrawItemCommandHandler } from "../../application/withdraw-item/withdraw-item.command-handler";
-import { bindBidPlacing } from "./bidding-placing.bindings";
 import { bindAuctionTracking } from "./bidding-tracking.bindings";
 import { ActiveTradesGatewayCsgAdapter } from "../../infrastructure/gateways/active-trades.gateway.csg-adapter";
 import { AccountRepositoryInMemory } from "../../infrastructure/repositories/account.repository.in-memory";
@@ -54,6 +54,8 @@ import {
     ACCOUNT_STORE,
     ACTIVE_TRADES_GATEWAY,
     ADD_WANTED_ITEM_HANDLER,
+    AUCTION_GATEWAY,
+    AUCTION_PARTICIPATION_REPO,
     AUCTION_UPDATE_CONTROLLER,
     CSGOEMPIRE_AUCTION_HTTP,
     CSGOEMPIRE_TRADE_HTTP,
@@ -61,6 +63,7 @@ import {
     EVALUATE_ITEM_HANDLER,
     EVALUATION_TALLY,
     AUCTION_JOURNAL,
+    BIDDING_CLOCK,
     NEW_ITEM_CONTROLLER,
     PLACE_BID_HANDLER,
     REMOVE_WANTED_ITEM_HANDLER,
@@ -100,7 +103,6 @@ export class BiddingModule extends ContainerModule {
         bindAccountBalance(options);
         bindBiddingObservability(options);
         bindParticipations(options);
-        bindBidPlacing(options);
         bindAuctionTracking(options);
         BiddingModule.bindControllers(options);
     }
@@ -195,6 +197,18 @@ export class BiddingModule extends ContainerModule {
     }
 
     private static bindAuctionHandlers({ bind }: ContainerModuleLoadOptions): void {
+        bind(PLACE_BID_HANDLER)
+            .toResolvedValue(BiddingModule.createPlaceBid, [
+                ACCOUNT_REPOSITORY,
+                AUCTION_PARTICIPATION_REPO,
+                LOGGER,
+                AUCTION_GATEWAY,
+                EVENT_BUS,
+                AUCTION_JOURNAL,
+                BIDDING_CLOCK,
+                ACCOUNT_CHANGES,
+            ])
+            .inSingletonScope();
         bind(WITHDRAW_ITEM_HANDLER)
             .toResolvedValue(BiddingModule.createWithdrawItem, [
                 ACCOUNT_REPOSITORY,
@@ -223,6 +237,12 @@ export class BiddingModule extends ContainerModule {
                 [CSG_WS_CLIENT, COMMAND_DISPATCHER],
             )
             .inSingletonScope();
+    }
+
+    private static createPlaceBid(
+        ...deps: ConstructorParameters<typeof PlaceBidCommandHandler>
+    ): PlaceBidCommandHandler {
+        return new PlaceBidCommandHandler(...deps);
     }
 
     private static createWithdrawItem(

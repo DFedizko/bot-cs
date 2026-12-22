@@ -4,10 +4,7 @@ import { HttpError } from "@/packages/infrastructure/http/errors/http.error";
 import type { AuctionDTO, AuctionGateway } from "../../application/place-bid/auction.gateway";
 import type { AuctionJournal } from "../../application/auction-journal";
 import { BidRejectedError } from "../../application/place-bid/bid-rejected.error";
-import { OutpacedBidError } from "../../application/place-bid/outpaced-bid.error";
 import { BIDDING_LOG_EVENTS } from "../../application/bidding.log-events";
-
-const STOP = "stop";
 
 type Attempt = { auctionId: number; bidValue: number; elapsed: ElapsedMs };
 
@@ -34,7 +31,8 @@ export class AuctionGatewayLoggingDecorator implements AuctionGateway {
         try {
             return await this.gateway.placeBid(attempt.auctionId, attempt.bidValue);
         } catch (error: unknown) {
-            throw this.noteFailure(attempt, error);
+            this.noteFailure(attempt, error);
+            throw error;
         }
     }
 
@@ -58,19 +56,15 @@ export class AuctionGatewayLoggingDecorator implements AuctionGateway {
         return Number.isNaN(time) ? undefined : time;
     }
 
-    private noteFailure({ auctionId, bidValue, elapsed }: Attempt, error: unknown): unknown {
+    private noteFailure({ auctionId, bidValue, elapsed }: Attempt, error: unknown): void {
         const latencyMs = elapsed();
-        const answer = { latencyMs, ...this.responseOf(error) };
-        const fields = { depositId: auctionId, bidValue, ...answer };
+        const fields = { depositId: auctionId, bidValue, latencyMs, ...this.responseOf(error) };
         if (!(error instanceof BidRejectedError)) {
             this.journal.bid({ auctionId, value: bidValue, latencyMs, outcome: "failed" });
-            this.logger.error(BIDDING_LOG_EVENTS.BID_FAILED, fields, error);
-            return error;
+            return this.logger.error(BIDDING_LOG_EVENTS.BID_FAILED, fields, error);
         }
         this.journal.bid({ auctionId, value: bidValue, latencyMs, outcome: "rejected" });
-        if (error instanceof OutpacedBidError) return error.withAnswer(answer);
-        this.logger.warn(BIDDING_LOG_EVENTS.BID_REJECTED, { ...fields, decision: STOP }, error);
-        return error;
+        this.logger.warn(BIDDING_LOG_EVENTS.BID_REJECTED, fields, error);
     }
 
     private responseOf(error: unknown) {

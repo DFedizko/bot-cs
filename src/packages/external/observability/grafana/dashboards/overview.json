@@ -683,7 +683,7 @@
                         "type": "loki",
                         "uid": "loki"
                     },
-                    "expr": "{service=\"bot-cs\"} | event=~\"bid.rejected|bid.failed\" | json status=\"status\", responseBody=\"responseBody\", networkError=\"networkError\", bidValue=\"bidValue\", nextBid=\"nextBid\", decision=\"decision\", stopReason=\"stopReason\", latencyMs=\"latencyMs\", error=\"err.message\" | label_format noAnswer=`{{ if .responseBody }}{{ else if .networkError }}{{ .networkError }}{{ else }}{{ .error }}{{ end }}`",
+                    "expr": "{service=\"bot-cs\"} | event=~\"bid.rejected|bid.failed\" | json status=\"status\", responseBody=\"responseBody\", networkError=\"networkError\", bidValue=\"bidValue\", latencyMs=\"latencyMs\", error=\"err.message\" | label_format noAnswer=`{{ if .responseBody }}{{ else if .networkError }}{{ .networkError }}{{ else }}{{ .error }}{{ end }}`",
                     "queryType": "range",
                     "maxLines": 5000
                 }
@@ -903,7 +903,7 @@
                     }
                 ]
             },
-            "description": "HTTP 400 and 429 are logged as bid.rejected; every other status, or no answer, as bid.failed. When a rival bid first, the bot bids again at the next valid bid or stops. Click a deposit to see its whole story.",
+            "description": "HTTP 400 and 429 are logged as bid.rejected; every other status, or no answer, as bid.failed. Click a deposit to see its whole story.",
             "transformations": [
                 {
                     "id": "extractFields",
@@ -925,9 +925,6 @@
                                 "responseBody",
                                 "noAnswer",
                                 "bidValue",
-                                "nextBid",
-                                "decision",
-                                "stopReason",
                                 "latencyMs",
                                 "depositId",
                                 "traceId"
@@ -945,12 +942,9 @@
                             "responseBody": 3,
                             "noAnswer": 4,
                             "bidValue": 5,
-                            "nextBid": 6,
-                            "decision": 7,
-                            "stopReason": 8,
-                            "latencyMs": 9,
-                            "depositId": 10,
-                            "traceId": 11
+                            "latencyMs": 6,
+                            "depositId": 7,
+                            "traceId": 8
                         },
                         "renameByName": {
                             "Time": "Time",
@@ -959,9 +953,6 @@
                             "responseBody": "Response body",
                             "noAnswer": "No answer, because",
                             "bidValue": "Bid (coin cents)",
-                            "nextBid": "Next valid bid",
-                            "decision": "Then",
-                            "stopReason": "Stopped because",
                             "latencyMs": "Latency (ms)",
                             "depositId": "Deposit",
                             "traceId": "Trace"

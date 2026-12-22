@@ -3,7 +3,6 @@ import type { Logger } from "@/packages/application/logger";
 import type { Account } from "../../domain/account/account";
 import type { AccountChanges } from "../account-changes";
 import type { AccountRepository } from "../account.repository";
-import type { BidsInFlight } from "../bids-in-flight";
 import { BIDDING_LOG_EVENTS } from "../bidding.log-events";
 import { OutbidEvent } from "./outbid.event";
 
@@ -15,11 +14,9 @@ export class RivalBidAnswerer {
         private readonly eventBus: EventBus,
         private readonly logger: Logger,
         private readonly changes: AccountChanges,
-        private readonly inFlight: BidsInFlight,
     ) {}
 
     async answer(rival: RivalBid, account: Account): Promise<void> {
-        if (this.inFlight.hold(rival)) return;
         if (account.hasReservedAbove(rival.auctionId, rival.value)) return;
         await this.changes.during(() => this.loseTo(rival, account));
     }

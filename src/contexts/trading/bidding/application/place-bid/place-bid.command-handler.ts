@@ -1,28 +1,31 @@
+import type { Clock } from "@/packages/application/clock";
+import type { AuctionJournal } from "../auction-journal";
 import type { CommandHandler } from "@/packages/building-blocks/command-handler";
+import { PlaceBidCommand } from "./place-bid.command";
+import type { AuctionDTO, AuctionGateway } from "./auction.gateway";
 import type { EventBus } from "@/packages/application/event-bus";
+import { BidPlacedEvent } from "./bid-placed.event";
+import { BidRejectedError } from "./bid-rejected.error";
+import type { AccountChanges } from "../account-changes";
+import type { AccountRepository } from "../account.repository";
 import { AccountId } from "@/contexts/shared-kernel/domain/account-id";
 import type { Account } from "../../domain/account/account";
 import { AccountNotFoundError } from "../../domain/account/errors/account-not-found.error";
-import { ReservationAlreadyExistsError } from "../../domain/account/errors/reservation-already-exists.error";
-import type { AccountChanges } from "../account-changes";
-import type { AccountRepository } from "../account.repository";
-import type { BidsInFlight } from "../bids-in-flight";
-import type { RivalBidAnswerer } from "../track-auction-update/rival-bid.answerer";
-import type { AuctionJoiner } from "./auction.joiner";
-import { BidOutcomeUnknownError } from "./bid-outcome-unknown.error";
-import { BidPlacedEvent } from "./bid-placed.event";
-import type { BidPlacer, PlacedBid } from "./bid.placer";
-import { BidsBlockedError } from "./bids-blocked.error";
-import { PlaceBidCommand } from "./place-bid.command";
+import type { Logger } from "@/packages/application/logger";
+import type { AuctionParticipationRepository } from "../auction-participation.repository";
+import { AuctionParticipation } from "../../domain/auction-participation/auction-participation";
+import { AuctionId } from "../../domain/auction-participation/auction-id";
+import { BIDDING_LOG_EVENTS } from "../bidding.log-events";
 
 export class PlaceBidCommandHandler implements CommandHandler<PlaceBidCommand> {
     constructor(
         private readonly accountRepository: AccountRepository,
-        private readonly placer: BidPlacer,
-        private readonly joiner: AuctionJoiner,
-        private readonly inFlight: BidsInFlight,
-        private readonly rivalBids: RivalBidAnswerer,
+        private readonly auctionParticipationRepository: AuctionParticipationRepository,
+        private readonly logger: Logger,
+        private readonly auctionGateway: AuctionGateway,
         private readonly eventBus: EventBus,
+        private readonly journal: AuctionJournal,
+        private readonly clock: Clock,
         private readonly changes: AccountChanges,
     ) {}
 
@@ -37,33 +40,109 @@ export class PlaceBidCommandHandler implements CommandHandler<PlaceBidCommand> {
     private async bid(command: PlaceBidCommand): Promise<void> {
         const account = await this.accountRepository.findById(new AccountId(command.accountId));
         if (!account) throw new AccountNotFoundError(command.accountId);
-        if (account.hasReservationFor(command.auctionId)) throw new ReservationAlreadyExistsError(command.auctionId);
+        if (!account.covers(command.bidValue)) return this.logUnaffordable(account, command);
+        account.reserveFor(command.auctionId, command.bidValue);
+        await this.accountRepository.save(account);
+        const bidPlaced = await this.placeBid(account, command);
+        await this.participate(command, bidPlaced);
+        await this.eventBus.publish([
+            new BidPlacedEvent({
+                auctionId: bidPlaced.id,
+                accountId: command.accountId,
+                bidValue: command.bidValue,
+                bidderId: bidPlaced.bidderId,
+            }),
+        ]);
+    }
+
+    private logUnaffordable(account: Account, command: PlaceBidCommand): void {
+        this.logger.warn(BIDDING_LOG_EVENTS.BID_UNAFFORDABLE, {
+            ...this.describeBid(command),
+            availableBalance: account.getAvailableAmount(),
+        });
+    }
+
+    private async participate(command: PlaceBidCommand, bidPlaced: AuctionDTO): Promise<void> {
         try {
-            await this.placeAndJoin(account, command);
+            await this.joinOrExtend(command, this.liveEndOf(bidPlaced));
         } catch (error: unknown) {
-            await this.answerUnlessBlocked(account, command, error);
+            this.logger.error(BIDDING_LOG_EVENTS.PARTICIPATION_UNSAVED, this.describeBid(command), error);
+        }
+    }
+
+    private liveEndOf(bidPlaced: AuctionDTO): number {
+        const now = this.clock.now();
+        const endsAt = bidPlaced.endsAt.getTime();
+        return endsAt > now ? endsAt : now;
+    }
+
+    private async joinOrExtend(command: PlaceBidCommand, endsAt: number): Promise<void> {
+        const known = await this.auctionParticipationRepository.findByAuctionId(new AuctionId(command.auctionId));
+        if (known) return this.extend(known, endsAt);
+        if (command.maxBid !== undefined) await this.join(command, command.maxBid, endsAt);
+    }
+
+    private async extend(participation: AuctionParticipation, endsAt: number): Promise<void> {
+        if (participation.extendTo(endsAt)) await this.auctionParticipationRepository.save(participation);
+    }
+
+    private async join(command: PlaceBidCommand, maxBid: number, endsAt: number): Promise<void> {
+        const { auctionId, accountId } = command;
+        await this.auctionParticipationRepository.save(
+            AuctionParticipation.create({ auctionId, accountId, maxBid, endsAt }),
+        );
+        this.logger.info(BIDDING_LOG_EVENTS.AUCTION_JOINED, { ...this.describeBid(command), maxBid });
+    }
+
+    private async placeBid(account: Account, command: PlaceBidCommand): Promise<AuctionDTO> {
+        try {
+            return await this.auctionGateway.placeBid(command.auctionId, command.bidValue);
+        } catch (error: unknown) {
+            if (!(error instanceof BidRejectedError)) return this.confirmBid(account, command, error);
+            await this.refund(account, command);
             throw error;
         }
     }
 
-    private async placeAndJoin(account: Account, command: PlaceBidCommand): Promise<void> {
-        const placed = await this.placer.place(account, command);
-        if (placed) await this.takePart(placed);
-        const rival = this.inFlight.land(command.auctionId);
-        if (placed && rival && rival.value > placed.bid.bidValue) await this.rivalBids.answer(rival, account);
+    private async confirmBid(account: Account, command: PlaceBidCommand, bidError: unknown): Promise<AuctionDTO> {
+        const auctions = await this.findActiveAuctions(command, bidError);
+        const placedBid = auctions.find((auction) => this.isOurBid(auction, account, command));
+        if (placedBid) return this.confirm(command, placedBid);
+        this.logger.warn(BIDDING_LOG_EVENTS.BID_NOT_PLACED, this.describeBid(command), bidError);
+        await this.refund(account, command);
+        throw bidError;
     }
 
-    private async takePart(placed: PlacedBid): Promise<void> {
-        await this.joiner.joinOrFollow(placed.bid, placed.auction.endsAt.getTime());
-        const { auctionId, accountId, bidValue } = placed.bid;
-        const { bidderId } = placed.auction;
-        await this.eventBus.publish([new BidPlacedEvent({ auctionId, accountId, bidValue, bidderId })]);
+    private confirm(command: PlaceBidCommand, placedBid: AuctionDTO): AuctionDTO {
+        this.logger.info(BIDDING_LOG_EVENTS.BID_CONFIRMED, this.describeBid(command));
+        const { auctionId, bidValue: value } = command;
+        this.journal.confirmed({ auctionId, value, bidderId: placedBid.bidderId, endsAt: placedBid.endsAt.getTime() });
+        return placedBid;
     }
 
-    private async answerUnlessBlocked(account: Account, command: PlaceBidCommand, error: unknown): Promise<void> {
-        const rival = this.inFlight.land(command.auctionId);
-        if (!rival || error instanceof BidsBlockedError) return;
-        if (error instanceof BidOutcomeUnknownError) await this.joiner.joinOrFollow(command, rival.endsAt);
-        await this.rivalBids.answer(rival, account);
+    private async findActiveAuctions(command: PlaceBidCommand, bidError: unknown): Promise<AuctionDTO[]> {
+        try {
+            return await this.auctionGateway.getActiveAuctions();
+        } catch {
+            this.logger.error(BIDDING_LOG_EVENTS.BID_UNCONFIRMED, this.describeBid(command), bidError);
+            throw bidError;
+        }
+    }
+
+    private isOurBid(auction: AuctionDTO, account: Account, command: PlaceBidCommand): boolean {
+        return (
+            auction.id === command.auctionId &&
+            account.isMe(auction.bidderId) &&
+            auction.highestBid === command.bidValue
+        );
+    }
+
+    private describeBid(command: PlaceBidCommand) {
+        return { depositId: command.auctionId, bidValue: command.bidValue };
+    }
+
+    private async refund(account: Account, { auctionId, bidValue }: PlaceBidCommand): Promise<void> {
+        account.refundBid(auctionId, bidValue);
+        await this.accountRepository.save(account);
     }
 }

@@ -65,7 +65,6 @@ export class HttpClientAxiosAdapter extends HttpClient {
                 method,
                 url: `${this.baseUrl}${path}`,
                 data: options?.body,
-                ...(options?.timeoutMs && { signal: AbortSignal.timeout(options.timeoutMs) }),
                 headers: { ...options?.headers, ...(cookie && { cookie }) },
             });
             this.storeCookies(response.headers["set-cookie"] ?? []);

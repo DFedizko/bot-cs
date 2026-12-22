@@ -111,7 +111,7 @@ export class AuctionJournalLoggingAdapter implements AuctionJournal {
     }
 
     private noteHighest(record: AuctionRecord, value?: number, bidderId?: number): void {
-        if (value === undefined || value < (record.highestBid ?? value)) return;
+        if (value === undefined) return;
         record.highestBid = value;
         record.highestBidderId = bidderId;
     }
@@ -119,7 +119,7 @@ export class AuctionJournalLoggingAdapter implements AuctionJournal {
     private noteEnd(record: AuctionRecord, endsAt?: number): void {
         if (!endsAt) return;
         const endsAtMs = endsAt < SECONDS_EPOCH_LIMIT ? endsAt * MS_PER_SECOND : endsAt;
-        if (record.endsAtMs !== undefined && endsAtMs <= record.endsAtMs) return;
+        if (endsAtMs === record.endsAtMs) return;
         record.endsAtMs = endsAtMs;
         this.checkIn(record.auctionId, endsAtMs + AuctionJournalLoggingAdapter.FINISH_GRACE_MS - this.clock.now());
     }

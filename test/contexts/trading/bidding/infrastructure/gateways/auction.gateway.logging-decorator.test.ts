@@ -80,7 +80,6 @@ describe("AuctionGatewayLoggingDecorator", () => {
                     latencyMs: FAKE_ELAPSED_MS,
                     status: HttpStatus.BAD_REQUEST,
                     responseBody: placeBidBadRequest,
-                    decision: "stop",
                 },
                 error: expect.any(BidRejectedError),
             },
