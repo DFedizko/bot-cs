@@ -683,7 +683,7 @@
                         "type": "loki",
                         "uid": "loki"
                     },
-                    "expr": "{service=\"bot-cs\"} | event=~\"bid.rejected|bid.failed\" | json status=\"status\", responseBody=\"responseBody\", networkError=\"networkError\", bidValue=\"bidValue\", latencyMs=\"latencyMs\", error=\"err.message\" | label_format noAnswer=`{{ if .responseBody }}{{ else if .networkError }}{{ .networkError }}{{ else }}{{ .error }}{{ end }}`",
+                    "expr": "{service=\"bot-cs\"} | event=~\"bid.rejected|bid.failed\" | json status=\"status\", responseBody=\"responseBody\", networkError=\"networkError\", bidValue=\"bidValue\", nextBid=\"nextBid\", latencyMs=\"latencyMs\", error=\"err.message\" | label_format noAnswer=`{{ if .responseBody }}{{ else if .networkError }}{{ .networkError }}{{ else }}{{ .error }}{{ end }}`",
                     "queryType": "range",
                     "maxLines": 5000
                 }
@@ -925,6 +925,7 @@
                                 "responseBody",
                                 "noAnswer",
                                 "bidValue",
+                                "nextBid",
                                 "latencyMs",
                                 "depositId",
                                 "traceId"
@@ -942,9 +943,10 @@
                             "responseBody": 3,
                             "noAnswer": 4,
                             "bidValue": 5,
-                            "latencyMs": 6,
-                            "depositId": 7,
-                            "traceId": 8
+                            "nextBid": 6,
+                            "latencyMs": 7,
+                            "depositId": 8,
+                            "traceId": 9
                         },
                         "renameByName": {
                             "Time": "Time",
@@ -953,6 +955,7 @@
                             "responseBody": "Response body",
                             "noAnswer": "No answer, because",
                             "bidValue": "Bid (coin cents)",
+                            "nextBid": "Next valid bid",
                             "latencyMs": "Latency (ms)",
                             "depositId": "Deposit",
                             "traceId": "Trace"

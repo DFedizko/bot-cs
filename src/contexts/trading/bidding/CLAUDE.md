@@ -43,7 +43,7 @@ CSGOEmpire WS "new_item"
       → EvaluateItemCommandHandler (WantedItem.evaluate)
           ├─publish─▶ ItemApprovedInAuctionEvent
           │             → OnItemApprovedInAuctionPlaceBid ──dispatch──▶ PlaceBidCommand
-          │                 → PlaceBidCommandHandler (Account.reserveFor, AuctionGateway.placeBid)
+          │                 → PlaceBidCommandHandler (Account.reserveFor, AuctionGateway.placeBid; bids again or leaves on BidAlreadyPlacedError)
           │                     └─publish─▶ BidPlacedEvent
           └─publish─▶ ItemApprovedOffAuctionEvent
                         → OnItemApprovedOffAuctionWithdraw ──dispatch──▶ WithdrawItemCommand
@@ -54,15 +54,15 @@ CSGOEmpire WS "auction_update"
           └─publish─▶ OutbidEvent
                         → OnOutbidCounterBid
                             ├─ next bid ≤ max bid ──dispatch──▶ PlaceBidCommand
-                            └─ next bid > max bid ──dispatch──▶ LeaveAuctionCommand
+                            └─ next bid > max bid ──dispatch──▶ EndParticipationsCommand
 ```
 
 What the diagram leaves out:
 
 - `EvaluateItemCommandHandler` only logs a rejected item, and a disabled wanted item is skipped. An approved item in auction carries its max price in `ItemApprovedInAuctionEvent`.
-- `PlaceBidCommandHandler` checks that the available balance covers the bid, reserves it, places it through the `AuctionGateway`, records the auction participation on the first bid and publishes `BidPlacedEvent`. If placing fails, it refunds the reservation and rethrows.
+- `PlaceBidCommandHandler` checks that the available balance covers the bid, reserves it, places it through the `AuctionGateway`, records the auction participation on the first bid and publishes `BidPlacedEvent`. If placing fails, it refunds the reservation and rethrows, except on `BidAlreadyPlacedError` (someone bid first): it bids again at the next valid bid within the max bid, or leaves the auction (`EndParticipationsCommand`).
 - `TrackAuctionUpdateCommandHandler` publishes `OutbidEvent` only when an account holds a reservation for the auction and the new highest bidder is none of our accounts; it refunds that reservation first.
-- `OnOutbidCounterBid` computes the next bid with the bid incrementer and leaves the auction (`LeaveAuctionCommand` removes the participation) when it exceeds the max bid.
+- `OnOutbidCounterBid` computes the next bid with the bid incrementer and leaves the auction (`EndParticipationsCommand` removes the participation) when it exceeds the max bid.
 - `SynchronizeAccountCommand` is dispatched at startup: it rebuilds the account from the marketplace's balance and reserves what the account already has in active auctions and active trades.
 
 The chain is defined in `application/`; which steps actually run depends on the listeners bound as `EVENT_LISTENER` in the environment's DI module (which `Bootstrap` subscribes to the event bus) and on the controllers `src/composition-root/bootstrap.ts` resolves. Check both before relying on a step.
@@ -73,7 +73,7 @@ The chain is defined in `application/`; which steps actually run depends on the 
 - `domain/wanted-item/`: the `WantedItem` aggregate, the bid candidate, prices and percentages, `max-for/` (the max price rules, a percentage over the recommended price or a max value, and their factory) and `errors/`.
 - `domain/auction-participation/`: the `AuctionParticipation` aggregate and its max bid.
 - `domain/` root: domain rules that belong to no aggregate (`BidIncrementer` and its `Below50Cent` specification).
-- `application/<use-case>/`: one folder per intention (add, edit, remove and toggle a wanted item, evaluate item, place bid, track auction update, leave auction, synchronize account, withdraw item), holding its command, handler, the application events it produces, the listeners that trigger it and the ports it owns (e.g. `active-trades.gateway.ts`).
+- `application/<use-case>/`: one folder per intention (add, edit, remove and toggle a wanted item, evaluate item, place bid, track auction update, end auction participation, synchronize account, withdraw item), holding its command, handler, the application events it produces, the listeners that trigger it and the ports it owns (e.g. `active-trades.gateway.ts`).
 - `application/`: repository ports shared by several use cases live at its root (`account.repository.ts`, `wanted-item.repository.ts`, `auction-participation.repository.ts`).
 - `infrastructure/`: WebSocket and HTTP controllers, gateway adapters (CSGOEmpire and dry run), the wanted item repository over its DAO (`WantedItemRepositoryDaoImpl`), the cached wanted item repository and the in-memory repositories of the other aggregates ([ADR-0001](../../../../adr/0001-keep-in-memory-repositories.md)) in `repositories/`, the wanted item DAO contract and its row type in `daos/`, the row mappers in `persistence/` ([ADR-0009](../../../../adr/0009-sqlite-and-drizzle-for-persistence.md)), the CSGOEmpire HTTP contracts `external/` implements (`http/csgoempire/`) and the route docs.
 - `external/`: the CSGOEmpire HTTP adapters, the Drizzle DAOs of wanted items (`daos/`), only the `bidding_wanted_items` table schema in `persistence/`, the zod validation schemas of the HTTP routes and the DI modules (shared, HTTP, development and production).

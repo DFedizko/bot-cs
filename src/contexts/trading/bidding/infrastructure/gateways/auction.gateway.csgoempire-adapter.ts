@@ -1,14 +1,16 @@
 import type { AuctionDTO, AuctionGateway } from "@/contexts/trading/bidding/application/place-bid/auction.gateway";
 import type { ActiveAuction } from "@/contexts/trading/bidding/infrastructure/http/csgoempire/get-active-auctions";
 import type { CsgoempireAuctionHttp } from "../http/csgoempire/csgoempire-auction.http";
-import type { PlaceBid } from "../http/csgoempire/place-bid";
+import type { PlaceBid, PlaceBidAlreadyPlaced } from "../http/csgoempire/place-bid";
 import { BidRejectedError } from "../../application/place-bid/bid-rejected.error";
+import { BidAlreadyPlacedError } from "../../application/place-bid/bid-already-placed.error";
 import { BidOutcomeUnknownError } from "../../application/place-bid/bid-outcome-unknown.error";
 import { HttpError } from "@/packages/infrastructure/http/errors/http.error";
 import { HttpStatus } from "@/packages/infrastructure/http/http-status";
 
 const MS_PER_SECOND = 1000;
 
+const BID_ALREADY_PLACED: PlaceBidAlreadyPlaced["data"]["error_key"] = "bid_already_placed";
 const UNKNOWN_REASON = "unknown error";
 const BID_REFUSAL_STATUSES: readonly HttpStatus[] = [HttpStatus.BAD_REQUEST, HttpStatus.TOO_MANY_REQUESTS];
 
@@ -36,12 +38,22 @@ export class AuctionGatewayCsgoempireAdapter implements AuctionGateway {
 
     private classifyBidError(error: unknown, auctionId: number, bidValue: number): Error {
         const reason = error instanceof Error ? error.message : UNKNOWN_REASON;
-        if (this.isRefusedRequest(error)) return new BidRejectedError(auctionId, bidValue, reason, error);
-        return new BidOutcomeUnknownError(auctionId, bidValue, reason, error);
+        if (!this.isRefusedRequest(error)) return new BidOutcomeUnknownError(auctionId, bidValue, reason, error);
+        const nextBid = this.readNextBid(error);
+        if (nextBid === undefined || nextBid <= bidValue)
+            return new BidRejectedError(auctionId, bidValue, reason, error);
+        return new BidAlreadyPlacedError(auctionId, bidValue, nextBid, reason, error);
     }
 
-    private isRefusedRequest(error: unknown): boolean {
+    private isRefusedRequest(error: unknown): error is HttpError {
         return error instanceof HttpError && BID_REFUSAL_STATUSES.includes(error.httpStatus);
+    }
+
+    private readNextBid({ httpStatus, responseBody }: HttpError): number | undefined {
+        if (httpStatus !== HttpStatus.BAD_REQUEST) return undefined;
+        const { data } = (responseBody ?? {}) as Partial<PlaceBidAlreadyPlaced>;
+        if (data?.error_key !== BID_ALREADY_PLACED) return undefined;
+        return Number.isSafeInteger(data.next_bid) ? data.next_bid : undefined;
     }
 
     private mapToDto(

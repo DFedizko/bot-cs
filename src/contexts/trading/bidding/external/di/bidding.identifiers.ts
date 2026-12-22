@@ -1,3 +1,4 @@
+import type { CommandBus } from "@/packages/application/command-bus";
 import type { EvaluationTallyLoggingAdapter } from "../../infrastructure/observability/evaluation-tally.logging-adapter";
 import type { AuctionJournal } from "../../application/auction-journal";
 import type { Timer } from "@/packages/infrastructure/deferred-command/timer";
@@ -144,6 +145,7 @@ export const BIDDING_CLOCK = identifier<Clock>("BiddingClock");
 export const EVALUATE_ITEM_HANDLER = identifier<CommandHandler<EvaluateItemCommand>>("EvaluateItemHandler");
 export const SYNC_ACCOUNT_HANDLER = identifier<CommandHandler<SynchronizeAccountCommand>>("SyncAccountHandler");
 export const PLACE_BID_HANDLER = identifier<CommandHandler<PlaceBidCommand>>("PlaceBidHandler");
+export const DEFERRED_COMMAND_BUS = identifier<Pick<CommandBus, "dispatch">>("DeferredCommandBus");
 export const WITHDRAW_ITEM_HANDLER = identifier<CommandHandler<WithdrawItemCommand>>("WithdrawItemHandler");
 export const PARTICIPATION_ENDER = identifier<ParticipationEnder>("ParticipationEnder");
 export const END_PARTICIPATIONS_HANDLER =

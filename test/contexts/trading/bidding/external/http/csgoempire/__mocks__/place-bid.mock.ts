@@ -42,3 +42,10 @@ export const placeBidSuccess = {
 } satisfies PlaceBid.Response;
 
 export const placeBidBadRequest = {} satisfies PlaceBid.ErrorResponse;
+
+export const placeBidAlreadyPlaced = {
+    success: false,
+    message: "This item has already been bid on for a higher amount (2).",
+    message_localized: { key: "auction.offer_already_placed" },
+    data: { error_key: "bid_already_placed", next_bid: 2441 },
+} satisfies PlaceBid.ErrorResponse;
