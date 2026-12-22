@@ -47,6 +47,19 @@ describe("listMockWantedItems", () => {
         expect(page.counts).toEqual({ all: 3, enabled: 2, disabled: 1 });
     });
 
+    it.each([
+        ["newest b", [NEWEST.name]],
+        ["middle newest", []],
+        ["MIDDLE", [MIDDLE.name]],
+        ["|", []],
+    ])("Should list the items whose name holds every word of %p", (q, expected) => {
+        expect(namesOf({ q })).toEqual(expected);
+    });
+
+    it("Should list only the items with one of the asked names", () => {
+        expect(namesOf({ names: [OLDEST.name, "D unknown"] })).toEqual([OLDEST.name]);
+    });
+
     it("Should sort by name alphabetically", () => {
         expect(namesOf({ sort: "name", order: "asc" })).toEqual([OLDEST.name, NEWEST.name, MIDDLE.name]);
     });

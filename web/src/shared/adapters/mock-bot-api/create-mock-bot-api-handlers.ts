@@ -41,15 +41,20 @@ const ALREADY_EXISTS = { code: "WANTED_ITEM_ALREADY_EXISTS", message: "The accou
 const NO_CHANGES = { code: "EMPTY_WANTED_ITEM_CHANGES", message: "A wanted item edit needs a max for" };
 const DEFAULT_FORECAST_MONTHS = 12;
 const BALANCE_UNKNOWN = { code: "ACCOUNT_BALANCE_UNKNOWN", message: "The bot doesn't know the account's balance yet" };
-const QUERY_KEYS = ["page", "pageSize", "sort", "order", "enabled"] as const;
+const QUERY_KEYS = ["page", "pageSize", "sort", "order", "enabled", "q"] as const;
 
 const defaultWantedItems = (accounts: ReadonlyArray<MockAccount>) =>
     Object.fromEntries(accounts.slice(0, 1).map(({ id }) => [id, createMockWantedItems()]));
 
-const readQuery = (read: (key: (typeof QUERY_KEYS)[number]) => string | null): MockWantedItemsQuery =>
-    Object.fromEntries(
+const readQuery = (
+    read: (key: (typeof QUERY_KEYS)[number]) => string | null,
+    names: Array<string>,
+): MockWantedItemsQuery => ({
+    ...(Object.fromEntries(
         QUERY_KEYS.map((key) => [key, read(key)]).filter(([, value]) => value !== null),
-    ) as MockWantedItemsQuery;
+    ) as MockWantedItemsQuery),
+    ...(names.length > 0 && { names }),
+});
 
 const readCurrency = (value: string | null): Currency | null => (isCurrency(value) ? value : null);
 
@@ -87,7 +92,7 @@ export function createMockBotApiHandlers(baseUrl: string, data: MockBotApiData =
             await wait();
             const page = listMockWantedItems(
                 itemsOf(params.accountId),
-                readQuery((key) => query.get(key)),
+                readQuery((key) => query.get(key), query.getAll("names")),
             );
             const currency = readCurrency(query.get("currency"));
             const items = currency ? page.items.map((item) => convertMockWantedItem(item, currency)) : page.items;
