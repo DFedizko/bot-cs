@@ -9,6 +9,7 @@ import {
 const MIN_PORT = 1;
 const MAX_PORT = 65535;
 const MIN_CHECK_INTERVAL_SECONDS = 15;
+const MIN_SYNC_INTERVAL_SECONDS = 60;
 const DEFAULT_DATABASE_PATH = "data/bot.sqlite";
 const HTTP_PROTOCOL = /^https?$/;
 const NOT_CONFIGURED = "";
@@ -24,6 +25,7 @@ export const envSchema = z.object({
     STEAM_ACCOUNTS: z.string().min(1).optional(),
     DELIVERY_CHECK_INTERVAL_SECONDS: z.coerce.number().int().min(MIN_CHECK_INTERVAL_SECONDS).optional(),
     DELIVERY_MAX_WAIT_MINUTES: z.coerce.number().int().positive().optional(),
+    ACCOUNT_SYNC_INTERVAL_SECONDS: z.coerce.number().int().min(MIN_SYNC_INTERVAL_SECONDS).optional(),
     DATABASE_PATH: z.string().min(1).default(DEFAULT_DATABASE_PATH),
     LOG_LEVEL: z.enum(LOG_LEVELS).default(DEFAULT_LOG_LEVEL),
     LOG_DIRECTORY: z.string().min(1).default(DEFAULT_LOG_DIRECTORY),

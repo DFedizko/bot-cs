@@ -11,16 +11,22 @@ import {
     CSGOEMPIRE_TRADE_HTTP,
     EDIT_WANTED_ITEM_HANDLER,
     EVALUATE_ITEM_HANDLER,
-    LEAVE_AUCTION_HANDLER,
+    END_PARTICIPATIONS_HANDLER,
+    SWEEP_PARTICIPATIONS_HANDLER,
+    RESUME_PARTICIPATIONS_HANDLER,
     NEW_ITEM_CONTROLLER,
     ON_APPROVED_IN_AUCTION,
     ON_APPROVED_OFF_AUCTION,
     ON_BID_PLACED,
+    ON_AUCTION_CANCELLED,
+    ON_OUTBID_MISSED,
     ON_ITEM_WITHDRAWN,
     ON_OUTBID,
     PLACE_BID_HANDLER,
     REMOVE_WANTED_ITEM_HANDLER,
     SYNC_ACCOUNT_HANDLER,
+    RESYNC_ACCOUNT_HANDLER,
+    SETTLE_RESERVATION_HANDLER,
     TOGGLE_WANTED_ITEM_HANDLER,
     TRACK_AUCTION_HANDLER,
     WANTED_ITEM_REPOSITORY,
@@ -39,16 +45,20 @@ import { WantedItemRepositoryCached } from "@/contexts/trading/bidding/infrastru
 import { WantedItemRepositoryDaoImpl } from "@/contexts/trading/bidding/infrastructure/repositories/wanted-item.repository.dao-impl";
 import { WantedItemDaoDrizzle } from "@/contexts/trading/bidding/external/daos/wanted-item.dao.drizzle";
 import { EvaluateItemCommandHandler } from "@/contexts/trading/bidding/application/evaluate-item/evaluate-item.command-handler";
+import { ResynchronizeAccountCommandHandler } from "@/contexts/trading/bidding/application/synchronize-account/resynchronize-account.command-handler";
+import { SettleReservationCommandHandler } from "@/contexts/trading/bidding/application/settle-reservation/settle-reservation.command-handler";
 import { SynchronizeAccountCommandHandler } from "@/contexts/trading/bidding/application/synchronize-account/synchronize-account.command-handler";
 import { NewItemWsController } from "@/contexts/trading/bidding/infrastructure/controllers/new-item.ws-controller";
-import { AuctionParticipationRepositoryInMemory } from "@/contexts/trading/bidding/infrastructure/repositories/auction-participation.repository.in-memory";
+import { AuctionParticipationRepositoryCached } from "@/contexts/trading/bidding/infrastructure/repositories/auction-participation.repository.cached";
 import { AddWantedItemCommandHandler } from "@/contexts/trading/bidding/application/add-wanted-item/add-wanted-item.command-handler";
 import { EditWantedItemCommandHandler } from "@/contexts/trading/bidding/application/edit-wanted-item/edit-wanted-item.command-handler";
 import { RemoveWantedItemCommandHandler } from "@/contexts/trading/bidding/application/remove-wanted-item/remove-wanted-item.command-handler";
 import { ToggleWantedItemCommandHandler } from "@/contexts/trading/bidding/application/toggle-wanted-item/toggle-wanted-item.command-handler";
 import { PlaceBidCommandHandler } from "@/contexts/trading/bidding/application/place-bid/place-bid.command-handler";
 import { WithdrawItemCommandHandler } from "@/contexts/trading/bidding/application/withdraw-item/withdraw-item.command-handler";
-import { LeaveAuctionCommandHandler } from "@/contexts/trading/bidding/application/leave-auction/leave-auction.command-handler";
+import { EndParticipationsCommandHandler } from "@/contexts/trading/bidding/application/end-auction-participation/end-participations.command-handler";
+import { ResumeParticipationsCommandHandler } from "@/contexts/trading/bidding/application/resume-participations/resume-participations.command-handler";
+import { SweepParticipationsCommandHandler } from "@/contexts/trading/bidding/application/end-auction-participation/sweep-participations.command-handler";
 import { TrackAuctionUpdateCommandHandler } from "@/contexts/trading/bidding/application/track-auction-update/track-auction-update.command-handler";
 import { OnItemApprovedInAuctionPlaceBid } from "@/contexts/trading/bidding/application/place-bid/on-item-approved-in-auction-place-bid";
 import { OnItemApprovedOffAuctionWithdraw } from "@/contexts/trading/bidding/application/withdraw-item/on-item-approved-off-auction-withdraw";
@@ -59,15 +69,19 @@ import { evaluateItemCommand } from "../../application/evaluate-item/__mocks__/e
 const ENVIRONMENTS: ("development" | "production")[] = ["development", "production"];
 const COMMAND_HANDLERS = [
     { identifier: EVALUATE_ITEM_HANDLER, implementation: EvaluateItemCommandHandler },
-    { identifier: SYNC_ACCOUNT_HANDLER, implementation: SynchronizeAccountCommandHandler },
     { identifier: ADD_WANTED_ITEM_HANDLER, implementation: AddWantedItemCommandHandler },
     { identifier: EDIT_WANTED_ITEM_HANDLER, implementation: EditWantedItemCommandHandler },
     { identifier: REMOVE_WANTED_ITEM_HANDLER, implementation: RemoveWantedItemCommandHandler },
     { identifier: TOGGLE_WANTED_ITEM_HANDLER, implementation: ToggleWantedItemCommandHandler },
     { identifier: PLACE_BID_HANDLER, implementation: PlaceBidCommandHandler },
-    { identifier: LEAVE_AUCTION_HANDLER, implementation: LeaveAuctionCommandHandler },
-    { identifier: TRACK_AUCTION_HANDLER, implementation: TrackAuctionUpdateCommandHandler },
     { identifier: WITHDRAW_ITEM_HANDLER, implementation: WithdrawItemCommandHandler },
+    { identifier: SYNC_ACCOUNT_HANDLER, implementation: SynchronizeAccountCommandHandler },
+    { identifier: RESYNC_ACCOUNT_HANDLER, implementation: ResynchronizeAccountCommandHandler },
+    { identifier: SETTLE_RESERVATION_HANDLER, implementation: SettleReservationCommandHandler },
+    { identifier: END_PARTICIPATIONS_HANDLER, implementation: EndParticipationsCommandHandler },
+    { identifier: SWEEP_PARTICIPATIONS_HANDLER, implementation: SweepParticipationsCommandHandler },
+    { identifier: TRACK_AUCTION_HANDLER, implementation: TrackAuctionUpdateCommandHandler },
+    { identifier: RESUME_PARTICIPATIONS_HANDLER, implementation: ResumeParticipationsCommandHandler },
 ];
 const EVENT_LISTENERS = [
     { identifier: ON_APPROVED_IN_AUCTION, implementation: OnItemApprovedInAuctionPlaceBid },
@@ -129,10 +143,10 @@ describe.each(ENVIRONMENTS)("BiddingModule in %s", (nodeEnv) => {
         expect(dao).toBeInstanceOf(WantedItemDaoDrizzle);
     });
 
-    it("Should bind the in-memory auction participation repository", () => {
+    it("Should bind the cached auction participation repository", () => {
         const repository = container.get(AUCTION_PARTICIPATION_REPO);
 
-        expect(repository).toBeInstanceOf(AuctionParticipationRepositoryInMemory);
+        expect(repository).toBeInstanceOf(AuctionParticipationRepositoryCached);
     });
 
     it.each(COMMAND_HANDLERS)("Should bind the $implementation.name", async ({ identifier, implementation }) => {
@@ -168,6 +182,8 @@ describe.each(ENVIRONMENTS)("BiddingModule in %s", (nodeEnv) => {
             await container.getAsync(ON_APPROVED_OFF_AUCTION),
             await container.getAsync(ON_BID_PLACED),
             await container.getAsync(ON_ITEM_WITHDRAWN),
+            await container.getAsync(ON_AUCTION_CANCELLED),
+            await container.getAsync(ON_OUTBID_MISSED),
         ]);
     });
 

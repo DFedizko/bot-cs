@@ -4,7 +4,7 @@ import type {
     HistoricalPurchase,
     HistoricalSale,
     PurchaseInvoice,
-    PurchaseReversal,
+    PurchaseRefund,
     TradeHistory,
     TradeHistoryGateway,
 } from "../../application/reconcile-trades/trade-history.gateway";
@@ -36,6 +36,20 @@ export class TradeHistoryGatewayCsgAdapter implements TradeHistoryGateway {
     ];
     private static readonly TRADE_COMPLETED = 6;
     private static readonly TRADE_REVERSIBLE = 13;
+    private static readonly TRADE_ERROR = -1;
+    private static readonly TRADE_DECLINED = 7;
+    private static readonly TRADE_CANCELED = 8;
+    private static readonly TRADE_TIMED_OUT = 9;
+    private static readonly TRADE_REVERSED = 14;
+    private static readonly TIMED_OUT_REVERSIBLE = 15;
+    private static readonly CANCELLED_TRADES: number[] = [
+        TradeHistoryGatewayCsgAdapter.TRADE_ERROR,
+        TradeHistoryGatewayCsgAdapter.TRADE_DECLINED,
+        TradeHistoryGatewayCsgAdapter.TRADE_CANCELED,
+        TradeHistoryGatewayCsgAdapter.TRADE_TIMED_OUT,
+        TradeHistoryGatewayCsgAdapter.TRADE_REVERSED,
+        TradeHistoryGatewayCsgAdapter.TIMED_OUT_REVERSIBLE,
+    ];
     private static readonly MS_PER_SECOND = 1000;
     private static readonly BASIS_POINTS_PER_PERCENT = 100;
     private static readonly DEPOSIT_INVOICES = "deposit_invoices";
@@ -52,7 +66,7 @@ export class TradeHistoryGatewayCsgAdapter implements TradeHistoryGateway {
         const purchases = this.purchasesIn(transactions);
         return {
             purchases,
-            reversals: this.reversalsIn(transactions, purchases),
+            refunds: this.refundsIn(transactions, purchases),
             credits: this.creditsIn(transactions),
             syncedUntil: this.syncedUntil(transactions, since),
         };
@@ -62,15 +76,12 @@ export class TradeHistoryGatewayCsgAdapter implements TradeHistoryGateway {
         const trade = this.tradeOf(await this.http.getTrade({ id: depositId, type: "withdrawal" }));
         if (!trade) return undefined;
         this.alertUnlikeDeposit(trade, depositId);
-        return {
-            purchaseId: trade.id,
-            depositId,
-            marketHashName: trade.item.market_name,
-            wearFloat: trade.item.wear ?? null,
-            purchaseCents: trade.total_value,
-            recommendedCents: RecommendedPrice.centsFromCoins(trade.item.suggested_price, trade.total_value),
-            receivedAt: this.receivedAtOf(trade),
-        };
+        return this.purchaseOf(trade, depositId);
+    }
+
+    async findPurchaseById(purchaseId: number): Promise<HistoricalPurchase | undefined> {
+        const trade = this.tradeOf(await this.http.getTrade({ id: purchaseId, type: "withdrawal" }));
+        return trade?.id === purchaseId ? this.purchaseOf(trade, trade.item_id) : undefined;
     }
 
     async findSale(depositId: number): Promise<HistoricalSale | undefined> {
@@ -82,6 +93,20 @@ export class TradeHistoryGatewayCsgAdapter implements TradeHistoryGateway {
             soldAt: this.millisecondsOf(trade.metadata.seller_clicked_send_at),
             reversibleAt: this.millisecondsOf(trade.metadata.completed_but_reversible_at),
             reversalWindowEndsAt: this.millisecondsOf(trade.metadata.trade_protection_end_at),
+        };
+    }
+
+    private purchaseOf(trade: Trade, depositId: number): HistoricalPurchase {
+        return {
+            purchaseId: trade.id,
+            depositId,
+            marketHashName: trade.item.market_name,
+            wearFloat: trade.item.wear ?? null,
+            purchaseCents: trade.total_value,
+            recommendedCents: RecommendedPrice.centsFromCoins(trade.item.suggested_price, trade.total_value),
+            boughtAt: this.timeOf(trade.created_at),
+            receivedAt: this.receivedAtOf(trade),
+            cancelledAt: this.cancelledAtOf(trade),
         };
     }
 
@@ -131,29 +156,40 @@ export class TradeHistoryGatewayCsgAdapter implements TradeHistoryGateway {
         return Math.round(percent * TradeHistoryGatewayCsgAdapter.BASIS_POINTS_PER_PERCENT);
     }
 
-    private reversalsIn(transactions: Transaction[], purchases: PurchaseInvoice[]): PurchaseReversal[] {
+    private refundsIn(transactions: Transaction[], purchases: PurchaseInvoice[]): PurchaseRefund[] {
         const standing = new Set(purchases.map(({ depositId }) => depositId));
-        const reversed = transactions
-            .filter((transaction) => this.isReversedPurchase(transaction))
+        const refunded = transactions
+            .filter((transaction) => this.isItemWithdrawal(transaction))
             .filter((transaction) => !standing.has(transaction.data.metadata.deposit_id));
-        const byInvoice = Map.groupBy(reversed, (transaction) => transaction.data.id);
-        return [...byInvoice.values()].map((payments) => this.reversalOf(payments));
+        const byInvoice = Map.groupBy(refunded, (transaction) => transaction.data.id);
+        return [...byInvoice.values()]
+            .filter((payments) => this.isRefundedPurchase(payments))
+            .map((payments) => this.refundOf(payments));
     }
 
-    private isReversedPurchase(transaction: Transaction): transaction is WithdrawalInvoiceTransaction {
-        return (
-            this.isItemWithdrawal(transaction) &&
-            transaction.data.status === TradeHistoryGatewayCsgAdapter.REVERSAL_DONE
-        );
+    private isRefundedPurchase(payments: WithdrawalInvoiceTransaction[]): boolean {
+        const [{ data }] = payments;
+        if (data.status === TradeHistoryGatewayCsgAdapter.REVERSAL_DONE) return true;
+        return data.status === TradeHistoryGatewayCsgAdapter.DECLINED && this.isRefundedAfterAuction(payments);
     }
 
-    private reversalOf(payments: WithdrawalInvoiceTransaction[]): PurchaseReversal {
+    private isRefundedAfterAuction(payments: WithdrawalInvoiceTransaction[]): boolean {
+        const endsAt = this.millisecondsOf(payments[0].data.metadata.auction_ends_at);
+        return endsAt === null || this.lastPaidAt(payments) > endsAt;
+    }
+
+    private refundOf(payments: WithdrawalInvoiceTransaction[]): PurchaseRefund {
         const [{ data }] = payments;
         return {
             invoiceId: data.id,
             depositId: data.metadata.deposit_id,
-            reversedAt: Math.max(...payments.map((payment) => payment.timestamp_raw)),
+            reversed: data.status === TradeHistoryGatewayCsgAdapter.REVERSAL_DONE,
+            refundedAt: this.lastPaidAt(payments),
         };
+    }
+
+    private lastPaidAt(payments: WithdrawalInvoiceTransaction[]): number {
+        return Math.max(...payments.map((payment) => payment.timestamp_raw));
     }
 
     private creditsIn(transactions: Transaction[]): HistoricalCredit[] {
@@ -215,7 +251,16 @@ export class TradeHistoryGatewayCsgAdapter implements TradeHistoryGateway {
         const handedOverAt = this.millisecondsOf(trade.metadata.completed_but_reversible_at);
         if (trade.status === TradeHistoryGatewayCsgAdapter.TRADE_REVERSIBLE) return handedOverAt;
         if (trade.status !== TradeHistoryGatewayCsgAdapter.TRADE_COMPLETED) return null;
-        return handedOverAt ?? Date.parse(`${trade.updated_at.replace(" ", "T")}Z`);
+        return handedOverAt ?? this.timeOf(trade.updated_at);
+    }
+
+    private cancelledAtOf(trade: Trade): number | null {
+        if (!TradeHistoryGatewayCsgAdapter.CANCELLED_TRADES.includes(trade.status)) return null;
+        return this.timeOf(trade.updated_at);
+    }
+
+    private timeOf(reported: string): number {
+        return Date.parse(`${reported.replace(" ", "T")}Z`);
     }
 
     private millisecondsOf(seconds: number | null | undefined): number | null {

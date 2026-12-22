@@ -6,6 +6,8 @@ import type { CsgWsClient } from "@/contexts/trading/shared/infrastructure/csgoe
 type AuctionUpdateEntry = AuctionUpdate[number];
 
 export class AuctionUpdateWsController {
+    private static readonly MS_PER_SECOND = 1000;
+
     constructor(
         private readonly csgWsClient: CsgWsClient,
         private readonly dispatcher: CommandDispatcher,
@@ -21,7 +23,7 @@ export class AuctionUpdateWsController {
                 accountId,
                 bidderId: auction.auction_highest_bidder,
                 value: auction.auction_highest_bid,
-                endsAt: auction.auction_ends_at,
+                endsAt: auction.auction_ends_at * AuctionUpdateWsController.MS_PER_SECOND,
             }),
             { auctionId: auction.id, accountId },
         );

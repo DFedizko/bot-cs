@@ -61,7 +61,7 @@ export const mp7Listed = (): TradeRecord => {
     return record;
 };
 
-export const wonByBot = (): TradeRecord => {
+export const wonOnItsWay = (): TradeRecord => {
     const purchase = {
         accountId: ACCOUNT_ID,
         marketHashName: MP7_NAME,
@@ -71,6 +71,12 @@ export const wonByBot = (): TradeRecord => {
         recommendedCents: null,
     };
     const record = TradeRecord.open(purchase, factOf(`purchase:${WON_PURCHASE_ID}:opened`, WON_AT));
+    record.startReceiving(factOf(`purchase:${WON_PURCHASE_ID}:receiving`, WON_AT));
+    return record;
+};
+
+export const wonByBot = (): TradeRecord => {
+    const record = wonOnItsWay();
     record.receive(factOf(`purchase:${WON_PURCHASE_ID}:received`, HANDED_OVER_AT), null);
     return record;
 };

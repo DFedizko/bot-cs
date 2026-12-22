@@ -5,6 +5,7 @@ import type { Clock } from "@/packages/application/clock";
 import type { FactQueue } from "./fact-queue";
 import type { MissingPurchaseFacts } from "./missing-purchase-facts";
 import type { MissingSaleFacts } from "./missing-sale-facts";
+import type { OverduePurchasesDao } from "./overdue-purchases.dao";
 import type { SyncCursorsDao } from "./sync-cursors.dao";
 import type { TradeHistory, TradeHistoryGateway } from "./trade-history.gateway";
 
@@ -12,6 +13,7 @@ export type ReconcilePorts = {
     history: TradeHistoryGateway.ReadSince;
     cursors: SyncCursorsDao;
     purchases: MissingPurchaseFacts;
+    overdue: OverduePurchasesDao;
     sales: MissingSaleFacts;
     queue: FactQueue;
     clock: Clock;
@@ -21,6 +23,7 @@ export type ReconcilePorts = {
 export class TradesReconciler {
     static readonly FACT_SOURCE = "trade_history_reconciled";
     private static readonly MS_PER_DAY = 86_400_000;
+    static readonly OVERDUE_AFTER_MS = TradesReconciler.MS_PER_DAY;
     private static readonly FIRST_LOOKBACK_DAYS = 30;
     static readonly FIRST_LOOKBACK_MS = TradesReconciler.FIRST_LOOKBACK_DAYS * TradesReconciler.MS_PER_DAY;
 
@@ -53,11 +56,13 @@ export class TradesReconciler {
         return stoppedAt ?? this.ports.clock.now() - TradesReconciler.FIRST_LOOKBACK_MS;
     }
 
-    private async missingFacts(accountId: number, { purchases, reversals, credits }: TradeHistory): Promise<Command[]> {
-        const { purchases: bought, sales } = this.ports;
+    private async missingFacts(accountId: number, { purchases, refunds, credits }: TradeHistory): Promise<Command[]> {
+        const { purchases: bought, sales, overdue, clock } = this.ports;
+        const overdueIds = await overdue.findOverdue(accountId, clock.now() - TradesReconciler.OVERDUE_AFTER_MS);
         return [
             ...(await this.oneByOne(purchases, (purchase) => bought.of(accountId, purchase))),
-            ...(await this.oneByOne(reversals, (reversal) => bought.ofReversal(reversal))),
+            ...(await this.oneByOne(refunds, (refund) => bought.ofRefund(accountId, refund))),
+            ...(await this.oneByOne(overdueIds, (purchaseId) => bought.ofOverdue(accountId, purchaseId))),
             ...(await this.oneByOne(credits, (credit) => sales.of(credit))),
         ];
     }

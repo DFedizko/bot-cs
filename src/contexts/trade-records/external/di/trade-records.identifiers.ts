@@ -1,3 +1,7 @@
+import type { PurchaseRecordOpener } from "../../application/record-purchase/purchase-record.opener";
+import type { RecordPurchaseCancellationCommand } from "../../application/record-purchase-cancellation/record-purchase-cancellation.command";
+import type { PurchaseEndedEvent } from "@/contexts/shared-kernel/events/purchase-ended.event";
+import type { EventListener } from "@/packages/application/event-listener";
 import { identifier } from "@/packages/external/di/identifier";
 import type { CommandHandler } from "@/packages/building-blocks/command-handler";
 import type { RecordPurchaseCommand } from "../../application/record-purchase/record-purchase.command";
@@ -30,6 +34,7 @@ import type { TradeRecordDetailDao } from "../../application/get-trade-record/tr
 import type { GetTradeRecordQuery } from "../../application/get-trade-record/get-trade-record.query";
 import type { GetTradeRecordResponse } from "../../application/get-trade-record/get-trade-record.response";
 import type { HttpController } from "@/packages/infrastructure/http/http-controller";
+import type { OverduePurchasesDao } from "../../application/reconcile-trades/overdue-purchases.dao";
 import type { FailedPurchasesDao } from "../../application/reconcile-trades/failed-purchases.dao";
 import type { TradeRecordRepository } from "../../application/trade-record.repository";
 import type { TradeRecordEventsDao } from "../../infrastructure/daos/trade-record-events.dao";
@@ -59,6 +64,11 @@ export const RECORD_PURCHASE_HANDLER = identifier<CommandHandler<RecordPurchaseC
 export const ABOVE_RECOMMENDED_HANDLER = identifier<CommandHandler<RecordAboveRecommendedCommand>>(
     "RecordAboveRecommendedHandler",
 );
+export const PURCHASE_RECORD_OPENER = identifier<PurchaseRecordOpener>("PurchaseRecordOpener");
+export const PURCHASE_CANCEL_HANDLER = identifier<CommandHandler<RecordPurchaseCancellationCommand>>(
+    "RecordPurchaseCancellationHandler",
+);
+export const ON_PURCHASE_ENDED_RECORD = identifier<EventListener<PurchaseEndedEvent>>("OnPurchaseEndedRecord");
 export const PURCHASE_REVERSAL_HANDLER = identifier<CommandHandler<RecordPurchaseReversalCommand>>(
     "RecordPurchaseReversalHandler",
 );
@@ -81,6 +91,7 @@ export const TRADE_HISTORY_GATEWAY = identifier<TradeHistoryGateway>("TradeHisto
 export const TRADE_RECORD_SYNC_CURSORS_DAO = identifier<SyncCursorsDao>("TradeRecordSyncCursorsDao");
 export const TRADES_RECONCILER = identifier<TradesReconciler>("TradesReconciler");
 export const TRADE_RECORD_FAILED_PURCHASES_DAO = identifier<FailedPurchasesDao>("TradeRecordFailedPurchasesDao");
+export const TRADE_RECORD_OVERDUE_DAO = identifier<OverduePurchasesDao>("TradeRecordOverduePurchasesDao");
 export const TRADE_HISTORY_PACE_TIMER = identifier<Timer>("TradeHistoryPaceTimer");
 export const TRADE_RECONCILIATION_TIMER = identifier<Timer>("TradeReconciliationTimer");
 export const TRADE_RECONCILIATION_STARTUP = identifier<TradeReconciliationStartup>("TradeReconciliationStartup");

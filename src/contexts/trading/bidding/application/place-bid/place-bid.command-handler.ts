@@ -1,3 +1,4 @@
+import type { Clock } from "@/packages/application/clock";
 import type { AuctionJournal } from "../auction-journal";
 import type { CommandHandler } from "@/packages/building-blocks/command-handler";
 import { PlaceBidCommand } from "./place-bid.command";
@@ -5,6 +6,7 @@ import type { AuctionDTO, AuctionGateway } from "./auction.gateway";
 import type { EventBus } from "@/packages/application/event-bus";
 import { BidPlacedEvent } from "./bid-placed.event";
 import { BidRejectedError } from "./bid-rejected.error";
+import type { AccountChanges } from "../account-changes";
 import type { AccountRepository } from "../account.repository";
 import { AccountId } from "@/contexts/shared-kernel/domain/account-id";
 import type { Account } from "../../domain/account/account";
@@ -23,6 +25,8 @@ export class PlaceBidCommandHandler implements CommandHandler<PlaceBidCommand> {
         private readonly auctionGateway: AuctionGateway,
         private readonly eventBus: EventBus,
         private readonly journal: AuctionJournal,
+        private readonly clock: Clock,
+        private readonly changes: AccountChanges,
     ) {}
 
     subscribedTo(): string {
@@ -30,13 +34,17 @@ export class PlaceBidCommandHandler implements CommandHandler<PlaceBidCommand> {
     }
 
     async handle(command: PlaceBidCommand): Promise<void> {
+        await this.changes.during(() => this.bid(command));
+    }
+
+    private async bid(command: PlaceBidCommand): Promise<void> {
         const account = await this.accountRepository.findById(new AccountId(command.accountId));
         if (!account) throw new AccountNotFoundError(command.accountId);
         if (!account.covers(command.bidValue)) return this.logUnaffordable(account, command);
         account.reserveFor(command.auctionId, command.bidValue);
         await this.accountRepository.save(account);
         const bidPlaced = await this.placeBid(account, command);
-        if (await this.isFirstBid(command)) await this.join(command);
+        await this.participate(command, bidPlaced);
         await this.eventBus.publish([
             new BidPlacedEvent({
                 auctionId: bidPlaced.id,
@@ -54,10 +62,34 @@ export class PlaceBidCommandHandler implements CommandHandler<PlaceBidCommand> {
         });
     }
 
-    private async join(command: PlaceBidCommand): Promise<void> {
-        const { auctionId, accountId, maxBid } = command;
+    private async participate(command: PlaceBidCommand, bidPlaced: AuctionDTO): Promise<void> {
+        try {
+            await this.joinOrExtend(command, this.liveEndOf(bidPlaced));
+        } catch (error: unknown) {
+            this.logger.error(BIDDING_LOG_EVENTS.PARTICIPATION_UNSAVED, this.describeBid(command), error);
+        }
+    }
+
+    private liveEndOf(bidPlaced: AuctionDTO): number {
+        const now = this.clock.now();
+        const endsAt = bidPlaced.endsAt.getTime();
+        return endsAt > now ? endsAt : now;
+    }
+
+    private async joinOrExtend(command: PlaceBidCommand, endsAt: number): Promise<void> {
+        const known = await this.auctionParticipationRepository.findByAuctionId(new AuctionId(command.auctionId));
+        if (known) return this.extend(known, endsAt);
+        if (command.maxBid !== undefined) await this.join(command, command.maxBid, endsAt);
+    }
+
+    private async extend(participation: AuctionParticipation, endsAt: number): Promise<void> {
+        if (participation.extendTo(endsAt)) await this.auctionParticipationRepository.save(participation);
+    }
+
+    private async join(command: PlaceBidCommand, maxBid: number, endsAt: number): Promise<void> {
+        const { auctionId, accountId } = command;
         await this.auctionParticipationRepository.save(
-            AuctionParticipation.create({ auctionId, accountId, maxBid: maxBid! }),
+            AuctionParticipation.create({ auctionId, accountId, maxBid, endsAt }),
         );
         this.logger.info(BIDDING_LOG_EVENTS.AUCTION_JOINED, { ...this.describeBid(command), maxBid });
     }
@@ -112,12 +144,5 @@ export class PlaceBidCommandHandler implements CommandHandler<PlaceBidCommand> {
     private async refund(account: Account, { auctionId, bidValue }: PlaceBidCommand): Promise<void> {
         account.refundBid(auctionId, bidValue);
         await this.accountRepository.save(account);
-    }
-
-    private async isFirstBid(command: PlaceBidCommand): Promise<boolean> {
-        return (
-            !(await this.auctionParticipationRepository.findByAuctionId(new AuctionId(command.auctionId))) &&
-            command.maxBid !== undefined
-        );
     }
 }

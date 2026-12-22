@@ -5,22 +5,14 @@ import { CS_APP_ID } from "@/contexts/shared-kernel/domain/cs-app-id";
 import { StartDeliveryCommand } from "../../application/start-delivery/start-delivery.command";
 import { TrackDeliveryCommand } from "../../application/track-delivery/track-delivery.command";
 import { StopDeliveryTrackingCommand } from "../../application/stop-delivery-tracking/stop-delivery-tracking.command";
+import { EndPurchaseCommand } from "../../application/end-purchase/end-purchase.command";
+import type { PurchaseOutcome } from "@/contexts/shared-kernel/events/purchase-outcome";
+import { CSG_PURCHASE_OUTCOMES, CSG_UNTRACKED_STATUSES } from "../gateways/csg-purchase-outcomes";
 import type { TradeStatusMessage } from "../http/csgoempire/types/trade-status";
 import type { TradeWithdrawal } from "../http/csgoempire/types/trade-withdrawal";
 import { RecommendedPrice } from "@/contexts/shared-kernel/domain/recommended-price";
 
 const SENT: TradeStatusMessage = "Sent";
-const TERMINAL_STATUSES: readonly TradeStatusMessage[] = [
-    "Completed",
-    "Declined",
-    "Canceled",
-    "Timed Out",
-    "Disputed",
-    "Error",
-    "CompletedButReversible",
-    "TradeReversed",
-    "TimedOutButReversible",
-];
 const DATE_TIME_SEPARATOR = " ";
 const ISO_SEPARATOR = "T";
 const UTC_SUFFIX = "Z";
@@ -42,7 +34,7 @@ export class WithdrawalTrackingDispatcher {
 
     private dispatchByStatus(accountId: number, withdrawal: TradeWithdrawal): Promise<void> {
         if (withdrawal.status_message === SENT) return this.startTracking(accountId, withdrawal);
-        if (TERMINAL_STATUSES.includes(withdrawal.status_message)) return this.stopTracking(accountId, withdrawal);
+        if (CSG_UNTRACKED_STATUSES.includes(withdrawal.status)) return this.finish(accountId, withdrawal);
         return Promise.resolve();
     }
 
@@ -52,6 +44,32 @@ export class WithdrawalTrackingDispatcher {
             return this.logger.warn(DELIVERY_LOG_EVENTS.NO_ASSET_ID, { tradeId: withdrawal.id, accountId });
         await this.commandBus.dispatch(this.startCommand(accountId, withdrawal, String(assetId)));
         await this.commandBus.dispatch(new TrackDeliveryCommand(withdrawal.id, this.sentAtOf(withdrawal)));
+    }
+
+    private async finish(accountId: number, withdrawal: TradeWithdrawal): Promise<void> {
+        const outcome = CSG_PURCHASE_OUTCOMES.get(withdrawal.status);
+        if (outcome) await this.commandBus.dispatch(this.endCommand(accountId, withdrawal, outcome));
+        await this.stopTracking(accountId, withdrawal);
+    }
+
+    private endCommand(accountId: number, withdrawal: TradeWithdrawal, outcome: PurchaseOutcome): EndPurchaseCommand {
+        const purchase = {
+            accountId,
+            purchaseId: withdrawal.id,
+            depositId: withdrawal.item_id,
+            marketHashName: withdrawal.item.market_name,
+            valueCents: withdrawal.total_value,
+            recommendedCents: this.recommendedCentsOf(withdrawal),
+            wearFloat: withdrawal.item.wear ?? null,
+            outcome,
+            boughtAt: this.timeOf(withdrawal.created_at) ?? null,
+            endedAt: this.timeOf(withdrawal.updated_at) ?? null,
+        };
+        return new EndPurchaseCommand(purchase, withdrawal.status_message);
+    }
+
+    private recommendedCentsOf({ item, total_value }: TradeWithdrawal): number | null {
+        return RecommendedPrice.centsFromCoins(item.suggested_price, total_value);
     }
 
     private stopTracking(accountId: number, withdrawal: TradeWithdrawal): Promise<void> {
@@ -81,10 +99,7 @@ export class WithdrawalTrackingDispatcher {
             purchase: {
                 depositId: withdrawal.item_id,
                 priceCents: withdrawal.total_value,
-                recommendedPriceCents: RecommendedPrice.centsFromCoins(
-                    withdrawal.item.suggested_price,
-                    withdrawal.total_value,
-                ),
+                recommendedPriceCents: this.recommendedCentsOf(withdrawal),
                 wearFloat: withdrawal.item.wear ?? null,
                 reportedAt: this.timeOf(withdrawal.created_at) ?? null,
             },

@@ -1,7 +1,7 @@
 import type { EvaluationTally } from "../../application/evaluate-item/evaluation-tally";
 import type { AuctionJournal } from "../../application/auction-journal";
 import { ContainerModule, type ContainerModuleLoadOptions } from "inversify";
-import { bindDepositCredits } from "./bidding-credit.bindings";
+import { bindAccountBalance } from "./bidding-account.bindings";
 import { bindBiddingObservability } from "./bidding-observability.bindings";
 import { bindCoreListeners } from "./bidding-listeners.bindings";
 import {
@@ -21,26 +21,19 @@ import type { CsgWsClient } from "@/contexts/trading/shared/infrastructure/csgoe
 import type { EventBus } from "@/packages/application/event-bus";
 import type { Logger } from "@/packages/application/logger";
 import type { HttpClient } from "@/packages/infrastructure/http/http-client";
-import type { AccountRepository } from "../../application/account.repository";
-import type { AuctionParticipationRepository } from "../../application/auction-participation.repository";
 import type { WantedItemRepository } from "../../application/wanted-item.repository";
-import type { AuctionGateway } from "../../application/place-bid/auction.gateway";
-import type { ActiveTradesGateway } from "../../application/synchronize-account/active-trades.gateway";
-import type { WithdrawalGateway } from "../../application/withdraw-item/withdrawal.gateway";
 import type { CsgoempireTradeHttp } from "../../infrastructure/http/csgoempire/csgoempire-trade.http";
 import { AddWantedItemCommandHandler } from "../../application/add-wanted-item/add-wanted-item.command-handler";
 import { EditWantedItemCommandHandler } from "../../application/edit-wanted-item/edit-wanted-item.command-handler";
 import { RemoveWantedItemCommandHandler } from "../../application/remove-wanted-item/remove-wanted-item.command-handler";
 import { ToggleWantedItemCommandHandler } from "../../application/toggle-wanted-item/toggle-wanted-item.command-handler";
 import { EvaluateItemCommandHandler } from "../../application/evaluate-item/evaluate-item.command-handler";
-import { SynchronizeAccountCommandHandler } from "../../application/synchronize-account/synchronize-account.command-handler";
 import { PlaceBidCommandHandler } from "../../application/place-bid/place-bid.command-handler";
 import { WithdrawItemCommandHandler } from "../../application/withdraw-item/withdraw-item.command-handler";
-import { LeaveAuctionCommandHandler } from "../../application/leave-auction/leave-auction.command-handler";
-import { TrackAuctionUpdateCommandHandler } from "../../application/track-auction-update/track-auction-update.command-handler";
+import { bindAuctionTracking } from "./bidding-tracking.bindings";
 import { ActiveTradesGatewayCsgAdapter } from "../../infrastructure/gateways/active-trades.gateway.csg-adapter";
 import { AccountRepositoryInMemory } from "../../infrastructure/repositories/account.repository.in-memory";
-import { AuctionParticipationRepositoryInMemory } from "../../infrastructure/repositories/auction-participation.repository.in-memory";
+import { bindParticipations } from "./bidding-participations.bindings";
 import { WantedItemRepositoryCached } from "../../infrastructure/repositories/wanted-item.repository.cached";
 import { AccountStoreInMemory } from "../../infrastructure/stores/account.store.in-memory";
 import { WantedItemDaoDrizzle } from "../daos/wanted-item.dao.drizzle";
@@ -56,6 +49,7 @@ import { AuctionUpdateWsController } from "../../infrastructure/controllers/auct
 import { CsgoempireAuctionHttpAdapter } from "../http/csgoempire/csgoempire-auction.http.adapter";
 import { CsgoempireTradeHttpAdapter } from "../http/csgoempire/csgoempire-trade.http.adapter";
 import {
+    ACCOUNT_CHANGES,
     ACCOUNT_REPOSITORY,
     ACCOUNT_STORE,
     ACTIVE_TRADES_GATEWAY,
@@ -69,13 +63,11 @@ import {
     EVALUATE_ITEM_HANDLER,
     EVALUATION_TALLY,
     AUCTION_JOURNAL,
-    LEAVE_AUCTION_HANDLER,
+    BIDDING_CLOCK,
     NEW_ITEM_CONTROLLER,
     PLACE_BID_HANDLER,
     REMOVE_WANTED_ITEM_HANDLER,
-    SYNC_ACCOUNT_HANDLER,
     TOGGLE_WANTED_ITEM_HANDLER,
-    TRACK_AUCTION_HANDLER,
     WANTED_ITEM_REPOSITORY,
     WANTED_ITEM_REPO_DAO_IMPL,
     WANTED_ITEM_DAO,
@@ -87,14 +79,11 @@ import {
 
 const COMMAND_HANDLERS = [
     EVALUATE_ITEM_HANDLER,
-    SYNC_ACCOUNT_HANDLER,
     ADD_WANTED_ITEM_HANDLER,
     EDIT_WANTED_ITEM_HANDLER,
     REMOVE_WANTED_ITEM_HANDLER,
     TOGGLE_WANTED_ITEM_HANDLER,
     PLACE_BID_HANDLER,
-    LEAVE_AUCTION_HANDLER,
-    TRACK_AUCTION_HANDLER,
     WITHDRAW_ITEM_HANDLER,
 ];
 
@@ -111,8 +100,10 @@ export class BiddingModule extends ContainerModule {
         BiddingModule.registerCommandHandlers(options);
         bindBiddingQueries(options);
         bindCoreListeners(options);
-        bindDepositCredits(options);
+        bindAccountBalance(options);
         bindBiddingObservability(options);
+        bindParticipations(options);
+        bindAuctionTracking(options);
         BiddingModule.bindControllers(options);
     }
 
@@ -154,9 +145,6 @@ export class BiddingModule extends ContainerModule {
             )
             .inSingletonScope();
         bind(WANTED_ITEM_REPOSITORY).toService(WANTED_ITEM_CACHE);
-        bind(AUCTION_PARTICIPATION_REPO)
-            .toResolvedValue(() => new AuctionParticipationRepositoryInMemory())
-            .inSingletonScope();
     }
 
     private static bindWantedItemHandlers({ bind }: ContainerModuleLoadOptions): void {
@@ -209,14 +197,6 @@ export class BiddingModule extends ContainerModule {
     }
 
     private static bindAuctionHandlers({ bind }: ContainerModuleLoadOptions): void {
-        bind(SYNC_ACCOUNT_HANDLER)
-            .toResolvedValue(BiddingModule.createSyncAccount, [
-                AUCTION_GATEWAY,
-                ACTIVE_TRADES_GATEWAY,
-                ACCOUNT_REPOSITORY,
-                LOGGER,
-            ])
-            .inSingletonScope();
         bind(PLACE_BID_HANDLER)
             .toResolvedValue(BiddingModule.createPlaceBid, [
                 ACCOUNT_REPOSITORY,
@@ -225,6 +205,8 @@ export class BiddingModule extends ContainerModule {
                 AUCTION_GATEWAY,
                 EVENT_BUS,
                 AUCTION_JOURNAL,
+                BIDDING_CLOCK,
+                ACCOUNT_CHANGES,
             ])
             .inSingletonScope();
         bind(WITHDRAW_ITEM_HANDLER)
@@ -233,20 +215,8 @@ export class BiddingModule extends ContainerModule {
                 WITHDRAWAL_GATEWAY,
                 LOGGER,
                 EVENT_BUS,
+                ACCOUNT_CHANGES,
             ])
-            .inSingletonScope();
-        bind(LEAVE_AUCTION_HANDLER)
-            .toResolvedValue(
-                (repo: AuctionParticipationRepository) => new LeaveAuctionCommandHandler(repo),
-                [AUCTION_PARTICIPATION_REPO],
-            )
-            .inSingletonScope();
-        bind(TRACK_AUCTION_HANDLER)
-            .toResolvedValue(
-                (repo: AccountRepository, bus: EventBus, logger: Logger, journal: AuctionJournal) =>
-                    new TrackAuctionUpdateCommandHandler(repo, bus, logger, journal),
-                [ACCOUNT_REPOSITORY, EVENT_BUS, LOGGER, AUCTION_JOURNAL],
-            )
             .inSingletonScope();
     }
 
@@ -269,15 +239,6 @@ export class BiddingModule extends ContainerModule {
             .inSingletonScope();
     }
 
-    private static createSyncAccount(
-        auctionGateway: AuctionGateway,
-        activeTradesGateway: ActiveTradesGateway,
-        accountRepository: AccountRepository,
-        logger: Logger,
-    ): SynchronizeAccountCommandHandler {
-        return new SynchronizeAccountCommandHandler(auctionGateway, activeTradesGateway, accountRepository, logger);
-    }
-
     private static createPlaceBid(
         ...deps: ConstructorParameters<typeof PlaceBidCommandHandler>
     ): PlaceBidCommandHandler {
@@ -285,11 +246,8 @@ export class BiddingModule extends ContainerModule {
     }
 
     private static createWithdrawItem(
-        accountRepository: AccountRepository,
-        withdrawalGateway: WithdrawalGateway,
-        logger: Logger,
-        eventBus: EventBus,
+        ...deps: ConstructorParameters<typeof WithdrawItemCommandHandler>
     ): WithdrawItemCommandHandler {
-        return new WithdrawItemCommandHandler(accountRepository, withdrawalGateway, logger, eventBus);
+        return new WithdrawItemCommandHandler(...deps);
     }
 }

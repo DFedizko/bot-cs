@@ -77,6 +77,18 @@ describe("Env", () => {
             new InternalServerError('Missing value(s) to enviroment key(s): "DELIVERY_CHECK_INTERVAL_SECONDS"'),
         );
     });
+    it("Should parse the account sync interval as a number", () => {
+        const result = env.parse({ ...RUNTIME_ENV, ACCOUNT_SYNC_INTERVAL_SECONDS: CHECK_INTERVAL_SECONDS });
+
+        expect(result.ACCOUNT_SYNC_INTERVAL_SECONDS).toBe(Number(CHECK_INTERVAL_SECONDS));
+    });
+    it("Should refuse an account sync interval that would hammer csgoempire", () => {
+        const parse = () => env.parse({ ...RUNTIME_ENV, ACCOUNT_SYNC_INTERVAL_SECONDS: TOO_SHORT_INTERVAL });
+
+        expect(parse).toThrow(
+            new InternalServerError('Missing value(s) to enviroment key(s): "ACCOUNT_SYNC_INTERVAL_SECONDS"'),
+        );
+    });
     it("Should refuse a max wait that is not a positive number of minutes", () => {
         const parse = () => env.parse({ ...RUNTIME_ENV, DELIVERY_MAX_WAIT_MINUTES: "0" });
 

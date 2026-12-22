@@ -6,7 +6,8 @@ import { BidIncrementer } from "../../domain/bid-incrementer";
 import { PlaceBidCommand } from "./place-bid.command";
 import type { AuctionParticipationRepository } from "../auction-participation.repository";
 import { AuctionId } from "../../domain/auction-participation/auction-id";
-import { LeaveAuctionCommand } from "../leave-auction/leave-auction.command";
+import { EndParticipationsCommand } from "../end-auction-participation/end-participations.command";
+import { ParticipationEnding } from "../../domain/auction-participation/participation-ending";
 import type { AuctionJournal } from "../auction-journal";
 import { BIDDING_LOG_EVENTS } from "../bidding.log-events";
 
@@ -43,6 +44,6 @@ export class OnOutbidCounterBid implements EventListener {
             ...bids,
         });
         this.journal.left(auctionId, NEXT_BID_ABOVE_MAX);
-        await this.commandBus.dispatch(new LeaveAuctionCommand(auctionId));
+        await this.commandBus.dispatch(new EndParticipationsCommand([auctionId], ParticipationEnding.LEFT));
     }
 }

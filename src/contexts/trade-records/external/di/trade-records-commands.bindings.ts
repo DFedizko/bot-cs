@@ -4,6 +4,8 @@ import type { Logger } from "@/packages/application/logger";
 import type { Clock } from "@/packages/application/clock";
 import type { TradeRecordRepository } from "../../application/trade-record.repository";
 import { RecordPurchaseCommandHandler } from "../../application/record-purchase/record-purchase.command-handler";
+import { PurchaseRecordOpener } from "../../application/record-purchase/purchase-record.opener";
+import { RecordPurchaseCancellationCommandHandler } from "../../application/record-purchase-cancellation/record-purchase-cancellation.command-handler";
 import { RecordAboveRecommendedCommandHandler } from "../../application/record-above-recommended/record-above-recommended.command-handler";
 import { RecordPurchaseReversalCommandHandler } from "../../application/record-purchase-reversal/record-purchase-reversal.command-handler";
 import { RecordReceiptCommandHandler } from "../../application/record-receipt/record-receipt.command-handler";
@@ -24,6 +26,8 @@ import type { ProjectionRebuilder } from "../../application/rebuild-projection/p
 import { RebuildProjectionCommandHandler } from "../../application/rebuild-projection/rebuild-projection.command-handler";
 import {
     ABOVE_RECOMMENDED_HANDLER,
+    PURCHASE_CANCEL_HANDLER,
+    PURCHASE_RECORD_OPENER,
     PURCHASE_REVERSAL_HANDLER,
     REBUILD_PROJECTION_HANDLER,
     TRADE_RECORDS_REBUILDER,
@@ -63,6 +67,13 @@ const EDITING_HANDLERS: [symbol, EditingHandler][] = [
     [WRITE_NOTES_HANDLER, WriteNotesCommandHandler],
 ];
 
+type OpeningHandler = new (repository: TradeRecordRepository, opener: PurchaseRecordOpener) => object;
+
+const OPENING_HANDLERS: [symbol, OpeningHandler][] = [
+    [RECORD_PURCHASE_HANDLER, RecordPurchaseCommandHandler],
+    [PURCHASE_CANCEL_HANDLER, RecordPurchaseCancellationCommandHandler],
+];
+
 const bindPurchaseOrigins = ({ bind }: ContainerModuleLoadOptions): void => {
     bind(PURCHASE_ATTEMPTS_DAO)
         .toResolvedValue((database: DrizzleDatabase) => new TradeRecordPurchaseAttemptsDaoDrizzle(database), [DATABASE])
@@ -74,15 +85,23 @@ const bindPurchaseOrigins = ({ bind }: ContainerModuleLoadOptions): void => {
             [PURCHASE_ATTEMPTS_DAO, LOGGER],
         )
         .inSingletonScope();
-    bind(RECORD_PURCHASE_HANDLER)
+    bind(PURCHASE_RECORD_OPENER)
         .toResolvedValue(
             (repository: TradeRecordRepository, attempts: PurchaseAttemptsDao, logger: Logger) =>
-                new RecordPurchaseCommandHandler(repository, attempts, logger),
+                new PurchaseRecordOpener(repository, attempts, logger),
             [TRADE_RECORD_REPOSITORY, PURCHASE_ATTEMPTS_DAO, LOGGER],
         )
         .inSingletonScope();
+    OPENING_HANDLERS.forEach(([id, Handler]) => {
+        bind(id as never)
+            .toResolvedValue(
+                (repository: TradeRecordRepository, opener: PurchaseRecordOpener) => new Handler(repository, opener),
+                [TRADE_RECORD_REPOSITORY, PURCHASE_RECORD_OPENER],
+            )
+            .inSingletonScope();
+        bind(COMMAND_HANDLER).toService(id as never);
+    });
     bind(COMMAND_HANDLER).toService(RECORD_PURCHASE_ATTEMPT_HANDLER);
-    bind(COMMAND_HANDLER).toService(RECORD_PURCHASE_HANDLER);
 };
 
 export const bindTradeRecordCommands = (options: ContainerModuleLoadOptions): void => {

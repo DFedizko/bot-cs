@@ -1,4 +1,5 @@
 import { AggregateRoot } from "@/packages/building-blocks/aggregate-root";
+import type { Money } from "@/packages/domain-primitives/money";
 import { MarketHashName } from "@/contexts/shared-kernel/domain/market-hash-name";
 import { BidCandidate, type CandidatePrimitives } from "./bid-candidate";
 import type { MaxFor, MaxForPrimitives } from "./max-for/max-for";
@@ -31,6 +32,7 @@ export type BidDecision = {
 
 export class WantedItem extends AggregateRoot<MarketHashName> {
     static readonly DISABLED_FAILURE = "Disabled";
+    private static readonly ABOVE_MAX_PRICE = "AboveMaxPrice";
     private enabled = true;
 
     private constructor(
@@ -86,9 +88,9 @@ export class WantedItem extends AggregateRoot<MarketHashName> {
 
     evaluate(candidateProps: CandidatePrimitives): BidDecision {
         const candidate = new BidCandidate(candidateProps);
-        const maxPrice = this.maxFor.maxPriceFor(candidate).getAmount();
-        const failures = this.findFailures(candidate);
-        return { approved: !failures.length, skipped: !this.enabled, maxPrice, failures };
+        const maxPrice = this.maxFor.maxPriceFor(candidate);
+        const failures = this.findFailures(candidate, maxPrice);
+        return { approved: !failures.length, skipped: !this.enabled, maxPrice: maxPrice.getAmount(), failures };
     }
 
     getId(): string {
@@ -107,13 +109,19 @@ export class WantedItem extends AggregateRoot<MarketHashName> {
         return this.id.getValue();
     }
 
-    private findFailures(candidate: BidCandidate): string[] {
+    private findFailures(candidate: BidCandidate, maxPrice: Money): string[] {
         if (!this.enabled) return [WantedItem.DISABLED_FAILURE];
-        return this.findPriceFailures(candidate);
+        return this.findPriceFailures(candidate, maxPrice);
     }
 
-    private findPriceFailures(candidate: BidCandidate): string[] {
-        return this.maxFor.isSatisfiedBy(candidate) ? [] : [this.maxFor.describe()];
+    private findPriceFailures(candidate: BidCandidate, maxPrice: Money): string[] {
+        if (!this.maxFor.isSatisfiedBy(candidate)) return [this.maxFor.describe()];
+        if (candidate.getBidValue().isGreaterThan(maxPrice)) return [this.describeMaxPrice(maxPrice)];
+        return [];
+    }
+
+    private describeMaxPrice(maxPrice: Money): string {
+        return `${WantedItem.ABOVE_MAX_PRICE}(${maxPrice.toCents()})`;
     }
 
     private rejectEmptyChanges({ maxFor }: WantedItemChanges): void {

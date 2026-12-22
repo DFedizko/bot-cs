@@ -5,7 +5,7 @@ import { HTTP_SERVER } from "@/packages/external/di/packages.identifiers";
 import { CSG_WS_CLIENT } from "@/contexts/trading/shared/external/di/trading-shared.identifiers";
 
 const CAPTURED_EVENTS = ["trade_status", "deposit_failed", "auction_update", "deleted_item"];
-const PRODUCTION_LISTENERS = { trade_status: 3, deposit_failed: 1, auction_update: 1, deleted_item: 0 };
+const PRODUCTION_LISTENERS = { trade_status: 3, deposit_failed: 1, auction_update: 1, deleted_item: 1 };
 
 const listenedEvents = async (nodeEnv: AppEnv["NODE_ENV"]): Promise<string[]> => {
     container = testContainer(nodeEnv);
