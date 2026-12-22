@@ -12,7 +12,7 @@ export function SummaryCardItem({ label, text, parts, coin, tone, note }: Summar
         <li className="min-w-0">
             <article
                 aria-label={label}
-                className="flex h-full flex-col gap-3 rounded-lg border border-line bg-surface-2 px-4 py-3"
+                className="flex h-24 flex-col gap-2 rounded-lg border border-line bg-surface-2 px-4 py-3"
             >
                 <header className="flex items-center gap-2">
                     <h3 className="text-label text-faint">{label}</h3>
@@ -20,7 +20,7 @@ export function SummaryCardItem({ label, text, parts, coin, tone, note }: Summar
                 </header>
                 <p
                     className={cn(
-                        "flex items-center gap-2 text-item-title font-mono text-ink tabular-nums",
+                        "mt-auto flex items-center gap-2 text-item-title font-mono text-ink tabular-nums",
                         tone && TONE_CLASSES[tone],
                     )}
                 >

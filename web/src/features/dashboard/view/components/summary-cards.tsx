@@ -12,14 +12,14 @@ export function SummaryCards({ status, items, retry }: DashboardViewModel["cards
             <ul aria-busy aria-label="Loading the summary" className={CARD_GRID}>
                 {Array.from({ length: CARD_COUNT }, (_, index) => (
                     <li key={index}>
-                        <Skeleton className="h-22 rounded-lg" />
+                        <Skeleton className="h-24 rounded-lg" />
                     </li>
                 ))}
             </ul>
         );
     if (status === "error")
         return (
-            <div className="flex h-22 shrink-0 rounded-lg border border-line bg-surface-2">
+            <div className="flex h-24 shrink-0 rounded-lg border border-line bg-surface-2">
                 <PanelError onRetry={retry}>Couldn't load the summary of this period.</PanelError>
             </div>
         );

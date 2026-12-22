@@ -91,18 +91,38 @@ describe("DashboardPage", () => {
     it("Should keep a card's note out of the card", async () => {
         await renderDashboard();
 
-        expect(cardOf("Money in open trades")).not.toHaveTextContent("without a known cost");
+        expect(
+            within(cardOf("Money in open trades")).queryByText(/without a known cost/, { ignore: ".sr-only" }),
+        ).toBeNull();
     });
 
     it("Should show a card's note when the pointer rests on its info icon", async () => {
         const user = userEvent.setup();
         await renderDashboard();
+        const icon = within(cardOf("Money in open trades")).getByRole("button", { name: "About Money in open trades" });
 
-        await user.hover(
+        await user.pointer([{ target: icon }, { target: icon, coords: { clientX: 1, clientY: 1 } }]);
+
+        expect(await screen.findByText("1 without a known cost", { ignore: ".sr-only" })).toBeVisible();
+    });
+
+    it("Should show a card's note when its info icon is tapped", async () => {
+        const user = userEvent.setup();
+        await renderDashboard();
+
+        await user.click(
             within(cardOf("Money in open trades")).getByRole("button", { name: "About Money in open trades" }),
         );
 
-        expect(await screen.findByText("1 without a known cost")).toBeVisible();
+        expect(await screen.findByText("1 without a known cost", { ignore: ".sr-only" })).toBeVisible();
+    });
+
+    it("Should describe a card's info icon with its note for screen readers", async () => {
+        await renderDashboard();
+
+        expect(
+            within(cardOf("Money in open trades")).getByRole("button", { name: "About Money in open trades" }),
+        ).toHaveAccessibleDescription("1 without a known cost");
     });
 
     it("Should chart the realized profit of each bucket the bot returns", async () => {
