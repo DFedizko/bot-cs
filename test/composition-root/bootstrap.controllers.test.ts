@@ -17,6 +17,7 @@ const IDENTIFIER_MODULES = [catalog, delivery, tradeRecords, bidding, deposit, t
 const EXPECTED_CONTROLLERS = [
     "AuctionUpdateWsController",
     "DeletedItemWsController",
+    "AccountSyncStartup",
     "ParticipationsStartup",
     "NewItemWsController",
     "InitCsgSessionWsController",

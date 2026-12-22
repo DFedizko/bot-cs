@@ -16,6 +16,7 @@ import { PurchaseConfirmedEvent } from "@/contexts/shared-kernel/events/purchase
 import { PurchaseEndedEvent } from "@/contexts/shared-kernel/events/purchase-ended.event";
 import { CSG_WS_CLIENT } from "@/contexts/trading/shared/external/di/trading-shared.identifiers";
 import type { CsgWsClient } from "@/contexts/trading/shared/infrastructure/csgoempire/csg.ws-client";
+import type { AccountChanges } from "../../application/account-changes";
 import type { AccountRepository } from "../../application/account.repository";
 import { OnPurchaseEndParticipation } from "../../application/end-auction-participation/on-purchase-end-participation";
 import { ResumeParticipationsCommandHandler } from "../../application/resume-participations/resume-participations.command-handler";
@@ -24,6 +25,7 @@ import { TrackAuctionUpdateCommandHandler } from "../../application/track-auctio
 import { DeletedItemWsController } from "../../infrastructure/controllers/deleted-item.ws-controller";
 import { ParticipationsStartup } from "../../infrastructure/controllers/participations.startup";
 import {
+    ACCOUNT_CHANGES,
     ACCOUNT_REPOSITORY,
     AUCTION_GATEWAY,
     AUCTION_JOURNAL,
@@ -48,8 +50,9 @@ const createResumer = (...deps: ConstructorParameters<typeof ResumeParticipation
 const bindHandlers = ({ bind }: ContainerModuleLoadOptions): void => {
     bind(RIVAL_BID_ANSWERER)
         .toResolvedValue(
-            (accounts: AccountRepository, bus: EventBus, logger: Logger) => new RivalBidAnswerer(accounts, bus, logger),
-            [ACCOUNT_REPOSITORY, EVENT_BUS, LOGGER],
+            (accounts: AccountRepository, bus: EventBus, logger: Logger, changes: AccountChanges) =>
+                new RivalBidAnswerer(accounts, bus, logger, changes),
+            [ACCOUNT_REPOSITORY, EVENT_BUS, LOGGER, ACCOUNT_CHANGES],
         )
         .inSingletonScope();
     bind(TRACK_AUCTION_HANDLER)

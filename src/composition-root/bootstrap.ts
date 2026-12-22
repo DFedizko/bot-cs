@@ -20,6 +20,7 @@ import type { Identifier } from "@/packages/external/di/identifier";
 import { INIT_CSG_SESSION, SOCKET_METADATA } from "@/contexts/trading/shared/external/di/trading-shared.identifiers";
 import { DATABASE_STARTUP } from "@/packages/external/database/database.identifiers";
 import {
+    ACCOUNT_SYNC_STARTUP,
     AUCTION_UPDATE_CONTROLLER,
     DELETED_ITEM_CONTROLLER,
     EVALUATION_TALLY,
@@ -65,6 +66,7 @@ export class Bootstrap {
         await this.container.getAsync(AUCTION_UPDATE_CONTROLLER);
         await this.container.getAsync(DELETED_ITEM_CONTROLLER);
         await (await this.container.getAsync(PARTICIPATIONS_STARTUP)).start(user.id);
+        (await this.container.getAsync(ACCOUNT_SYNC_STARTUP)).start(user.id);
         await this.startDeliveryTracking(user.id);
         await this.startTradeTracking(user.id);
         await this.startDepositTracking(user.id);

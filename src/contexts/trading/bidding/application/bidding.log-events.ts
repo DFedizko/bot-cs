@@ -20,6 +20,8 @@ export const BIDDING_LOG_EVENTS = {
     PARTICIPATION_ENDED: "auction.participation_ended",
     AUCTION_FINISHED: "auction.finished",
     ACCOUNT_SYNCHRONIZED: "account.synchronized",
+    ACCOUNT_SYNC_POSTPONED: "account.sync_postponed",
+    RESERVATION_SETTLED: "account.reservation_settled",
     ACCOUNT_SYNC_IGNORED: "account.sync_ignored",
     WITHDRAWAL_CONFIRMED: "withdrawal.confirmed",
     WITHDRAWAL_NOT_MADE: "withdrawal.not_made",

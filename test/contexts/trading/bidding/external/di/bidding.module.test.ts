@@ -18,11 +18,14 @@ import {
     ON_APPROVED_IN_AUCTION,
     ON_APPROVED_OFF_AUCTION,
     ON_BID_PLACED,
+    ON_AUCTION_CANCELLED,
     ON_ITEM_WITHDRAWN,
     ON_OUTBID,
     PLACE_BID_HANDLER,
     REMOVE_WANTED_ITEM_HANDLER,
     SYNC_ACCOUNT_HANDLER,
+    RESYNC_ACCOUNT_HANDLER,
+    SETTLE_RESERVATION_HANDLER,
     TOGGLE_WANTED_ITEM_HANDLER,
     TRACK_AUCTION_HANDLER,
     WANTED_ITEM_REPOSITORY,
@@ -41,6 +44,8 @@ import { WantedItemRepositoryCached } from "@/contexts/trading/bidding/infrastru
 import { WantedItemRepositoryDaoImpl } from "@/contexts/trading/bidding/infrastructure/repositories/wanted-item.repository.dao-impl";
 import { WantedItemDaoDrizzle } from "@/contexts/trading/bidding/external/daos/wanted-item.dao.drizzle";
 import { EvaluateItemCommandHandler } from "@/contexts/trading/bidding/application/evaluate-item/evaluate-item.command-handler";
+import { ResynchronizeAccountCommandHandler } from "@/contexts/trading/bidding/application/synchronize-account/resynchronize-account.command-handler";
+import { SettleReservationCommandHandler } from "@/contexts/trading/bidding/application/settle-reservation/settle-reservation.command-handler";
 import { SynchronizeAccountCommandHandler } from "@/contexts/trading/bidding/application/synchronize-account/synchronize-account.command-handler";
 import { NewItemWsController } from "@/contexts/trading/bidding/infrastructure/controllers/new-item.ws-controller";
 import { AuctionParticipationRepositoryCached } from "@/contexts/trading/bidding/infrastructure/repositories/auction-participation.repository.cached";
@@ -63,13 +68,15 @@ import { evaluateItemCommand } from "../../application/evaluate-item/__mocks__/e
 const ENVIRONMENTS: ("development" | "production")[] = ["development", "production"];
 const COMMAND_HANDLERS = [
     { identifier: EVALUATE_ITEM_HANDLER, implementation: EvaluateItemCommandHandler },
-    { identifier: SYNC_ACCOUNT_HANDLER, implementation: SynchronizeAccountCommandHandler },
     { identifier: ADD_WANTED_ITEM_HANDLER, implementation: AddWantedItemCommandHandler },
     { identifier: EDIT_WANTED_ITEM_HANDLER, implementation: EditWantedItemCommandHandler },
     { identifier: REMOVE_WANTED_ITEM_HANDLER, implementation: RemoveWantedItemCommandHandler },
     { identifier: TOGGLE_WANTED_ITEM_HANDLER, implementation: ToggleWantedItemCommandHandler },
     { identifier: PLACE_BID_HANDLER, implementation: PlaceBidCommandHandler },
     { identifier: WITHDRAW_ITEM_HANDLER, implementation: WithdrawItemCommandHandler },
+    { identifier: SYNC_ACCOUNT_HANDLER, implementation: SynchronizeAccountCommandHandler },
+    { identifier: RESYNC_ACCOUNT_HANDLER, implementation: ResynchronizeAccountCommandHandler },
+    { identifier: SETTLE_RESERVATION_HANDLER, implementation: SettleReservationCommandHandler },
     { identifier: END_PARTICIPATIONS_HANDLER, implementation: EndParticipationsCommandHandler },
     { identifier: SWEEP_PARTICIPATIONS_HANDLER, implementation: SweepParticipationsCommandHandler },
     { identifier: TRACK_AUCTION_HANDLER, implementation: TrackAuctionUpdateCommandHandler },
@@ -174,6 +181,7 @@ describe.each(ENVIRONMENTS)("BiddingModule in %s", (nodeEnv) => {
             await container.getAsync(ON_APPROVED_OFF_AUCTION),
             await container.getAsync(ON_BID_PLACED),
             await container.getAsync(ON_ITEM_WITHDRAWN),
+            await container.getAsync(ON_AUCTION_CANCELLED),
         ]);
     });
 

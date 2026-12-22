@@ -40,6 +40,13 @@ import type { RivalBidAnswerer } from "../../application/track-auction-update/ri
 import type { OnPurchaseEndParticipation } from "../../application/end-auction-participation/on-purchase-end-participation";
 import type { DeletedItemWsController } from "../../infrastructure/controllers/deleted-item.ws-controller";
 import type { ParticipationsStartup } from "../../infrastructure/controllers/participations.startup";
+import type { AccountChanges } from "../../application/account-changes";
+import type { AccountSynchronizer } from "../../application/synchronize-account/account.synchronizer";
+import type { ResynchronizeAccountCommand } from "../../application/synchronize-account/resynchronize-account.command";
+import type { SettleReservationCommand } from "../../application/settle-reservation/settle-reservation.command";
+import type { OnPurchaseEndedSettleReservation } from "../../application/settle-reservation/on-purchase-ended-settle-reservation";
+import type { OnAuctionCancelledReleaseReservation } from "../../application/settle-reservation/on-auction-cancelled-release-reservation";
+import type { AccountSyncStartup } from "../../infrastructure/controllers/account-sync.startup";
 import type { ParticipationEnder } from "../../application/end-auction-participation/participation.ender";
 import type { EndParticipationsCommand } from "../../application/end-auction-participation/end-participations.command";
 import type { SweepParticipationsCommand } from "../../application/end-auction-participation/sweep-participations.command";
@@ -160,6 +167,18 @@ export const ON_APPROVED_OFF_AUCTION = identifier<EventListener<ItemApprovedOffA
 export const ON_OUTBID = identifier<EventListener<OutbidEvent>>("OnOutbidCounterBid");
 export const ON_BID_PLACED = identifier<EventListener<BidPlacedEvent>>("OnBidPlacedAnnounceAttempt");
 export const ON_ITEM_WITHDRAWN = identifier<EventListener<ItemWithdrawnEvent>>("OnItemWithdrawnAnnounceAttempt");
+export const ACCOUNT_CHANGES = identifier<AccountChanges>("AccountChanges");
+export const ACCOUNT_SYNCHRONIZER = identifier<AccountSynchronizer>("AccountSynchronizer");
+export const ACCOUNT_SYNC_STARTUP = identifier<AccountSyncStartup>("AccountSyncStartup");
+export const RESYNC_ACCOUNT_HANDLER = identifier<CommandHandler<ResynchronizeAccountCommand>>("ResyncAccountHandler");
+export const SETTLE_RESERVATION_HANDLER =
+    identifier<CommandHandler<SettleReservationCommand>>("SettleReservationHandler");
+export const ON_PURCHASE_ENDED_SETTLE = identifier<OnPurchaseEndedSettleReservation>(
+    "OnPurchaseEndedSettleReservation",
+);
+export const ON_AUCTION_CANCELLED = identifier<OnAuctionCancelledReleaseReservation>(
+    "OnAuctionCancelledReleaseReservation",
+);
 export const ACCOUNT_SNAPSHOT_GATEWAY = identifier<AccountSnapshotGateway>("AccountSnapshotGateway");
 export const ON_DEPOSIT_CREDITED = identifier<EventListener<DepositCreditedEvent>>(
     "OnDepositCreditedSynchronizeAccount",

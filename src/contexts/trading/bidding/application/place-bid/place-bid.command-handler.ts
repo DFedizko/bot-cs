@@ -6,6 +6,7 @@ import type { AuctionDTO, AuctionGateway } from "./auction.gateway";
 import type { EventBus } from "@/packages/application/event-bus";
 import { BidPlacedEvent } from "./bid-placed.event";
 import { BidRejectedError } from "./bid-rejected.error";
+import type { AccountChanges } from "../account-changes";
 import type { AccountRepository } from "../account.repository";
 import { AccountId } from "@/contexts/shared-kernel/domain/account-id";
 import type { Account } from "../../domain/account/account";
@@ -25,6 +26,7 @@ export class PlaceBidCommandHandler implements CommandHandler<PlaceBidCommand> {
         private readonly eventBus: EventBus,
         private readonly journal: AuctionJournal,
         private readonly clock: Clock,
+        private readonly changes: AccountChanges,
     ) {}
 
     subscribedTo(): string {
@@ -32,6 +34,10 @@ export class PlaceBidCommandHandler implements CommandHandler<PlaceBidCommand> {
     }
 
     async handle(command: PlaceBidCommand): Promise<void> {
+        await this.changes.during(() => this.bid(command));
+    }
+
+    private async bid(command: PlaceBidCommand): Promise<void> {
         const account = await this.accountRepository.findById(new AccountId(command.accountId));
         if (!account) throw new AccountNotFoundError(command.accountId);
         if (!account.covers(command.bidValue)) return this.logUnaffordable(account, command);

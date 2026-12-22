@@ -2,6 +2,7 @@ import { BIDDING_LOG_EVENTS } from "../bidding.log-events";
 import type { CommandHandler } from "@/packages/building-blocks/command-handler";
 import type { EventBus } from "@/packages/application/event-bus";
 import type { Logger } from "@/packages/application/logger";
+import type { AccountChanges } from "../account-changes";
 import type { AccountRepository } from "../account.repository";
 import { AccountId } from "@/contexts/shared-kernel/domain/account-id";
 import type { Account } from "../../domain/account/account";
@@ -17,6 +18,7 @@ export class WithdrawItemCommandHandler implements CommandHandler<WithdrawItemCo
         private readonly withdrawalGateway: WithdrawalGateway,
         private readonly logger: Logger,
         private readonly eventBus: EventBus,
+        private readonly changes: AccountChanges,
     ) {}
 
     subscribedTo(): string {
@@ -24,6 +26,10 @@ export class WithdrawItemCommandHandler implements CommandHandler<WithdrawItemCo
     }
 
     async handle(command: WithdrawItemCommand): Promise<void> {
+        await this.changes.during(() => this.buy(command));
+    }
+
+    private async buy(command: WithdrawItemCommand): Promise<void> {
         const account = await this.accountRepository.findById(new AccountId(command.accountId));
         if (!account) throw new AccountNotFoundError(command.accountId);
         if (!account.covers(command.value))
