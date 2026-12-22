@@ -23,10 +23,7 @@ const toPercent = (value: number, perPercent: number): TonedText => ({
     tone: toValueTone(value),
 });
 
-const toAboveRecommended = (bps: number): TonedText => ({
-    text: formatSignedPercent(bps / BASIS_POINTS_PER_PERCENT),
-    tone: toValueTone(-bps),
-});
+const toAboveRecommended = (bps: number) => formatSignedPercent(bps / BASIS_POINTS_PER_PERCENT);
 
 const toMoney = (currency: Currency) => (minorUnits: number) => formatMoney(minorUnits, currency);
 

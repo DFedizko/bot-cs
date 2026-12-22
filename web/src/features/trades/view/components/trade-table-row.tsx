@@ -21,10 +21,10 @@ export function TradeTableRow({ row }: TradeTableRowProps) {
             </TableCell>
             <TableCell className="text-muted">{row.origin}</TableCell>
             <TableCell className={NUMBER_CELL}>
-                <TradeMoney money={row.cost} />
+                <TradeText text={row.aboveRecommended} />
             </TableCell>
             <TableCell className={NUMBER_CELL}>
-                <TradeTonedText value={row.aboveRecommended} />
+                <TradeMoney money={row.cost} />
             </TableCell>
             <TableCell className={NUMBER_CELL}>
                 <TradeMoney money={row.sale} />
