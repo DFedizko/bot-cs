@@ -1,6 +1,7 @@
 import { SearchX } from "lucide-react";
 import { Button } from "@/shared/ui/components/button";
 import { describeNoMatch } from "../../model/describe-no-match";
+import { toCatalogQuery } from "../../model/to-catalog-query";
 import type { WantedItemsSearch } from "../../model/wanted-items-search";
 
 const TITLE_ID = "wanted-items-no-match";
@@ -25,9 +26,11 @@ export function WantedItemsNoMatch({ search, onSearchCatalog, onClear }: WantedI
                 </h2>
             </div>
             <div className="flex max-w-full flex-wrap items-center justify-center gap-2">
-                <Button className="max-w-full" onClick={() => onSearchCatalog(q)}>
-                    <span className="truncate">Search the catalog for “{q}”</span>
-                </Button>
+                {toCatalogQuery(q) !== null && (
+                    <Button className="max-w-full" onClick={() => onSearchCatalog(q)}>
+                        <span className="truncate">Search the catalog for “{q}”</span>
+                    </Button>
+                )}
                 <Button variant="ghost" onClick={onClear}>
                     Clear the filter
                 </Button>

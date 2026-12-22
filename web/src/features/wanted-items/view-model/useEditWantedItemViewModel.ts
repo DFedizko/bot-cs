@@ -18,7 +18,7 @@ export function useEditWantedItemViewModel(accountId: string) {
     const { mutate, isPending, error, reset } = useEditWantedItemMutation(useWantedItemsService(), accountId);
     const maxError = draft ? validateMax(draft) : null;
     const noLongerWanted = isNoLongerWanted(error);
-    useEffect(() => stopEditing, [stopEditing, accountId]);
+    useEffect(() => stopEditing, [stopEditing]);
 
     const close = () => {
         reset();

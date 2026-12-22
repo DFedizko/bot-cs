@@ -26,7 +26,7 @@ export function AccountPage() {
                 <CatalogSearchScreen accountId={accountId} />
             </AppCommandPalette>
             <AddWantedItemScreen accountId={accountId} />
-            <EditWantedItemScreen accountId={accountId} />
+            <EditWantedItemScreen key={accountId} accountId={accountId} />
         </AppShellLayout>
     );
 }

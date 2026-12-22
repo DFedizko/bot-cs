@@ -7,7 +7,6 @@ import { useEditWantedItemViewModel } from "@/features/wanted-items/view-model/u
 import { wantedItemBuilder } from "../__builders__/wanted-item.builder";
 
 const ACCOUNT_ID = "6528461";
-const OTHER_ACCOUNT_ID = "7104022";
 
 describe("useEditWantedItemViewModel", () => {
     it("Should stop editing when it leaves the page", () => {
@@ -16,19 +15,6 @@ describe("useEditWantedItemViewModel", () => {
         act(() => useEditWantedItemStore.getState().startEditing(item, createEditDraft(item, "COIN")));
 
         unmount();
-
-        expect(useEditWantedItemStore.getState().item).toBeNull();
-    });
-
-    it("Should stop editing when the account changes, so it never edits the other account's item", () => {
-        const item = wantedItemBuilder();
-        const { rerender } = renderHook(({ accountId }) => useEditWantedItemViewModel(accountId), {
-            wrapper: createAppWrapper(),
-            initialProps: { accountId: ACCOUNT_ID },
-        });
-        act(() => useEditWantedItemStore.getState().startEditing(item, createEditDraft(item, "COIN")));
-
-        rerender({ accountId: OTHER_ACCOUNT_ID });
 
         expect(useEditWantedItemStore.getState().item).toBeNull();
     });

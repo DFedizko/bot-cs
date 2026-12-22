@@ -182,6 +182,17 @@ describe("WantedItemsPage filter", () => {
 
         expect((await itemNames()).length).toBeGreaterThan(0);
         expect(filterInput()).toHaveValue("");
+        expect(filterInput()).toHaveFocus();
+    });
+
+    it("Should not offer the catalog for a text too short to search it", async () => {
+        const user = userEvent.setup();
+        await renderWantedItems();
+
+        await filterItems(user, "@");
+
+        expect(await screen.findByText("No wanted items match “@”")).toBeInTheDocument();
+        expect(screen.queryAllByRole("button", { name: /Search the catalog/ })).toHaveLength(0);
     });
 
     it("Should keep the short message when only the chips match nothing", async () => {

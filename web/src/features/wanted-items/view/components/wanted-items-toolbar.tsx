@@ -1,4 +1,5 @@
 import { LayoutGrid, List } from "lucide-react";
+import type { RefObject } from "react";
 import { FilterChip, FilterChipCount, FilterChips } from "@/shared/ui/components/filter-chips";
 import { ViewToggle, ViewToggleItem } from "@/shared/ui/components/view-toggle";
 import type { WantedItemsViewModel } from "../../view-model/useWantedItemsViewModel";
@@ -17,7 +18,7 @@ type WantedItemsToolbarProps = Pick<
     | "selectView"
     | "changeFilterText"
     | "clearFilterText"
->;
+> & { filterInput: RefObject<HTMLInputElement | null> };
 
 const ICON_STROKE = 1.7;
 
@@ -31,6 +32,7 @@ export function WantedItemsToolbar({
     selectView,
     changeFilterText,
     clearFilterText,
+    filterInput,
 }: WantedItemsToolbarProps) {
     return (
         <div className="flex flex-wrap items-center gap-2">
@@ -42,7 +44,12 @@ export function WantedItemsToolbar({
                     </FilterChip>
                 ))}
             </FilterChips>
-            <WantedItemsTextFilter value={filterText} onValueChange={changeFilterText} onClear={clearFilterText} />
+            <WantedItemsTextFilter
+                inputRef={filterInput}
+                value={filterText}
+                onValueChange={changeFilterText}
+                onClear={clearFilterText}
+            />
             <p className="mr-2 ml-auto text-sm text-muted">
                 {bidding && (
                     <>

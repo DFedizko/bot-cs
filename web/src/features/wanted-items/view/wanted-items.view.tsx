@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { Pager } from "@/shared/ui/components/pager";
 import type { WantedItemsViewModel } from "../view-model/useWantedItemsViewModel";
 import { WantedItemsEmpty } from "./components/wanted-items-empty";
@@ -20,16 +21,21 @@ function WantedItemsContent(viewModel: WantedItemsViewModel) {
 
 export function WantedItemsView(viewModel: WantedItemsViewModel) {
     const { status, pagination, retry, selectPage, selectPageSize } = viewModel;
+    const filterInput = useRef<HTMLInputElement>(null);
+    const clearFilterText = () => {
+        viewModel.clearFilterText();
+        filterInput.current?.focus();
+    };
     if (status === "empty")
         return <WantedItemsEmpty shortcutModifier={viewModel.shortcutModifier} onAdd={viewModel.openSearch} />;
     if (status === "error") return <WantedItemsError onRetry={retry} />;
     return (
         <section aria-label="Wanted items" className="flex flex-1 flex-col gap-4 overflow-y-auto p-6">
-            <WantedItemsToolbar {...viewModel} />
+            <WantedItemsToolbar {...viewModel} clearFilterText={clearFilterText} filterInput={filterInput} />
             {status === "loading" ? (
                 <WantedItemsLoading count={pagination.pageSize} />
             ) : (
-                <WantedItemsContent {...viewModel} />
+                <WantedItemsContent {...viewModel} clearFilterText={clearFilterText} />
             )}
             {status === "ready" && (
                 <Pager
