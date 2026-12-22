@@ -8,7 +8,6 @@ import {
     LOGGER,
 } from "@/packages/external/di/packages.identifiers";
 import type { CommandBus } from "@/packages/application/command-bus";
-import type { EventBus } from "@/packages/application/event-bus";
 import type { Logger } from "@/packages/application/logger";
 import type { CommandDispatcher } from "@/packages/infrastructure/command-bus/command-dispatcher";
 import type { Timer } from "@/packages/infrastructure/deferred-command/timer";
@@ -16,8 +15,6 @@ import { PurchaseConfirmedEvent } from "@/contexts/shared-kernel/events/purchase
 import { PurchaseEndedEvent } from "@/contexts/shared-kernel/events/purchase-ended.event";
 import { CSG_WS_CLIENT } from "@/contexts/trading/shared/external/di/trading-shared.identifiers";
 import type { CsgWsClient } from "@/contexts/trading/shared/infrastructure/csgoempire/csg.ws-client";
-import type { AccountChanges } from "../../application/account-changes";
-import type { AccountRepository } from "../../application/account.repository";
 import { OnPurchaseEndParticipation } from "../../application/end-auction-participation/on-purchase-end-participation";
 import { ResumeParticipationsCommandHandler } from "../../application/resume-participations/resume-participations.command-handler";
 import { RivalBidAnswerer } from "../../application/track-auction-update/rival-bid.answerer";
@@ -32,6 +29,7 @@ import {
     AUCTION_PARTICIPATION_REPO,
     BIDDING_CLOCK,
     BIDDING_TIMER,
+    BIDS_IN_FLIGHT,
     DELETED_ITEM_CONTROLLER,
     ON_CONFIRMED_END_PARTICIPATION,
     ON_ENDED_END_PARTICIPATION,
@@ -42,6 +40,7 @@ import {
     TRACK_AUCTION_HANDLER,
 } from "./bidding.identifiers";
 
+const createAnswerer = (...deps: ConstructorParameters<typeof RivalBidAnswerer>) => new RivalBidAnswerer(...deps);
 const createTracker = (...deps: ConstructorParameters<typeof TrackAuctionUpdateCommandHandler>) =>
     new TrackAuctionUpdateCommandHandler(...deps);
 const createResumer = (...deps: ConstructorParameters<typeof ResumeParticipationsCommandHandler>) =>
@@ -49,11 +48,7 @@ const createResumer = (...deps: ConstructorParameters<typeof ResumeParticipation
 
 const bindHandlers = ({ bind }: ContainerModuleLoadOptions): void => {
     bind(RIVAL_BID_ANSWERER)
-        .toResolvedValue(
-            (accounts: AccountRepository, bus: EventBus, logger: Logger, changes: AccountChanges) =>
-                new RivalBidAnswerer(accounts, bus, logger, changes),
-            [ACCOUNT_REPOSITORY, EVENT_BUS, LOGGER, ACCOUNT_CHANGES],
-        )
+        .toResolvedValue(createAnswerer, [ACCOUNT_REPOSITORY, EVENT_BUS, LOGGER, ACCOUNT_CHANGES, BIDS_IN_FLIGHT])
         .inSingletonScope();
     bind(TRACK_AUCTION_HANDLER)
         .toResolvedValue(createTracker, [

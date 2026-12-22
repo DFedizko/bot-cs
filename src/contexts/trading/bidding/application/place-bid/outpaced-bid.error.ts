@@ -1,12 +1,27 @@
 import { BidRejectedError } from "./bid-rejected.error";
 
-type OutpacedBid = { auctionId: number; bidValue: number; nextBid: number; reason: string; cause?: unknown };
+export type RefusalAnswer = { latencyMs: number; status?: number; responseBody?: unknown };
+
+type OutpacedBid = {
+    auctionId: number;
+    bidValue: number;
+    nextBid: number;
+    reason: string;
+    cause?: unknown;
+    answer?: RefusalAnswer;
+};
 
 export class OutpacedBidError extends BidRejectedError {
     readonly nextBid: number;
+    readonly answer?: RefusalAnswer;
 
-    constructor({ auctionId, bidValue, nextBid, reason, cause }: OutpacedBid) {
-        super(auctionId, bidValue, reason, cause);
-        this.nextBid = nextBid;
+    constructor(private readonly refused: OutpacedBid) {
+        super(refused.auctionId, refused.bidValue, refused.reason, refused.cause);
+        this.nextBid = refused.nextBid;
+        this.answer = refused.answer;
+    }
+
+    withAnswer(answer: RefusalAnswer): OutpacedBidError {
+        return new OutpacedBidError({ ...this.refused, answer });
     }
 }

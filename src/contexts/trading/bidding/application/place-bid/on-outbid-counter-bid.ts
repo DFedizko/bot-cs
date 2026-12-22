@@ -6,19 +6,15 @@ import { BidIncrementer } from "../../domain/bid-incrementer";
 import { PlaceBidCommand } from "./place-bid.command";
 import type { AuctionParticipationRepository } from "../auction-participation.repository";
 import { AuctionId } from "../../domain/auction-participation/auction-id";
-import { EndParticipationsCommand } from "../end-auction-participation/end-participations.command";
-import { ParticipationEnding } from "../../domain/auction-participation/participation-ending";
-import type { AuctionJournal } from "../auction-journal";
+import type { AuctionLeaver } from "../end-auction-participation/auction.leaver";
 import { BIDDING_LOG_EVENTS } from "../bidding.log-events";
-
-const NEXT_BID_ABOVE_MAX = "next_bid_above_max";
 
 export class OnOutbidCounterBid implements EventListener {
     constructor(
         private readonly auctionParticipationRepo: AuctionParticipationRepository,
         private readonly logger: Logger,
         private readonly commandBus: CommandBus,
-        private readonly journal: AuctionJournal,
+        private readonly leaver: AuctionLeaver,
     ) {}
 
     subscribedTo(): string {
@@ -31,19 +27,10 @@ export class OnOutbidCounterBid implements EventListener {
         if (!auctionParticipation)
             return this.logger.warn(BIDDING_LOG_EVENTS.AUCTION_UNTRACKED, { depositId: auctionId });
         const nextBid = BidIncrementer.nextFor(value);
-        const bids = { depositId: auctionId, rivalBid: value, nextBid, maxBid: auctionParticipation.getMaxBid() };
-        if (nextBid > auctionParticipation.getMaxBid()) return this.leave(auctionId, bids);
-        this.logger.info(BIDDING_LOG_EVENTS.AUCTION_COUNTER_BID, bids);
+        const maxBid = auctionParticipation.getMaxBid();
+        const bids = { rivalBid: value, nextBid, maxBid };
+        if (nextBid > maxBid) return this.leaver.leave(auctionId, bids);
+        this.logger.info(BIDDING_LOG_EVENTS.AUCTION_COUNTER_BID, { depositId: auctionId, ...bids });
         await this.commandBus.dispatch(new PlaceBidCommand({ auctionId, accountId, bidValue: nextBid }));
-    }
-
-    private async leave(auctionId: number, bids: Record<string, number>): Promise<void> {
-        this.logger.info(BIDDING_LOG_EVENTS.AUCTION_LEFT, {
-            depositId: auctionId,
-            reason: NEXT_BID_ABOVE_MAX,
-            ...bids,
-        });
-        this.journal.left(auctionId, NEXT_BID_ABOVE_MAX);
-        await this.commandBus.dispatch(new EndParticipationsCommand([auctionId], ParticipationEnding.LEFT));
     }
 }

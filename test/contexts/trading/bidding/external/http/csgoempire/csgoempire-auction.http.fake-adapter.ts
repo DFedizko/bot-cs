@@ -16,7 +16,7 @@ import type { PlaceBid } from "@/contexts/trading/bidding/infrastructure/http/cs
 
 export type PlaceBidFailure = "rate-limited" | "server-error" | "lost-response";
 
-type PlaceBidScenario = { userId?: number; bidFailure?: PlaceBidFailure; rivalBids?: number[] };
+export type PlaceBidScenario = { userId?: number; bidFailure?: PlaceBidFailure; rivalBids?: number[] };
 
 const ONE_BID = 1;
 const RIVAL_ID = 777;

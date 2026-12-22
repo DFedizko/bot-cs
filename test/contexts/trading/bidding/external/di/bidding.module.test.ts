@@ -22,6 +22,7 @@ import {
     ON_OUTBID_MISSED,
     ON_ITEM_WITHDRAWN,
     ON_OUTBID,
+    ON_MAX_BID_PASSED,
     PLACE_BID_HANDLER,
     REMOVE_WANTED_ITEM_HANDLER,
     SYNC_ACCOUNT_HANDLER,
@@ -62,6 +63,7 @@ import { SweepParticipationsCommandHandler } from "@/contexts/trading/bidding/ap
 import { TrackAuctionUpdateCommandHandler } from "@/contexts/trading/bidding/application/track-auction-update/track-auction-update.command-handler";
 import { OnItemApprovedInAuctionPlaceBid } from "@/contexts/trading/bidding/application/place-bid/on-item-approved-in-auction-place-bid";
 import { OnItemApprovedOffAuctionWithdraw } from "@/contexts/trading/bidding/application/withdraw-item/on-item-approved-off-auction-withdraw";
+import { OnMaxBidPassedLeaveAuction } from "@/contexts/trading/bidding/application/end-auction-participation/on-max-bid-passed-leave-auction";
 import { OnOutbidCounterBid } from "@/contexts/trading/bidding/application/place-bid/on-outbid-counter-bid";
 import { AuctionUpdateWsController } from "@/contexts/trading/bidding/infrastructure/controllers/auction-update.ws-controller";
 import { evaluateItemCommand } from "../../application/evaluate-item/__mocks__/evaluate-item.command.mock";
@@ -87,6 +89,7 @@ const EVENT_LISTENERS = [
     { identifier: ON_APPROVED_IN_AUCTION, implementation: OnItemApprovedInAuctionPlaceBid },
     { identifier: ON_APPROVED_OFF_AUCTION, implementation: OnItemApprovedOffAuctionWithdraw },
     { identifier: ON_OUTBID, implementation: OnOutbidCounterBid },
+    { identifier: ON_MAX_BID_PASSED, implementation: OnMaxBidPassedLeaveAuction },
 ];
 let container: Container;
 
@@ -179,6 +182,7 @@ describe.each(ENVIRONMENTS)("BiddingModule in %s", (nodeEnv) => {
         expect(listeners).toEqual([
             await container.getAsync(ON_APPROVED_IN_AUCTION),
             await container.getAsync(ON_OUTBID),
+            await container.getAsync(ON_MAX_BID_PASSED),
             await container.getAsync(ON_APPROVED_OFF_AUCTION),
             await container.getAsync(ON_BID_PLACED),
             await container.getAsync(ON_ITEM_WITHDRAWN),

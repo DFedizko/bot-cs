@@ -1,3 +1,10 @@
+import type { AuctionLeaver } from "../../application/end-auction-participation/auction.leaver";
+import type { BidsInFlight } from "../../application/bids-in-flight";
+import type { AuctionJoiner } from "../../application/place-bid/auction.joiner";
+import type { BidConfirmer } from "../../application/place-bid/bid.confirmer";
+import type { BidLog } from "../../application/place-bid/bid.log";
+import type { BidPlacer } from "../../application/place-bid/bid.placer";
+import type { MaxBidPassedEvent } from "../../application/place-bid/max-bid-passed.event";
 import type { EvaluationTallyLoggingAdapter } from "../../infrastructure/observability/evaluation-tally.logging-adapter";
 import type { AuctionJournal } from "../../application/auction-journal";
 import type { Timer } from "@/packages/infrastructure/deferred-command/timer";
@@ -185,3 +192,10 @@ export const ACCOUNT_SNAPSHOT_GATEWAY = identifier<AccountSnapshotGateway>("Acco
 export const ON_DEPOSIT_CREDITED = identifier<EventListener<DepositCreditedEvent>>(
     "OnDepositCreditedSynchronizeAccount",
 );
+export const AUCTION_LEAVER = identifier<AuctionLeaver>("AuctionLeaver");
+export const ON_MAX_BID_PASSED = identifier<EventListener<MaxBidPassedEvent>>("OnMaxBidPassedLeaveAuction");
+export const BIDS_IN_FLIGHT = identifier<BidsInFlight>("BidsInFlight");
+export const BID_LOG = identifier<BidLog>("BidLog");
+export const BID_CONFIRMER = identifier<BidConfirmer>("BidConfirmer");
+export const BID_PLACER = identifier<BidPlacer>("BidPlacer");
+export const AUCTION_JOINER = identifier<AuctionJoiner>("AuctionJoiner");
