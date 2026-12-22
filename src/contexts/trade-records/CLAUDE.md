@@ -16,35 +16,37 @@ Out of scope: anything that acts on CSGOEmpire or Steam. **This context is read-
 
 ## Ubiquitous language
 
-| Term                          | Meaning                                                                                                                                                                               |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Trade record                  | The event-sourced aggregate: one item's trade for one account, identified by a `TradeRecordId` (UUIDv7).                                                                              |
-| Fact                          | Something another context announced (a purchase confirmed, an item deposited, a deposit credited), with a stable **fact key** and when it happened.                                   |
-| Fact key                      | `purchase:<id>:<step>`, `deposit:<id>:<step>` or `record:<id>:<step>:<at>` (a person's edit). The record remembers every key it applied; the same key twice records nothing.          |
-| Stream                        | The ordered events of one trade record, versioned from 1. Appends expect the current version (optimistic concurrency).                                                                |
-| Projection                    | The `trade_records` row of a record, written in the same transaction as its events and rebuildable from them.                                                                         |
-| Upcaster                      | A function that turns a stored event of an old schema version into the next version's shape, on read.                                                                                 |
-| Origin                        | `bot` (the bot bought it), `manual` (bought by hand: found only in CSGOEmpire's history), `unknown` (first seen when listed).                                                         |
-| Coin cents                    | Every amount, as CSGOEmpire's integer coin cents. Never floats, never another currency.                                                                                               |
-| Above recommended at purchase | The signed percentage over the recommended price that CSGOEmpire reported for the purchase, in basis points (negative is below). `null` when unknown; never calculated from the cost. |
-| Reconciler                    | `TradesReconciler`: reads CSGOEmpire's history since the account's cursor and enqueues the missing facts.                                                                             |
-| Sync cursor                   | `trade_record_sync_cursors`: per account, the time up to which the history was reconciled. It never passes a purchase still pending on CSGOEmpire.                                    |
-| Timeline                      | A record's events, in the order they were recorded, as the detail route shows them.                                                                                                   |
-| Failed fact                   | A fact whose command still failed after its retries, kept in `trade_record_failed_events` and alerted (error-level log with the `alert` field).                                       |
+| Term                          | Meaning                                                                                                                                                                                 |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Trade record                  | The event-sourced aggregate: one item's trade for one account, identified by a `TradeRecordId` (UUIDv7).                                                                                |
+| Fact                          | Something another context announced (a purchase confirmed, an item deposited, a deposit credited), with a stable **fact key** and when it happened.                                     |
+| Fact key                      | `purchase:<id>:<step>`, `deposit:<id>:<step>` or `record:<id>:<step>:<at>` (a person's edit). The record remembers every key it applied; the same key twice records nothing.            |
+| Stream                        | The ordered events of one trade record, versioned from 1. Appends expect the current version (optimistic concurrency).                                                                  |
+| Projection                    | The `trade_records` row of a record, written in the same transaction as its events and rebuildable from them.                                                                           |
+| Upcaster                      | A function that turns a stored event of an old schema version into the next version's shape, on read.                                                                                   |
+| Origin                        | `bot` (the bot bought it), `manual` (bought by hand: found only in CSGOEmpire's history), `unknown` (first seen when listed).                                                           |
+| Coin cents                    | Every amount, as CSGOEmpire's integer coin cents. Never floats, never another currency.                                                                                                 |
+| Above recommended at purchase | The signed percentage over the recommended price that CSGOEmpire reported for the purchase, in basis points (negative is below). `null` when unknown; never calculated from the cost.   |
+| Reconciler                    | `TradesReconciler`: reads CSGOEmpire's history since the account's cursor and enqueues the missing facts.                                                                               |
+| Sync cursor                   | `trade_record_sync_cursors`: per account, the time up to which the history was reconciled. It never passes a purchase or sale still pending, unpaid or of unknown status on CSGOEmpire. |
+| Timeline                      | A record's events, in the order they were recorded, as the detail route shows them.                                                                                                     |
+| Failed fact                   | A fact whose command still failed after its retries, kept in `trade_record_failed_events` and alerted (error-level log with the `alert` field).                                         |
 
 ## Rules
 
 - Domain events are named `trade_record.*`, carry the fact key and only primitives, and are the aggregate's decisions, never copies of integration events.
-- Times are carried as the marketplace or Steam reported them; never assume a duration (no hard-coded 7 days). An unknown time stays `null`.
+- Times are carried as the marketplace or Steam reported them; never record a time computed from an assumed duration. An unknown time stays `null`. The 7 and 8 day windows only check a credit's date and decide when a credit is late.
 - A fact is dated with the time CSGOEmpire or Steam reported (`reportedAt`) when its event carries one: the purchase's `created_at`, the deposit's `updated_at` (the sale's is the active deposit's `updated_at` when the bot announced it), and Steam's offer `time_updated` for the buyer's acceptance and an offer cancelled by someone else. A fact the bot itself causes (the receipt it marks, a sale offer it cancels) carries none and is dated when the bot published it, which is when it happened. The reconciler dates each fact with its time in CSGOEmpire's history. The sale is the one step whose two dates differ: live, it is when the buyer bought (the deposit's `updated_at` at `Sending`); reconciled, it is when the seller clicked send (`metadata.seller_clicked_send_at`), because CSGOEmpire's history keeps no buy time. Both fall between the listing and the reversal window.
 - No return while the cost is unknown; profit is final only once credited; a cancelled, disputed or reversed trade has no profit and no return.
 - An event shape change gets a new schema version and an upcaster; stored events are never rewritten.
 - Reuse the generic event-sourcing building blocks in `src/packages/` and never re-implement them: `EventSourcedAggregateRoot` and `Fact` (with `EmptyFactKeyError`) in `building-blocks/`, `EventUpcaster` and `UpcasterRegistry` in `infrastructure/event-sourcing/`, and the deferred-command and conflict-retry pieces listed in ADR-0010. This context owns only its fact key formats, its aggregate, events, evolution and upcasters (registered in `external/di/`).
 - Listeners extend `DeferredCommandListener` and only enqueue one of this context's commands; only those commands change a record. Handlers are plain use cases (load, decide, save) that depend only on the repository port; conflicts are retried by `RetryOnConflictCommandBus`, bound as this context's command bus, and a record not found yet throws `TradeRecordNotFoundError` so the worker retries it with backoff.
+- The reconciler records a credit only when CSGOEmpire shows the deposit as paid (`Completed` or `Credited`), or, when the deposit can't be found, never before a known window ends. It never dates a credit on the sale day: when the invoice's date can't be the credit's, it uses the deposit's completion time, else the time of the read.
 - The reconciler matches a credit to its record by the Steam asset id recorded at listing: CSGOEmpire's deposit invoices carry no deposit id. A credit no record holds is alerted (once per process) and skipped, never guessed.
 - The reconciler opens no `manual` record for a purchase whose bot fact sits unresolved in `trade_record_failed_events`: that fact must be replayed instead, and the account's sync cursor reset before the purchase, or its receipt and credit are never reconciled. A bot purchase missed while the bot was down can't be told from a manual one with CSGOEmpire's data, so it is recorded as `manual`.
 - Amounts in the read side stay coin cents; the annualized return is always derived from the stored daily return with `CycleReturn.ofDaily`, never a second formula.
-- Never log secrets. Alerts are error-level `Logger` events with the field `alert: "trade-record"` (`TRADE_RECORD_ALERT`).
+- Never log secrets. Alerts are error-level `Logger` events with the field `alert: "trade-record"` (`TRADE_RECORD_ALERT`). A late credit (at most once a day per deposit) and an unknown invoice status (once per invoice and status) are alerted, and an alert never changes a record.
+- Every saved fact is logged once, after its commit, by the events DAO's logging decorator; never log it elsewhere.
 
 ## Folders
 

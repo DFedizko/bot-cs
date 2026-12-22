@@ -43,5 +43,6 @@ Out of scope: sending, confirming, re-sending and cancelling Steam offers, and r
 - **Development mode never acts**: no deposit, price change, cancel, sell now, mark as sent or balance change. Dry-run adapters log what they would do. The raw capture runs in development only and is never bound in production.
 - Talk to other contexts only through `shared-kernel/events/`: `ItemSold` out and `SaleOfferSent` in with `delivery`, `DepositCredited` out to `trading/bidding`. Never import another context or dispatch its commands (ADR-0007).
 - Each deposit status change runs through `DepositStatusStrategyContext`: one handler per `DepositStatus`, typed so that a new status can't be forgotten, plus a fallback handler that alerts on an unknown or missing status. The WebSocket controller only parses and dispatches.
+- `DepositStatusJournal` logs each real status change once, live or from the reconciler; never log a status elsewhere. The raw message goes to `debug`.
 - Type CSGOEmpire contracts only from its docs and from the user's raw captures. The docs show no deposit `trade_status` payload, so never guess one.
 - Alerts are `Logger` messages at error level with a stable prefix. Never log secrets.
