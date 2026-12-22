@@ -70,7 +70,7 @@ export const tradeRecordSchemaIn = (unit: string) => {
                 .nullable()
                 .meta({
                     description:
-                        "How far above CSGOEmpire's recommended price the item was bought, as CSGOEmpire reported it, in basis points (100 is 1%, negative is below), null when CSGOEmpire reported none",
+                        "How far above CSGOEmpire's recommended price the item was bought, as CSGOEmpire reported it, in basis points (100 is 1%, negative is below), null until the bot reads it from the completed purchase in the CSGOEmpire history, or when CSGOEmpire reported none; trades recorded before this field existed may stay null",
                     examples: [EXAMPLE.aboveRecommendedBps],
                 }),
             listedCents: cents("The listing price", EXAMPLE.listedCents),

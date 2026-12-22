@@ -17,7 +17,7 @@ import { TRADE_RECORDS_PAGE } from "./trade-records-page.example";
 export const listTradeRecordsDoc = (body: Validator<unknown>): HttpRouteDoc => ({
     summary: "List the trade records",
     description: [
-        "Lists every trade the bot recorded, from the purchase to the credit, a page at a time, with its amounts in coin cents, its times, its metrics (profit, return in basis points, cycle time) and `aboveRecommendedBps`, the percentage above recommended CSGOEmpire reported at the purchase. That percentage arrives a few minutes after the purchase, with the next reconciliation.",
+        "Lists every trade the bot recorded, from the purchase to the credit, a page at a time, with its amounts in coin cents, its times, its metrics (profit, return in basis points, cycle time) and `aboveRecommendedBps`, the percentage above recommended CSGOEmpire reported at the purchase. That percentage arrives with the first reconciliation after CSGOEmpire completes the purchase, and may stay null for trades recorded before the field existed.",
         "Filter by `status`, `accountId`, `marketHashName` (exact), `search` (a part of the market name, case-insensitive) and `origin`.",
         "Sort with `sort` (`boughtAt`, `soldAt`, `aboveRecommended`, `return` or `dailyReturn`) and `order`. The default is `sort=boughtAt&order=desc`, newest first. Trades without a value for the sort field come last, whatever the order; ties stay newest first.",
         "Ask for another `currency` (`USD`, `EUR` or `GBP`) to get every amount in its minor units (cents), converted at fixed rates and rounded half up, with the `currency` named at the top. Without it, the amounts are coin cents and no `currency` is named.",

@@ -37,6 +37,6 @@ const stepSchema = z
 export const getTradeRecordResponseSchema = z
     .object({
         record: tradeRecordSchema,
-        timeline: z.array(stepSchema).meta({ description: "The record's story, oldest first" }),
+        timeline: z.array(stepSchema).meta({ description: "The record's story, in the order the bot recorded it" }),
     })
     .meta({ examples: [{ record: TRADE_RECORD_EXAMPLE, timeline: [OPENED_STEP_EXAMPLE, CREDITED_STEP_EXAMPLE] }] });
