@@ -76,7 +76,7 @@ The forecast shows how your capital would grow if the bot kept the same pace. It
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset=".github/assets/technologies-dark.svg" />
-    <img src=".github/assets/technologies-light.svg" height="44" alt="Bun, TypeScript, React, Vite, Tailwind CSS, Express, SQLite, Docker and Grafana" />
+    <img src=".github/assets/technologies-light.svg" width="660" alt="The logos of the main technologies in the list below" />
   </picture>
 </p>
 
