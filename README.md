@@ -23,6 +23,7 @@ Good prices in skin auctions last seconds, and somebody has to be there to bid, 
     - [Run the bot](#run-the-bot)
     - [See the logs in Grafana](#see-the-logs-in-grafana)
     - [Run the checks](#run-the-checks)
+- [Architecture](#architecture)
 - [Project structure](#project-structure)
 - [Author and license](#author-and-license)
 
@@ -185,6 +186,22 @@ It's optional: the bot works the same without it. More in [ADR-0011](adr/0011-st
 | Lint      | `bun run lint`       | `bun run lint`      |
 
 The first time, download the browser for the E2E tests with `cd web && bunx playwright install chromium`.
+
+## Architecture
+
+The bot is built with **DDD + CQRS + ES**:
+
+- **Domain-Driven Design (DDD):** the code is split into bounded contexts, each with its own language and rules. Bidding is the core, and the others support it.
+- **Command Query Responsibility Segregation (CQRS):** commands change the state and queries only read it, each through its own handlers.
+- **Event Sourcing (ES):** used in trade records only. Every step of a trade is saved as an event, and the trade's current state is built from its events.
+
+A context never runs another context's commands. It publishes an integration event, and the contexts that care about it react.
+
+The context map shows the bounded contexts and how they connect to each other, to the marketplace (CSGOEmpire) and to Steam:
+
+![The context map: bidding and deposit, inside trading, connect with catalog, delivery and trade records; the marketplace and Steam are outside systems](.github/assets/context-map.png)
+
+The details are in [`src/ARCHITECTURE.md`](src/ARCHITECTURE.md), and the reasons behind each decision are in [`adr/`](adr/README.md).
 
 ## Project structure
 
