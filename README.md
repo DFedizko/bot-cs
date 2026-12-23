@@ -73,65 +73,19 @@ The forecast shows how your capital would grow if the bot kept the same pace. It
 
 ## Technologies
 
-<h3 align="center">Both apps</h3>
-
 <p align="center">
-  <a href="https://bun.com"><img src=".github/assets/icons/bun.svg" width="84" height="84" alt="Bun" title="Bun" /></a>
-  <a href="https://www.typescriptlang.org"><img src=".github/assets/icons/typescript.svg" width="84" height="84" alt="TypeScript" title="TypeScript" /></a>
-  <a href="https://axios-http.com"><img src=".github/assets/icons/axios.svg" width="84" height="84" alt="Axios" title="Axios" /></a>
-  <a href="https://eslint.org"><img src=".github/assets/icons/eslint.svg" width="84" height="84" alt="ESLint" title="ESLint" /></a>
-  <a href="https://prettier.io"><img src=".github/assets/icons/prettier.svg" width="84" height="84" alt="Prettier" title="Prettier" /></a>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/technologies-dark.svg" />
+    <img src=".github/assets/technologies-light.svg" height="44" alt="Bun, TypeScript, React, Vite, Tailwind CSS, Express, SQLite, Docker and Grafana" />
+  </picture>
 </p>
 
-<h3 align="center">Bot</h3>
-
-<p align="center">
-  <a href="https://expressjs.com"><img src=".github/assets/icons/express.svg" width="84" height="84" alt="Express" title="Express" /></a>
-  <a href="https://zod.dev"><img src=".github/assets/icons/zod.svg" width="84" height="84" alt="Zod" title="Zod" /></a>
-  <a href="https://socket.io"><img src=".github/assets/icons/socket-io.svg" width="84" height="84" alt="Socket.IO" title="Socket.IO" /></a>
-  <a href="https://github.com/DoctorMcKay/node-steam-user"><img src=".github/assets/icons/steam.svg" width="84" height="84" alt="Steam" title="Steam" /></a>
-  <a href="https://sqlite.org"><img src=".github/assets/icons/sqlite.svg" width="84" height="84" alt="SQLite" title="SQLite" /></a>
-  <a href="https://orm.drizzle.team"><img src=".github/assets/icons/drizzle.svg" width="84" height="84" alt="Drizzle" title="Drizzle" /></a>
-  <a href="https://www.openapis.org"><img src=".github/assets/icons/openapi.svg" width="84" height="84" alt="OpenAPI" title="OpenAPI" /></a>
-  <a href="https://scalar.com"><img src=".github/assets/icons/scalar.svg" width="84" height="84" alt="Scalar" title="Scalar" /></a>
-</p>
-
-<p align="center"><sub>Also: Inversify, decimal.js, Husky, zod-openapi, steam-user, steamcommunity, steam-tradeoffer-manager and steam-totp</sub></p>
-
-<h3 align="center">Web app</h3>
-
-<p align="center">
-  <a href="https://react.dev"><img src=".github/assets/icons/react.svg" width="84" height="84" alt="React" title="React" /></a>
-  <a href="https://vite.dev"><img src=".github/assets/icons/vite.svg" width="84" height="84" alt="Vite" title="Vite" /></a>
-  <a href="https://tanstack.com"><img src=".github/assets/icons/tanstack.svg" width="84" height="84" alt="TanStack" title="TanStack" /></a>
-  <a href="https://tailwindcss.com"><img src=".github/assets/icons/tailwind.svg" width="84" height="84" alt="Tailwind" title="Tailwind" /></a>
-  <a href="https://ui.shadcn.com"><img src=".github/assets/icons/shadcn-ui.svg" width="84" height="84" alt="shadcn/ui" title="shadcn/ui" /></a>
-  <a href="https://date-fns.org"><img src=".github/assets/icons/date-fns.svg" width="84" height="84" alt="date-fns" title="date-fns" /></a>
-  <a href="https://lucide.dev"><img src=".github/assets/icons/lucide.svg" width="84" height="84" alt="Lucide" title="Lucide" /></a>
-</p>
-
-<p align="center"><sub>Also: TanStack Router, Query and Virtual, Zustand, Base UI, Recharts and NumberFlow</sub></p>
-
-<h3 align="center">Tests</h3>
-
-<p align="center">
-  <a href="https://bun.com/docs/test"><img src=".github/assets/icons/bun-test.svg" width="84" height="84" alt="Bun test" title="Bun test" /></a>
-  <a href="https://testing-library.com"><img src=".github/assets/icons/testing-lib.svg" width="84" height="84" alt="Testing Lib" title="Testing Lib" /></a>
-  <a href="https://mswjs.io"><img src=".github/assets/icons/msw.svg" width="84" height="84" alt="MSW" title="MSW" /></a>
-  <a href="https://playwright.dev"><img src=".github/assets/icons/playwright.svg" width="84" height="84" alt="Playwright" title="Playwright" /></a>
-</p>
-
-<p align="center"><sub>Also: happy-dom</sub></p>
-
-<h3 align="center">Observability</h3>
-
-<p align="center">
-  <a href="https://getpino.io"><img src=".github/assets/icons/pino.svg" width="84" height="84" alt="Pino" title="Pino" /></a>
-  <a href="https://grafana.com"><img src=".github/assets/icons/grafana.svg" width="84" height="84" alt="Grafana" title="Grafana" /></a>
-  <a href="https://www.docker.com"><img src=".github/assets/icons/docker.svg" width="84" height="84" alt="Docker" title="Docker" /></a>
-</p>
-
-<p align="center"><sub>Also: Loki and Alloy</sub></p>
+- **Both apps:** Bun, TypeScript, Axios, ESLint, Prettier
+- **Bot:** Express, Inversify, Zod, Socket.IO, SQLite, Drizzle ORM, OpenAPI, Scalar, decimal.js, Husky
+- **Steam:** steam-user, steamcommunity, steam-tradeoffer-manager, steam-totp
+- **Web app:** React, Vite, TanStack Router, Query and Virtual, Zustand, Tailwind CSS, shadcn, Base UI, Recharts, NumberFlow, date-fns, Lucide
+- **Tests:** Bun test, Testing Library, happy-dom, MSW, Playwright
+- **Observability:** Pino, Grafana, Loki, Alloy, Docker Compose
 
 The bot follows Domain-Driven Design, Clean Architecture and CQRS. The reasons behind each decision are in [`adr/`](adr/README.md) (bot) and [`web/adr/`](web/adr/README.md) (web app).
 
