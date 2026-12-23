@@ -17,6 +17,7 @@ const ACTIVE_DOT_RADIUS = 5;
 const AXIS_WIDTH = 64;
 const EVERY_TICK = 0;
 const TICK_GAP = 24;
+const NO_LABEL = "";
 const MARGIN = { top: 8, right: 8, bottom: 0, left: 0 };
 const DASHES = "3 3";
 
@@ -46,7 +47,13 @@ export function ProfitChart({ points, bucketLabel, zeroOffset, lineTone, currenc
                         </linearGradient>
                     </defs>
                     <CartesianGrid vertical={false} strokeDasharray={DASHES} />
-                    <XAxis dataKey="tick" tickLine={false} axisLine={false} minTickGap={TICK_GAP} />
+                    <XAxis
+                        dataKey="bucket"
+                        tickFormatter={(key) => points.find(({ bucket }) => bucket === key)?.tick ?? NO_LABEL}
+                        tickLine={false}
+                        axisLine={false}
+                        minTickGap={TICK_GAP}
+                    />
                     <YAxis
                         tickLine={false}
                         axisLine={false}
