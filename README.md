@@ -6,7 +6,7 @@ Good prices in skin auctions last seconds, and somebody has to be there to bid, 
 
 ![The dashboard, with the profit of the month and the capital forecast](.github/assets/dashboard.png)
 
-> Every number in the images of the web app is made up.
+> Every number in the images of the web app and of Grafana is made up.
 
 ## Contents
 
@@ -16,6 +16,7 @@ Good prices in skin auctions last seconds, and somebody has to be there to bid, 
     - [Trade records](#trade-records)
     - [Search and filters](#search-and-filters)
     - [Profit dashboard](#profit-dashboard)
+    - [Observability](#observability)
 - [Technologies](#technologies)
 - [How to run](#how-to-run)
     - [What to install](#what-to-install)
@@ -70,6 +71,19 @@ See the realized profit, average return, average trade time and money in open tr
 The forecast shows how your capital would grow if the bot kept the same pace. It's an estimate, not a promise.
 
 ![Changing the forecast from 12 to 24 and 6 months](.github/assets/capital-forecast.gif)
+
+### Observability
+
+See how the bot is doing in a Grafana dashboard, built from its own logs and running on your computer:
+
+- **For the business:** how many auctions the bot won, lost or left and why, the main reasons it rejects items, how each delivery ended, and the items for sale until their money arrives.
+- **For the technical side:** how long each bid takes (latency), the bids that were refused or failed with CSGOEmpire's answer, rate limits, errors and alerts.
+
+A second dashboard tells the whole story of one deposit or trade, step by step.
+
+![The Grafana dashboard: bids placed, refused and failed, auctions won, lost and left, bids over time, bid latency and how each auction ended](.github/assets/observability.png)
+
+To open it, follow [See the logs in Grafana](#see-the-logs-in-grafana).
 
 ## Technologies
 
