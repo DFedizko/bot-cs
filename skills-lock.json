@@ -1,13 +1,29 @@
 {
-    "version": 2,
     "skills": {
+        "better-auth-best-practices": {
+            "commit": "20c9e88a5c007461a703f1c213572b073196113e",
+            "computedHash": "2773c3687f2cf96d659049ebf2d8c86058a33541b09360712df0dc6b1404c403",
+            "installMode": "copy",
+            "skillPath": "better-auth/best-practices/SKILL.md",
+            "source": "better-auth/skills",
+            "sourceType": "github"
+        },
+        "better-auth-security-best-practices": {
+            "commit": "20c9e88a5c007461a703f1c213572b073196113e",
+            "computedHash": "36e9710eaa13c61c00bec00a4902fdc6ed829e6de13127238ae57494e93c1d9d",
+            "installMode": "copy",
+            "skillPath": "security/SKILL.md",
+            "source": "better-auth/skills",
+            "sourceType": "github"
+        },
         "shadcn": {
-            "source": "shadcn-ui/ui",
             "commit": "bfa64ff4d1cb7317d2403ecb176df6826d4caffc",
-            "sourceType": "github",
-            "skillPath": "skills/shadcn/SKILL.md",
             "computedHash": "388962d16c7a4f13aaeee0d8f128e50a87df8553d42ef7988c39c0e1c74a40e8",
-            "installMode": "copy"
+            "installMode": "copy",
+            "skillPath": "skills/shadcn/SKILL.md",
+            "source": "shadcn-ui/ui",
+            "sourceType": "github"
         }
-    }
+    },
+    "version": 2
 }
