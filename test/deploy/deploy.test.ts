@@ -186,6 +186,25 @@ describe("deploy.sh", () => {
             expect(output).not.toContain("98765");
         });
 
+        it("Should mask addresses, accounts and long numbers in the log lines", async () => {
+            const message = "login of 76561198000000001 at http://user:short@10.20.30.40:80 for me@example.com failed";
+            await server.fake({ unhealthy: NEW_BOT, logs: `${JSON.stringify({ err: { message } })}\n` });
+
+            const { output } = await server.deploy(order(history.next, NEW_BOT, NEW_WEB, RESTART));
+
+            expect(output).toContain("login of *** at *** for *** failed");
+        });
+
+        it("Should not go back when the web app was already silent and only the bot changed", async () => {
+            await server.fake({ "web-silent": PRESENT });
+
+            const { exitCode, output } = await server.deploy(order(history.next, NEW_BOT, OLD_WEB, RESTART));
+
+            expect(exitCode).toBe(SUCCESS);
+            expect(output).toContain("The web app doesn't answer");
+            expect(await server.fakeState("started")).toBe("bot\n");
+        });
+
         it("Should start nothing new when an image can't be pulled", async () => {
             await server.fake({ unreachable: PRESENT });
 
@@ -236,6 +255,15 @@ describe("deploy.sh", () => {
             expect(exitCode).toBe(FAILURE);
             expect(await server.checkedOut()).toBe(history.bigger);
             expect(await server.serverFile(".env")).toBe(envOf(history.deployed, OLD_BOT, OLD_WEB));
+        });
+
+        it("Should not show a line of bot.env that Docker can't read", async () => {
+            await server.fake({ broken: "failed to read /opt/bot-cs/bot.env: line 2: unexpected 'half a secret'\n" });
+
+            const { output } = await server.deploy(order(history.next, NEW_BOT, NEW_WEB, RESTART));
+
+            expect(output).toContain("Docker can't read bot.env");
+            expect(output).not.toContain("half a secret");
         });
 
         it("Should refuse a second deploy at the same time", async () => {

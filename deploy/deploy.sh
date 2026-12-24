@@ -23,7 +23,7 @@ main() {
     deploy "${BASH_REMATCH[@]:1}" >"$LOG_FILE" 2>&1 </dev/null &
     local status=0
     wait "$!" || status=$?
-    cat "$LOG_FILE"
+    sed "s/.*bot\.env.*/Docker can't read bot.env. The reason is in $LOG_FILE, on the server./" "$LOG_FILE"
     exit "$status"
 }
 
@@ -91,7 +91,7 @@ pull_images() {
 
 start() {
     compose "$1" up --detach --no-build --pull never --no-deps --wait --wait-timeout "$HEALTH_SECONDS" "${@:2}" &&
-        web_answers
+        { web_answers || [[ " ${*:2} " != *" web "* ]]; }
 }
 
 web_answers() {
@@ -116,7 +116,7 @@ go_back() {
 show_logs() {
     compose "$NEXT_ENV" logs --no-log-prefix --tail 200 "$@" 2>&1 |
         grep -oE '"(event|message|msg|error)":"[^"]*"|^[A-Za-z]*[Ee]rror: .*' |
-        sed -E 's/[A-Za-z0-9+/_=]{24,}/***/g' |
+        sed -E -e 's/[^ "]*@[^ "]*/***/g' -e 's/[A-Za-z0-9+/_=]{24,}/***/g' -e 's/[0-9]+(\.[0-9]+){3}|[0-9]{6,}/***/g' |
         cut -c 1-300 |
         tail -n "$SHOWN_LOG_LINES"
 }

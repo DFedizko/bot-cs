@@ -26,7 +26,10 @@ start_service() {
 }
 
 compose() {
-    [ ! -e "$FAKE_STATE/broken" ]
+    if [ -e "$FAKE_STATE/broken" ]; then
+        cat "$FAKE_STATE/broken" >&2
+        exit 1
+    fi
     if [ "$compose_file" = - ]; then
         cat >"$FAKE_STATE/stdin.yaml"
         compose_file=$FAKE_STATE/stdin.yaml
