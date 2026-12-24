@@ -44,3 +44,7 @@ report.[0-9]_.[0-9]_.[0-9]_.[0-9]_.json
 
 # secrets of the bot on the server (compose.production.yaml)
 /bot.env
+
+# written on the server by deploy/deploy.sh
+/.env.next
+/deploy.log
