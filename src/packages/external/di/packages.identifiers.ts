@@ -25,6 +25,7 @@ import type { ApiDocument } from "@/packages/infrastructure/http/docs/api-docume
 import type { ApiReferencePage } from "@/packages/infrastructure/http/docs/api-reference.page";
 import type { ApiDocumentHttpController } from "@/packages/infrastructure/http/docs/api-document.http-controller";
 import type { ApiReferenceHttpController } from "@/packages/infrastructure/http/docs/api-reference.http-controller";
+import type { HealthHttpController } from "@/packages/infrastructure/http/health/health.http-controller";
 import type { ObservabilityProbe } from "@/packages/infrastructure/observability/observability-probe";
 import type { Terminal } from "@/packages/infrastructure/terminal/terminal";
 import { identifier } from "./identifier";
@@ -53,6 +54,7 @@ export const HTTP_SERVER = identifier<HttpServer>("HttpServer");
 export const PROCESS_EVENTS = identifier<ProcessEvents>("ProcessEvents");
 export const UNHANDLED_ERROR_TRAP = identifier<UnhandledErrorTrap>("UnhandledErrorTrap");
 export const HTTP_CONTROLLER = identifier<HttpController>("HttpController");
+export const HEALTH_CONTROLLER = identifier<HealthHttpController>("HealthHttpController");
 export const HTTP_ROUTE_CATALOG = identifier<HttpRouteCatalog>("HttpRouteCatalog");
 export const RECORDING_HTTP_SERVER = identifier<HttpServerRouteRecordingDecorator>("RecordingHttpServer");
 export const API_DOCUMENT = identifier<ApiDocument>("ApiDocument");

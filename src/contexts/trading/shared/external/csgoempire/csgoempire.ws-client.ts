@@ -10,12 +10,11 @@ export type CsgoempireUserData = {
 
 export class CsgoempireWsClient extends WsClientSocketIoAdapter implements CsgWsClient {
     readonly accountId: number;
-    constructor(csgoempireUserData: CsgoempireUserData) {
-        super(SOCKET_ENDPOINT, {
+    constructor(csgoempireUserData: CsgoempireUserData, endpoint: string = SOCKET_ENDPOINT) {
+        super(endpoint, {
             transports: ["websocket"],
             path: "/s/",
             secure: true,
-            rejectUnauthorized: false,
             reconnection: true,
             query: {
                 uid: csgoempireUserData.id,

@@ -7,6 +7,7 @@ import {
     ENV,
     EVENT_BUS,
     EVENT_LISTENER,
+    HEALTH_CONTROLLER,
     HTTP_CONTROLLER,
     HTTP_SERVER,
     LOGGER,
@@ -74,6 +75,7 @@ export class Bootstrap {
         await this.startRawCsgCapture();
         this.container.get(EVALUATION_TALLY).start();
         this.announceStart(user.id);
+        this.container.get(HEALTH_CONTROLLER).markReady();
     }
 
     async stop(signal: string): Promise<void> {

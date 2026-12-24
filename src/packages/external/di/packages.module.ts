@@ -33,6 +33,11 @@ import type { HttpErrorMapper, HttpErrorMapping } from "@/packages/infrastructur
 import { HttpErrorMapperByErrorClass } from "@/packages/infrastructure/http/http-error.mapper.by-error-class";
 import { HttpServerRouteRecordingDecorator } from "@/packages/infrastructure/http/http-server.route-recording-decorator";
 import { HttpErrorMapperLoggingDecorator } from "@/packages/infrastructure/http/http-error.mapper.logging-decorator";
+import type { HttpServer } from "@/packages/infrastructure/http/http-server";
+import { healthDoc } from "@/packages/infrastructure/http/docs/health.route-doc";
+import { HealthHttpController } from "@/packages/infrastructure/http/health/health.http-controller";
+import { ValidatorZodAdapter } from "../validation/validator.zod-adapter";
+import { healthResponseSchema } from "../validation/health.response-schema";
 import type { Logger } from "@/packages/application/logger";
 import { ObservabilityProbeGrafanaAdapter } from "../observability/observability-probe.grafana-adapter";
 import { TerminalStdoutAdapter } from "../terminal/terminal.stdout-adapter";
@@ -45,7 +50,9 @@ import {
     COMMAND_HANDLER,
     ENV,
     EVENT_BUS,
+    HEALTH_CONTROLLER,
     HTTP_CLIENT_FACTORY,
+    HTTP_CONTROLLER,
     HTTP_ERROR_MAPPER,
     HTTP_ERROR_MAPPING,
     HTTP_ROUTE_CATALOG,
@@ -69,6 +76,8 @@ const STDOUT = 1;
 const PROBE_TIMEOUT_MS = 1_000;
 
 export class PackagesModule extends ContainerModule {
+    private static readonly HEALTH_DOC = healthDoc(new ValidatorZodAdapter(healthResponseSchema));
+
     constructor(env: AppEnv, correlation: LogCorrelation = NO_CORRELATION) {
         super((options) => PackagesModule.bindAll(options, env, correlation));
     }
@@ -149,6 +158,13 @@ export class PackagesModule extends ContainerModule {
             .inSingletonScope();
         bind(HTTP_SERVER).toService(RECORDING_HTTP_SERVER);
         bind(HTTP_ROUTE_CATALOG).toService(RECORDING_HTTP_SERVER);
+        bind(HEALTH_CONTROLLER)
+            .toResolvedValue(
+                (http: HttpServer) => new HealthHttpController(http, PackagesModule.HEALTH_DOC),
+                [HTTP_SERVER],
+            )
+            .inSingletonScope();
+        bind(HTTP_CONTROLLER).toService(HEALTH_CONTROLLER);
     }
 
     private static createLogDestination(env: AppEnv): DestinationStream {
