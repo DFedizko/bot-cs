@@ -44,4 +44,6 @@ This folder records the significant architecture decisions of the bot (`src/`), 
 | [0008](0008-fetch-client-for-bymykel-downloads.md)            | Fetch HTTP client for the ByMykel downloads            | 2026-12-09 | Accepted                                |
 | [0009](0009-sqlite-and-drizzle-for-persistence.md)            | SQLite and Drizzle for persistence                     | 2026-12-09 | Accepted                                |
 | [0010](0010-event-sourcing-in-trade-records.md)               | Event sourcing in trade-records                        | 2026-12-09 | Accepted                                |
-| [0011](0011-structured-logs-read-in-a-local-grafana.md)       | Structured logs, read in a local Grafana               | 2026-12-21 | Accepted                                |
+| [0011](0011-structured-logs-read-in-a-local-grafana.md)       | Structured logs, read in a local Grafana               | 2026-12-21 | Superseded by ADR-0012 for Docker       |
+| [0012](0012-run-in-production-in-containers.md)               | Run in production in containers                        | 2026-12-23 | Accepted                                |
+| [0013](0013-deploy-from-main-with-github-actions.md)          | Deploy from main with GitHub Actions                   | 2026-12-24 | Accepted                                |
