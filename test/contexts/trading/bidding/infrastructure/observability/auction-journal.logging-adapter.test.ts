@@ -139,12 +139,6 @@ describe("AuctionJournalLoggingAdapter", () => {
         expect(finished(container)[0].fields).toMatchObject({ outcome: "left", leftReason: "next_bid_above_max" });
     });
 
-    it("Should finish at once as cancelled, not won, when the auction closed before its end", () => {
-        joinAndCounterBid(container).cancelled(AUCTION_ID);
-
-        expect(finished(container)[0]?.fields).toMatchObject({ outcome: "cancelled" });
-    });
-
     it("Should finish an auction resumed after a restart by who leads it at the end", () => {
         const resumed = { auctionId: AUCTION_ID, accountId: ACCOUNT_ID, maxBid: MAX_BID, endsAt: ENDS_AT_MS };
         container.get(AUCTION_JOURNAL).resumed({ ...resumed, highestBid: FIRST_BID, bidderId: ACCOUNT_ID });

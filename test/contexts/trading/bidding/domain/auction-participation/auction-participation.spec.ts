@@ -6,7 +6,6 @@ import { buildParticipation, PARTICIPATION_ENDS_AT } from "./__builders__/partic
 
 const LATER_END = PARTICIPATION_ENDS_AT + 10_000;
 const LONG_BEFORE_THE_END = PARTICIPATION_ENDS_AT - 60_000;
-const JUST_BEFORE_THE_END = PARTICIPATION_ENDS_AT - 1_000;
 const UNREADABLE_END = Number.NaN;
 const GRACE_MS = 5_000;
 
@@ -67,25 +66,10 @@ describe("AuctionParticipation", () => {
         expect(isOver).toBe(over);
     });
 
-    it.each([ParticipationEnding.WON, ParticipationEnding.LEFT, ParticipationEnding.EXPIRED])(
-        "Should record that it ended as %s",
-        (ending) => {
-            const participation = buildParticipation();
-
-            participation.end(ending, LONG_BEFORE_THE_END);
-
-            expect(endingsOf(participation)).toEqual([ending]);
-        },
-    );
-
-    it.each([
-        { now: LONG_BEFORE_THE_END, ending: ParticipationEnding.CANCELLED },
-        { now: JUST_BEFORE_THE_END, ending: ParticipationEnding.CLOSED },
-        { now: LATER_END, ending: ParticipationEnding.CLOSED },
-    ])("Should take an auction closed at $now as $ending", ({ now, ending }) => {
+    it.each(Object.values(ParticipationEnding))("Should record that it ended as %s", (ending) => {
         const participation = buildParticipation();
 
-        participation.end(ParticipationEnding.CLOSED, now);
+        participation.end(ending);
 
         expect(endingsOf(participation)).toEqual([ending]);
     });

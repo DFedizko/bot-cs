@@ -7,7 +7,6 @@ import { EndParticipationsCommand } from "@/contexts/trading/bidding/application
 import { ParticipationEndedEvent } from "@/contexts/trading/bidding/domain/auction-participation/events/participation-ended.event";
 import { ParticipationEnding } from "@/contexts/trading/bidding/domain/auction-participation/participation-ending";
 import {
-    AUCTION_JOURNAL,
     AUCTION_PARTICIPATION_REPO,
     END_PARTICIPATIONS_HANDLER,
     PARTICIPATION_DAO,
@@ -80,13 +79,5 @@ describe("EndParticipationsCommandHandler", () => {
         await end([UNKNOWN_AUCTION_ID]);
 
         expect(publishSpy).not.toHaveBeenCalled();
-    });
-
-    it("Should tell the journal that an auction closed long before its end was cancelled", async () => {
-        const cancelledSpy = jest.spyOn(container.get(AUCTION_JOURNAL), "cancelled");
-
-        await end([AUCTION_ID], ParticipationEnding.CLOSED);
-
-        expect(cancelledSpy).toHaveBeenCalledWith(AUCTION_ID);
     });
 });

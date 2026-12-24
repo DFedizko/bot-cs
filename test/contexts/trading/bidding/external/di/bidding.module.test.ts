@@ -18,7 +18,6 @@ import {
     ON_APPROVED_IN_AUCTION,
     ON_APPROVED_OFF_AUCTION,
     ON_BID_PLACED,
-    ON_AUCTION_CANCELLED,
     ON_OUTBID_MISSED,
     ON_ITEM_WITHDRAWN,
     ON_OUTBID,
@@ -182,7 +181,6 @@ describe.each(ENVIRONMENTS)("BiddingModule in %s", (nodeEnv) => {
             await container.getAsync(ON_APPROVED_OFF_AUCTION),
             await container.getAsync(ON_BID_PLACED),
             await container.getAsync(ON_ITEM_WITHDRAWN),
-            await container.getAsync(ON_AUCTION_CANCELLED),
             await container.getAsync(ON_OUTBID_MISSED),
         ]);
     });

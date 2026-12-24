@@ -17,7 +17,6 @@ import type { CommandDispatcher } from "@/packages/infrastructure/command-bus/co
 import type { Timer } from "@/packages/infrastructure/deferred-command/timer";
 import { AccountChanges } from "../../application/account-changes";
 import type { AccountRepository } from "../../application/account.repository";
-import { OnAuctionCancelledReleaseReservation } from "../../application/settle-reservation/on-auction-cancelled-release-reservation";
 import { OnPurchaseEndedSettleReservation } from "../../application/settle-reservation/on-purchase-ended-settle-reservation";
 import { SettleReservationCommandHandler } from "../../application/settle-reservation/settle-reservation.command-handler";
 import { OnOutbidMissedResumeParticipations } from "../../application/resume-participations/on-outbid-missed-resume-participations";
@@ -38,7 +37,6 @@ import {
     AUCTION_PARTICIPATION_REPO,
     BIDDING_CLOCK,
     BIDDING_TIMER,
-    ON_AUCTION_CANCELLED,
     ON_DEPOSIT_CREDITED,
     ON_OUTBID_MISSED,
     ON_PURCHASE_ENDED_SETTLE,
@@ -118,15 +116,11 @@ const bindListeners = ({ bind }: ContainerModuleLoadOptions): void => {
     bind(ON_PURCHASE_ENDED_SETTLE)
         .toResolvedValue((bus: CommandBus) => new OnPurchaseEndedSettleReservation(bus), [COMMAND_BUS])
         .inSingletonScope();
-    bind(ON_AUCTION_CANCELLED)
-        .toResolvedValue((bus: CommandBus) => new OnAuctionCancelledReleaseReservation(bus), [COMMAND_BUS])
-        .inSingletonScope();
     bind(ASYNC_EVENT_LISTENER).toService(ON_DEPOSIT_CREDITED);
     bind(ASYNC_EVENT_LISTENER).toService(ON_PURCHASE_ENDED_SETTLE);
     bind(ON_OUTBID_MISSED)
         .toResolvedValue((bus: CommandBus) => new OnOutbidMissedResumeParticipations(bus), [COMMAND_BUS])
         .inSingletonScope();
-    bind(EVENT_LISTENER).toService(ON_AUCTION_CANCELLED);
     bind(EVENT_LISTENER).toService(ON_OUTBID_MISSED);
 };
 

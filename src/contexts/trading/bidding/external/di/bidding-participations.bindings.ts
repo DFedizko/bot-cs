@@ -12,7 +12,6 @@ import { AuctionParticipationRepositoryCached } from "../../infrastructure/repos
 import { AuctionParticipationRepositoryDaoImpl } from "../../infrastructure/repositories/auction-participation.repository.dao-impl";
 import { AuctionParticipationDaoDrizzle } from "../daos/auction-participation.dao.drizzle";
 import {
-    AUCTION_JOURNAL,
     AUCTION_PARTICIPATION_REPO,
     BIDDING_CLOCK,
     END_PARTICIPATIONS_HANDLER,
@@ -46,7 +45,7 @@ const bindRepository = ({ bind }: ContainerModuleLoadOptions): void => {
 
 const bindEndings = ({ bind }: ContainerModuleLoadOptions): void => {
     bind(PARTICIPATION_ENDER)
-        .toResolvedValue(createEnder, [AUCTION_PARTICIPATION_REPO, EVENT_BUS, AUCTION_JOURNAL, BIDDING_CLOCK, LOGGER])
+        .toResolvedValue(createEnder, [AUCTION_PARTICIPATION_REPO, EVENT_BUS, LOGGER])
         .inSingletonScope();
     bind(END_PARTICIPATIONS_HANDLER)
         .toResolvedValue(
