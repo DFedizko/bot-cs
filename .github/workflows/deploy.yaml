@@ -1,0 +1,162 @@
+name: Deploy
+
+on:
+    push:
+        branches: [main]
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+defaults:
+    run:
+        shell: bash
+
+jobs:
+    tags:
+        name: Image tags
+        if: github.ref == 'refs/heads/main'
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        outputs:
+            bot: ${{ steps.tags.outputs.bot }}
+            web: ${{ steps.tags.outputs.web }}
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+            - uses: ./.github/actions/setup
+            - run: bun run openapi:export
+            - id: tags
+              run: deploy/image-tags.sh openapi.json | tee -a "$GITHUB_OUTPUT"
+
+    build:
+        name: Build ${{ matrix.app }}
+        needs: tags
+        runs-on: ubuntu-latest
+        timeout-minutes: 15
+        permissions:
+            contents: read
+            packages: write
+        strategy:
+            matrix:
+                include:
+                    - app: bot
+                      file: Dockerfile
+                    - app: web
+                      file: web/Dockerfile
+        env:
+            IMAGE: ghcr.io/dfedizko/bot-cs-${{ matrix.app }}:${{ needs.tags.outputs[matrix.app] }}
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+            - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+              with:
+                  registry: ghcr.io
+                  username: ${{ github.actor }}
+                  password: ${{ secrets.GITHUB_TOKEN }}
+            - id: image
+              name: Look for this image
+              run: |
+                  if docker buildx imagetools inspect "$IMAGE"; then echo "built=true" >>"$GITHUB_OUTPUT"; fi
+            - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+              if: steps.image.outputs.built != 'true'
+            - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+              if: steps.image.outputs.built != 'true'
+              with:
+                  context: .
+                  file: ${{ matrix.file }}
+                  platforms: linux/amd64
+                  push: true
+                  tags: ${{ env.IMAGE }}
+                  cache-from: type=gha,scope=${{ matrix.app }}
+                  cache-to: type=gha,scope=${{ matrix.app }},mode=max,ignore-error=true
+
+    plan:
+        name: What a deploy would change
+        needs: [tags, build]
+        runs-on: ubuntu-latest
+        timeout-minutes: 5
+        permissions:
+            contents: read
+            actions: write
+            deployments: read
+        outputs:
+            deploy: ${{ steps.plan.outputs.deploy }}
+            promise: ${{ steps.plan.outputs.promise }}
+        env:
+            GH_TOKEN: ${{ github.token }}
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  fetch-depth: 0
+                  persist-credentials: false
+            - id: main
+              name: Look for a newer commit on main
+              run: |
+                  newest=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+                  if [[ $newest == "$GITHUB_SHA" ]]; then
+                      echo "newest=true" >>"$GITHUB_OUTPUT"
+                  else
+                      echo "main has a newer commit: its run offers the deploy. If it has none, run this workflow by hand." >>"$GITHUB_STEP_SUMMARY"
+                  fi
+            - name: Cancel older runs that wait for approval
+              if: steps.main.outputs.newest == 'true'
+              run: |
+                  gh api "repos/$GITHUB_REPOSITORY/actions/workflows/deploy.yaml/runs?status=waiting&per_page=100" \
+                      --jq ".workflow_runs[] | select(.run_number < $GITHUB_RUN_NUMBER) | .id" |
+                      xargs -r -I '{}' gh api --method POST "repos/$GITHUB_REPOSITORY/actions/runs/{}/cancel" ||
+                      echo "::warning::An older run may still wait for approval. The server refuses it after this one."
+            - id: plan
+              name: Compare with what is deployed
+              if: steps.main.outputs.newest == 'true'
+              env:
+                  BOT_TAG: ${{ needs.tags.outputs.bot }}
+                  WEB_TAG: ${{ needs.tags.outputs.web }}
+              run: |
+                  touch bot.env
+                  record=$(gh api "repos/$GITHUB_REPOSITORY/deployments?environment=production" \
+                      --jq 'max_by(.id) // empty | "\(.sha) \(.payload.bot) \(.payload.web)"')
+                  read -r -a deployed <<<"$record"
+                  deploy/plan.sh "$BOT_TAG" "$WEB_TAG" "${deployed[@]}"
+
+    deploy:
+        name: Deploy
+        needs: [tags, plan]
+        if: needs.plan.outputs.deploy == 'true'
+        runs-on: ubuntu-latest
+        timeout-minutes: 30
+        environment:
+            name: production
+            deployment: false
+        concurrency: production
+        permissions:
+            deployments: write
+        env:
+            BOT_TAG: ${{ needs.tags.outputs.bot }}
+            WEB_TAG: ${{ needs.tags.outputs.web }}
+        steps:
+            - name: Deploy on the server
+              env:
+                  PROMISE: ${{ needs.plan.outputs.promise }}
+                  DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+                  DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+                  DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+                  DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+              run: |
+                  umask 077
+                  printf '%s\n' "$DEPLOY_SSH_KEY" >"$RUNNER_TEMP/key"
+                  printf '%s\n' "$DEPLOY_KNOWN_HOSTS" >"$RUNNER_TEMP/known_hosts"
+                  ssh -i "$RUNNER_TEMP/key" -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=15 \
+                      -o ServerAliveInterval=15 -o StrictHostKeyChecking=yes \
+                      -o UserKnownHostsFile="$RUNNER_TEMP/known_hosts" \
+                      "$DEPLOY_USER@$DEPLOY_HOST" "deploy $GITHUB_SHA $BOT_TAG $WEB_TAG $PROMISE" 2>&1 | sed 's/^/| /'
+            - name: Record what is deployed
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: |
+                  id=$(gh api "repos/$GITHUB_REPOSITORY/deployments" -f ref="$GITHUB_SHA" -f environment=production \
+                      -f "payload[bot]=$BOT_TAG" -f "payload[web]=$WEB_TAG" \
+                      -F auto_merge=false -F "required_contexts[]" --jq .id)
+                  gh api "repos/$GITHUB_REPOSITORY/deployments/$id/statuses" -f state=success --silent
