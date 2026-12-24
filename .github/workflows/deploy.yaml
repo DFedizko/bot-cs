@@ -48,6 +48,9 @@ jobs:
         env:
             IMAGE: ghcr.io/dfedizko/bot-cs-${{ matrix.app }}:${{ needs.tags.outputs[matrix.app] }}
         steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
             - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
               with:
                   registry: ghcr.io
@@ -62,6 +65,7 @@ jobs:
             - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
               if: steps.image.outputs.built != 'true'
               with:
+                  context: .
                   file: ${{ matrix.file }}
                   platforms: linux/amd64
                   push: true
@@ -95,7 +99,7 @@ jobs:
                   if [[ $newest == "$GITHUB_SHA" ]]; then
                       echo "newest=true" >>"$GITHUB_OUTPUT"
                   else
-                      echo "main has a newer commit: its run offers the deploy." >>"$GITHUB_STEP_SUMMARY"
+                      echo "main has a newer commit: its run offers the deploy. If it has none, run this workflow by hand." >>"$GITHUB_STEP_SUMMARY"
                   fi
             - name: Cancel older runs that wait for approval
               if: steps.main.outputs.newest == 'true'
