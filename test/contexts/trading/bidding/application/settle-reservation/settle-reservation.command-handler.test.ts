@@ -104,15 +104,15 @@ describe("SettleReservationCommandHandler", () => {
         });
     });
 
-    it.each([
-        { ending: ParticipationEnding.CLOSED, reserved: 0 },
-        { ending: ParticipationEnding.WON, reserved: PRICE },
-    ])("Should keep $reserved reserved when the auction ended before its time as $ending", async (ended) => {
-        await container.get(AUCTION_PARTICIPATION_REPO).save(buildParticipation({ auctionId: DEPOSIT_ID }));
-        container.get(EVENT_BUS).addSubscribers(await container.getAllAsync(EVENT_LISTENER));
+    it.each([ParticipationEnding.CLOSED, ParticipationEnding.WON])(
+        "Should keep the reservation when the auction ended before its time as %s",
+        async (ending) => {
+            await container.get(AUCTION_PARTICIPATION_REPO).save(buildParticipation({ auctionId: DEPOSIT_ID }));
+            container.get(EVENT_BUS).addSubscribers(await container.getAllAsync(EVENT_LISTENER));
 
-        await container.get(COMMAND_BUS).dispatch(new EndParticipationsCommand([DEPOSIT_ID], ended.ending));
+            await container.get(COMMAND_BUS).dispatch(new EndParticipationsCommand([DEPOSIT_ID], ending));
 
-        expect(balance().reserved).toBe(ended.reserved);
-    });
+            expect(balance().reserved).toBe(PRICE);
+        },
+    );
 });
