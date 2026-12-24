@@ -1,0 +1,55 @@
+name: bot-cs
+
+x-service: &service
+    restart: unless-stopped
+    security_opt:
+        - no-new-privileges:true
+    cap_drop:
+        - ALL
+    logging:
+        driver: json-file
+        options:
+            max-size: 10m
+            max-file: "2"
+
+services:
+    bot:
+        <<: *service
+        image: ghcr.io/dfedizko/bot-cs-bot:${IMAGE_TAG:?set IMAGE_TAG to the version to run}
+        build:
+            context: .
+        container_name: bot-cs-bot
+        deploy:
+            replicas: 1
+        env_file:
+            - path: ./bot.env
+              format: raw
+        environment:
+            NODE_ENV: production
+            HTTP_PORT: "3000"
+            DATABASE_PATH: data/bot.sqlite
+            LOG_DIRECTORY: logs
+        volumes:
+            - type: bind
+              source: ./data
+              target: /app/data
+              bind:
+                  create_host_path: false
+            - type: bind
+              source: ./logs
+              target: /app/logs
+              bind:
+                  create_host_path: false
+        mem_limit: 1g
+        stop_grace_period: 30s
+
+    web:
+        <<: *service
+        image: ghcr.io/dfedizko/bot-cs-web:${IMAGE_TAG:?set IMAGE_TAG to the version to run}
+        build:
+            context: .
+            dockerfile: web/Dockerfile
+        ports:
+            - 127.0.0.1:8080:8080
+        mem_limit: 128m
+        stop_grace_period: 10s

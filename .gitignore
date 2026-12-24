@@ -41,3 +41,6 @@ report.[0-9]_.[0-9]_.[0-9]_.[0-9]_.json
 
 # local database and its backups
 /data
+
+# secrets of the bot on the server (compose.production.yaml)
+/bot.env
