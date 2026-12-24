@@ -15,7 +15,7 @@ x-service: &service
 services:
     bot:
         <<: *service
-        image: ghcr.io/dfedizko/bot-cs-bot:${BOT_TAG:?set BOT_TAG to the version to run}
+        image: ghcr.io/dfedizko/bot-cs-bot:latest
         build:
             context: .
         container_name: bot-cs-bot
@@ -45,7 +45,7 @@ services:
 
     web:
         <<: *service
-        image: ghcr.io/dfedizko/bot-cs-web:${WEB_TAG:?set WEB_TAG to the version to run}
+        image: ghcr.io/dfedizko/bot-cs-web:latest
         build:
             context: .
             dockerfile: web/Dockerfile
