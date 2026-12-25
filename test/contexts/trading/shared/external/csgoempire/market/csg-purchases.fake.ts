@@ -14,6 +14,7 @@ type Purchase = { buyer: CsgAccountFake; lot: Lot; trade: TradeWithdrawal };
 const FIRST_TRADE_ID = 61_000_001;
 const FIRST_OFFER_ID = 91_000_001;
 const CENTS_PER_COIN = 100;
+const PROTECTION_MS = 7 * 24 * 60 * 60_000;
 const SENDING_WINDOW_MS = 30 * 60_000;
 const SENDING = { status: 3, status_message: "Sending" } as const;
 const SENT = { status: 5, status_message: "Sent" } as const;
@@ -55,7 +56,7 @@ export class CsgPurchasesFake {
     }
 
     completes(depositId: number, message: string = REVERSIBLE.status_message): void {
-        this.report(this.idOf(depositId), { ...REVERSIBLE, status_message: message });
+        this.complete(this.idOf(depositId), message);
     }
 
     fails(depositId: number, message: string = CANCELED.status_message): void {
@@ -68,7 +69,7 @@ export class CsgPurchasesFake {
     markReceived(offerId: number): { success: true } {
         const [id] = this.findByOffer(offerId);
         this.receipts.push(id);
-        this.report(id, REVERSIBLE);
+        this.complete(id, REVERSIBLE.status_message);
         return { success: true };
     }
 
@@ -114,6 +115,16 @@ export class CsgPurchasesFake {
             is_commodity: lot.commodity,
             suggested_price: (lot.suggestedCents / CENTS_PER_COIN) as DecimalCoins,
         };
+    }
+
+    private complete(id: number, message: string): void {
+        const now = Date.now();
+        const protection = {
+            completed_but_reversible_at: secondsOf(now),
+            trade_protection_end_at: secondsOf(now + PROTECTION_MS),
+        };
+        const metadata = { ...this.purchaseOf(id).trade.metadata, ...protection };
+        this.report(id, { ...REVERSIBLE, status_message: message, metadata });
     }
 
     private deadline(): number {
