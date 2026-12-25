@@ -8,7 +8,7 @@ import { PlaceBidCommand } from "@/contexts/trading/bidding/application/place-bi
 import { BID_RETRIES, BIDDING_CLOCK, BIDDING_TIMER } from "@/contexts/trading/bidding/external/di/bidding.identifiers";
 import { BidRetriesTimerAdapter } from "@/contexts/trading/bidding/infrastructure/scheduling/bid-retries.timer-adapter";
 
-const { BLOCK_MS, LOCK_MS } = BidRetriesTimerAdapter;
+const { BATCH_GAP_MS, BATCH_SIZE, BLOCK_MS, LOCK_MS } = BidRetriesTimerAdapter;
 const LATER_MS = 20_000;
 const FIRST_BID = new PlaceBidCommand({ auctionId: 1, accountId: 1, bidValue: 100 });
 const OTHER_BID = new PlaceBidCommand({ auctionId: 2, accountId: 1, bidValue: 100 });
@@ -54,6 +54,18 @@ describe("BidRetriesTimerAdapter", () => {
 
         expect(dispatchSpy).not.toHaveBeenCalled();
         expect(timer().delays).toEqual([BLOCK_MS, BLOCK_MS - LOCK_MS]);
+    });
+
+    it("Should spread the retries of many auctions after a block", () => {
+        const bids = Array.from(
+            { length: BATCH_SIZE + 1 },
+            (_, index) => new PlaceBidCommand({ auctionId: index + 1, accountId: 1, bidValue: 100 }),
+        );
+
+        bids.forEach((bid) => retries().schedule(bid, PostponeReason.BLOCKED));
+
+        const sameTime = timer().delays.filter((delayMs) => delayMs === BLOCK_MS);
+        expect([sameTime.length, timer().delays.at(-1)]).toEqual([BATCH_SIZE, BLOCK_MS + BATCH_GAP_MS]);
     });
 
     it("Should wait only once for an auction", () => {

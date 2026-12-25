@@ -10,6 +10,7 @@ const ANY_CALL = /./;
 const AUCTION_CALL = /(\/bid|user\/auctions)$/;
 const MARK_SENT = /\/sent$/;
 const AUCTIONS = 10;
+const MANY_AUCTIONS = 80;
 const FREE = { total: 10_000, reserved: 0 };
 
 let world: LiveWorld;
@@ -103,6 +104,20 @@ describe("CSGOEmpire request limit", () => {
         await loseDuringTheLimit(1_200);
 
         expect(await callsWhileBlocked(AUCTION_CALL)).toBe(0);
+    });
+
+    it("Should bid on every refused auction after the limit without reaching it again", async () => {
+        await world.wants(MARKET_NAME, 1_200);
+        world.market.requests.spendTheLimit();
+        const lots = Array.from({ length: MANY_AUCTIONS }, (_, index) => LOT_ID + index);
+        const endsAt = Date.now() + 10 * MINUTE;
+        lots.forEach((depositId) => world.market.auctions.list(skinLot({ depositId, endsAt, priceCents: 100 })));
+        await world.pass(SECOND);
+        const refusals = world.market.requests.refusals;
+        await world.pass(4 * MINUTE);
+
+        expect(world.market.requests.refusals).toBe(refusals);
+        expect(lots.filter((id) => world.market.auctions.bidOf(id).bidderId !== ACCOUNT_ID)).toEqual([]);
     });
 
     it("Should give up after a few tries when the limit never ends", async () => {
