@@ -183,6 +183,12 @@ export class Delivery extends AggregateRoot<TradeId> {
         this.recordFailure(DeliveryFailureReason.TRADE_HOLD);
     }
 
+    stopAtTradeBan(offerId: string): void {
+        this.moveTo(DeliveryStatus.FAILED);
+        this.acceptedOfferId = offerId;
+        this.recordFailure(DeliveryFailureReason.TRADE_BAN);
+    }
+
     confirm(): void {
         this.ensureCanMoveTo(DeliveryStatus.CONFIRMED);
         const offerId = this.offerId();

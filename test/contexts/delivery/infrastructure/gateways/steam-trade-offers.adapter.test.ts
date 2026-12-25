@@ -5,6 +5,7 @@ import { STEAM_OFFER_STATE } from "@/contexts/delivery/infrastructure/steam/stea
 import { SteamTradeError } from "@/contexts/delivery/infrastructure/steam/errors/steam-trade.error";
 import { SteamCredentialsNotFoundError } from "@/contexts/delivery/external/credentials/errors/steam-credentials-not-found.error";
 import { SteamSessionsFakeAdapter } from "../../external/steam/steam-sessions.fake-adapter";
+import { steamTradeBan } from "../../external/steam/network/__mocks__/steam-errors.mock";
 import {
     scamOfferAskingOurItems,
     steamCaseItem,
@@ -168,6 +169,17 @@ describe("SteamTradeOffersAdapter", () => {
         const outcome = container.get(STEAM_TRADE_OFFERS).accept(ACCOUNT_ID, OFFER_ID, TRADE_ID);
 
         await expect(outcome).rejects.toThrow(TIMED_OUT);
+    });
+
+    it("Should say when steam refuses the accept because of a trade ban", async () => {
+        const session = container
+            .get(STEAM_SESSIONS)
+            .sessionFor({ accountName: "buyer", password: "", sharedSecret: "", identitySecret: "" });
+        jest.spyOn(session, "acceptOffer").mockRejectedValue(steamTradeBan());
+
+        const outcome = await container.get(STEAM_TRADE_OFFERS).accept(ACCOUNT_ID, OFFER_ID, TRADE_ID);
+
+        expect(outcome).toBe("trade_banned");
     });
 
     it("Should confirm a pending offer", async () => {

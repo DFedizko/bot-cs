@@ -28,6 +28,8 @@ import type { SteamOfferConfirmer } from "../steam/steam-offer-confirmer";
 
 type SteamAcceptRoles = SteamOfferAcceptor & SteamOfferStateReader;
 
+const TRADE_BAN_CAUSE = "TradeBan";
+
 const OUTCOMES_BY_STATE: Partial<Record<SteamOfferState, AcceptOutcome>> = {
     [STEAM_OFFER_STATE.ACCEPTED]: ACCEPT_OUTCOME.ACCEPTED,
     [STEAM_OFFER_STATE.IN_ESCROW]: ACCEPT_OUTCOME.ON_HOLD,
@@ -71,6 +73,7 @@ export class SteamTradeOffersAdapter
         try {
             return ACCEPT_OUTCOMES[await session.acceptOffer(offerId, { tradeId })];
         } catch (error) {
+            if (this.isTradeBan(error)) return ACCEPT_OUTCOME.TRADE_BANNED;
             return this.recoverAccept(session, offerId, error, tradeId);
         }
     }
@@ -83,6 +86,10 @@ export class SteamTradeOffersAdapter
     async confirm(accountId: number, offerId: string): Promise<void> {
         const session: SteamOfferConfirmer = await this.sessionOf(accountId);
         await session.confirmOffer(offerId);
+    }
+
+    private isTradeBan(error: unknown): boolean {
+        return error instanceof Error && error.cause === TRADE_BAN_CAUSE;
     }
 
     private async recoverAccept(

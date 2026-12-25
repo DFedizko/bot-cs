@@ -126,6 +126,19 @@ describe("Delivery", () => {
         });
     });
 
+    describe("stopAtTradeBan", () => {
+        it("Should fail the delivery, keep the refused offer and record why", () => {
+            const subject = awaiting();
+
+            subject.stopAtTradeBan(OFFER_ID);
+
+            expect([subject.getStatus(), subject.holdsOffer(OFFER_ID)]).toEqual([DeliveryStatus.FAILED, true]);
+            expect(subject.pullDomainEvents().map(({ payload }) => payload)).toEqual([
+                { ...IDENTITY, offerId: OFFER_ID, reason: DeliveryFailureReason.TRADE_BAN },
+            ]);
+        });
+    });
+
     describe("confirm", () => {
         it("Should confirm an accepted offer and record it", () => {
             const subject = accepted();

@@ -13,6 +13,7 @@ export const DELIVERY_LOG_EVENTS = {
     DEADLINE_PASSED: "delivery.deadline_passed",
     DISPUTE_FAILED: "delivery.dispute_failed",
     OFFER_ACCEPTED: "delivery.offer_accepted",
+    TRADE_BANNED: "delivery.trade_banned",
     OFFER_REJECTED: "delivery.offer_rejected",
     OFFER_RESERVED: "delivery.offer_reserved",
     NO_SINGLE_MATCH: "delivery.no_single_match",

@@ -2,6 +2,7 @@ export const ACCEPT_OUTCOME = {
     ACCEPTED: "accepted",
     NEEDS_CONFIRMATION: "needs_confirmation",
     ON_HOLD: "on_hold",
+    TRADE_BANNED: "trade_banned",
 } as const;
 
 export type AcceptOutcome = (typeof ACCEPT_OUTCOME)[keyof typeof ACCEPT_OUTCOME];

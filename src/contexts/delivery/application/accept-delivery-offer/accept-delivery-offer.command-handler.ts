@@ -1,5 +1,5 @@
 import type { DeliveryJournal, JournalVerdict } from "../delivery-journal";
-import { DELIVERY_LOG_EVENTS } from "../delivery.log-events";
+import { DELIVERY_ALERT, DELIVERY_LOG_EVENTS } from "../delivery.log-events";
 import type { CommandHandler } from "@/packages/building-blocks/command-handler";
 import type { EventBus } from "@/packages/application/event-bus";
 import type { Logger } from "@/packages/application/logger";
@@ -176,16 +176,23 @@ export class AcceptDeliveryOfferCommandHandler implements CommandHandler<AcceptD
             this.unanswered.delete(delivery.getTradeId());
             if (!outcome) return false;
             this.recordOutcome(delivery, offer.getId(), outcome);
-            await this.announceAccepted(delivery, offer, outcome);
+            await this.repository.save(delivery);
+            await this.eventBus.publish(delivery.pullDomainEvents());
+            this.logOutcome(delivery, offer, outcome);
             return true;
         } finally {
             delivery.stopAccepting();
         }
     }
 
-    private async announceAccepted(delivery: Delivery, offer: ReceivedOffer, outcome: AcceptOutcome): Promise<void> {
-        await this.repository.save(delivery);
-        await this.eventBus.publish(delivery.pullDomainEvents());
+    private recordOutcome(delivery: Delivery, offerId: string, outcome: AcceptOutcome): void {
+        if (outcome === ACCEPT_OUTCOME.TRADE_BANNED) return delivery.stopAtTradeBan(offerId);
+        if (outcome === ACCEPT_OUTCOME.ON_HOLD) return delivery.holdOffer(offerId);
+        delivery.acceptOffer(offerId, outcome === ACCEPT_OUTCOME.NEEDS_CONFIRMATION);
+    }
+
+    private logOutcome(delivery: Delivery, offer: ReceivedOffer, outcome: AcceptOutcome): void {
+        if (outcome === ACCEPT_OUTCOME.TRADE_BANNED) return this.alertTradeBan(delivery, offer);
         this.journal.accepted(delivery.getTradeId(), offer.getId());
         this.logger.info(DELIVERY_LOG_EVENTS.OFFER_ACCEPTED, {
             tradeId: delivery.getTradeId(),
@@ -198,8 +205,14 @@ export class AcceptDeliveryOfferCommandHandler implements CommandHandler<AcceptD
         });
     }
 
-    private recordOutcome(delivery: Delivery, offerId: string, outcome: AcceptOutcome): void {
-        if (outcome === ACCEPT_OUTCOME.ON_HOLD) return delivery.holdOffer(offerId);
-        delivery.acceptOffer(offerId, outcome === ACCEPT_OUTCOME.NEEDS_CONFIRMATION);
+    private alertTradeBan(delivery: Delivery, offer: ReceivedOffer): void {
+        this.logger.error(DELIVERY_LOG_EVENTS.TRADE_BANNED, {
+            tradeId: delivery.getTradeId(),
+            accountId: delivery.getAccountId(),
+            tradeOfferId: offer.getId(),
+            itemName: delivery.getExpectedItem().toPrimitives().marketName,
+            sellerSteamId: offer.getPartnerSteamId(),
+            alert: DELIVERY_ALERT,
+        });
     }
 }
