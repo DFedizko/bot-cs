@@ -41,6 +41,17 @@ describe("DeliveryTracker asking steam whether the item arrived", () => {
         expect(times).toEqual([DISPUTE_AT + CHECK_INTERVAL_MS]);
     });
 
+    it("Should leave time for two more questions when the check hangs and the first one fails", async () => {
+        jest.spyOn(container.get(RECEIVED_OFFERS_GATEWAY), "listReceivedActive").mockReturnValue(new Promise(() => {}));
+        spyOnLookup().mockRejectedValueOnce(STEAM_DOWN);
+        const times = disputeTimes(container);
+        await trackAtDisputeTime();
+
+        await tickUntil(container, EXPIRES_AT);
+
+        expect(EXPIRES_AT - times[0]).toBeGreaterThanOrEqual(CHECK_INTERVAL_MS * 2);
+    });
+
     it("Should dispute once when a slow answer comes after more checks", async () => {
         const answer = Promise.withResolvers<[]>();
         const lookupSpy = spyOnLookup().mockReturnValue(answer.promise);
