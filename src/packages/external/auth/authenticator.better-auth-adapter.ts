@@ -34,6 +34,7 @@ const UNAVAILABLE = "unavailable";
 const UNKNOWN_REASON = "unknown";
 const REASON = /^[a-z_]{1,64}$/;
 const BODY_HEADERS = ["content-length", "content-type", "transfer-encoding"];
+const UNEXPECTED_FAILURE = { code: "INTERNAL_SERVER_ERROR", message: "Internal server error" };
 const NO_TOKENS = { accessToken: null, refreshToken: null, idToken: null };
 
 export class AuthenticatorBetterAuthAdapter implements Authenticator, SignInFlow {
@@ -69,7 +70,7 @@ export class AuthenticatorBetterAuthAdapter implements Authenticator, SignInFlow
     async finish(request: HttpRequest): Promise<HttpResponse> {
         const url = this.toPublicUrl(CALLBACK_PATH);
         this.copySearchParams(request, url);
-        const response = await this.auth.handler(new Request(url.href, { headers: this.withoutBody(request) }));
+        const response = await this.handle(new Request(url.href, { headers: this.withoutBody(request) }));
         const location = response.headers.get("location") ?? this.unavailablePage();
         this.logOutcome(new URL(location, this.origin));
         return { ...this.toHttpResponse(response), status: HttpStatus.FOUND, headers: { location } };
@@ -115,7 +116,7 @@ export class AuthenticatorBetterAuthAdapter implements Authenticator, SignInFlow
             advanced: { cookiePrefix: this.nameCookies() },
             onAPIError: {
                 errorURL: new URL(SIGN_IN_PAGE, this.origin).href,
-                onError: (error) => this.logUnexpectedError(error),
+                throw: true,
             },
             rateLimit: { enabled: true },
             telemetry: { enabled: false },
@@ -139,11 +140,6 @@ export class AuthenticatorBetterAuthAdapter implements Authenticator, SignInFlow
         this.database.delete(authSessions).where(lt(authSessions.expiresAt, new Date())).run();
     }
 
-    private logUnexpectedError(error: unknown): void {
-        const name = error instanceof Error ? error.name : UNKNOWN_REASON;
-        this.logger.error(AUTH_LOG_EVENTS.UNEXPECTED_ERROR, { error: name });
-    }
-
     private nameCookies(): string {
         return [COOKIE_PREFIX, new URL(this.origin).port].filter(Boolean).join("-");
     }
@@ -157,9 +153,19 @@ export class AuthenticatorBetterAuthAdapter implements Authenticator, SignInFlow
     private post(request: HttpRequest, path: string, body: object): Promise<Response> {
         const headers = this.withoutBody(request);
         headers.set("content-type", "application/json");
-        return this.auth.handler(
+        return this.handle(
             new Request(this.toPublicUrl(path).href, { method: "POST", headers, body: JSON.stringify(body) }),
         );
+    }
+
+    private async handle(request: Request): Promise<Response> {
+        try {
+            return await this.auth.handler(request);
+        } catch (error: unknown) {
+            const name = error instanceof Error ? error.name : UNKNOWN_REASON;
+            this.logger.error(AUTH_LOG_EVENTS.UNEXPECTED_ERROR, { error: name });
+            return Response.json(UNEXPECTED_FAILURE, { status: HttpStatus.INTERNAL_SERVER_ERROR });
+        }
     }
 
     private withoutBody(request: HttpRequest): Headers {

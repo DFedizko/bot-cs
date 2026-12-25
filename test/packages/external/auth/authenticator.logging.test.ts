@@ -60,10 +60,14 @@ describe("Sign-in logging", () => {
     it("Should log the kind of an unexpected error, not its details", async () => {
         container.get(DATABASE).run("DROP TABLE auth_sessions");
 
-        await browser.signIn();
+        const printed = jest.spyOn(console, "error");
+
+        const response = await browser.signIn();
 
         const unexpected = loggedEvents().find(({ event }) => event === AUTH_LOG_EVENTS.UNEXPECTED_ERROR);
         expect(unexpected?.fields).toEqual({ error: expect.any(String) });
+        expect(printed).not.toHaveBeenCalled();
+        expect(response.headers.get("location")).toContain("/sign-in?error=unavailable");
     });
 
     it("Should never log an email, a cookie, a code or a token", async () => {
