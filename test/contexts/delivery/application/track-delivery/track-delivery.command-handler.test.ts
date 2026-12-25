@@ -15,7 +15,7 @@ import { givenDelivery } from "../__builders__/delivery-scenario.builder";
 import { fakeScheduler, trackedDelivery } from "../../__builders__/tracking.builder";
 
 const SENT_AT = Date.parse("2026-11-10T10:00:00Z");
-const DEADLINE = "2026-11-10T10:31:04.000Z";
+const DEADLINE = "2026-11-10T10:40:00.000Z";
 const EXPIRES_AT = Date.parse(DEADLINE);
 
 let container: Container;

@@ -7,7 +7,7 @@ import { TradeRecordCreditedEvent } from "../../domain/trade-record/events/trade
 
 const PURCHASE_ID = 90000002;
 const CREDITED_CENTS = 326;
-const CREDITED_AT = "2026-10-30T10:44:30.069Z";
+const CREDITED_AT = "2026-10-30T10:44:30.000Z";
 
 export const TRADE_RECORD_EXAMPLE = {
     id: "019ae0f4-7a4c-7123-8abc-3f6d2b1e9c40",
@@ -27,10 +27,10 @@ export const TRADE_RECORD_EXAMPLE = {
     creditedCents: CREDITED_CENTS,
     profitCents: 282,
     returnBps: 64091,
-    cycleTimeMs: 50853772766,
+    cycleTimeMs: 50853773000,
     dailyReturnPpm: 3408,
     annualizedReturnPpm: 2461857,
-    boughtAt: "2025-03-20T20:41:37.303Z",
+    boughtAt: "2025-03-20T20:41:37.000Z",
     receivedAt: "2025-03-20T20:46:35.000Z",
     tradeLockEndsAt: null,
     listedAt: "2026-10-23T10:17:48.000Z",

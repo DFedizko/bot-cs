@@ -9,13 +9,13 @@ import type {
 export const ACCOUNT_ID = 9000001;
 export const MP7_NAME = "StatTrak™ MP7 | Armor Core (Field-Tested)";
 export const MP7_ITEM_ID_WHEN_BOUGHT = 900000002;
-export const MP7_BOUGHT_AT = 1742503297303;
+export const MP7_BOUGHT_AT = 1742503297000;
 export const MP7_PURCHASE_CENTS = 44;
 export const MP7_PURCHASE_INVOICE_ID = 900000011;
 export const MP7_ASSET_ID = 90000000101;
 export const MP7_EXPECTED_PRICE = 326;
 export const MP7_PARTIALLY_PAID_AT = 1792751053000;
-export const MP7_CREDITED_AT = 1793357070069;
+export const MP7_CREDITED_AT = 1793357070000;
 export const MP7_CREDIT_INVOICE_ID = 900000012;
 const COMPLETE = { status: 300, status_name: "Complete" } as const;
 const DECLINED = { status: 301, status_name: "Declined" } as const;
@@ -25,9 +25,9 @@ const PROCESSING = { status: 201, status_name: "Processing" } as const;
 const PER_PAGE = 20;
 const BASE_URL = "user/transactions";
 const OUTBID_ITEM_ID = 900000004;
-const OUTBID_BID_AT = 1792759302310;
+const OUTBID_BID_AT = 1792759302000;
 const PENDING_ITEM_ID = 900000016;
-const TIPPED_AT = 1780423725468;
+const TIPPED_AT = 1780423725000;
 
 const SECONDS = 1000;
 const dateOf = (timestamp: number): string => new Date(timestamp).toISOString().slice(0, 19).replace("T", " ");

@@ -12,8 +12,8 @@ import {
 } from "../../__builders__/tracking.builder";
 
 const SENT_AT = Date.parse("2026-11-10T10:00:00Z");
-const EXPIRES_AT = Date.parse("2026-11-10T10:31:04Z");
-const DISPUTE_AT = Date.parse("2026-11-10T10:26:04Z");
+const EXPIRES_AT = Date.parse("2026-11-10T10:40:00Z");
+const DISPUTE_AT = Date.parse("2026-11-10T10:35:00Z");
 const CHECK_INTERVAL_MS = 45_000;
 const STEAM_DOWN = new Error("ECONNRESET");
 

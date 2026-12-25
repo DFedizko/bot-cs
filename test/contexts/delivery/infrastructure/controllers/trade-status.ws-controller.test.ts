@@ -43,10 +43,10 @@ const MS_IN_SECOND = 1000;
 const UNSENT_TRADE = {
     updatedAt: "2026-11-10 10:00:00",
     sentAt: Date.parse("2026-11-10T10:00:00Z"),
-    expiresAt: Date.parse("2026-11-10T10:31:04Z"),
-    disputedAt: "2026-11-10T10:26:15.000Z",
+    expiresAt: Date.parse("2026-11-10T10:40:00Z"),
+    disputedAt: "2026-11-10T10:35:15.000Z",
 };
-const PRODUCTION_PRICES = [
+const REPORTED_PRICES = [
     { coins: 3.28 as DecimalCoins, paidCents: 327, cents: 328 },
     { coins: 44.3 as DecimalCoins, paidCents: 4024, cents: 4430 },
     { coins: 1325 as DecimalCoins, paidCents: 1236, cents: null },
@@ -117,7 +117,7 @@ describe("TradeStatusWsController", () => {
             );
         });
 
-        it.each(PRODUCTION_PRICES)("Should translate $coins coins for an item paid $paidCents cents", async (price) => {
+        it.each(REPORTED_PRICES)("Should translate $coins coins for an item paid $paidCents cents", async (price) => {
             const wsClient = await listenTo(container);
             const publishSpy = jest.spyOn(container.get(ASYNC_EVENT_BUS), "publish");
             const { item } = tradeWithdrawal();
@@ -172,7 +172,7 @@ describe("TradeStatusWsController", () => {
         });
 
         it.each([
-            { reported: 1_700_000_000, expiresAt: 1_700_000_000_000 },
+            { reported: 1_800_000_000, expiresAt: 1_800_000_000_000 },
             { reported: 0, expiresAt: undefined },
             { reported: undefined, expiresAt: undefined },
         ])("Should track it until $expiresAt when csgoempire says $reported", async ({ reported, expiresAt }) => {
