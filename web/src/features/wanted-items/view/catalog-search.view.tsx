@@ -9,7 +9,7 @@ import {
 } from "./components/catalog-search";
 
 const SEARCH_LABEL = "Search any item";
-const SEARCHING = "Searching CSGOEmpire…";
+const SEARCHING = "Searching the catalog…";
 const COUNTED_STATUSES = new Set(["results", "empty"]);
 
 function describeFooter({ status, resultCount }: CatalogSearchViewModel) {
