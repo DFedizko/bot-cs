@@ -1,0 +1,148 @@
+import type { DepositTradeStatusUpdate } from "@/contexts/trading/deposit/infrastructure/ws/csgoempire/deposit-trade-status";
+import type { ActiveDeposit } from "@/contexts/trading/deposit/infrastructure/http/csgoempire/get-active-trades";
+import { depositFailedFromDocs } from "@/contexts/trading/deposit/external/ws/csgoempire/__mocks__/deposit-failed.from-docs.mock";
+import { HttpStatus } from "@/packages/infrastructure/http/http-status";
+import { csgRefusal } from "./__mocks__/csg-failures.mock";
+import { ITEM_ID, ITEM_VALUE, listenTo, openMarket, refusalOf, START } from "./__builders__/market.builder";
+
+const DAY_MS = 24 * 60 * 60_000;
+
+let world: ReturnType<typeof openMarket>;
+let received: unknown[];
+
+const list = async (cents = ITEM_VALUE): Promise<number> => {
+    await world.http.post("/trading/deposit", { body: { items: [{ id: ITEM_ID, coin_value: cents }] } });
+    return dataOf(received.at(-1)).id;
+};
+const dataOf = (event: unknown) => (event as [DepositTradeStatusUpdate])[0].data;
+const statuses = () => received.map((event) => dataOf(event).status);
+const send = async (id: number) => {
+    jest.advanceTimersByTime(4_000);
+    await world.http.post(`/trading/deposit/${id}/sent`);
+    jest.advanceTimersByTime(52_000);
+};
+const actOn = (id: number, action: string) => refusalOf(world.http.post(`/trading/deposit/${id}/${action}`));
+
+describe("CSGOEmpire deposits", () => {
+    beforeEach(() => {
+        jest.useFakeTimers({ now: START });
+        world = openMarket();
+        received = listenTo(world.account, "trade_status");
+    });
+
+    afterEach(() => {
+        jest.useRealTimers();
+    });
+
+    describe("Real messages, captured from one deposit on 2026-12-02", () => {
+        beforeEach(async () => {
+            const id = await list();
+            world.market.deposits.buyerBuys(id, world.buyer);
+            await send(id);
+            world.market.deposits.buyerReceives(id);
+        });
+
+        it("Should report the statuses in the real order, with one message without status", () => {
+            expect(statuses()).toEqual([2, 4, 3, undefined, 5, 13]);
+        });
+
+        it("Should show each field only in the messages that really had it", () => {
+            const [listed, confirming, sending, clicked, sent, reversible] = received.map(dataOf);
+
+            expect(listed).not.toHaveProperty("status_message");
+            expect(listed.tradeoffer_id).toBeUndefined();
+            expect(confirming.metadata).toBeUndefined();
+            expect(confirming.tradeoffer_id).toBeNumber();
+            expect(Object.keys(sending.metadata!).toSorted()).toEqual([
+                "expires_at",
+                "item_validation",
+                "partner",
+                "trade_url",
+            ]);
+            expect(Object.keys(clicked.metadata!)).toEqual(["seller_clicked_send_at"]);
+            expect(sent.metadata!.item_validation!.validItemDetected).toBeTrue();
+            expect(sent.metadata!.expires_at!).toBeGreaterThan(sending.metadata!.expires_at!);
+            expect(reversible.metadata).toMatchObject({ partial_payment: { paid_at: null } });
+            expect(reversible.item.asset_id).toBeNumber();
+        });
+    });
+
+    describe("Statuses the docs name, with fields no real message has shown yet", () => {
+        it("Should credit the coins when the trade protection ends", async () => {
+            const id = await list();
+            world.market.deposits.buyerBuys(id, world.buyer);
+            await send(id);
+            world.market.deposits.buyerReceives(id);
+            jest.advanceTimersByTime(7 * DAY_MS);
+
+            expect(statuses().at(-1)).toBe(10);
+            expect(world.account.balance).toBe(10_000 + ITEM_VALUE);
+        });
+
+        it("Should time out a sale that is not sent before its deadline", async () => {
+            const id = await list();
+            world.market.deposits.buyerBuys(id, world.buyer);
+            jest.advanceTimersByTime(DAY_MS);
+
+            expect(statuses()).toEqual([2, 4, 3, 9]);
+            expect(await actOn(id, "sent")).toEqual(csgRefusal(HttpStatus.BAD_REQUEST));
+        });
+
+        it("Should cancel a sale and reverse a completed one", async () => {
+            const id = await list();
+            world.market.deposits.buyerBuys(id, world.buyer);
+            world.market.deposits.buyerCancels(id);
+            world.market.deposits.reverse(id);
+
+            expect(statuses().slice(-2)).toEqual([8, 14]);
+        });
+    });
+
+    describe("Calls, from the docs", () => {
+        it("Should sell to the highest bidder when the auction ends", async () => {
+            const id = await list();
+            world.market.deposits.buyerBids(id, world.buyer, 1_020);
+            jest.advanceTimersByTime(184_000);
+
+            expect(statuses()).toEqual([2, 2, 4, 3]);
+            expect(dataOf(received.at(-1)).total_value).toBe(1_020);
+        });
+
+        it("Should sell now only with a bid", async () => {
+            const id = await list();
+            const refused = await actOn(id, "sell");
+            world.market.deposits.buyerBids(id, world.buyer, 1_020);
+            const sold = await actOn(id, "sell");
+
+            expect(refused).toEqual(csgRefusal(HttpStatus.BAD_REQUEST));
+            expect(sold).toBeUndefined();
+        });
+
+        it("Should cancel only without bids", async () => {
+            const id = await list();
+            world.market.deposits.buyerBids(id, world.buyer, 1_020);
+
+            expect(await actOn(id, "cancel")).toEqual(csgRefusal(HttpStatus.BAD_REQUEST));
+        });
+
+        it("Should show the new price in the active trades", async () => {
+            const id = await list(2_000);
+            await world.http.patch(`/trading/deposit/${id}`, { body: { coin_value: 1_900 } });
+
+            const { data } = await world.http.get<{ data: { deposits: ActiveDeposit[] } }>("/trading/user/trades");
+
+            expect(data.deposits).toMatchObject([{ id, total_value: 1_900, status: 2 }]);
+        });
+
+        it("Should send deposit_failed for an item that is already deposited", async () => {
+            const failures = listenTo(world.account, "deposit_failed");
+            await list();
+            await world.http.post("/trading/deposit", { body: { items: [{ id: ITEM_ID, coin_value: 1 }] } });
+            const [example] = depositFailedFromDocs();
+
+            expect(failures).toEqual([
+                [{ response: { ...example.response, data: { ...example.response.data, item_id: ITEM_ID } } }],
+            ]);
+        });
+    });
+});
