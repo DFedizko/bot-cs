@@ -136,7 +136,7 @@ describe("MarkDeliveryReceivedCommandHandler", () => {
         await markDeliveryReceived(container);
 
         expect(markSpy).toHaveBeenCalledTimes(1);
-        expect([tracked.getStatus(), tracked.canBeMarkedReceived()]).toEqual([DeliveryStatus.CONFIRMED, false]);
+        expect(tracked.getStatus()).toBe(DeliveryStatus.CANCELLED);
     });
 
     it.each([

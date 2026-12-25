@@ -7,7 +7,6 @@ import type { Logger } from "@/packages/application/logger";
 import type { CsgTradesGateway } from "../csg-trades.gateway";
 import type { DeliveryRepository } from "../delivery.repository";
 import type { Delivery } from "../../domain/delivery/delivery";
-import { DeliveryCancelledEvent } from "../../domain/delivery/events/delivery-cancelled.event";
 import { TradeId } from "../../domain/delivery/trade-id";
 import { MarkDeliveryReceivedCommand } from "./mark-delivery-received.command";
 
@@ -58,16 +57,13 @@ export class MarkDeliveryReceivedCommandHandler implements CommandHandler<MarkDe
 
     private async giveUp(delivery: Delivery): Promise<void> {
         this.unanswered.delete(delivery.getTradeId());
-        delivery.cancelByMarket();
+        delivery.cancel();
         await this.repository.save(delivery);
-        const { tradeId, tradeOfferId, accountId, expectedItem } = delivery.toPrimitives();
-        await this.eventBus.publish([
-            new DeliveryCancelledEvent(new TradeId(tradeId), { tradeId, tradeOfferId, accountId }),
-        ]);
+        await this.eventBus.publish(delivery.pullDomainEvents());
         this.logger.error(DELIVERY_LOG_EVENTS.RECEIPT_NOT_TOLD, {
-            tradeId,
-            accountId,
-            itemName: expectedItem.marketName,
+            tradeId: delivery.getTradeId(),
+            accountId: delivery.getAccountId(),
+            itemName: delivery.getExpectedItem().toPrimitives().marketName,
             outcome: PurchaseOutcome.CANCELLED,
             alert: DELIVERY_ALERT,
         });

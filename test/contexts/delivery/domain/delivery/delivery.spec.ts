@@ -212,8 +212,16 @@ describe("Delivery", () => {
             expect(event).toBeInstanceOf(DeliveryCancelledEvent);
         });
 
-        it("Should not cancel a confirmed delivery", () => {
-            expect(() => confirmed().cancel()).toThrow(InvalidDeliveryTransitionError);
+        it("Should cancel a confirmed delivery whose purchase ended without its receipt", () => {
+            const subject = confirmed();
+
+            subject.cancel();
+
+            expect(subject.getStatus()).toBe(DeliveryStatus.CANCELLED);
+        });
+
+        it("Should not cancel a received delivery", () => {
+            expect(() => received().cancel()).toThrow(InvalidDeliveryTransitionError);
         });
     });
 
