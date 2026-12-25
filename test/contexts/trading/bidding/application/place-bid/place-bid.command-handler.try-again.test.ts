@@ -33,12 +33,12 @@ const isLedBy = async (bidderId: number): Promise<void> => {
     const led = { ...auction!, id: AUCTION_ID, bidderId, highestBid: RIVAL_BID };
     jest.spyOn(container.get(AUCTION_GATEWAY), "getActiveAuctions").mockResolvedValue([led]);
 };
-const tryAgain = () =>
+const tryAgain = (bidValue = BID) =>
     container.get(PLACE_BID_HANDLER).handle(
         new PlaceBidCommand({
             auctionId: AUCTION_ID,
             accountId: ACCOUNT_ID,
-            bidValue: BID,
+            bidValue,
             attempt: SECOND_ATTEMPT,
         }),
     );
@@ -74,6 +74,15 @@ describe("PlaceBidCommandHandler when it tries a postponed bid again", () => {
         await tryAgain();
 
         expect([bids(), await reservedCoins(container)]).toEqual([[], RIVAL_BID]);
+    });
+
+    it("Should bid, not reserve, when the look is older than the bid it tries again", async () => {
+        await isLedBy(ACCOUNT_ID);
+        const bids = spyOnBids(container);
+
+        await tryAgain(RIVAL_BID + 1);
+
+        expect([bids(), await reservedCoins(container)]).toEqual([[ANSWER], ANSWER]);
     });
 
     it("Should look once for all the bids tried again together", async () => {

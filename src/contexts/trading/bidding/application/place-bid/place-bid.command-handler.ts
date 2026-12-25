@@ -163,7 +163,8 @@ export class PlaceBidCommandHandler implements CommandHandler<PlaceBidCommand> {
         const auctions = await this.lookAgain(command);
         if (!auctions) return;
         const auction = auctions.find(({ id }) => id === command.auctionId);
-        if (auction && (await this.isOurs(auction))) return this.claim(command, auction);
+        const isOutdated = auction?.bidderId === command.accountId && auction.highestBid < command.bidValue;
+        if (auction && !isOutdated && (await this.isOurs(auction))) return this.claim(command, auction);
         await this.bidAgainOrResign(command, auction ? BidIncrementer.nextFor(auction.highestBid) : command.bidValue);
     }
 
