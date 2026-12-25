@@ -34,7 +34,7 @@ export const lot = (overrides: Partial<Lot> = {}): Lot => ({
 export const openMarket = () => {
     const market = new CsgMarketFake();
     const account = market.join(accountProps());
-    const buyer = market.join(accountProps({ id: OUR_ID + 1, name: "a-buyer", steamId: "76561199999999999" }));
+    const buyer = market.join(accountProps({ id: OUR_ID + 1, name: "a-buyer", steamId: "76561201960265771" }));
     account.own({ itemId: ITEM_ID, assetId: ITEM_ASSET_ID, marketName: "Sold Item", valueCents: ITEM_VALUE });
     return { market, account, buyer, http: market.clientFor(account) };
 };

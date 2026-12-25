@@ -68,7 +68,7 @@ export const tradeCycleFacts = (): Event<unknown>[] => [
             assetId: ASSET_ID,
             appId: CS_APP_ID,
             marketHashName: MARKET_HASH_NAME,
-            buyerSteamId: "76561201960265728",
+            buyerSteamId: "76561201960265729",
             tradeUrl: "https://steamcommunity.com/tradeoffer/new/?partner=4000000001&token=t",
             deadline: new Date(SOLD_AT).toISOString(),
             coinValue: SALE_CENTS,
