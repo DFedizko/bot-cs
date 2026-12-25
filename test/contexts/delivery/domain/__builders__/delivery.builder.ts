@@ -4,10 +4,10 @@ import { CS_APP_ID } from "@/contexts/shared-kernel/domain/cs-app-id";
 export const TRADE_ID = 26124023;
 export const TRADE_OFFER_ID = 298883412;
 export const ACCOUNT_ID = 303119;
-export const ASSET_ID = "34511548711";
+export const ASSET_ID = "90000000106";
 export const MARKET_NAME = "AK-47 | Redline (Field-Tested)";
 export const CASE_NAME = "Dreams & Nightmares Case";
-export const SELLER_STEAM_ID = "76561198000000077";
+export const SELLER_STEAM_ID = "76561195000000077";
 
 export const deliveryProps = (overrides: Partial<DeliveryProps> = {}): DeliveryProps => ({
     tradeId: TRADE_ID,

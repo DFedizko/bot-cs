@@ -10,8 +10,8 @@ import { PurchaseOutcome } from "@/contexts/shared-kernel/events/purchase-outcom
 
 const PURCHASE = {
     accountId: 1,
-    purchaseId: 31000512,
-    depositId: 371000764,
+    purchaseId: 90000005,
+    depositId: 900000007,
     marketHashName: "AWP | Asiimov (Field-Tested)",
     valueCents: 499,
     recommendedCents: 540,

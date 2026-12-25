@@ -3,12 +3,12 @@ import { tradeDeposit } from "./trade-deposit.mock";
 
 type CapturedDeposit = Partial<GetActiveTradesDeposit> & Pick<GetActiveTradesDeposit, "id" | "metadata">;
 
-export const CAPTURED_DEPOSIT_ID = 370000840;
-export const CAPTURED_ASSET_ID = "43000000102";
-export const CAPTURED_BUYER_STEAM_ID = "76561199860265729";
-export const CAPTURED_TRADE_URL = "https://steamcommunity.com/tradeoffer/new/?partner=1900000001&token=REDACTED";
+export const CAPTURED_DEPOSIT_ID = 900000001;
+export const CAPTURED_ASSET_ID = "90000000101";
+export const CAPTURED_BUYER_STEAM_ID = "76561201960265729";
+export const CAPTURED_TRADE_URL = "https://steamcommunity.com/tradeoffer/new/?partner=4000000001&token=REDACTED";
 export const CAPTURED_EXPIRES_AT = 1796265659;
-const CAPTURED_TRADE_OFFER_ID = 31000184;
+const CAPTURED_TRADE_OFFER_ID = 90000001;
 
 const capturedItem = () => ({
     ...tradeDeposit().item,
@@ -23,7 +23,7 @@ const fromCapture = (captured: CapturedDeposit): GetActiveTradesDeposit => ({
     status_message: undefined,
     tradeoffer_id: undefined,
     total_value: 326,
-    item_id: 4300000250,
+    item_id: 9000000001,
     item: capturedItem(),
     ...captured,
 });
@@ -57,9 +57,9 @@ export const capturedSendingDeposit = () =>
             partner: {
                 steam_id: CAPTURED_BUYER_STEAM_ID,
                 steam_name: "B",
-                avatar: "https://avatars.steamstatic.com/abcdef0123456789abcdef0123456789abcdef01.jpg",
-                avatar_full: "https://avatars.steamstatic.com/abcdef0123456789abcdef0123456789abcdef01_full.jpg",
-                profile_url: `https://steamcommunity.com/profiles/${CAPTURED_BUYER_STEAM_ID}/`,
+                avatar: "https://example.com/avatar.jpg",
+                avatar_full: "https://example.com/avatar_full.jpg",
+                profile_url: `https://example.com/profiles/${CAPTURED_BUYER_STEAM_ID}/`,
                 timecreated: 1700000000,
                 steam_level: 6,
             },

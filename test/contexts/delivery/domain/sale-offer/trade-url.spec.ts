@@ -4,16 +4,16 @@ import { BUYER_STEAM_ID, BUYER_TRADE_URL, TRADE_TOKEN } from "../__builders__/sa
 
 const INVALID_URLS = [
     "not a url",
-    `http://steamcommunity.com/tradeoffer/new/?partner=123456789&token=${TRADE_TOKEN}`,
-    `https://steamcommunity.com.evil.io/tradeoffer/new/?partner=123456789&token=${TRADE_TOKEN}`,
-    `https://evil.io/tradeoffer/new/?partner=123456789&token=${TRADE_TOKEN}`,
-    `https://steamcommunity.com/tradeoffer/other/?partner=123456789&token=${TRADE_TOKEN}`,
+    `http://steamcommunity.com/tradeoffer/new/?partner=2039734271&token=${TRADE_TOKEN}`,
+    `https://steamcommunity.com.evil.io/tradeoffer/new/?partner=2039734271&token=${TRADE_TOKEN}`,
+    `https://evil.io/tradeoffer/new/?partner=2039734271&token=${TRADE_TOKEN}`,
+    `https://steamcommunity.com/tradeoffer/other/?partner=2039734271&token=${TRADE_TOKEN}`,
     `https://steamcommunity.com/tradeoffer/new/?token=${TRADE_TOKEN}`,
     `https://steamcommunity.com/tradeoffer/new/?partner=12ab&token=${TRADE_TOKEN}`,
     `https://steamcommunity.com/tradeoffer/new/?partner=0&token=${TRADE_TOKEN}`,
-    "https://steamcommunity.com/tradeoffer/new/?partner=123456789",
-    "https://steamcommunity.com/tradeoffer/new/?partner=123456789&token=bad token!",
-    `https://steamcommunity.com/tradeoffer/new/?partner=123456789&partner=987654321&token=${TRADE_TOKEN}`,
+    "https://steamcommunity.com/tradeoffer/new/?partner=2039734271",
+    "https://steamcommunity.com/tradeoffer/new/?partner=2039734271&token=bad token!",
+    `https://steamcommunity.com/tradeoffer/new/?partner=2039734271&partner=2039734270&token=${TRADE_TOKEN}`,
 ];
 
 describe("TradeUrl", () => {

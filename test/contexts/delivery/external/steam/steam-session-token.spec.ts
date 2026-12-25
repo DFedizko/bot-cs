@@ -2,7 +2,7 @@ import { readSessionAccessToken } from "@/contexts/delivery/external/steam/steam
 import { SteamTradeError } from "@/contexts/delivery/infrastructure/steam/errors/steam-trade.error";
 import { STEAM_ACCESS_TOKEN, TRACKED_STEAM_ID } from "../http/csgoempire/__mocks__/trade-tracking.mock";
 
-const OTHER_STEAM_ID = "76561198000000001";
+const OTHER_STEAM_ID = "76561195000000030";
 const loginCookie = (steamId: string, token: string) => `steamLoginSecure=${steamId}%7C%7C${token}; Path=/; Secure`;
 const SESSION_COOKIE = "sessionid=abc123";
 const cookies = [SESSION_COOKIE, loginCookie(TRACKED_STEAM_ID, STEAM_ACCESS_TOKEN)];

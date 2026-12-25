@@ -12,7 +12,7 @@ import {
     renewalTimer,
 } from "../../application/renew-trade-tracking/__builders__/tracking-scenario.builder";
 
-const OTHER_ACCOUNT_ID = 404220;
+const OTHER_ACCOUNT_ID = 900004;
 const FIRST_RETRY_MS = 60_000;
 const MAX_RETRY_MS = 30 * FIRST_RETRY_MS;
 const MANY_FAILURES = 10;
