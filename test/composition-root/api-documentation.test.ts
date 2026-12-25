@@ -16,6 +16,10 @@ const JSON_TYPE = "application/json";
 
 const toKey = ({ method, path }: { method: string; path: string }): string => `${method} ${path}`;
 const EMPTY_QUERY_VALUE = "";
+const REDIRECT = String(HttpStatus.FOUND);
+const SUCCESSES = [String(HttpStatus.OK), REDIRECT];
+
+const redirects = ({ operation }: DocumentedRoute): boolean => REDIRECT in operation.responses;
 
 const invalidFields = (route: DocumentedRoute): Record<string, null | string> => {
     const invalid = route.method === READ_METHOD ? EMPTY_QUERY_VALUE : null;
@@ -98,7 +102,7 @@ describe("Api documentation", () => {
     it("Should document the body every route that reads answers with", async () => {
         const api = await startDocumentedApi(container);
 
-        const reads = api.documented.filter(({ method }) => method === READ_METHOD);
+        const reads = api.documented.filter((route) => route.method === READ_METHOD && !redirects(route));
 
         expect(reads.filter(({ operation }) => !operation.responses["200"]?.content?.[JSON_TYPE]?.schema)).toEqual([]);
     });
@@ -108,6 +112,7 @@ describe("Api documentation", () => {
 
         const statuses = api.documented.map(({ operation }) => Object.keys(operation.responses));
 
-        expect(statuses.filter((codes) => !codes.includes("200") || !codes.includes("500"))).toEqual([]);
+        const isComplete = (codes: string[]) => codes.includes("500") && SUCCESSES.some((code) => codes.includes(code));
+        expect(statuses.filter((codes) => !isComplete(codes))).toEqual([]);
     });
 });
