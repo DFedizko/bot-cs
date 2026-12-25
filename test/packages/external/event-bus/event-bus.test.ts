@@ -27,7 +27,7 @@ describe.each([
     it("Should add one subscriber and publish a event", async () => {
         const domainEvent = new FooCreatedDomainEvent(FooId.create(), {
             age: 18,
-            email: "john-doe@email.com",
+            email: "john-doe@example.com",
             name: "John Doe",
         });
         eventBus.addSubscribers([eventListener]);
@@ -43,7 +43,7 @@ describe.each([
         };
         const fooCreated = new FooCreatedDomainEvent(FooId.create(), {
             age: 18,
-            email: "john-doe@email.com",
+            email: "john-doe@example.com",
             name: "John Doe",
         });
         const fooUpdated = new FooUpdatedDomainEvent(FooId.create());

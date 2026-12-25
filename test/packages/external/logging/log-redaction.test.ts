@@ -105,9 +105,9 @@ describe("LogRedactor", () => {
     it("Should hide the token of a trade URL logged under any name", () => {
         const { logger, lines } = pinoLines();
 
-        logger.info(EVENT, { link: `https://steamcommunity.com/tradeoffer/new/?partner=1&token=${SECRET}` });
+        logger.info(EVENT, { link: `https://steamcommunity.com/tradeoffer/new/?partner=4000000001&token=${SECRET}` });
 
-        expect(lines()[0].link).toBe("https://steamcommunity.com/tradeoffer/new/?partner=1&token=[REDACTED]");
+        expect(lines()[0].link).toBe("https://steamcommunity.com/tradeoffer/new/?partner=4000000001&token=[REDACTED]");
     });
 
     it("Should hide the token of a trade URL in the message of an error", () => {
@@ -116,7 +116,7 @@ describe("LogRedactor", () => {
         logger.error(
             EVENT,
             {},
-            new Error(`bad url https://steamcommunity.com/tradeoffer/new/?partner=1&token=${SECRET}`),
+            new Error(`bad url https://steamcommunity.com/tradeoffer/new/?partner=4000000001&token=${SECRET}`),
         );
 
         expect(JSON.stringify(lines()[0])).not.toContain(SECRET);
