@@ -14,6 +14,11 @@ const DEFAULT_DATABASE_PATH = "data/bot.sqlite";
 const HTTP_PROTOCOL = /^https?$/;
 const NOT_CONFIGURED = "";
 
+const hasNoPath = (url: string): boolean => {
+    const parsed = URL.parse(url);
+    return !parsed || parsed.href === `${parsed.origin}/`;
+};
+
 const optionalUrl = z
     .union([z.literal(NOT_CONFIGURED).transform(() => undefined), z.url({ protocol: HTTP_PROTOCOL })])
     .optional();
@@ -22,7 +27,7 @@ export const envSchema = z.object({
     NODE_ENV: z.enum(["test", "development", "production"]),
     CSGOEMPIRE_API_KEY: z.string().min(1),
     HTTP_PORT: z.coerce.number().int().min(MIN_PORT).max(MAX_PORT),
-    PUBLIC_URL: z.url({ protocol: HTTP_PROTOCOL }),
+    PUBLIC_URL: z.url({ protocol: HTTP_PROTOCOL }).refine(hasNoPath),
     AUTH_SECRET: z.string().min(MIN_SECRET_LENGTH),
     GOOGLE_OAUTH_CLIENT_ID: z.string().min(1),
     GOOGLE_OAUTH_CLIENT_SECRET: z.string().min(1),

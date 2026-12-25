@@ -137,6 +137,8 @@ describe("Env", () => {
         });
         it.each([
             ["PUBLIC_URL", "bot.example.com"],
+            ["PUBLIC_URL", "https://bot.example.com/app"],
+            ["PUBLIC_URL", "https://bot.example.com?page=1"],
             ["ALLOWED_EMAIL", "owner"],
         ])("Should refuse a %s that is not one", (key, value) => {
             const parse = () => env.parse({ ...RUNTIME_ENV, [key]: value });
