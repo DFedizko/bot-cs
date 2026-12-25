@@ -5,7 +5,10 @@ import type { Currency } from "@/shared/model/currency/currency";
 import { isCurrency } from "@/shared/model/currency/is-currency";
 import { convertMockAccount } from "./convert-mock-account";
 import { convertMockWantedItem } from "./convert-mock-wanted-item";
+import { createMockAuthHandlers } from "./create-mock-auth-handlers";
 import { createMockCatalog } from "./create-mock-catalog";
+import { createMockSession } from "./create-mock-session";
+import type { MockSession } from "./create-mock-session";
 import { createMockWantedItems } from "./create-mock-wanted-items";
 import { editMockWantedItem } from "./edit-mock-wanted-item";
 import type { MockWantedItemChanges } from "./edit-mock-wanted-item";
@@ -32,6 +35,7 @@ export type MockBotApiData = {
     wantedItems?: Readonly<Record<string, ReadonlyArray<MockWantedItem>>>;
     catalog?: ReadonlyArray<MockCatalogItem>;
     tradeRecords?: ReadonlyArray<MockTradeRecord>;
+    session?: MockSession;
     latencyMs?: number;
 };
 
@@ -82,6 +86,7 @@ export function createMockBotApiHandlers(baseUrl: string, data: MockBotApiData =
     const findInCatalog = (name: string) => catalog.find(({ marketHashName }) => marketHashName === name);
 
     return [
+        ...createMockAuthHandlers(baseUrl, data.session ?? createMockSession(), wait),
         http.get("/accounts", async ({ query, response }) => {
             await wait();
             const currency = readCurrency(query.get("currency"));
