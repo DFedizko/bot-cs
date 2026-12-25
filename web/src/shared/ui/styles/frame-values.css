@@ -12,3 +12,16 @@
 @utility grid-cols-cards {
     grid-template-columns: repeat(auto-fill, minmax(calc(var(--spacing) * 52), 1fr));
 }
+
+@utility google-button {
+    display: inline-flex;
+    height: 40px;
+    align-items: center;
+    gap: 10px;
+    padding-inline: 11px;
+    border: 1px solid #8e918f;
+    border-radius: 4px;
+    background-color: #131314;
+    color: #e3e3e3;
+    line-height: 20px;
+}

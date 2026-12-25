@@ -1,6 +1,7 @@
 import { QueryClient } from "@tanstack/react-query";
 import { createMemoryHistory } from "@tanstack/react-router";
 import { render } from "@testing-library/react";
+import { createFakeExternalNavigator } from "@/__fakes__/create-fake-external-navigator";
 import { createFakeShortcutPlatform } from "@/__fakes__/create-fake-shortcut-platform";
 import { createFakeUserCalendar } from "@/__fakes__/create-fake-user-calendar";
 import { App } from "@/app/app";
@@ -10,7 +11,10 @@ import type { TestAppOptions } from "./test-app-options";
 import { TEST_BOT_API_URL } from "./test-bot-api-url";
 import { TEST_QUERY_OPTIONS } from "./test-query-options";
 
-export function renderApp(path: string, { shortcutModifier, calendar }: TestAppOptions = {}) {
+export function renderApp(
+    path: string,
+    { shortcutModifier, calendar, externalNavigator = createFakeExternalNavigator() }: TestAppOptions = {},
+) {
     const queryClient = new QueryClient({ defaultOptions: TEST_QUERY_OPTIONS });
     const httpClient = new HttpClientAxiosAdapter(TEST_BOT_API_URL);
     const history = createMemoryHistory({ initialEntries: [path] });
@@ -25,8 +29,10 @@ export function renderApp(path: string, { shortcutModifier, calendar }: TestAppO
                 httpClient={httpClient}
                 shortcutPlatform={shortcutPlatform}
                 userCalendar={userCalendar}
+                externalNavigator={externalNavigator}
             />,
         ),
         router,
+        queryClient,
     };
 }

@@ -8,7 +8,7 @@ import { mswServer } from "@/__setup__/msw-server";
 
 const MAIN_PATH = "/accounts/6528461/wanted-items";
 const DISABLED_PAGES = ["Auctions", "Settings"];
-const NAV_ITEMS = ["Dashboard", "Wanted items", "Auctions", "Trades", "Settings"];
+const NAV_ITEMS = ["Dashboard", "Wanted items", "Auctions", "Trades", "Settings", "Sign out"];
 const NAV_LISTS = ["Bot", "App"];
 const ADD = { name: "Add wanted item" };
 const TOGGLE = { name: "Toggle sidebar" };
