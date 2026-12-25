@@ -1,7 +1,7 @@
 # ADR-0011: Structured logs, read in a local Grafana
 
 - **Date:** 2026-12-21
-- **Status:** Accepted; its Docker section is superseded by [ADR-0012](0012-run-in-production-in-containers.md)
+- **Status:** Accepted; its Docker section is superseded by [ADR-0012](0012-run-in-production-in-containers.md), and its doubts about running on a server by [ADR-0015](0015-run-grafana-on-the-server-too.md)
 - **Deciders:** DFedizko
 
 ## Context

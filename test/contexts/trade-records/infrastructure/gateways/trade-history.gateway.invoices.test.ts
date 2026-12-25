@@ -23,6 +23,7 @@ import {
     MP7_PURCHASE_INVOICE_ID,
     pendingPurchaseTransaction,
     pendingSaleInvoice,
+    processingPurchase,
     purchaseTransaction,
     saleInvoice,
     tipTransaction,
@@ -76,6 +77,12 @@ describe("TradeHistoryGatewayCsgAdapter invoices", () => {
             const { syncedUntil } = await read(pendingSaleInvoice(SOLD_AT), tipTransaction(), creditTransaction());
 
             expect(syncedUntil).toBe(SOLD_AT);
+        });
+
+        it("Should not sync past a purchase still processing, nor count it as bought", async () => {
+            const { syncedUntil, purchases } = await read(processingPurchase(SOLD_AT), tipTransaction());
+
+            expect({ syncedUntil, purchases }).toEqual({ syncedUntil: SOLD_AT, purchases: [] });
         });
 
         it("Should not sync past a sale whose payment is still blocked", async () => {
@@ -153,6 +160,7 @@ describe("TradeHistoryGatewayCsgAdapter invoices", () => {
         it("Should know every status CSGOEmpire has shown, the pending ones too", async () => {
             const { unknownInvoices } = await read(
                 pendingPurchaseTransaction(SOLD_AT),
+                processingPurchase(SOLD_AT),
                 auctionWin(),
                 purchaseTransaction(),
                 ...declinedBids(),

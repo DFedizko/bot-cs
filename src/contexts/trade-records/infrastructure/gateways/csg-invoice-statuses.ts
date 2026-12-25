@@ -9,6 +9,7 @@ export type InvoiceTransaction = DepositInvoiceTransaction | WithdrawalInvoiceTr
 
 export class CsgInvoiceStatuses {
     private static readonly CREATED = 200;
+    private static readonly PROCESSING = 201;
     private static readonly AWAITING_REVERSAL_WINDOW = 205;
     static readonly COMPLETE = 300;
     static readonly DECLINED = 301;
@@ -19,6 +20,7 @@ export class CsgInvoiceStatuses {
     ];
     private static readonly PENDING: InvoiceStatus[] = [
         CsgInvoiceStatuses.CREATED,
+        CsgInvoiceStatuses.PROCESSING,
         CsgInvoiceStatuses.AWAITING_REVERSAL_WINDOW,
     ];
     private static readonly FINAL: InvoiceStatus[] = [
