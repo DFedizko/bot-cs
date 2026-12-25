@@ -171,7 +171,7 @@ describe("SteamTradeOffersAdapter", () => {
         await expect(outcome).rejects.toThrow(TIMED_OUT);
     });
 
-    it("Should say when steam refuses the accept because of a trade ban", async () => {
+    it("Should say when steam refuses the accept because the seller is banned", async () => {
         const session = container
             .get(STEAM_SESSIONS)
             .sessionFor({ accountName: "buyer", password: "", sharedSecret: "", identitySecret: "" });
@@ -179,7 +179,7 @@ describe("SteamTradeOffersAdapter", () => {
 
         const outcome = await container.get(STEAM_TRADE_OFFERS).accept(ACCOUNT_ID, OFFER_ID, TRADE_ID);
 
-        expect(outcome).toBe("trade_banned");
+        expect(outcome).toBe("seller_banned");
     });
 
     it("Should confirm a pending offer", async () => {

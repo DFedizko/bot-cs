@@ -102,7 +102,7 @@ export class DeliveryTracker {
         this.checking = true;
         this.checkStartedAt = this.deps.clock.now();
         try {
-            await this.deps.commandBus.dispatch(new AcceptDeliveryOfferCommand(this.delivery.tradeId));
+            await this.deps.commandBus.dispatch(new AcceptDeliveryOfferCommand(this.delivery.tradeId, this.deadline()));
             await this.tellReceipt();
             this.rateLimits = NO_RATE_LIMITS;
         } catch (error) {

@@ -1,20 +1,16 @@
 import { TradeRecordStatus } from "@/contexts/trade-records/domain/trade-record/trade-record-status";
 import {
-    STEAM_TEXTS,
     steamItemServerDown,
-    steamNewDevice,
     steamNoConnection,
     steamRateLimited,
     steamSocketClosed,
-    steamTargetCannotTrade,
-    steamTradeBan,
 } from "@/contexts/delivery/external/steam/network/__mocks__/steam-errors.mock";
 import {
     replyLost,
     serverError,
 } from "@/contexts/trading/shared/external/csgoempire/market/__mocks__/csg-failures.mock";
 import { DELIVERY_LOG_EVENTS } from "@/contexts/delivery/application/delivery.log-events";
-import { DAY, HOUR, LiveWorld, MINUTE, OUR_STEAM_ID, SECOND } from "./__builders__/live-world.builder";
+import { HOUR, LiveWorld, MINUTE, OUR_STEAM_ID, SECOND } from "./__builders__/live-world.builder";
 import { caseLot, LOT_ID, skinLot } from "./__builders__/lots.builder";
 import { buyNow, ourItems, sellerOffers, sellerSends, statusOf, steamItem } from "./__builders__/receiving.builder";
 
@@ -128,62 +124,6 @@ describe("Steam failures while receiving", () => {
         await world.pass(HOUR);
 
         await expectReceivedOnce();
-    });
-
-    it("Should stop accepting and raise an alert when the account has a trade ban", async () => {
-        await buyNow(world, skinLot());
-        world.steam.failures.failFor(DAY, ACCEPT, steamTradeBan());
-        sellerSends(world, skinLot());
-        await world.pass(10 * MINUTE);
-
-        expect(accepts()).toBe(1);
-        expect(world.alerts()).toHaveLength(1);
-    });
-
-    it("Should not dispute the seller nor alert again when a trade ban lasts past the deadline", async () => {
-        await buyNow(world, skinLot());
-        world.steam.failures.failFor(DAY, ACCEPT, steamTradeBan());
-        sellerSends(world, skinLot());
-        await world.pass(HOUR);
-
-        expect(world.market.purchases.disputes).toEqual([]);
-        expect(world.alerts()).toEqual([
-            expect.objectContaining({
-                level: "error",
-                event: DELIVERY_LOG_EVENTS.TRADE_BANNED,
-                fields: expect.objectContaining({
-                    accountId: world.account.id,
-                    tradeId: world.market.purchases.idOf(LOT_ID),
-                    itemName: skinLot().marketName,
-                    sellerSteamId: skinLot().sellerSteamId,
-                }),
-            }),
-        ]);
-    });
-
-    it("Should dispute neither of two identical copies when a trade ban stops both", async () => {
-        await buyNow(world, caseLot(), secondCase());
-        world.steam.failures.failFor(DAY, ACCEPT, steamTradeBan());
-        sellerSends(world, caseLot());
-        sellerSends(world, secondCase(), { gives: [steamItem(caseLot(), SWAPPED)] });
-        await world.pass(HOUR);
-
-        expect(world.market.purchases.disputes).toEqual([]);
-        expect(world.events(DELIVERY_LOG_EVENTS.TRADE_BANNED)).toHaveLength(2);
-    });
-
-    it.each([
-        { refusal: "the seller cannot trade", error: steamTargetCannotTrade },
-        { refusal: "our device is new", error: steamNewDevice },
-        { refusal: "a text only sounds like a trade ban", error: () => new Error(STEAM_TEXTS.tradeBan) },
-    ])("Should try again, with no trade ban alert, when $refusal", async ({ error }) => {
-        await buyNow(world, skinLot());
-        world.steam.failures.failNext(ACCEPT, error());
-        sellerSends(world, skinLot());
-        await world.pass(HOUR);
-
-        await expectReceivedOnce();
-        expect(world.alerts()).toEqual([]);
     });
 
     it("Should receive an offer that arrives after a restart and mark it once", async () => {

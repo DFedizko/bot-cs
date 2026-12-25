@@ -131,16 +131,13 @@ describe("Delivery", () => {
         });
     });
 
-    describe("stopAtTradeBan", () => {
-        it("Should fail the delivery, keep the refused offer and record why", () => {
+    describe("noteSellerBan", () => {
+        it("Should remember that the seller is banned and stay open to a dispute", () => {
             const subject = awaiting();
 
-            subject.stopAtTradeBan(OFFER_ID);
+            subject.noteSellerBan();
 
-            expect([subject.getStatus(), subject.holdsOffer(OFFER_ID)]).toEqual([DeliveryStatus.FAILED, true]);
-            expect(subject.pullDomainEvents().map(({ payload }) => payload)).toEqual([
-                { ...IDENTITY, offerId: OFFER_ID, reason: DeliveryFailureReason.TRADE_BAN },
-            ]);
+            expect([subject.isSellerBanned(), subject.canBeDisputed()]).toEqual([true, true]);
         });
     });
 

@@ -41,6 +41,7 @@ export class Delivery extends AggregateRoot<TradeId> {
     private arrivedOfferId?: string;
     private completedByMarket = false;
     private cancelledByMarket = false;
+    private sellerBanned = false;
 
     private constructor(
         id: TradeId,
@@ -170,6 +171,14 @@ export class Delivery extends AggregateRoot<TradeId> {
         this.acceptingOfferId = undefined;
     }
 
+    isSellerBanned(): boolean {
+        return this.sellerBanned;
+    }
+
+    noteSellerBan(): void {
+        this.sellerBanned = true;
+    }
+
     acceptOffer(offerId: string, needsConfirmation: boolean): void {
         this.moveTo(DeliveryStatus.OFFER_ACCEPTED);
         this.acceptedOfferId = offerId;
@@ -181,12 +190,6 @@ export class Delivery extends AggregateRoot<TradeId> {
         this.moveTo(DeliveryStatus.FAILED);
         this.acceptedOfferId = offerId;
         this.recordFailure(DeliveryFailureReason.TRADE_HOLD);
-    }
-
-    stopAtTradeBan(offerId: string): void {
-        this.moveTo(DeliveryStatus.FAILED);
-        this.acceptedOfferId = offerId;
-        this.recordFailure(DeliveryFailureReason.TRADE_BAN);
     }
 
     confirm(): void {

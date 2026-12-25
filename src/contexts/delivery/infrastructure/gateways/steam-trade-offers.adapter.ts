@@ -11,6 +11,8 @@ import {
 import type { OfferConfirmationGateway } from "../../application/confirm-trade-offer/offer-confirmation.gateway";
 import type { OfferCancellationGateway } from "../../application/cancel-trade-offer/offer-cancellation.gateway";
 import type { SteamCredentials } from "../../application/steam-credentials";
+import { AcceptRefusedError } from "../../application/accept-delivery-offer/errors/accept-refused.error";
+import { SteamAcceptFailure } from "../steam/steam-accept-failure";
 import type { SteamSessions } from "../steam/steam-sessions";
 import {
     STEAM_OFFER_STATE,
@@ -27,8 +29,6 @@ import type { SteamOfferCanceller } from "../steam/steam-offer-canceller";
 import type { SteamOfferConfirmer } from "../steam/steam-offer-confirmer";
 
 type SteamAcceptRoles = SteamOfferAcceptor & SteamOfferStateReader;
-
-const TRADE_BAN_CAUSE = "TradeBan";
 
 const OUTCOMES_BY_STATE: Partial<Record<SteamOfferState, AcceptOutcome>> = {
     [STEAM_OFFER_STATE.ACCEPTED]: ACCEPT_OUTCOME.ACCEPTED,
@@ -73,7 +73,7 @@ export class SteamTradeOffersAdapter
         try {
             return ACCEPT_OUTCOMES[await session.acceptOffer(offerId, { tradeId })];
         } catch (error) {
-            if (this.isTradeBan(error)) return ACCEPT_OUTCOME.TRADE_BANNED;
+            if (new SteamAcceptFailure(error).isSellerBan()) return ACCEPT_OUTCOME.SELLER_BANNED;
             return this.recoverAccept(session, offerId, error, tradeId);
         }
     }
@@ -88,10 +88,6 @@ export class SteamTradeOffersAdapter
         await session.confirmOffer(offerId);
     }
 
-    private isTradeBan(error: unknown): boolean {
-        return error instanceof Error && error.cause === TRADE_BAN_CAUSE;
-    }
-
     private async recoverAccept(
         session: SteamOfferStateReader,
         offerId: string,
@@ -99,8 +95,13 @@ export class SteamTradeOffersAdapter
         tradeId: number,
     ): Promise<AcceptOutcome> {
         const outcome = await this.readOutcome(session, offerId, tradeId);
-        if (!outcome) throw error;
+        if (!outcome) throw this.toRefusal(error);
         return outcome;
+    }
+
+    private toRefusal(error: unknown): unknown {
+        const failure = new SteamAcceptFailure(error);
+        return failure.isTemporary() ? error : new AcceptRefusedError(failure.describe(), error);
     }
 
     private async readOutcome(
