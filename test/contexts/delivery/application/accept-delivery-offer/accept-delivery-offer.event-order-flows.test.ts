@@ -109,3 +109,18 @@ describe.each(KINDS)("Receiving a bought $item.kind in a hard order", ({ item })
         expect(await acceptedOffers(container, [first])).toEqual([isExpected ? "11" : undefined]);
     });
 });
+
+describe("Receiving a bought skin after the seller cancelled a refused offer", () => {
+    it("Should accept the exact one sent next", async () => {
+        const purchase = purchaseOf(SKIN, FIRST_ASSET);
+        container = testContainer();
+        await givenPurchasesSent(container, [purchase]);
+        await learnPurchases(container, [purchase]);
+        await sendRounds(container, [[offerOf(SKIN, "10", SWAPPED_ASSET)]]);
+        steamOf(container).settle("10", STEAM_OFFER_STATE.CANCELED);
+
+        await sendRounds(container, [[offerOf(SKIN, "11", FIRST_ASSET)]]);
+
+        expect(await acceptedOffers(container, [purchase])).toEqual(["11"]);
+    });
+});

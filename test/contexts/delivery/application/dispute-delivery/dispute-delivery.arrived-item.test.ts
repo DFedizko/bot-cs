@@ -1,5 +1,6 @@
 import type { Container } from "inversify";
 import { testContainer } from "@/__builders__/test-container.builder";
+import { AcceptDeliveryOfferCommand } from "@/contexts/delivery/application/accept-delivery-offer/accept-delivery-offer.command";
 import { DisputeDeliveryCommand } from "@/contexts/delivery/application/dispute-delivery/dispute-delivery.command";
 import type { Delivery } from "@/contexts/delivery/domain/delivery/delivery";
 import { TRADE_ID } from "@/contexts/delivery/domain/__builders__/delivery.builder";
@@ -9,14 +10,15 @@ import {
     OTHER_STEAM_ID,
 } from "@/contexts/delivery/domain/__builders__/received-offer.builder";
 import {
+    ACCEPT_OFFER_HANDLER,
     CSG_DELIVERY_HTTP,
     DISPUTE_DELIVERY_HANDLER,
     RECEIVED_OFFERS_GATEWAY,
 } from "@/contexts/delivery/external/di/delivery.identifiers";
 import { STEAM_OFFER_STATE, type SteamTradeOffer } from "@/contexts/delivery/infrastructure/steam/steam-trade-offer";
-import { fakeClock } from "../../__builders__/tracking.builder";
+import { fakeClock, flushChecks } from "../../__builders__/tracking.builder";
 import { steamEconItem, steamTradeOffer } from "../../external/steam/__mocks__/steam-trade-offer.mock";
-import { givenDelivery } from "../__builders__/delivery-scenario.builder";
+import { givenDelivery, steamSession } from "../__builders__/delivery-scenario.builder";
 
 const STEAM_DOWN = "ECONNRESET";
 const TWO_DAYS_MS = 172_800_000;
@@ -53,6 +55,21 @@ describe("DisputeDeliveryCommandHandler when the item may have arrived", () => {
         const disputeSpy = spyOnDispute();
 
         await dispute(container);
+
+        expect(disputeSpy).not.toHaveBeenCalled();
+    });
+
+    it("Should not dispute a purchase whose offer is being accepted", async () => {
+        await givenDelivery(container);
+        const reply = Promise.withResolvers<"accepted">();
+        jest.spyOn(steamSession(container), "acceptOffer").mockReturnValue(reply.promise);
+        const accepting = container.get(ACCEPT_OFFER_HANDLER).handle(new AcceptDeliveryOfferCommand(TRADE_ID));
+        await flushChecks();
+        const disputeSpy = spyOnDispute();
+
+        await dispute(container);
+        reply.resolve("accepted");
+        await accepting;
 
         expect(disputeSpy).not.toHaveBeenCalled();
     });

@@ -1,5 +1,8 @@
 import type { Container } from "inversify";
 import { ASYNC_EVENT_BUS, ASYNC_EVENT_LISTENER } from "@/packages/external/di/packages.identifiers";
+import { PurchaseOutcome } from "@/contexts/shared-kernel/events/purchase-outcome";
+import { EndPurchaseCommand } from "@/contexts/delivery/application/end-purchase/end-purchase.command";
+import { StopDeliveryTrackingCommand } from "@/contexts/delivery/application/stop-delivery-tracking/stop-delivery-tracking.command";
 import { StartDeliveryCommand } from "@/contexts/delivery/application/start-delivery/start-delivery.command";
 import { TrackDeliveryCommand } from "@/contexts/delivery/application/track-delivery/track-delivery.command";
 import type { Delivery } from "@/contexts/delivery/domain/delivery/delivery";
@@ -13,6 +16,8 @@ import {
 import {
     CSG_DELIVERY_HTTP,
     DELIVERY_REPOSITORY,
+    END_PURCHASE_HANDLER,
+    STOP_TRACKING_HANDLER,
     START_DELIVERY_HANDLER,
     STEAM_SESSIONS,
     TRACK_DELIVERY_HANDLER,
@@ -34,6 +39,7 @@ import {
 } from "../../__builders__/tracking.builder";
 import { STEAM_ACCOUNT_NAME, steamSession } from "./delivery-scenario.builder";
 
+const PRICE_CENTS = 700;
 const TRADE_WINDOW_MS = 1_800_000;
 const STEAM_ACCOUNTS: Record<number, string> = {
     [ACCOUNT_ID]: STEAM_ACCOUNT_NAME,
@@ -91,7 +97,9 @@ export const givenPurchasesSent = async (
 ): Promise<void> => {
     const withdrawals = purchases.map(({ tradeId }) => sentWithdrawal({ id: tradeId, tradeoffer_id: tradeId }));
     container.rebind(CSG_DELIVERY_HTTP).toConstantValue(new CsgDeliveryHttpFakeAdapter(withdrawals));
-    container.rebind(STEAM_SESSIONS).toConstantValue(new SteamSessionsFakeAdapter([], steam));
+    container
+        .rebind(STEAM_SESSIONS)
+        .toConstantValue(new SteamSessionsFakeAdapter([], { ...steam, now: () => fakeClock(container).now() }));
     await listenToEvents(container);
 };
 
@@ -109,6 +117,30 @@ export const learnPurchases = async (container: Container, purchases: readonly P
         (previous, purchase) => previous.then(() => trackPurchase(container, purchase)),
         Promise.resolve(),
     );
+    await flushChecks();
+};
+
+export const endPurchase = async (
+    container: Container,
+    { tradeId, accountId, marketName }: Purchase,
+    outcome: PurchaseOutcome,
+): Promise<void> => {
+    const purchase = {
+        accountId,
+        purchaseId: tradeId,
+        depositId: tradeId,
+        marketHashName: marketName,
+        valueCents: PRICE_CENTS,
+        recommendedCents: null,
+        wearFloat: null,
+        outcome,
+        boughtAt: null,
+        endedAt: null,
+    };
+    await container.get(END_PURCHASE_HANDLER).handle(new EndPurchaseCommand(purchase, outcome));
+    await container
+        .get(STOP_TRACKING_HANDLER)
+        .handle(new StopDeliveryTrackingCommand({ tradeId, accountId, reason: outcome }));
     await flushChecks();
 };
 

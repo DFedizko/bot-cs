@@ -22,7 +22,6 @@ type AskSteam = (offerId: string) => Promise<AcceptOutcome | undefined>;
 type CheckedOffer = { offer: ReceivedOffer; verdict: OfferVerdict };
 
 export class AcceptDeliveryOfferCommandHandler implements CommandHandler<AcceptDeliveryOfferCommand> {
-    private readonly accepting = new Set<string>();
     private readonly unanswered = new Map<number, ReceivedOffer>();
 
     constructor(
@@ -58,13 +57,14 @@ export class AcceptDeliveryOfferCommandHandler implements CommandHandler<AcceptD
         const purchases = await this.repository.findByAccount(delivery.getAccountId());
         const matcher = OfferMatcher.forDelivery(delivery, purchases);
         if (await this.settleUnanswered(delivery, matcher, checked)) return;
-        const free = this.findFree(delivery, matcher, checked);
+        const passing = checked.filter(({ verdict }) => verdict.isAccepted()).map(({ offer }) => offer);
+        const free = this.findFree(delivery, matcher, passing);
         this.logger.debug(DELIVERY_LOG_EVENTS.OFFERS_CHECKED, {
             tradeId: delivery.getTradeId(),
             receivedOffers: checked.length,
             matchingOffers: free.length,
         });
-        const chosen = matcher.choose(free);
+        const chosen = matcher.choose(free, passing);
         if (!chosen) return this.reportNoMatch(delivery, free.length, checked.length);
         await this.acceptOffer(delivery, chosen);
     }
@@ -120,13 +120,9 @@ export class AcceptDeliveryOfferCommandHandler implements CommandHandler<AcceptD
         const offer = this.unanswered.get(delivery.getTradeId());
         if (!offer) return false;
         const isStillOpen = checked.some((listed) => listed.offer.getId() === offer.getId());
-        if (!isStillOpen && !this.isTaken(matcher, offer)) return this.recoverOffer(delivery, offer);
+        if (!isStillOpen && !matcher.isReserved(offer)) return this.recoverOffer(delivery, offer);
         this.unanswered.delete(delivery.getTradeId());
         return false;
-    }
-
-    private isTaken(matcher: OfferMatcher, offer: ReceivedOffer): boolean {
-        return this.accepting.has(offer.getId()) || matcher.isReserved(offer);
     }
 
     private recoverOffer(delivery: Delivery, offer: ReceivedOffer): Promise<boolean> {
@@ -135,11 +131,11 @@ export class AcceptDeliveryOfferCommandHandler implements CommandHandler<AcceptD
         );
     }
 
-    private findFree(delivery: Delivery, matcher: OfferMatcher, checked: CheckedOffer[]): ReceivedOffer[] {
-        const passing = checked.filter(({ verdict }) => verdict.isAccepted()).map(({ offer }) => offer);
-        const taken = passing.filter((offer) => this.isTaken(matcher, offer));
-        taken.forEach((offer) => this.logReserved(delivery, offer));
-        return passing.filter((offer) => !taken.includes(offer));
+    private findFree(delivery: Delivery, matcher: OfferMatcher, passing: ReceivedOffer[]): ReceivedOffer[] {
+        passing
+            .filter((offer) => matcher.isReserved(offer))
+            .forEach((reserved) => this.logReserved(delivery, reserved));
+        return passing.filter((offer) => !matcher.isReserved(offer));
     }
 
     private logReserved(delivery: Delivery, offer: ReceivedOffer): void {
@@ -171,7 +167,7 @@ export class AcceptDeliveryOfferCommandHandler implements CommandHandler<AcceptD
     }
 
     private async takeOffer(delivery: Delivery, offer: ReceivedOffer, ask: AskSteam): Promise<boolean> {
-        this.accepting.add(offer.getId());
+        delivery.startAccepting(offer.getId());
         this.unanswered.set(delivery.getTradeId(), offer);
         try {
             const outcome = await ask(offer.getId());
@@ -181,7 +177,7 @@ export class AcceptDeliveryOfferCommandHandler implements CommandHandler<AcceptD
             await this.announceAccepted(delivery, offer, outcome);
             return true;
         } finally {
-            this.accepting.delete(offer.getId());
+            delivery.stopAccepting();
         }
     }
 

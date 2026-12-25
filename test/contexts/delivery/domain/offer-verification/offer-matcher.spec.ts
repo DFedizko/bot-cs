@@ -18,7 +18,7 @@ const mine = casePurchase(TRADE_ID, ASSET_ID);
 const theirs = casePurchase(TRADE_ID + 1, OTHER_ASSET_ID);
 const [firstCopy, secondCopy, thirdCopy] = SWAPPED_ASSETS.map((assetId, index) => caseOffer(`${index + 1}`, assetId));
 const chosenId = (purchases: Delivery[], offers: ReceivedOffer[]) =>
-    OfferMatcher.forDelivery(mine, purchases).choose(offers)?.getId();
+    OfferMatcher.forDelivery(mine, purchases).choose(offers, offers)?.getId();
 
 describe("OfferMatcher", () => {
     describe("choose", () => {

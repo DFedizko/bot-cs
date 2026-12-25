@@ -107,6 +107,13 @@ const SCENARIOS: Scenario[] = [
         forSkin: [NONE, NONE],
     },
     {
+        scenario: "two purchases, the second one's exact offer and two swapped ones",
+        assets: TWO,
+        rounds: (item) => [[exactSecond(item), swapped(item), otherSwapped(item)]],
+        forCase: [NONE, "12"],
+        forSkin: [NONE, "12"],
+    },
+    {
         scenario: "three purchases, only two swapped offers so far",
         assets: THREE,
         rounds: (item) => [[swapped(item), otherSwapped(item)]],

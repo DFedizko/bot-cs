@@ -111,8 +111,9 @@ export class DeliveryTrackingModule extends ContainerModule {
             .inSingletonScope();
         bind(END_PURCHASE_HANDLER)
             .toResolvedValue(
-                (bus: EventBus, logger: Logger) => new EndPurchaseCommandHandler(bus, logger),
-                [ASYNC_EVENT_BUS, LOGGER],
+                (repo: DeliveryRepository, bus: EventBus, logger: Logger) =>
+                    new EndPurchaseCommandHandler(repo, bus, logger),
+                [DELIVERY_REPOSITORY, ASYNC_EVENT_BUS, LOGGER],
             )
             .inSingletonScope();
         bind(STOP_TRACKING_HANDLER)

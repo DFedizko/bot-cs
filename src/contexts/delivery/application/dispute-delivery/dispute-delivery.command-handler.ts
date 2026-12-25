@@ -56,9 +56,9 @@ export class DisputeDeliveryCommandHandler implements CommandHandler<DisputeDeli
         const accepted = await this.receivedOffers.listAcceptedSince(accountId, this.clock.now() - ARRIVAL_WINDOW_MS);
         const matcher = OfferMatcher.forDelivery(delivery, await this.repository.findByAccount(accountId));
         const policy = OfferVerificationPolicy.forArrivedItem(delivery);
-        return accepted
-            .map((dto) => ReceivedOffer.create(dto))
-            .find((offer) => policy.verify(offer).isAccepted() && !matcher.isReserved(offer));
+        return matcher.findArrived(
+            accepted.map((dto) => ReceivedOffer.create(dto)).filter((offer) => policy.verify(offer).isAccepted()),
+        );
     }
 
     private logArrived(delivery: Delivery, offer: ReceivedOffer, { deadline }: DisputeDeliveryCommand): void {

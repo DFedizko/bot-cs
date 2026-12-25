@@ -17,20 +17,54 @@ export class OfferMatcher {
     }
 
     isReserved(offer: ReceivedOffer): boolean {
-        if (this.others.some((other) => other.getAcceptedOfferId() === offer.getId())) return true;
-        if (offer.carriesAssetOf(this.delivery.getExpectedItem())) return false;
-        return this.others.some((other) => other.canTakeOffers() && offer.carriesAssetOf(other.getExpectedItem()));
+        return (
+            this.isHeldByOther(offer) ||
+            this.isExactFor(
+                this.others.filter((other) => other.isOpen()),
+                offer,
+            )
+        );
     }
 
-    choose(offers: readonly ReceivedOffer[]): ReceivedOffer | undefined {
-        const exact = offers.filter((offer) => offer.carriesAssetOf(this.delivery.getExpectedItem()));
+    choose(free: readonly ReceivedOffer[], passing: readonly ReceivedOffer[]): ReceivedOffer | undefined {
+        const exact = free.filter((offer) => this.isExact(offer));
         if (exact.length > 0) return exact.length === SINGLE_MATCH ? exact[0] : undefined;
-        return offers.length <= this.countSamePurchases() ? this.findOldest(offers) : undefined;
+        return free.length <= this.countRivals(passing) + 1 ? this.findOldest(free) : undefined;
     }
 
-    private countSamePurchases(): number {
-        const same = this.others.filter((other) => other.canTakeOffers() && other.isSamePurchaseAs(this.delivery));
-        return same.length + 1;
+    findArrived(accepted: readonly ReceivedOffer[]): ReceivedOffer | undefined {
+        const owners = this.others.filter((other) => other.mayOwnArrivedItem());
+        const unclaimed = accepted.filter((offer) => !this.isHeldByOther(offer) && !this.isExactFor(owners, offer));
+        const exact = unclaimed.find((offer) => this.isExact(offer));
+        return exact ?? unclaimed.at(this.countCompleted(accepted));
+    }
+
+    private isHeldByOther(offer: ReceivedOffer): boolean {
+        return this.others.some((other) => other.holdsOffer(offer.getId()));
+    }
+
+    private isExact(offer: ReceivedOffer): boolean {
+        return offer.carriesAssetOf(this.delivery.getExpectedItem());
+    }
+
+    private isExactFor(owners: readonly Delivery[], offer: ReceivedOffer): boolean {
+        return !this.isExact(offer) && owners.some((owner) => offer.carriesAssetOf(owner.getExpectedItem()));
+    }
+
+    private countRivals(passing: readonly ReceivedOffer[]): number {
+        const rivals = this.others.filter((other) => other.isOpen() && !other.isAcceptingOffer());
+        return this.countWithoutExact(rivals, passing);
+    }
+
+    private countCompleted(accepted: readonly ReceivedOffer[]): number {
+        const completed = this.others.filter((other) => other.wasCompletedWithoutUs());
+        return this.countWithoutExact(completed, accepted);
+    }
+
+    private countWithoutExact(purchases: readonly Delivery[], offers: readonly ReceivedOffer[]): number {
+        return purchases
+            .filter((purchase) => purchase.isSamePurchaseAs(this.delivery))
+            .filter((purchase) => !offers.some((offer) => offer.carriesAssetOf(purchase.getExpectedItem()))).length;
     }
 
     private findOldest(offers: readonly ReceivedOffer[]): ReceivedOffer | undefined {
