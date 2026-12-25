@@ -76,6 +76,7 @@ describe("AccountPage, session", () => {
 
         expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't sign out");
         expect(screen.getByRole("button", { name: "Try to sign out again" })).toBeEnabled();
+        expect(screen.getByRole("button", { name: "Try to sign out again" })).toHaveFocus();
         expect(router.state.location.pathname).toBe(TRADES_PATH);
     });
 });

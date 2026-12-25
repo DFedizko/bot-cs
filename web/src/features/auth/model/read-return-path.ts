@@ -1,4 +1,4 @@
-export const HOME_PATH = "/";
+import { HOME_PATH } from "./home-path";
 
 const ANY_ORIGIN = "https://app.invalid";
 const SIGN_IN_PATH = /^\/sign-in\/?$/;

@@ -10,7 +10,7 @@ export function AppMark({ className, ...props }: ComponentProps<"span">) {
             className={cn("grid shrink-0 place-items-center bg-primary text-primary-foreground", className)}
             {...props}
         >
-            <Crosshair aria-hidden className="size-2/3" strokeWidth={MARK_STROKE} />
+            <Crosshair aria-hidden className="size-5/7" strokeWidth={MARK_STROKE} />
         </span>
     );
 }

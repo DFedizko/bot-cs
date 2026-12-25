@@ -6,12 +6,12 @@ import { APP_SIDEBAR_NAV_BUTTON } from "./app-sidebar-nav-button";
 type AppSidebarActionProps = {
     label: string;
     alert?: string;
-    disabled?: boolean;
+    isBusy: boolean;
     onClick: () => void;
     children: ReactNode;
 };
 
-export function AppSidebarAction({ label, alert, disabled, onClick, children }: AppSidebarActionProps) {
+export function AppSidebarAction({ label, alert, isBusy, onClick, children }: AppSidebarActionProps) {
     return (
         <SidebarMenuItem>
             {alert && (
@@ -20,7 +20,7 @@ export function AppSidebarAction({ label, alert, disabled, onClick, children }: 
                 </p>
             )}
             <SidebarMenuButton
-                disabled={disabled}
+                aria-disabled={isBusy}
                 tooltip={label}
                 aria-label={label}
                 onClick={onClick}

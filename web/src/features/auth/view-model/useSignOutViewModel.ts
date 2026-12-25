@@ -5,5 +5,10 @@ export type SignOutViewModel = { isSigningOut: boolean; hasFailed: boolean; sign
 
 export function useSignOutViewModel(): SignOutViewModel {
     const { isPending, isError, mutate } = useSignOutMutation(useSessionService());
-    return { isSigningOut: isPending, hasFailed: isError, signOut: () => mutate() };
+
+    const signOut = () => {
+        if (!isPending) mutate();
+    };
+
+    return { isSigningOut: isPending, hasFailed: isError, signOut };
 }

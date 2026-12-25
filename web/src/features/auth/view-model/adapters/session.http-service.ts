@@ -8,18 +8,27 @@ type SignInBody = paths["/auth/sign-in"]["post"]["responses"][200]["content"]["a
 const SESSION_PATH = "/auth/session";
 const SIGN_IN_PATH = "/auth/sign-in";
 const SIGN_OUT_PATH = "/auth/sign-out";
+const CHECK_LIMIT_MS = 8000;
 
 export class SessionHttpService implements SessionService {
-    constructor(private readonly http: HttpClient) {}
+    constructor(
+        private readonly http: HttpClient,
+        private readonly checkLimitMs = CHECK_LIMIT_MS,
+    ) {}
 
     async isSignedIn(): Promise<boolean> {
         try {
-            await this.http.get(SESSION_PATH);
+            await Promise.race([this.http.get(SESSION_PATH), this.failAtLimit()]);
             return true;
         } catch (error: unknown) {
             if (error instanceof HttpError && error.status === HttpError.UNAUTHENTICATED) return false;
             throw error;
         }
+    }
+
+    private failAtLimit(): Promise<never> {
+        const tooSlow = new HttpError({ code: HttpError.NETWORK_ERROR, message: "The bot took too long to answer" });
+        return new Promise((_resolve, reject) => setTimeout(() => reject(tooSlow), this.checkLimitMs));
     }
 
     async startSignIn(returnTo: string): Promise<string> {

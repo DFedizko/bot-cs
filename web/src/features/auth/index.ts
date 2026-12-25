@@ -1,4 +1,5 @@
-export { DEFAULT_SIGN_IN_SEARCH, validateSignInSearch } from "./model/validate-sign-in-search";
+export { DEFAULT_SIGN_IN_SEARCH } from "./model/default-sign-in-search";
+export { validateSignInSearch } from "./model/validate-sign-in-search";
 export type { RawSignInSearch } from "./model/validate-sign-in-search";
 export { SignInScreen } from "./sign-in.screen";
 export { SignOutScreen } from "./sign-out.screen";

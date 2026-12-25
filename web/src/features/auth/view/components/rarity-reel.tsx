@@ -3,7 +3,7 @@ import { AppMark } from "@/shared/ui/components/app-mark";
 
 type RarityReelProps = { isSpinning: boolean };
 
-const LAPS = [1, 2, 3];
+const LAPS = [1, 2, 3, 4, 5];
 const LAP = [
     "rarity-tile-milspec",
     "rarity-tile-industrial",
