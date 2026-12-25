@@ -47,3 +47,4 @@ This folder records the significant architecture decisions of the bot (`src/`), 
 | [0011](0011-structured-logs-read-in-a-local-grafana.md)       | Structured logs, read in a local Grafana               | 2026-12-21 | Superseded by ADR-0012 for Docker       |
 | [0012](0012-run-in-production-in-containers.md)               | Run in production in containers                        | 2026-12-23 | Accepted                                |
 | [0013](0013-deploy-from-main-with-github-actions.md)          | Deploy from main with GitHub Actions                   | 2026-12-24 | Accepted                                |
+| [0014](0014-sign-in-with-google-using-better-auth.md)         | Sign in with Google, using Better Auth                 | 2026-12-25 | Accepted                                |
