@@ -53,7 +53,8 @@ export class AcceptDeliveryOfferCommandHandler implements CommandHandler<AcceptD
         checked
             .filter(({ verdict }) => !verdict.isAccepted())
             .forEach((rejected) => this.logRejection(delivery, rejected));
-        const matching = this.findMatching(delivery, checked);
+        const waiting = await this.repository.findTakingOffers(delivery.getAccountId());
+        const matching = this.findMatching(delivery, checked, waiting);
         this.logger.debug(DELIVERY_LOG_EVENTS.OFFERS_CHECKED, {
             tradeId: delivery.getTradeId(),
             receivedOffers: checked.length,
@@ -106,17 +107,31 @@ export class AcceptDeliveryOfferCommandHandler implements CommandHandler<AcceptD
         return `${item.assetId}@${item.appId}`;
     }
 
-    private findMatching(delivery: Delivery, checked: CheckedOffer[]): ReceivedOffer[] {
-        const free = checked
-            .filter(({ offer, verdict }) => verdict.isAccepted() && !this.isTakenByOther(delivery, offer))
-            .map(({ offer }) => offer);
+    private findMatching(delivery: Delivery, checked: CheckedOffer[], waiting: Delivery[]): ReceivedOffer[] {
+        const passing = checked.filter(({ verdict }) => verdict.isAccepted()).map(({ offer }) => offer);
+        const reserved = passing.filter((offer) => this.isReserved(delivery, offer, waiting));
+        reserved.forEach((offer) => this.logReserved(delivery, offer));
+        const free = passing.filter((offer) => !reserved.includes(offer));
         const exact = free.filter((offer) => offer.carriesAssetOf(delivery.getExpectedItem()));
         return exact.length > 0 ? exact : free;
+    }
+
+    private isReserved(delivery: Delivery, offer: ReceivedOffer, waiting: Delivery[]): boolean {
+        if (this.isTakenByOther(delivery, offer)) return true;
+        if (offer.carriesAssetOf(delivery.getExpectedItem())) return false;
+        return waiting.some((other) => offer.carriesAssetOf(other.getExpectedItem()));
     }
 
     private isTakenByOther(delivery: Delivery, offer: ReceivedOffer): boolean {
         const takenBy = this.takenOffers.get(offer.getId());
         return takenBy !== undefined && takenBy !== delivery.getTradeId();
+    }
+
+    private logReserved(delivery: Delivery, offer: ReceivedOffer): void {
+        this.logger.debug(DELIVERY_LOG_EVENTS.OFFER_RESERVED, {
+            tradeId: delivery.getTradeId(),
+            tradeOfferId: offer.getId(),
+        });
     }
 
     private async reportNoMatch(delivery: Delivery, matchingOffers: number, receivedOffers: number): Promise<void> {
@@ -136,8 +151,7 @@ export class AcceptDeliveryOfferCommandHandler implements CommandHandler<AcceptD
 
     private async acceptOffer(delivery: Delivery, offer: ReceivedOffer): Promise<void> {
         const offerId = offer.getId();
-        this.takenOffers.set(offerId, delivery.getTradeId());
-        const outcome = await this.offerAcceptance.accept(delivery.getAccountId(), offerId, delivery.getTradeId());
+        const outcome = await this.takeOffer(delivery, offerId);
         this.recordOutcome(delivery, offerId, outcome);
         await this.repository.save(delivery);
         await this.eventBus.publish(delivery.pullDomainEvents());
@@ -151,6 +165,16 @@ export class AcceptDeliveryOfferCommandHandler implements CommandHandler<AcceptD
             receivedItem: this.describeItem(offer.getItemsToReceive()[0]),
             expectedItem: this.describeItem(delivery.getExpectedItem().toPrimitives()),
         });
+    }
+
+    private async takeOffer(delivery: Delivery, offerId: string): Promise<AcceptOutcome> {
+        this.takenOffers.set(offerId, delivery.getTradeId());
+        try {
+            return await this.offerAcceptance.accept(delivery.getAccountId(), offerId, delivery.getTradeId());
+        } catch (error) {
+            this.takenOffers.delete(offerId);
+            throw error;
+        }
     }
 
     private recordOutcome(delivery: Delivery, offerId: string, outcome: AcceptOutcome): void {

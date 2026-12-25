@@ -135,29 +135,43 @@ describe("AcceptDeliveryOfferCommandHandler with identical copies", () => {
             expect(acceptSpy).toHaveBeenCalledTimes(1);
         });
 
-        it("Should give the second purchase a copy when the first took its exact offer", async () => {
-            await givenDelivery(container, {
-                tracked: boughtCase(),
-                offers: [copyOffer(), exactOffer()],
-                steam: { confirmationRequired: true },
-            });
+        it("Should leave an offer to the purchase it carries the exact asset of", async () => {
+            const first = await givenDelivery(container, { tracked: boughtCase(), offers: [copyOffer()] });
             const second = await givenAnotherCase(container);
-            jest.spyOn(steamSession(container), "getReceivedActiveOffers").mockResolvedValueOnce([copyOffer()]);
             await acceptOfferOf(container);
 
             await acceptOfferOf(container, OTHER_TRADE_ID);
 
-            expect(second.getAcceptedOfferId()).toBe(OFFER_ID);
+            expect([first, second].map((purchase) => purchase.getAcceptedOfferId())).toEqual([
+                undefined,
+                OTHER_OFFER_ID,
+            ]);
         });
 
-        it("Should let the same purchase try again after steam failed its accept", async () => {
-            const tracked = await givenDelivery(container, { tracked: boughtCase(), offers: [copyOffer()] });
-            jest.spyOn(steamSession(container), "acceptOffer").mockRejectedValueOnce(new Error("ETIMEDOUT"));
-            await acceptOfferOf(container).catch(() => {});
+        it("Should log the offer it left to the other purchase", async () => {
+            await givenDelivery(container, { tracked: boughtCase(), offers: [copyOffer()] });
+            await givenAnotherCase(container);
 
             await acceptOfferOf(container);
 
-            expect(tracked.getAcceptedOfferId()).toBe(OTHER_OFFER_ID);
+            expect(logged(container).entriesOf(DELIVERY_LOG_EVENTS.OFFER_RESERVED)).toEqual([
+                {
+                    level: "debug",
+                    event: DELIVERY_LOG_EVENTS.OFFER_RESERVED,
+                    fields: { tradeId: TRADE_ID, tradeOfferId: OTHER_OFFER_ID },
+                },
+            ]);
+        });
+
+        it("Should leave an offer to the other purchase after steam failed the first one's accept", async () => {
+            await givenDelivery(container, { tracked: boughtCase(), offers: [copyOffer(THIRD_ASSET_ID)] });
+            const second = await givenAnotherCase(container);
+            jest.spyOn(steamSession(container), "acceptOffer").mockRejectedValueOnce(new Error("ETIMEDOUT"));
+            await acceptOfferOf(container).catch(() => {});
+
+            await acceptOfferOf(container, OTHER_TRADE_ID);
+
+            expect(second.getAcceptedOfferId()).toBe(OTHER_OFFER_ID);
         });
     });
 });

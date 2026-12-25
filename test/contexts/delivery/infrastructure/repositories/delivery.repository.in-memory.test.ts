@@ -3,9 +3,13 @@ import { testContainer } from "@/__builders__/test-container.builder";
 import { DELIVERY_REPOSITORY } from "@/contexts/delivery/external/di/delivery.identifiers";
 import { TradeId } from "@/contexts/delivery/domain/delivery/trade-id";
 import { DeliveryNotFoundError } from "@/contexts/delivery/domain/delivery/errors/delivery-not-found.error";
-import { delivery, TRADE_ID } from "../../domain/__builders__/delivery.builder";
+import { ACCOUNT_ID, acceptedDelivery, delivery, TRADE_ID } from "../../domain/__builders__/delivery.builder";
 
 const UNKNOWN_TRADE_ID = 1;
+const OTHER_TRADE_ID = TRADE_ID + 1;
+const THIRD_TRADE_ID = TRADE_ID + 2;
+const OTHER_ACCOUNT_ID = ACCOUNT_ID + 1;
+const OFFER_ID = "6745123987";
 
 let container: Container;
 
@@ -47,6 +51,20 @@ describe("DeliveryRepositoryInMemory", () => {
             const found = await container.get(DELIVERY_REPOSITORY).findByTradeId(new TradeId(UNKNOWN_TRADE_ID));
 
             expect(found).toBeUndefined();
+        });
+    });
+
+    describe("findTakingOffers", () => {
+        it("Should find only the account's deliveries that still take offers", async () => {
+            const repository = container.get(DELIVERY_REPOSITORY);
+            const waiting = delivery({ tradeId: OTHER_TRADE_ID });
+            await repository.save(acceptedDelivery(OFFER_ID, false));
+            await repository.save(waiting);
+            await repository.save(delivery({ tradeId: THIRD_TRADE_ID, accountId: OTHER_ACCOUNT_ID }));
+
+            const found = await repository.findTakingOffers(ACCOUNT_ID);
+
+            expect(found).toEqual([waiting]);
         });
     });
 });

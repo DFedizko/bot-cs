@@ -14,6 +14,7 @@ export const DELIVERY_LOG_EVENTS = {
     DISPUTE_FAILED: "delivery.dispute_failed",
     OFFER_ACCEPTED: "delivery.offer_accepted",
     OFFER_REJECTED: "delivery.offer_rejected",
+    OFFER_RESERVED: "delivery.offer_reserved",
     NO_SINGLE_MATCH: "delivery.no_single_match",
     NOTHING_TO_ACCEPT: "delivery.nothing_to_accept",
     OFFER_CONFIRMED: "delivery.offer_confirmed",
