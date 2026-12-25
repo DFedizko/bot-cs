@@ -1,7 +1,7 @@
 import { TradeUrlPartner } from "@/contexts/trading/deposit/application/trade-url-partner";
 
-const TRADE_URL = "https://steamcommunity.com/tradeoffer/new/?partner=1903532313&token=REDACTED";
-const PARTNER_STEAM_ID = "76561199863798041";
+const TRADE_URL = "https://steamcommunity.com/tradeoffer/new/?partner=1900000001&token=REDACTED";
+const PARTNER_STEAM_ID = "76561199860265729";
 
 describe("TradeUrlPartner", () => {
     it("Should turn the trade URL's partner into the buyer's Steam id", () => {
