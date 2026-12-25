@@ -6,9 +6,9 @@ import { ItemWithdrawnEvent } from "@/contexts/trading/bidding/application/withd
 import { PurchaseAttemptKind } from "@/contexts/shared-kernel/events/purchase-attempt-kind";
 import { PurchaseAttemptedEvent } from "@/contexts/shared-kernel/events/purchase-attempted.event";
 
-const DEPOSIT_ID = 370950022;
-const ACCOUNT_ID = 7170787;
-const PURCHASE_ID = 31356600;
+const DEPOSIT_ID = 370000022;
+const ACCOUNT_ID = 7100001;
+const PURCHASE_ID = 31000600;
 const TRADE_OFFER_ID = 298883412;
 const VALUE = 4024;
 
