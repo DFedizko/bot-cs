@@ -15,6 +15,10 @@ const BACKOFF_FACTOR = 2;
 export class SteamRetry {
     constructor(private readonly options: SteamRetryOptions) {}
 
+    once(): SteamRetry {
+        return new SteamRetry({ ...this.options, maxAttempts: FIRST_ATTEMPT });
+    }
+
     run<T>(action: () => Promise<T>, onRetry: SteamRetryListener = () => {}): Promise<T> {
         return this.attempt(action, onRetry, FIRST_ATTEMPT);
     }

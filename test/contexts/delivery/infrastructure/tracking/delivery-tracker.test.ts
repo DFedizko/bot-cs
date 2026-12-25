@@ -19,7 +19,7 @@ import {
 } from "../../__builders__/tracking.builder";
 
 const RATE_LIMITED = new Error("HTTP error 429 Too Many Requests");
-const LAST_CHANCE_MS = 90_000;
+const LAST_CHANCE_MS = 180_000;
 const CONCURRENT_TICKS = 2;
 
 let container: Container;

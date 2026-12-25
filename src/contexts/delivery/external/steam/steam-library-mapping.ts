@@ -10,6 +10,7 @@ export const mapLibraryItem = (item: SteamLibraryItem): SteamEconItem => ({
     amount: item.amount,
     name: item.name,
     market_hash_name: item.market_hash_name,
+    commodity: item.commodity === true,
 });
 
 export const mapLibraryOffer = (offer: SteamLibraryOffer): SteamTradeOffer => ({

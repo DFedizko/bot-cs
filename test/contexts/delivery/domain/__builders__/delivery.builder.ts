@@ -6,6 +6,7 @@ export const TRADE_OFFER_ID = 298883412;
 export const ACCOUNT_ID = 303119;
 export const ASSET_ID = "34511548711";
 export const MARKET_NAME = "AK-47 | Redline (Field-Tested)";
+export const CASE_NAME = "Dreams & Nightmares Case";
 export const SELLER_STEAM_ID = "76561198006409530";
 
 export const deliveryProps = (overrides: Partial<DeliveryProps> = {}): DeliveryProps => ({
@@ -15,6 +16,12 @@ export const deliveryProps = (overrides: Partial<DeliveryProps> = {}): DeliveryP
     expectedItem: { assetId: ASSET_ID, marketName: MARKET_NAME, appId: CS_APP_ID },
     sellerSteamId: SELLER_STEAM_ID,
     ...overrides,
+});
+
+export const caseItem = (assetId = ASSET_ID): DeliveryProps["expectedItem"] => ({
+    assetId,
+    marketName: CASE_NAME,
+    appId: CS_APP_ID,
 });
 
 export const delivery = (overrides: Partial<DeliveryProps> = {}): Delivery => Delivery.start(deliveryProps(overrides));

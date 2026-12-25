@@ -8,7 +8,10 @@ const EXPECTED_ITEM_COUNT = 1;
 export class CarriesOnlyExpectedItem extends OfferRule {
     readonly reason = OfferRejectionReason.WRONG_ITEMS;
 
-    constructor(private readonly expectedItem: ExpectedItem) {
+    constructor(
+        private readonly expectedItem: ExpectedItem,
+        private readonly isSellerKnown: boolean,
+    ) {
         super();
     }
 
@@ -18,6 +21,9 @@ export class CarriesOnlyExpectedItem extends OfferRule {
     }
 
     private isExpected(item: OfferItem): boolean {
-        return this.expectedItem.isSameAsset(item.assetId, item.appId);
+        return (
+            this.expectedItem.isSameAsset(item.assetId, item.appId) ||
+            (this.isSellerKnown && this.expectedItem.isIdenticalCopy(item))
+        );
     }
 }

@@ -3,7 +3,7 @@ import type { SteamCallContext } from "../../infrastructure/steam/steam-call-con
 import type { SteamAcceptStatus } from "../../infrastructure/steam/steam-trade-offer";
 import type { SteamOfferSent } from "../../infrastructure/steam/steam-offer-sender";
 
-export type SteamCallScope = { context?: SteamCallContext; tradeOfferId?: string };
+export type SteamCallScope = { isSingleTry?: boolean; context?: SteamCallContext; tradeOfferId?: string };
 
 export const NO_SUMMARY = (): LogFields => ({});
 

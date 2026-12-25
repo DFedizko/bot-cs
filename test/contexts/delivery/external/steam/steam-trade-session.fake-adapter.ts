@@ -1,5 +1,6 @@
 // Shapes from steam-tradeoffer-manager 2.13 TradeOffer / CEconItem docs, checked 2026-11-20;
-// createOffer, send, getInventoryContents and getOffers(ActiveOnly, historicalCutoff) checked 2026-12-02.
+// createOffer, send, getInventoryContents and getOffers(ActiveOnly, historicalCutoff) checked 2026-12-02;
+// getOffers(ActiveOnly, historicalCutoff) for received offers checked 2026-12-25.
 import type { SteamTradeSession } from "@/contexts/delivery/infrastructure/steam/steam-trade-session";
 import {
     STEAM_OFFER_STATE,
@@ -21,12 +22,14 @@ export type SteamFakeScenario = {
     sendWithoutConfirmation?: boolean;
     steamId?: string;
     accessTokenUnavailable?: boolean;
+    now?: () => number;
 };
 
 const NO_HOLD = null;
 const NOT_YET_UPDATED = null;
 const TIMED_OUT = "ETIMEDOUT";
 const FIRST_SENT_OFFER_ID = 8_000_000_001;
+const FIRST_NEW_ASSET_ID = 90_000_000_001;
 const NO_ACCESS_TOKEN = "Steam gave no web access token";
 const OPEN_STATES: readonly SteamOfferState[] = [
     STEAM_OFFER_STATE.ACTIVE,
@@ -36,7 +39,11 @@ const OPEN_STATES: readonly SteamOfferState[] = [
 export class SteamTradeSessionFakeAdapter implements SteamTradeSession {
     private readonly store: Map<string, SteamTradeOffer>;
     private readonly awaitingConfirmation = new Set<string>();
+    private readonly arrivedItems: SteamEconItem[] = [];
     private nextOfferId = FIRST_SENT_OFFER_ID;
+    private nextAssetId = FIRST_NEW_ASSET_ID;
+    private losesAcceptReply = false;
+    private losesStateReply = false;
 
     constructor(
         offers: readonly SteamTradeOffer[],
@@ -51,6 +58,12 @@ export class SteamTradeSessionFakeAdapter implements SteamTradeSession {
             .map((offer) => structuredClone(offer));
     }
 
+    async getReceivedOffersSince(since: Date): Promise<SteamTradeOffer[]> {
+        return [...this.store.values()]
+            .filter((offer) => !offer.isOurOffer && this.isActiveOrChangedSince(offer, since))
+            .map((offer) => structuredClone(offer));
+    }
+
     async getSentOffersSince(): Promise<SteamTradeOffer[]> {
         return [...this.store.values()].filter((offer) => offer.isOurOffer).map((offer) => structuredClone(offer));
     }
@@ -60,6 +73,7 @@ export class SteamTradeSessionFakeAdapter implements SteamTradeSession {
     }
 
     async getOfferState(offerId: string): Promise<SteamOfferState> {
+        if (this.losesStateReply) return this.loseStateReply();
         return this.findOffer(offerId).state;
     }
 
@@ -79,6 +93,7 @@ export class SteamTradeSessionFakeAdapter implements SteamTradeSession {
 
     async acceptOffer(offerId: string): Promise<SteamAcceptStatus> {
         const offer = this.findActive(offerId);
+        if (this.losesAcceptReply) return this.loseReplies(offer);
         if (this.scenario.acceptTimesOut) return this.acceptThenTimeOut(offer);
         if (this.scenario.holdOnAccept) return this.moveTo(offer, STEAM_OFFER_STATE.IN_ESCROW, "escrow");
         if (!this.scenario.confirmationRequired) return this.moveTo(offer, STEAM_OFFER_STATE.ACCEPTED, "accepted");
@@ -92,6 +107,18 @@ export class SteamTradeSessionFakeAdapter implements SteamTradeSession {
             return void this.moveTo(this.findActive(offerId), STEAM_OFFER_STATE.DECLINED, "accepted");
         if (!OPEN_STATES.includes(offer.state)) throw new SteamTradeError(`Offer #${offerId} is not open`);
         this.moveTo(offer, STEAM_OFFER_STATE.CANCELED, "accepted");
+    }
+
+    receive(...offers: readonly SteamTradeOffer[]): void {
+        offers.forEach((offer) => this.store.set(offer.id, structuredClone(offer)));
+    }
+
+    loseNextAcceptReply(): void {
+        this.losesAcceptReply = true;
+    }
+
+    getArrivedItems(): SteamEconItem[] {
+        return structuredClone(this.arrivedItems);
     }
 
     settle(offerId: string, state: SteamOfferState): void {
@@ -151,6 +178,17 @@ export class SteamTradeSessionFakeAdapter implements SteamTradeSession {
         };
     }
 
+    private loseReplies(offer: SteamTradeOffer): never {
+        this.losesAcceptReply = false;
+        this.losesStateReply = true;
+        return this.acceptThenTimeOut(offer);
+    }
+
+    private loseStateReply(): never {
+        this.losesStateReply = false;
+        throw new SteamTradeError(TIMED_OUT);
+    }
+
     private acceptThenTimeOut(offer: SteamTradeOffer): never {
         this.moveTo(offer, STEAM_OFFER_STATE.ACCEPTED, "accepted");
         throw new SteamTradeError(TIMED_OUT);
@@ -167,8 +205,18 @@ export class SteamTradeSessionFakeAdapter implements SteamTradeSession {
         return offer.state === STEAM_OFFER_STATE.ACTIVE && !offer.isOurOffer;
     }
 
+    private isActiveOrChangedSince(offer: SteamTradeOffer, since: Date): boolean {
+        return offer.state === STEAM_OFFER_STATE.ACTIVE || (offer.updatedAt ?? since.getTime()) >= since.getTime();
+    }
+
     private moveTo(offer: SteamTradeOffer, state: SteamOfferState, status: SteamAcceptStatus): SteamAcceptStatus {
-        this.store.set(offer.id, { ...offer, state });
+        this.store.set(offer.id, { ...offer, state, updatedAt: this.scenario.now?.() ?? offer.updatedAt });
+        if (state === STEAM_OFFER_STATE.ACCEPTED) this.takeItemsOf(offer);
         return status;
+    }
+
+    private takeItemsOf(offer: SteamTradeOffer): void {
+        const items = offer.itemsToReceive.map((item) => ({ ...item, assetid: String(this.nextAssetId++) }));
+        this.arrivedItems.push(...structuredClone(items));
     }
 }

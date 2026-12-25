@@ -8,6 +8,9 @@ import {
     STEAM_SESSIONS,
     STEAM_TRADE_OFFERS,
 } from "@/contexts/delivery/external/di/delivery.identifiers";
+import { STEAM_OFFER_STATE } from "@/contexts/delivery/infrastructure/steam/steam-trade-offer";
+import { SteamSessionsFakeAdapter } from "../../external/steam/steam-sessions.fake-adapter";
+import { steamTradeOffer } from "../../external/steam/__mocks__/steam-trade-offer.mock";
 import { ACCOUNT_ID, TRADE_ID, TRADE_OFFER_ID } from "../../domain/__builders__/delivery.builder";
 import { OFFER_ID } from "../../domain/__builders__/received-offer.builder";
 
@@ -24,6 +27,22 @@ describe("Delivery dry-run gateways", () => {
         const offers = await container.get(STEAM_TRADE_OFFERS).listReceivedActive(ACCOUNT_ID, TRADE_ID);
 
         expect(offers).toHaveLength(1);
+    });
+
+    it("Should still list the offers really accepted on steam", async () => {
+        container
+            .rebind(STEAM_SESSIONS)
+            .toConstantValue(new SteamSessionsFakeAdapter([steamTradeOffer({ state: STEAM_OFFER_STATE.ACCEPTED })]));
+
+        const offers = await container.get(STEAM_TRADE_OFFERS).listAcceptedSince(ACCOUNT_ID, 0);
+
+        expect(offers).toHaveLength(1);
+    });
+
+    it("Should know no outcome, as it never accepts on steam", async () => {
+        const outcome = await container.get(STEAM_TRADE_OFFERS).findOutcome(ACCOUNT_ID, OFFER_ID, TRADE_ID);
+
+        expect(outcome).toBeUndefined();
     });
 
     it.each(["accept", "cancel", "confirm"] as const)("Should never %s an offer on steam", async (action) => {
