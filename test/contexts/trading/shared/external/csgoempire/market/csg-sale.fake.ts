@@ -107,7 +107,7 @@ export class CsgSaleFake {
         const { id, market_name, market_value } = this.item;
         const example = activeDeposit();
         const item = { ...example.item, id, market_name, market_value, asset_id: this.item.asset_id };
-        const known = { status_message: this.statusMessage, metadata: this.metadata, item };
+        const known = { status_message: this.statusMessage, metadata: structuredClone(this.metadata), item };
         return { ...example, ...this.commonFields(), ...known, status: this.status } as ActiveDeposit;
     }
 

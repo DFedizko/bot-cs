@@ -109,6 +109,15 @@ describe("CSGOEmpire failures", () => {
         expect(await refusalOf(http.post(`/trading/deposit/${LOT_ID}/withdraw`))).toEqual(itemTaken());
     });
 
+    it("Should refuse to sell at once an item that is in a live auction", async () => {
+        const { market, http } = openMarket();
+        market.auctions.list(lot());
+
+        expect(await refusalOf(http.post(`/trading/deposit/${LOT_ID}/withdraw`))).toEqual(
+            csgRefusal(HttpStatus.BAD_REQUEST),
+        );
+    });
+
     it("Should refuse every bid of a restricted account until the restriction ends", async () => {
         const { market, account, http } = openMarket();
         market.auctions.list(lot({ endsAt: START + 60 * 60_000 }));
