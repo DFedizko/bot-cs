@@ -28,6 +28,7 @@ import { BIDDING_LOG_EVENTS } from "../bidding.log-events";
 export class PlaceBidCommandHandler implements CommandHandler<PlaceBidCommand> {
     static readonly MAX_ATTEMPTS = 3;
     private static readonly NEXT_BID_ABOVE_MAX = "next_bid_above_max";
+    private currentLook?: Promise<AuctionDTO[]>;
 
     constructor(
         private readonly accountRepository: AccountRepository,
@@ -71,7 +72,10 @@ export class PlaceBidCommandHandler implements CommandHandler<PlaceBidCommand> {
         await this.accountRepository.save(account);
         await this.expectToJoin(command);
         const bidPlaced = await this.placeBid(account, command);
-        if (!bidPlaced) return;
+        if (bidPlaced) await this.announce(command, bidPlaced);
+    }
+
+    private async announce(command: PlaceBidCommand, bidPlaced: AuctionDTO): Promise<void> {
         await this.participate(command, bidPlaced);
         await this.eventBus.publish([
             new BidPlacedEvent({
@@ -159,16 +163,28 @@ export class PlaceBidCommandHandler implements CommandHandler<PlaceBidCommand> {
         const auctions = await this.lookAgain(command);
         if (!auctions) return;
         const auction = auctions.find(({ id }) => id === command.auctionId);
-        if (auction && (await this.isOurs(auction))) return;
+        if (auction && (await this.isOurs(auction))) return this.claim(command, auction);
         await this.bidAgainOrResign(command, auction ? BidIncrementer.nextFor(auction.highestBid) : command.bidValue);
     }
 
     private async lookAgain(command: PlaceBidCommand): Promise<AuctionDTO[] | void> {
         try {
-            return await this.auctionGateway.getActiveAuctions();
+            this.currentLook ??= this.auctionGateway.getActiveAuctions();
+            return await this.currentLook;
         } catch (error: unknown) {
             return this.postpone(command, error, PostponeReason.BLOCKED);
+        } finally {
+            this.currentLook = undefined;
         }
+    }
+
+    private async claim(command: PlaceBidCommand, auction: AuctionDTO): Promise<void> {
+        const account = await this.accountRepository.findById(new AccountId(command.accountId));
+        if (!account?.isMe(auction.bidderId) || !account.covers(auction.highestBid)) return;
+        if (await this.holdsAuction(auction.id)) return;
+        account.reserveFor(auction.id, auction.highestBid);
+        await this.accountRepository.save(account);
+        await this.announce(new PlaceBidCommand({ ...command, bidValue: auction.highestBid }), auction);
     }
 
     private async isOurs({ bidderId }: AuctionDTO): Promise<boolean> {

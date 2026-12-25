@@ -67,6 +67,25 @@ describe("PlaceBidCommandHandler when it tries a postponed bid again", () => {
         expect([bids(), await reservedCoins(container)]).toEqual([[ANSWER], ANSWER]);
     });
 
+    it("Should reserve the coins, without bidding, when the refused bid leads after all", async () => {
+        await isLedBy(ACCOUNT_ID);
+        const bids = spyOnBids(container);
+
+        await tryAgain();
+
+        expect([bids(), await reservedCoins(container)]).toEqual([[], RIVAL_BID]);
+    });
+
+    it("Should look once for all the bids tried again together", async () => {
+        await isLedBy(RIVAL_ID);
+        const lookSpy = jest.spyOn(container.get(AUCTION_GATEWAY), "getActiveAuctions");
+        lookSpy.mockClear();
+
+        await Promise.allSettled([tryAgain(), tryAgain()]);
+
+        expect(lookSpy).toHaveBeenCalledTimes(1);
+    });
+
     it("Shouldn't bid against another account of ours", async () => {
         await container
             .get(ACCOUNT_REPOSITORY)
