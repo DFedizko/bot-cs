@@ -12,7 +12,7 @@ export class ApiReferenceHttpController implements HttpController {
         httpServer: HttpServer,
         private readonly page: ApiReferencePage,
     ) {
-        httpServer.get(ApiReferenceHttpController.PATH, () => this.handle());
+        httpServer.get(ApiReferenceHttpController.PATH, () => this.handle(), { open: true });
     }
 
     async handle(): Promise<HttpResponse> {
