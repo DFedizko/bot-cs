@@ -17,7 +17,7 @@ export class OfferVerificationPolicy {
         const sellerRules = sellerSteamId === undefined ? [] : [new ComesFromSeller(sellerSteamId)];
         return new OfferVerificationPolicy([
             new GivesNoneOfOurItems(),
-            new CarriesOnlyExpectedItem(delivery.getExpectedItem()),
+            new CarriesOnlyExpectedItem(delivery.getExpectedItem(), sellerSteamId !== undefined),
             ...sellerRules,
             new HasNoTradeHold(),
             new IsActive(),

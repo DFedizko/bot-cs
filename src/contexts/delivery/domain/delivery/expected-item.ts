@@ -5,6 +5,8 @@ import { MarketHashName } from "@/contexts/shared-kernel/domain/market-hash-name
 
 export type ExpectedItemProps = { assetId: string; marketName: string; appId: number };
 
+export type ItemCopy = { appId: number; marketHashName: string; isCommodity: boolean };
+
 type ExpectedItemValue = { assetId: AssetId; marketName: MarketHashName; appId: AppId };
 
 export class ExpectedItem extends ValueObject<ExpectedItemValue> {
@@ -18,6 +20,14 @@ export class ExpectedItem extends ValueObject<ExpectedItemValue> {
 
     isSameAsset(assetId: string, appId: number): boolean {
         return this.value.assetId.getValue() === assetId && this.value.appId.getValue() === appId;
+    }
+
+    isIdenticalCopy(item: ItemCopy): boolean {
+        return (
+            item.isCommodity &&
+            this.value.appId.getValue() === item.appId &&
+            this.value.marketName.getValue() === item.marketHashName
+        );
     }
 
     toPrimitives(): ExpectedItemProps {

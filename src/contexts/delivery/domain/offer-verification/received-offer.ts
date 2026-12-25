@@ -1,6 +1,7 @@
 import { ValueObject } from "@/packages/building-blocks/value-object";
+import type { ExpectedItem } from "../delivery/expected-item";
 
-export type OfferItem = { assetId: string; appId: number };
+export type OfferItem = { assetId: string; appId: number; marketHashName: string; isCommodity: boolean };
 
 export type ReceivedOfferProps = {
     id: string;
@@ -47,5 +48,9 @@ export class ReceivedOffer extends ValueObject<ReceivedOfferProps> {
 
     getItemsToReceive(): readonly OfferItem[] {
         return this.value.itemsToReceive;
+    }
+
+    carriesAssetOf(expected: ExpectedItem): boolean {
+        return this.value.itemsToReceive.some((item) => expected.isSameAsset(item.assetId, item.appId));
     }
 }

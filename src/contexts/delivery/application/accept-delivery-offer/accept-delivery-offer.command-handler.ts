@@ -21,6 +21,8 @@ const ANY_SELLER = "any";
 type CheckedOffer = { offer: ReceivedOffer; verdict: OfferVerdict };
 
 export class AcceptDeliveryOfferCommandHandler implements CommandHandler<AcceptDeliveryOfferCommand> {
+    private readonly takenOffers = new Map<string, number>();
+
     constructor(
         private readonly repository: DeliveryRepository,
         private readonly receivedOffers: ReceivedOffersGateway,
@@ -51,14 +53,14 @@ export class AcceptDeliveryOfferCommandHandler implements CommandHandler<AcceptD
         checked
             .filter(({ verdict }) => !verdict.isAccepted())
             .forEach((rejected) => this.logRejection(delivery, rejected));
-        const matching = verdicts.filter((verdict) => verdict.isAccepted());
+        const matching = this.findMatching(delivery, checked);
         this.logger.debug(DELIVERY_LOG_EVENTS.OFFERS_CHECKED, {
             tradeId: delivery.getTradeId(),
             receivedOffers: checked.length,
             matchingOffers: matching.length,
         });
         if (matching.length !== SINGLE_MATCH) return this.reportNoMatch(delivery, matching.length, checked.length);
-        await this.acceptOffer(delivery, matching[0].getOfferId());
+        await this.acceptOffer(delivery, matching[0]);
     }
 
     private async verifyReceivedOffers(delivery: Delivery): Promise<CheckedOffer[]> {
@@ -100,8 +102,21 @@ export class AcceptDeliveryOfferCommandHandler implements CommandHandler<AcceptD
         });
     }
 
-    private describeItem(item: OfferItem): string {
+    private describeItem(item: Pick<OfferItem, "assetId" | "appId">): string {
         return `${item.assetId}@${item.appId}`;
+    }
+
+    private findMatching(delivery: Delivery, checked: CheckedOffer[]): ReceivedOffer[] {
+        const free = checked
+            .filter(({ offer, verdict }) => verdict.isAccepted() && !this.isTakenByOther(delivery, offer))
+            .map(({ offer }) => offer);
+        const exact = free.filter((offer) => offer.carriesAssetOf(delivery.getExpectedItem()));
+        return exact.length > 0 ? exact : free;
+    }
+
+    private isTakenByOther(delivery: Delivery, offer: ReceivedOffer): boolean {
+        const takenBy = this.takenOffers.get(offer.getId());
+        return takenBy !== undefined && takenBy !== delivery.getTradeId();
     }
 
     private async reportNoMatch(delivery: Delivery, matchingOffers: number, receivedOffers: number): Promise<void> {
@@ -119,7 +134,9 @@ export class AcceptDeliveryOfferCommandHandler implements CommandHandler<AcceptD
         ]);
     }
 
-    private async acceptOffer(delivery: Delivery, offerId: string): Promise<void> {
+    private async acceptOffer(delivery: Delivery, offer: ReceivedOffer): Promise<void> {
+        const offerId = offer.getId();
+        this.takenOffers.set(offerId, delivery.getTradeId());
         const outcome = await this.offerAcceptance.accept(delivery.getAccountId(), offerId, delivery.getTradeId());
         this.recordOutcome(delivery, offerId, outcome);
         await this.repository.save(delivery);
@@ -130,6 +147,9 @@ export class AcceptDeliveryOfferCommandHandler implements CommandHandler<AcceptD
             accountId: delivery.getAccountId(),
             tradeOfferId: offerId,
             outcome,
+            isIdenticalCopy: !offer.carriesAssetOf(delivery.getExpectedItem()),
+            receivedItem: this.describeItem(offer.getItemsToReceive()[0]),
+            expectedItem: this.describeItem(delivery.getExpectedItem().toPrimitives()),
         });
     }
 
