@@ -3,8 +3,8 @@ import { IntegrationEvent } from "@/packages/building-blocks/integration-event";
 
 const PAYLOAD = {
     accountId: 303119,
-    depositId: 370209840,
-    assetId: "43610773102",
+    depositId: 370000840,
+    assetId: "43000000102",
     marketHashName: "AK-47 | Redline (Field-Tested)",
     priceCents: 1200,
     reportedAt: null,

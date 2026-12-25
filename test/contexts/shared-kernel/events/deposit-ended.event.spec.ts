@@ -2,7 +2,7 @@ import { DepositEndedEvent } from "@/contexts/shared-kernel/events/deposit-ended
 import { DepositEnding } from "@/contexts/shared-kernel/events/deposit-ending";
 import { IntegrationEvent } from "@/packages/building-blocks/integration-event";
 
-const PAYLOAD = { accountId: 303119, depositId: 370209840, ending: DepositEnding.REVERSED, reportedAt: null };
+const PAYLOAD = { accountId: 303119, depositId: 370000840, ending: DepositEnding.REVERSED, reportedAt: null };
 
 describe("DepositEndedEvent", () => {
     it("Should be named deposit_ended", () => {

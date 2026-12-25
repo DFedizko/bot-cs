@@ -1,7 +1,7 @@
 import { DepositReversibleEvent } from "@/contexts/shared-kernel/events/deposit-reversible.event";
 import { IntegrationEvent } from "@/packages/building-blocks/integration-event";
 
-const PAYLOAD = { accountId: 303119, depositId: 370209840, reversalWindowEndsAt: null, reportedAt: null };
+const PAYLOAD = { accountId: 303119, depositId: 370000840, reversalWindowEndsAt: null, reportedAt: null };
 
 describe("DepositReversibleEvent", () => {
     it("Should be named deposit_reversible", () => {
