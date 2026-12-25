@@ -22,6 +22,7 @@ export type SteamFakeScenario = {
     sendWithoutConfirmation?: boolean;
     steamId?: string;
     accessTokenUnavailable?: boolean;
+    now?: () => number;
 };
 
 const NO_HOLD = null;
@@ -209,7 +210,7 @@ export class SteamTradeSessionFakeAdapter implements SteamTradeSession {
     }
 
     private moveTo(offer: SteamTradeOffer, state: SteamOfferState, status: SteamAcceptStatus): SteamAcceptStatus {
-        this.store.set(offer.id, { ...offer, state });
+        this.store.set(offer.id, { ...offer, state, updatedAt: this.scenario.now?.() ?? offer.updatedAt });
         if (state === STEAM_OFFER_STATE.ACCEPTED) this.takeItemsOf(offer);
         return status;
     }
