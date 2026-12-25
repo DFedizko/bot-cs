@@ -1,9 +1,11 @@
 import type { AuctionDTO, AuctionGateway } from "@/contexts/trading/bidding/application/place-bid/auction.gateway";
 import type { ActiveAuction } from "@/contexts/trading/bidding/infrastructure/http/csgoempire/get-active-auctions";
 import type { CsgoempireAuctionHttp } from "../http/csgoempire/csgoempire-auction.http";
-import type { PlaceBid, PlaceBidAlreadyPlaced } from "../http/csgoempire/place-bid";
+import type { PlaceBid, PlaceBidAlreadyPlaced, PlaceBidLockTimeout } from "../http/csgoempire/place-bid";
 import { BidRejectedError } from "../../application/place-bid/bid-rejected.error";
 import { BidAlreadyPlacedError } from "../../application/place-bid/bid-already-placed.error";
+import { BidPostponedError } from "../../application/place-bid/bid-postponed.error";
+import { PostponeReason } from "../../application/place-bid/bid-retries";
 import { BidOutcomeUnknownError } from "../../application/place-bid/bid-outcome-unknown.error";
 import { HttpError } from "@/packages/infrastructure/http/errors/http.error";
 import { HttpStatus } from "@/packages/infrastructure/http/http-status";
@@ -11,6 +13,7 @@ import { HttpStatus } from "@/packages/infrastructure/http/http-status";
 const MS_PER_SECOND = 1000;
 
 const BID_ALREADY_PLACED: PlaceBidAlreadyPlaced["data"]["error_key"] = "bid_already_placed";
+const LOCK_TIMEOUT: PlaceBidLockTimeout["message_localized"]["key"] = "lock_timeout_exception";
 const UNKNOWN_REASON = "unknown error";
 const BID_REFUSAL_STATUSES: readonly HttpStatus[] = [HttpStatus.BAD_REQUEST, HttpStatus.TOO_MANY_REQUESTS];
 
@@ -39,6 +42,8 @@ export class AuctionGatewayCsgoempireAdapter implements AuctionGateway {
     private classifyBidError(error: unknown, auctionId: number, bidValue: number): Error {
         const reason = error instanceof Error ? error.message : UNKNOWN_REASON;
         if (!this.isRefusedRequest(error)) return new BidOutcomeUnknownError(auctionId, bidValue, reason, error);
+        const postponeReason = this.readPostponeReason(error);
+        if (postponeReason) return new BidPostponedError(auctionId, bidValue, postponeReason, reason, error);
         const nextBid = this.readNextBid(error);
         if (nextBid === undefined || nextBid <= bidValue)
             return new BidRejectedError(auctionId, bidValue, reason, error);
@@ -47,6 +52,12 @@ export class AuctionGatewayCsgoempireAdapter implements AuctionGateway {
 
     private isRefusedRequest(error: unknown): error is HttpError {
         return error instanceof HttpError && BID_REFUSAL_STATUSES.includes(error.httpStatus);
+    }
+
+    private readPostponeReason({ httpStatus, responseBody }: HttpError): PostponeReason | undefined {
+        if (httpStatus === HttpStatus.TOO_MANY_REQUESTS) return PostponeReason.BLOCKED;
+        const { message_localized } = (responseBody ?? {}) as Partial<PlaceBidLockTimeout>;
+        return message_localized?.key === LOCK_TIMEOUT ? PostponeReason.LOCKED : undefined;
     }
 
     private readNextBid({ httpStatus, responseBody }: HttpError): number | undefined {

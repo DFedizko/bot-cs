@@ -3,7 +3,12 @@ import { testContainer } from "@/__builders__/test-container.builder";
 import { AUCTION_GATEWAY, CSGOEMPIRE_AUCTION_HTTP } from "@/contexts/trading/bidding/external/di/bidding.identifiers";
 import { BidRejectedError } from "@/contexts/trading/bidding/application/place-bid/bid-rejected.error";
 import { BidAlreadyPlacedError } from "@/contexts/trading/bidding/application/place-bid/bid-already-placed.error";
-import { placeBidAlreadyPlaced } from "@/contexts/trading/bidding/external/http/csgoempire/__mocks__/place-bid.mock";
+import {
+    placeBidAlreadyPlaced,
+    placeBidLockTimeout,
+} from "@/contexts/trading/bidding/external/http/csgoempire/__mocks__/place-bid.mock";
+import { BidPostponedError } from "@/contexts/trading/bidding/application/place-bid/bid-postponed.error";
+import { PostponeReason } from "@/contexts/trading/bidding/application/place-bid/bid-retries";
 import { BidOutcomeUnknownError } from "@/contexts/trading/bidding/application/place-bid/bid-outcome-unknown.error";
 import { HttpError } from "@/packages/infrastructure/http/errors/http.error";
 import { HttpStatus } from "@/packages/infrastructure/http/http-status";
@@ -66,12 +71,22 @@ describe("AuctionGatewayCsgoempireAdapter", () => {
         await expect(placing).rejects.toBeInstanceOf(BidRejectedError);
     });
 
-    it("Should reject the bid when CSGOEmpire rate limits it", async () => {
+    it("Should postpone the bid when CSGOEmpire rate limits it", async () => {
         failingWith("rate-limited");
 
-        const placing = container.get(AUCTION_GATEWAY).placeBid(AUCTION_ID, BID_VALUE);
+        const refusal = await placeRefusedBid();
 
-        await expect(placing).rejects.toBeInstanceOf(BidRejectedError);
+        expect(refusal).toBeInstanceOf(BidPostponedError);
+        expect(refusal).toMatchObject({ postponeReason: PostponeReason.BLOCKED });
+    });
+
+    it("Should postpone the bid when CSGOEmpire can't lock the item", async () => {
+        refusingWith(placeBidLockTimeout);
+
+        const refusal = await placeRefusedBid();
+
+        expect(refusal).toBeInstanceOf(BidPostponedError);
+        expect(refusal).toMatchObject({ postponeReason: PostponeReason.LOCKED });
     });
 
     it("Should tell the next valid bid when someone bid first", async () => {
