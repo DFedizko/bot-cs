@@ -25,6 +25,7 @@ export interface SteamEconItem {
     amount: number;
     name: string;
     market_hash_name: string;
+    commodity: boolean;
 }
 
 export interface SteamTradeOffer {

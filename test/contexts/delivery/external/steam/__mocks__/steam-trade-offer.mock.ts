@@ -2,7 +2,12 @@ import type { SteamEconItem, SteamTradeOffer } from "@/contexts/delivery/infrast
 import type { SteamOfferToSend } from "@/contexts/delivery/infrastructure/steam/steam-offer-sender";
 import { BUYER_STEAM_ID, BUYER_TRADE_URL } from "@/contexts/delivery/domain/__builders__/sale.builder";
 import { STEAM_OFFER_STATE } from "@/contexts/delivery/infrastructure/steam/steam-trade-offer";
-import { ASSET_ID, MARKET_NAME, SELLER_STEAM_ID } from "@/contexts/delivery/domain/__builders__/delivery.builder";
+import {
+    ASSET_ID,
+    CASE_NAME,
+    MARKET_NAME,
+    SELLER_STEAM_ID,
+} from "@/contexts/delivery/domain/__builders__/delivery.builder";
 import { OFFER_ID } from "@/contexts/delivery/domain/__builders__/received-offer.builder";
 
 export const OUR_ASSET_ID = "29384756102";
@@ -18,8 +23,12 @@ export const steamEconItem = (overrides: Partial<SteamEconItem> = {}): SteamEcon
     amount: 1,
     name: "AK-47 | Redline",
     market_hash_name: MARKET_NAME,
+    commodity: false,
     ...overrides,
 });
+
+export const steamCaseItem = (overrides: Partial<SteamEconItem> = {}): SteamEconItem =>
+    steamEconItem({ name: CASE_NAME, market_hash_name: CASE_NAME, commodity: true, ...overrides });
 
 export const steamTradeOffer = (overrides: Partial<SteamTradeOffer> = {}): SteamTradeOffer => ({
     id: OFFER_ID,

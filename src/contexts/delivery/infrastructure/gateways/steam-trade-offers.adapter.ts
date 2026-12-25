@@ -53,6 +53,19 @@ export class SteamTradeOffersAdapter
         return offers.map((offer) => this.mapToDto(offer));
     }
 
+    async listAcceptedSince(accountId: number, sinceMs: number): Promise<TradeOfferDTO[]> {
+        const session: SteamReceivedOffers = await this.sessionOf(accountId);
+        const offers = await session.getReceivedOffersSince(new Date(sinceMs));
+        return offers
+            .filter((offer) => offer.state === STEAM_OFFER_STATE.ACCEPTED)
+            .map((offer) => this.mapToDto(offer));
+    }
+
+    async findOutcome(accountId: number, offerId: string, tradeId: number): Promise<AcceptOutcome | undefined> {
+        const session: SteamOfferStateReader = await this.sessionOf(accountId);
+        return this.readOutcome(session, offerId, tradeId);
+    }
+
     async accept(accountId: number, offerId: string, tradeId: number): Promise<AcceptOutcome> {
         const session: SteamAcceptRoles = await this.sessionOf(accountId);
         try {
@@ -78,9 +91,17 @@ export class SteamTradeOffersAdapter
         error: unknown,
         tradeId: number,
     ): Promise<AcceptOutcome> {
-        const outcome = OUTCOMES_BY_STATE[await session.getOfferState(offerId, { tradeId })];
+        const outcome = await this.readOutcome(session, offerId, tradeId);
         if (!outcome) throw error;
         return outcome;
+    }
+
+    private async readOutcome(
+        session: SteamOfferStateReader,
+        offerId: string,
+        tradeId: number,
+    ): Promise<AcceptOutcome | undefined> {
+        return OUTCOMES_BY_STATE[await session.getOfferState(offerId, { tradeId })];
     }
 
     private async sessionOf(accountId: number): Promise<SteamTradeSession> {
@@ -101,6 +122,11 @@ export class SteamTradeOffersAdapter
     }
 
     private mapItem(item: SteamEconItem): OfferItemDTO {
-        return { assetId: item.assetid, appId: item.appid };
+        return {
+            assetId: item.assetid,
+            appId: item.appid,
+            marketHashName: item.market_hash_name,
+            isCommodity: item.commodity,
+        };
     }
 }

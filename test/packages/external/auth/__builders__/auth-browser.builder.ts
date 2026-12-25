@@ -10,7 +10,7 @@ const CODE = "google-code";
 let lastAddress = 0;
 
 export const realSignInContainer = ({ publicUrl = PUBLIC_ORIGIN } = {}): Container => {
-    const container = testContainer(undefined, { PUBLIC_URL: publicUrl });
+    const container = testContainer(undefined, undefined, { PUBLIC_URL: publicUrl });
     container.rebind(AUTHENTICATOR).toService(BETTER_AUTH);
     return container;
 };

@@ -24,7 +24,7 @@ const BACKOFF_FACTOR = 2;
 const NO_RATE_LIMITS = 0;
 const DEADLINE_PASSED = "deadline_passed";
 const MS_IN_SECOND = 1000;
-const LAST_CHANCE_CHECKS = 2;
+const LAST_CHANCE_CHECKS = 4;
 const STILL_CHECKING = "still_checking";
 const BACKING_OFF = "backing_off";
 

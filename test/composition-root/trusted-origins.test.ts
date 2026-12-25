@@ -21,7 +21,7 @@ describe("Trusted origins", () => {
         ["refuse", "the bot's own address", "production", DOCS_ORIGIN, HttpStatus.FORBIDDEN],
         ["accept", "the API docs", "development", DOCS_ORIGIN, HttpStatus.NOT_FOUND],
     ] as const)("Should %s a change sent from %s in %s", async (_verb, _sender, nodeEnv, origin, status) => {
-        container = testContainer(nodeEnv, { HTTP_PORT: BOT_PORT });
+        container = testContainer(nodeEnv, undefined, { HTTP_PORT: BOT_PORT });
         const browser = await AuthBrowser.open(container);
 
         const response = await browser.send(CHANGE_PATH, { method: "DELETE", headers: { origin } });

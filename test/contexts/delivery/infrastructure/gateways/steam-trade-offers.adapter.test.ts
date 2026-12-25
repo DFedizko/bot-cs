@@ -5,8 +5,19 @@ import { STEAM_OFFER_STATE } from "@/contexts/delivery/infrastructure/steam/stea
 import { SteamTradeError } from "@/contexts/delivery/infrastructure/steam/errors/steam-trade.error";
 import { SteamCredentialsNotFoundError } from "@/contexts/delivery/external/credentials/errors/steam-credentials-not-found.error";
 import { SteamSessionsFakeAdapter } from "../../external/steam/steam-sessions.fake-adapter";
-import { scamOfferAskingOurItems, steamTradeOffer } from "../../external/steam/__mocks__/steam-trade-offer.mock";
-import { ACCOUNT_ID, ASSET_ID, SELLER_STEAM_ID, TRADE_ID } from "../../domain/__builders__/delivery.builder";
+import {
+    scamOfferAskingOurItems,
+    steamCaseItem,
+    steamTradeOffer,
+} from "../../external/steam/__mocks__/steam-trade-offer.mock";
+import {
+    ACCOUNT_ID,
+    ASSET_ID,
+    CASE_NAME,
+    MARKET_NAME,
+    SELLER_STEAM_ID,
+    TRADE_ID,
+} from "../../domain/__builders__/delivery.builder";
 import { OFFER_ID } from "../../domain/__builders__/received-offer.builder";
 
 const UNKNOWN_ACCOUNT_ID = 1;
@@ -31,8 +42,20 @@ describe("SteamTradeOffersAdapter", () => {
                 isGlitched: false,
                 isOnHold: false,
                 itemsToGive: [],
-                itemsToReceive: [{ assetId: ASSET_ID, appId: 730 }],
+                itemsToReceive: [{ assetId: ASSET_ID, appId: 730, marketHashName: MARKET_NAME, isCommodity: false }],
             },
+        ]);
+    });
+
+    it("Should tell an item steam marks as a commodity", async () => {
+        container
+            .rebind(STEAM_SESSIONS)
+            .toConstantValue(new SteamSessionsFakeAdapter([steamTradeOffer({ itemsToReceive: [steamCaseItem()] })]));
+
+        const [offer] = await container.get(STEAM_TRADE_OFFERS).listReceivedActive(ACCOUNT_ID, TRADE_ID);
+
+        expect(offer.itemsToReceive).toEqual([
+            { assetId: ASSET_ID, appId: 730, marketHashName: CASE_NAME, isCommodity: true },
         ]);
     });
 
@@ -71,6 +94,33 @@ describe("SteamTradeOffersAdapter", () => {
         const offers = container.get(STEAM_TRADE_OFFERS).listReceivedActive(UNKNOWN_ACCOUNT_ID, TRADE_ID);
 
         await expect(offers).rejects.toThrow(SteamCredentialsNotFoundError);
+    });
+
+    it("Should list only the received offers accepted since a time", async () => {
+        const offers = [
+            steamTradeOffer({ state: STEAM_OFFER_STATE.ACCEPTED, updatedAt: HOLD_ENDS_AT }),
+            steamTradeOffer({ id: "1", state: STEAM_OFFER_STATE.ACCEPTED, updatedAt: HOLD_ENDS_AT - 1 }),
+            steamTradeOffer({ id: "2", state: STEAM_OFFER_STATE.DECLINED, updatedAt: HOLD_ENDS_AT }),
+            steamTradeOffer({ id: "3", updatedAt: HOLD_ENDS_AT }),
+        ];
+        container.rebind(STEAM_SESSIONS).toConstantValue(new SteamSessionsFakeAdapter(offers));
+
+        const accepted = await container.get(STEAM_TRADE_OFFERS).listAcceptedSince(ACCOUNT_ID, HOLD_ENDS_AT);
+
+        expect(accepted.map((offer) => offer.id)).toEqual([OFFER_ID]);
+    });
+
+    it.each([
+        { state: STEAM_OFFER_STATE.ACCEPTED, outcome: "accepted" },
+        { state: STEAM_OFFER_STATE.IN_ESCROW, outcome: "on_hold" },
+        { state: STEAM_OFFER_STATE.ACTIVE, outcome: undefined },
+        { state: STEAM_OFFER_STATE.CANCELED, outcome: undefined },
+    ])("Should find $outcome as the outcome of an offer in state $state", async ({ state, outcome }) => {
+        container.rebind(STEAM_SESSIONS).toConstantValue(new SteamSessionsFakeAdapter([steamTradeOffer({ state })]));
+
+        const found = await container.get(STEAM_TRADE_OFFERS).findOutcome(ACCOUNT_ID, OFFER_ID, TRADE_ID);
+
+        expect(found).toBe(outcome);
     });
 
     it("Should accept an offer", async () => {

@@ -1,4 +1,4 @@
-export type OfferItemDTO = { assetId: string; appId: number };
+export type OfferItemDTO = { assetId: string; appId: number; marketHashName: string; isCommodity: boolean };
 
 export type TradeOfferDTO = {
     id: string;
@@ -12,4 +12,5 @@ export type TradeOfferDTO = {
 
 export interface ReceivedOffersGateway {
     listReceivedActive(accountId: number, tradeId: number): Promise<TradeOfferDTO[]>;
+    listAcceptedSince(accountId: number, sinceMs: number): Promise<TradeOfferDTO[]>;
 }

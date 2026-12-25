@@ -37,6 +37,10 @@ export class Delivery extends AggregateRoot<TradeId> {
     private status = DeliveryStatus.AWAITING_OFFER;
     private acceptedOfferId?: string;
     private confirmationNeeded = false;
+    private acceptingOfferId?: string;
+    private arrivedOfferId?: string;
+    private completedByMarket = false;
+    private cancelledByMarket = false;
 
     private constructor(
         id: TradeId,
@@ -84,6 +88,12 @@ export class Delivery extends AggregateRoot<TradeId> {
         return this.sellerSteamId?.getValue();
     }
 
+    isSamePurchaseAs(other: Delivery): boolean {
+        const seller = this.getSellerSteamId();
+        const isSameSeller = seller !== undefined && seller === other.getSellerSteamId();
+        return isSameSeller && this.expectedItem.isSameItemAs(other.expectedItem);
+    }
+
     getAcceptedOfferId(): string | undefined {
         return this.acceptedOfferId;
     }
@@ -96,8 +106,32 @@ export class Delivery extends AggregateRoot<TradeId> {
         return this.status === DeliveryStatus.AWAITING_OFFER;
     }
 
+    isOpen(): boolean {
+        return this.isAwaitingOffer() && !this.isEndedByMarket();
+    }
+
+    isEndedByMarket(): boolean {
+        return this.completedByMarket || this.cancelledByMarket;
+    }
+
+    mayOwnArrivedItem(): boolean {
+        return this.canTakeOffers() && !this.cancelledByMarket;
+    }
+
+    wasCompletedWithoutUs(): boolean {
+        return this.canTakeOffers() && this.completedByMarket;
+    }
+
+    isAcceptingOffer(): boolean {
+        return this.acceptingOfferId !== undefined;
+    }
+
+    holdsOffer(offerId: string): boolean {
+        return this.acceptingOfferId === offerId || this.acceptedOfferId === offerId;
+    }
+
     canBeDisputed(): boolean {
-        return this.status === DeliveryStatus.AWAITING_OFFER;
+        return this.isOpen() && !this.isAcceptingOffer();
     }
 
     canBeConfirmed(): boolean {
@@ -110,6 +144,30 @@ export class Delivery extends AggregateRoot<TradeId> {
 
     needsConfirmation(): boolean {
         return this.confirmationNeeded;
+    }
+
+    completeByMarket(): void {
+        this.completedByMarket = true;
+    }
+
+    cancelByMarket(): void {
+        this.cancelledByMarket = true;
+    }
+
+    knowsArrival(offerId: string): boolean {
+        return this.arrivedOfferId === offerId;
+    }
+
+    noteArrival(offerId: string): void {
+        this.arrivedOfferId = offerId;
+    }
+
+    startAccepting(offerId: string): void {
+        this.acceptingOfferId = offerId;
+    }
+
+    stopAccepting(): void {
+        this.acceptingOfferId = undefined;
     }
 
     acceptOffer(offerId: string, needsConfirmation: boolean): void {

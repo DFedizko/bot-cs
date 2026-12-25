@@ -32,10 +32,11 @@ const migrated = (container: Container): Container => {
 
 export const testContainer = (
     nodeEnv: AppEnv["NODE_ENV"] = REAL_GATEWAYS_ENV,
+    bindExternals: (container: Container) => Container = fakeExternals,
     settings: Partial<AppEnv> = {},
 ): Container =>
     migrated(
-        fakeExternals(
+        bindExternals(
             new RootContainer({
                 NODE_ENV: nodeEnv,
                 CSGOEMPIRE_API_KEY: API_KEY,
