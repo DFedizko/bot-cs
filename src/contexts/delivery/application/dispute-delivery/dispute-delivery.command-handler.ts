@@ -37,7 +37,7 @@ export class DisputeDeliveryCommandHandler implements CommandHandler<DisputeDeli
                 tradeId: command.tradeId,
                 status: delivery.getStatus(),
             });
-        if (arrived) return this.logArrived(delivery, arrived, command);
+        if (arrived) return this.reportArrived(delivery, arrived, command);
         await this.csgTrades.dispute(delivery.getTradeOfferId());
         delivery.dispute();
         await this.repository.save(delivery);
@@ -61,7 +61,9 @@ export class DisputeDeliveryCommandHandler implements CommandHandler<DisputeDeli
         );
     }
 
-    private logArrived(delivery: Delivery, offer: ReceivedOffer, { deadline }: DisputeDeliveryCommand): void {
+    private reportArrived(delivery: Delivery, offer: ReceivedOffer, { deadline }: DisputeDeliveryCommand): void {
+        if (delivery.knowsArrival(offer.getId())) return;
+        delivery.noteArrival(offer.getId());
         this.logger.warn(DELIVERY_LOG_EVENTS.ALREADY_ARRIVED, {
             tradeId: delivery.getTradeId(),
             accountId: delivery.getAccountId(),

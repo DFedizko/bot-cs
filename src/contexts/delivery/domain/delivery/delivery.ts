@@ -38,6 +38,7 @@ export class Delivery extends AggregateRoot<TradeId> {
     private acceptedOfferId?: string;
     private confirmationNeeded = false;
     private acceptingOfferId?: string;
+    private arrivedOfferId?: string;
     private completedByMarket = false;
     private cancelledByMarket = false;
 
@@ -147,6 +148,14 @@ export class Delivery extends AggregateRoot<TradeId> {
 
     cancelByMarket(): void {
         this.cancelledByMarket = true;
+    }
+
+    knowsArrival(offerId: string): boolean {
+        return this.arrivedOfferId === offerId;
+    }
+
+    noteArrival(offerId: string): void {
+        this.arrivedOfferId = offerId;
     }
 
     startAccepting(offerId: string): void {

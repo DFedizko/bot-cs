@@ -173,6 +173,12 @@ describe("A purchase whose item already arrived", () => {
         });
     });
 
+    it("Should say it only once, however many checks follow", async () => {
+        await reachDeadline(container);
+
+        expect(logged(container).entriesOf(DELIVERY_LOG_EVENTS.ALREADY_ARRIVED)).toHaveLength(1);
+    });
+
     it("Should not be marked as received by the bot", async () => {
         await checkOffers(container);
 
