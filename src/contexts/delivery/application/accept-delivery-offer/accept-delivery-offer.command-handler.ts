@@ -58,6 +58,7 @@ export class AcceptDeliveryOfferCommandHandler implements CommandHandler<AcceptD
         if (delivery.isEndedByMarket()) return;
         const matcher = OfferMatcher.forDelivery(delivery, purchases);
         if (await this.settleUnanswered(delivery, matcher, checked)) return;
+        if (delivery.isEndedByMarket()) return;
         const passing = checked.filter(({ verdict }) => verdict.isAccepted()).map(({ offer }) => offer);
         const free = this.findFree(delivery, matcher, passing);
         this.logger.debug(DELIVERY_LOG_EVENTS.OFFERS_CHECKED, {

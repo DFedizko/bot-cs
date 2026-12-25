@@ -5,6 +5,7 @@ import { DisputeDeliveryCommand } from "@/contexts/delivery/application/dispute-
 import {
     ACCEPT_OFFER_HANDLER,
     DISPUTE_DELIVERY_HANDLER,
+    OFFER_ACCEPTANCE_GATEWAY,
     RECEIVED_OFFERS_GATEWAY,
 } from "@/contexts/delivery/external/di/delivery.identifiers";
 import { DeliveryStatus } from "@/contexts/delivery/domain/delivery/delivery-status";
@@ -28,6 +29,7 @@ import {
     steamOf,
 } from "../__builders__/purchase-flow.builder";
 
+const STEAM_DOWN = new Error("ECONNRESET");
 const ended = purchaseOf(CASE, FIRST_ASSET);
 const waiting = purchaseOf(CASE, SECOND_ASSET);
 const ownerAccepts = (assetId: string): void => {
@@ -119,6 +121,25 @@ describe("Receiving a case after csgoempire ended another purchase of it", () =>
         await checkOffers(container);
 
         expect(await acceptedOffers(container, [ended, waiting])).toEqual([undefined, "11"]);
+    });
+
+    it("Should leave the copy to the open purchase when the other is cancelled while a failed accept is looked up", async () => {
+        const checkEnded = () =>
+            container.get(ACCEPT_OFFER_HANDLER).handle(new AcceptDeliveryOfferCommand(ended.tradeId));
+        jest.spyOn(steamOf(container), "acceptOffer").mockRejectedValueOnce(STEAM_DOWN);
+        steamOf(container).receive(offerOf(CASE, "11", "901"));
+        await checkEnded().catch(() => {});
+        steamOf(container).settle("11", STEAM_OFFER_STATE.CANCELED);
+        steamOf(container).receive(offerOf(CASE, "12", "902"));
+        jest.spyOn(container.get(OFFER_ACCEPTANCE_GATEWAY), "findOutcome").mockImplementationOnce(async () => {
+            await endPurchase(container, ended, PurchaseOutcome.CANCELLED);
+            return undefined;
+        });
+
+        await checkEnded();
+        await checkOffers(container);
+
+        expect(await acceptedOffers(container, [ended, waiting])).toEqual([undefined, "12"]);
     });
 
     it("Should take the asset a disputed purchase expected", async () => {
