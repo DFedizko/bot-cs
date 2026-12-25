@@ -7,6 +7,7 @@ export const BIDDING_LOG_EVENTS = {
     BID_REJECTED: "bid.rejected",
     BID_FAILED: "bid.failed",
     BID_CONFIRMED: "bid.confirmed",
+    BID_POSTPONED: "bid.postponed",
     BID_NOT_PLACED: "bid.not_placed",
     BID_UNCONFIRMED: "bid.unconfirmed",
     BID_UNAFFORDABLE: "bid.unaffordable",
