@@ -63,6 +63,8 @@ describe("CSGOEmpire deposits", () => {
             expect(sent.metadata!.item_validation!.validItemDetected).toBeTrue();
             expect(sent.metadata!.expires_at!).toBeGreaterThan(sending.metadata!.expires_at!);
             expect(reversible.metadata).toMatchObject({ partial_payment: { paid_at: null } });
+            expect(sent.item.wear).toBeNumber();
+            expect(reversible.item).not.toHaveProperty("wear");
             expect(reversible.item.asset_id).toBeNumber();
         });
     });

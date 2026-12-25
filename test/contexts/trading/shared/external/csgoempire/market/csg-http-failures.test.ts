@@ -84,6 +84,15 @@ describe("CSGOEmpire failures", () => {
         expect(refusal).toEqual(csgRefusal(HttpStatus.BAD_REQUEST, bidAlreadyPlaced(1_020)));
     });
 
+    it.each([999, 1_001])("Should refuse a first bid of %i that is not the asking price", async (bid_value) => {
+        const { market, http } = openMarket();
+        market.auctions.list(lot());
+
+        expect(await refusalOf(http.post(BID_PATH, { body: { bid_value } }))).toEqual(
+            csgRefusal(HttpStatus.BAD_REQUEST),
+        );
+    });
+
     it("Should refuse a bid on a finished auction", async () => {
         const { market, http } = openMarket();
         market.auctions.list(lot());

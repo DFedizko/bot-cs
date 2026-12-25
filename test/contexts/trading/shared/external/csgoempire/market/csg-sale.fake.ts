@@ -10,6 +10,7 @@ import { csgDate, secondsOf } from "./csg-time.fake";
 type Metadata = NonNullable<DepositTradeStatusData["metadata"]>;
 type Step = Pick<DepositTradeStatusData, "status" | "status_message"> & { metadata?: Metadata };
 
+const SENT = 5;
 const CENTS_PER_COIN = 100;
 const RECOMMENDED_CEILING = 1.06;
 export const AUCTION_MS = 180_000;
@@ -123,8 +124,9 @@ export class CsgSaleFake {
     }
 
     private shortItem(): DepositTradeStatusData["item"] {
-        const { market_name, market_value, asset_id } = this.item;
-        return { market_name, market_value: market_value / CENTS_PER_COIN, asset_id };
+        const { market_name, market_value, asset_id, wear } = this.item;
+        const seen = this.status === SENT ? { wear: wear ?? undefined } : {};
+        return { market_name, market_value: market_value / CENTS_PER_COIN, asset_id, ...seen };
     }
 
     private buyerDetails() {

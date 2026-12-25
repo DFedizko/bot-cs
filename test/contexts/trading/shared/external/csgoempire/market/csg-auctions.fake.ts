@@ -77,7 +77,9 @@ export class CsgAuctionsFake {
         this.refuseRestricted(account, lot);
         if (!this.isLive(lot)) throw csgRefusal(GONE, auctionFinished());
         const nextBid = this.nextBidOn(lot);
-        if (cents < nextBid) throw csgRefusal(HttpStatus.BAD_REQUEST, bidAlreadyPlaced(nextBid));
+        if (lot.highestBid !== null && cents < nextBid)
+            throw csgRefusal(HttpStatus.BAD_REQUEST, bidAlreadyPlaced(nextBid));
+        if (cents !== nextBid) throw csgRefusal(HttpStatus.BAD_REQUEST);
         this.bidders.get(depositId)?.add(account);
         this.applyBid(lot, account, cents);
         return this.bidPlaced(account, lot, cents);
@@ -86,7 +88,8 @@ export class CsgAuctionsFake {
     withdraw(account: CsgAccountFake, depositId: number, cents: number) {
         const lot = this.lots.get(depositId);
         if (lot) this.refuseRestricted(account, lot);
-        if (!lot || this.isLive(lot)) throw csgRefusal(GONE, itemUnavailable());
+        if (!lot) throw csgRefusal(GONE, itemUnavailable());
+        if (this.isLive(lot)) throw csgRefusal(HttpStatus.BAD_REQUEST);
         account.balance -= cents;
         this.lots.delete(depositId);
         this.announce("deleted_item", [depositId]);

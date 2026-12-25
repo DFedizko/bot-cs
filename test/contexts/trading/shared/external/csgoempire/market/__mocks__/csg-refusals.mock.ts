@@ -1,5 +1,6 @@
 // The docs show "{}" as the 400 body of these endpoints. These bodies are the ones production received until
-// 2026-12-25; ids and amounts are invented.
+// 2026-12-25; ids and amounts are invented. Not known: the format of params.rawExpiresAt in the restriction, left out
+// here, and the body of a 429, which the docs show empty on some endpoints and the fake sends on all of them.
 import type { PlaceBidAlreadyPlaced } from "@/contexts/trading/bidding/infrastructure/http/csgoempire/place-bid";
 
 const NO_ERROR_KEY = null;
