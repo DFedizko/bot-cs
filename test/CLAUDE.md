@@ -109,3 +109,4 @@ Never call a third-party API (e.g. CSGOEmpire) in tests.
 
 - **Extend the existing fakes of CSGOEmpire and Steam; never create a second fake for something they already simulate.** `testContainer()` binds them, so every test gets the same behaviour, errors and limits.
 - **A change to a crucial flow (buying, receiving or selling) needs a flow test**: the whole bot on `testContainer()`, checking what it did (bids, offers, disputes, balance, trade record), in the normal case and when something fails or arrives late, twice or out of order. Extend the flow's existing test when there is one.
+- **Improve the fakes whenever we learn how a third-party API (CSGOEmpire, Steam) really behaves**, from production logs, a raw capture or its docs: a new field, status, error, limit, timing or order of events. Update the contract type, the mock, the fake and its contract test in the same task. Copy the shape, never real ids, names or tokens, and never guess what no source shows.
