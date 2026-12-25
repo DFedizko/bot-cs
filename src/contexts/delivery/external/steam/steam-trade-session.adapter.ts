@@ -80,7 +80,7 @@ export class SteamTradeSessionAdapter implements SteamTradeSession {
     }
 
     getReceivedOffersSince(since: Date): Promise<SteamTradeOffer[]> {
-        return this.listOffers({}, since, (_sent, received) => received);
+        return this.listOffers({ isSingleTry: true }, since, (_sent, received) => received);
     }
 
     getSentOffersSince(since: Date): Promise<SteamTradeOffer[]> {
@@ -180,10 +180,10 @@ export class SteamTradeSessionAdapter implements SteamTradeSession {
 
     private withSession<T>(step: string, scope: SteamCallScope, action: () => Promise<T>): Promise<T> {
         return this.logFailure(step, scope, () =>
-            this.retry.run(
+            (scope.isSingleTry ? this.retry.once() : this.retry).run(
                 async () => {
                     await this.ensureSession();
-                    return action();
+                    return action().catch((error: Error) => this.forgetExpiredSession(error));
                 },
                 (error, delayMs) => this.onRetry(step, scope, error, delayMs),
             ),
@@ -217,7 +217,6 @@ export class SteamTradeSessionAdapter implements SteamTradeSession {
     }
 
     private onRetry(step: string, scope: SteamCallScope, error: Error, delayMs: number): void {
-        this.forgetExpiredSession(error);
         const event = RATE_LIMITED.test(error.message) ? STEAM_LOG_EVENTS.RATE_LIMITED : STEAM_LOG_EVENTS.CALL_RETRY;
         this.logger.warn(event, { ...describeCall(step, this.login.accountName, scope), delayMs }, error);
     }
@@ -290,8 +289,9 @@ export class SteamTradeSessionAdapter implements SteamTradeSession {
         this.forgetSession();
     }
 
-    private forgetExpiredSession(error: Error): void {
+    private forgetExpiredSession(error: Error): never {
         if (SESSION_ERRORS.test(error.message)) this.forgetSession();
+        throw error;
     }
 
     private forgetSession(): void {

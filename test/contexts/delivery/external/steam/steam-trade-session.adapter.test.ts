@@ -1,3 +1,4 @@
+import type { SteamOffersCallback } from "@/contexts/delivery/external/steam/steam-libraries";
 import type { Container } from "inversify";
 import { testContainer } from "@/__builders__/test-container.builder";
 import { ACCEPT_OFFER_HANDLER, DELIVERY_REPOSITORY } from "@/contexts/delivery/external/di/delivery.identifiers";
@@ -20,6 +21,12 @@ const givenAwaitingDelivery = async (container: Container, offer: FakeSteamLibra
     await container.get(DELIVERY_REPOSITORY).save(tracked);
     return tracked;
 };
+
+const MAX_ATTEMPTS = 4;
+const RATE_LIMITED = new Error("HTTP error 429");
+const SESSION_EXPIRED = new Error("Not Logged In");
+
+const answerWith = (error: Error, args: unknown[]): void => (args.at(-1) as SteamOffersCallback)(error, [], []);
 
 let container: Container;
 
@@ -65,6 +72,38 @@ describe("SteamTradeSessionAdapter", () => {
 
         expect(offers).toHaveLength(1);
         expect(getOffersSpy).toHaveBeenCalledWith(expect.any(Number), HOLD_ENDS, expect.any(Function));
+    });
+
+    describe("Asking which offers were accepted when steam fails", () => {
+        const sessionWithRetries = () => realSteamSession(container, libraries, MAX_ATTEMPTS);
+        let libraries: SteamLibrariesFakeAdapter;
+
+        beforeEach(() => {
+            libraries = new SteamLibrariesFakeAdapter([new FakeSteamLibraryOffer()]);
+        });
+
+        it("Should fail at once, so a dispute never waits for the retries", async () => {
+            const getOffersSpy = jest
+                .spyOn(libraries.manager, "getOffers")
+                .mockImplementation((_filter, ...rest) => answerWith(RATE_LIMITED, rest));
+
+            await expect(sessionWithRetries().getReceivedOffersSince(HOLD_ENDS)).rejects.toThrow(RATE_LIMITED);
+
+            expect(getOffersSpy).toHaveBeenCalledTimes(1);
+        });
+
+        it("Should log in again next time when the session expired", async () => {
+            const session = sessionWithRetries();
+            jest.spyOn(libraries.manager, "getOffers").mockImplementationOnce((_filter, ...rest) =>
+                answerWith(SESSION_EXPIRED, rest),
+            );
+            await session.getReceivedOffersSince(HOLD_ENDS).catch(() => {});
+            const webLogOnSpy = jest.spyOn(libraries.client, "webLogOn");
+
+            await session.getReceivedOffersSince(HOLD_ENDS);
+
+            expect(webLogOnSpy).toHaveBeenCalledTimes(1);
+        });
     });
 
     describe("Telling commodities apart", () => {

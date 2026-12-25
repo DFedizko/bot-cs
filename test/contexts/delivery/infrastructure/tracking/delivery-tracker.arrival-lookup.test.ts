@@ -1,0 +1,56 @@
+import type { Container } from "inversify";
+import { testContainer } from "@/__builders__/test-container.builder";
+import { CSG_DELIVERY_HTTP, RECEIVED_OFFERS_GATEWAY } from "@/contexts/delivery/external/di/delivery.identifiers";
+import { givenDelivery } from "../../application/__builders__/delivery-scenario.builder";
+import {
+    disputeTimes,
+    flushChecks,
+    moveClockTo,
+    startTracking,
+    tickUntil,
+    trackedDelivery,
+} from "../../__builders__/tracking.builder";
+
+const SENT_AT = Date.parse("2026-12-22T13:04:03Z");
+const EXPIRES_AT = Date.parse("2026-12-22T13:35:07Z");
+const DISPUTE_AT = Date.parse("2026-12-22T13:30:07Z");
+const CHECK_INTERVAL_MS = 45_000;
+const STEAM_DOWN = new Error("ECONNRESET");
+
+const spyOnLookup = () => jest.spyOn(container.get(RECEIVED_OFFERS_GATEWAY), "listAcceptedSince");
+const trackAtDisputeTime = async (): Promise<void> => {
+    moveClockTo(container, DISPUTE_AT);
+    await startTracking(container, trackedDelivery({ sentAt: SENT_AT, expiresAt: EXPIRES_AT }));
+};
+
+let container: Container;
+
+describe("DeliveryTracker asking steam whether the item arrived", () => {
+    beforeEach(async () => {
+        container = testContainer();
+        await givenDelivery(container, { offers: [] });
+    });
+
+    it("Should still dispute before the deadline when it fails once", async () => {
+        spyOnLookup().mockRejectedValueOnce(STEAM_DOWN);
+        const times = disputeTimes(container);
+        await trackAtDisputeTime();
+
+        await tickUntil(container, EXPIRES_AT);
+
+        expect(times).toEqual([DISPUTE_AT + CHECK_INTERVAL_MS]);
+    });
+
+    it("Should dispute once when a slow answer comes after more checks", async () => {
+        const answer = Promise.withResolvers<[]>();
+        const lookupSpy = spyOnLookup().mockReturnValue(answer.promise);
+        const disputeSpy = jest.spyOn(container.get(CSG_DELIVERY_HTTP), "disputeTrade");
+        await trackAtDisputeTime();
+        await tickUntil(container, DISPUTE_AT + CHECK_INTERVAL_MS * 2);
+
+        answer.resolve([]);
+        await flushChecks();
+
+        expect([lookupSpy.mock.calls.length, disputeSpy.mock.calls.length]).toEqual([1, 1]);
+    });
+});
