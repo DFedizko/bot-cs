@@ -16,6 +16,7 @@ import {
     SOLD_ASSET,
 } from "./__builders__/selling.builder";
 
+const SENDING = 3;
 const SENT = 5;
 const ONE_RIGHT_OFFER = [{ to: BUYER_STEAM_ID, gives: [SOLD_ASSET], asks: [] }];
 
@@ -60,7 +61,7 @@ describe("Sale", () => {
         expect(world.market.deposits.markedAsSent).toEqual([id]);
     });
 
-    it("Should send one offer when every event arrives twice and in the opposite order", async () => {
+    it("Should send one offer when the buyer's events arrive twice and in the opposite order", async () => {
         const id = await listItem(world);
         world.account.socket.holdEvents();
         world.market.deposits.buyerBuys(id, world.buyer);
@@ -70,6 +71,22 @@ describe("Sale", () => {
 
         expect(offeredAssets(world)).toEqual(ONE_RIGHT_OFFER);
         expect(world.market.deposits.markedAsSent).toEqual([id]);
+    });
+
+    it("Should send one offer when every later event arrives twice, in the opposite order, after the end", async () => {
+        const id = await sellItem(world);
+        await world.pass(5 * SECOND);
+        const [sending] = world.market.deposits.activeOf(world.account);
+        world.account.socket.holdEvents();
+        await world.pass(MINUTE);
+        buyerAccepts(world, id);
+        const asked = { event: "trade_status", payload: [{ type: "deposit", data: { ...sending, status: SENDING } }] };
+        world.account.socket.releaseEvents((held) => [...held, ...held, asked].toReversed());
+        await world.pass(SALE_TIME);
+
+        expect(offeredAssets(world)).toEqual(ONE_RIGHT_OFFER);
+        expect(world.market.deposits.markedAsSent).toEqual([id]);
+        expect((await saleRecord(world, id))?.status).toBe(TradeRecordStatus.REVERSIBLE);
     });
 
     it("Should finish the sale when every event after the listing is lost", async () => {

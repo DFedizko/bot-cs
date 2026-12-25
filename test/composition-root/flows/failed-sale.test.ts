@@ -24,6 +24,7 @@ import {
 } from "./__builders__/selling.builder";
 
 const { ACTIVE, CANCELED } = STEAM_OFFER_STATE;
+const TIMED_OUT = 9;
 const SEND = /^send$/;
 const CONFIRM = /^confirm$/;
 const MARK_SENT = /\/sent$/;
@@ -60,8 +61,9 @@ describe("Sale that goes wrong", () => {
         const id = await sellItem(world);
         await world.pass(12 * HOUR + 10 * MINUTE, 10 * SECOND);
 
-        expect(world.market.deposits.salesOf(world.account)[0].id).toBe(id);
+        expect(world.market.deposits.salesOf(world.account)[0].status).toBe(TIMED_OUT);
         expect(sentOffers(world).map(({ state }) => state)).toEqual([CANCELED]);
+        expect((await saleRecord(world, id))?.status).toBe(TradeRecordStatus.TRADABLE);
     });
 
     it("Should cancel the offer when the buyer cancels the purchase", async () => {
@@ -71,7 +73,7 @@ describe("Sale that goes wrong", () => {
         await world.pass(SALE_TIME);
 
         expect(sentOffers(world).map(({ state }) => state)).toEqual([CANCELED]);
-        expect((await saleRecord(world, id))?.status).not.toBe(TradeRecordStatus.SOLD);
+        expect((await saleRecord(world, id))?.status).toBe(TradeRecordStatus.TRADABLE);
     });
 
     it("Should alert and record a sale that is reversed after the buyer got the item", async () => {

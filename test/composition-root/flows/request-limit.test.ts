@@ -1,3 +1,4 @@
+import { rateLimited } from "@/contexts/trading/shared/external/csgoempire/market/__mocks__/csg-failures.mock";
 import { ACCOUNT_ID, MARKET_NAME } from "@/contexts/delivery/domain/__builders__/delivery.builder";
 import { CsgRequestMeterFake } from "@/contexts/trading/shared/external/csgoempire/market/csg-request-meter.fake";
 import { LiveWorld, HOUR, MINUTE, SECOND } from "./__builders__/live-world.builder";
@@ -5,15 +6,17 @@ import { LOT_ID, skinLot } from "./__builders__/lots.builder";
 import { buyNow, ourItems, sellerSends } from "./__builders__/receiving.builder";
 import { buyerAccepts, ownItem, sellItem, sentOffers } from "./__builders__/selling.builder";
 
+const ANY_CALL = /./;
+const MARK_SENT = /\/sent$/;
 const AUCTIONS = 10;
 const FREE = { total: 10_000, reserved: 0 };
 
 let world: LiveWorld;
 
-const callsWhileBlocked = async (): Promise<number> => {
-    const before = world.http.calls.length;
-    await world.pass(50 * SECOND);
-    return world.http.calls.length - before;
+const callsWhileBlocked = async (call = ANY_CALL): Promise<number> => {
+    const before = world.http.bodiesOf(call).length;
+    await world.pass(45 * SECOND);
+    return world.http.bodiesOf(call).length - before;
 };
 
 describe("CSGOEmpire request limit", () => {
@@ -58,13 +61,16 @@ describe("CSGOEmpire request limit", () => {
         expect(world.market.auctions.bidOf(LOT_ID).bidderId).toBe(world.account.id);
     });
 
-    it("Should mark a sale as sent after the limit ends", async () => {
+    it("Should mark a sale as sent once after the limit refuses the first try", async () => {
         ownItem(world);
+        world.market.failures.failFor(MINUTE, MARK_SENT, rateLimited());
         const id = await sellItem(world);
-        await world.pass(3 * SECOND);
-        world.market.requests.spendTheLimit();
+        await world.pass(10 * SECOND);
+        const tries = world.http.bodiesOf(MARK_SENT).length;
+        expect(await callsWhileBlocked(MARK_SENT)).toBe(0);
         await world.pass(10 * MINUTE);
 
+        expect(tries).toBe(1);
         expect(sentOffers(world)).toHaveLength(1);
         expect(world.market.deposits.markedAsSent).toEqual([id]);
     });
