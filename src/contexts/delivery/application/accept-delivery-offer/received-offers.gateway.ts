@@ -12,4 +12,5 @@ export type TradeOfferDTO = {
 
 export interface ReceivedOffersGateway {
     listReceivedActive(accountId: number, tradeId: number): Promise<TradeOfferDTO[]>;
+    listAcceptedSince(accountId: number, sinceMs: number): Promise<TradeOfferDTO[]>;
 }

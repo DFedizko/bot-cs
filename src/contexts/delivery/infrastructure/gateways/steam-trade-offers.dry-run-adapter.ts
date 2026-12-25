@@ -29,6 +29,14 @@ export class SteamTradeOffersDryRunAdapter
         return this.gateway.listReceivedActive(accountId, tradeId);
     }
 
+    listAcceptedSince(accountId: number, sinceMs: number): Promise<TradeOfferDTO[]> {
+        return this.gateway.listAcceptedSince(accountId, sinceMs);
+    }
+
+    async findOutcome(): Promise<AcceptOutcome | undefined> {
+        return undefined;
+    }
+
     async accept(accountId: number, offerId: string): Promise<AcceptOutcome> {
         this.logWouldDo(ACCEPT, accountId, offerId);
         return DRY_RUN_OUTCOME;

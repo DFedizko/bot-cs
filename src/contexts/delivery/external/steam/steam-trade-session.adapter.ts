@@ -42,8 +42,10 @@ const PARTNER_MISMATCH = "The trade url's partner is not the verified partner";
 const ITEM_NOT_ADDED = "The sold item could not be added to the offer";
 const NO_OFFER_ID = "Steam sent the offer without an id";
 const TRADABLE_ONLY = true;
+const NO_CUTOFF = null;
 const RATE_LIMITED = /429|rate ?limit|too many requests/i;
 
+type OffersPicker = (sent: SteamLibraryOffer[], received: SteamLibraryOffer[]) => SteamLibraryOffer[];
 type WebSessionHandler = (sessionId: string, cookies: string[]) => void;
 
 export class SteamTradeSessionAdapter implements SteamTradeSession {
@@ -74,21 +76,22 @@ export class SteamTradeSessionAdapter implements SteamTradeSession {
     }
 
     getReceivedActiveOffers(context?: SteamCallContext): Promise<SteamTradeOffer[]> {
-        return this.withSession("getOffers", { context }, async () => {
-            const offers = await this.call.run<SteamLibraryOffer[]>("getOffers", (resolve, reject) =>
-                this.manager.getOffers(TradeOfferManager.EOfferFilter.ActiveOnly, (error, _sent, received) =>
-                    error ? reject(error) : resolve(received),
-                ),
-            );
-            return offers.map(mapLibraryOffer);
-        });
+        return this.listOffers({ context }, NO_CUTOFF, (_sent, received) => received);
+    }
+
+    getReceivedOffersSince(since: Date): Promise<SteamTradeOffer[]> {
+        return this.listOffers({}, since, (_sent, received) => received);
     }
 
     getSentOffersSince(since: Date): Promise<SteamTradeOffer[]> {
-        return this.withSession("getOffers", {}, async () => {
+        return this.listOffers({}, since, (sent) => sent);
+    }
+
+    private listOffers(scope: SteamCallScope, since: Date | null, pick: OffersPicker): Promise<SteamTradeOffer[]> {
+        return this.withSession("getOffers", scope, async () => {
             const offers = await this.call.run<SteamLibraryOffer[]>("getOffers", (resolve, reject) =>
-                this.manager.getOffers(TradeOfferManager.EOfferFilter.ActiveOnly, since, (error, sent) =>
-                    error ? reject(error) : resolve(sent),
+                this.manager.getOffers(TradeOfferManager.EOfferFilter.ActiveOnly, since, (error, sent, received) =>
+                    error ? reject(error) : resolve(pick(sent, received)),
                 ),
             );
             return offers.map(mapLibraryOffer);
@@ -96,8 +99,7 @@ export class SteamTradeSessionAdapter implements SteamTradeSession {
     }
 
     async getOffer(offerId: string): Promise<SteamTradeOffer> {
-        const offer = await this.withSession("getOffer", { tradeOfferId: offerId }, () => this.findOffer(offerId));
-        return mapLibraryOffer(offer);
+        return mapLibraryOffer(await this.loadOffer({ tradeOfferId: offerId }, offerId));
     }
 
     getTradableItems(appId: number, contextId: string): Promise<SteamEconItem[]> {
@@ -128,14 +130,12 @@ export class SteamTradeSessionAdapter implements SteamTradeSession {
     }
 
     async getOfferState(offerId: string, context?: SteamCallContext): Promise<SteamOfferState> {
-        const scope = { context, tradeOfferId: offerId };
-        const offer = await this.withSession("getOffer", scope, () => this.findOffer(offerId));
-        return offer.state as SteamOfferState;
+        return (await this.loadOffer({ context, tradeOfferId: offerId }, offerId)).state as SteamOfferState;
     }
 
     async acceptOffer(offerId: string, context?: SteamCallContext): Promise<SteamAcceptStatus> {
         const scope = { context, tradeOfferId: offerId };
-        const offer = await this.withSession("getOffer", scope, () => this.findOffer(offerId));
+        const offer = await this.loadOffer(scope, offerId);
         return this.logFailure(
             "accept",
             scope,
@@ -149,7 +149,7 @@ export class SteamTradeSessionAdapter implements SteamTradeSession {
 
     async cancelOffer(offerId: string): Promise<void> {
         const scope = { tradeOfferId: offerId };
-        const offer = await this.withSession("getOffer", scope, () => this.findOffer(offerId));
+        const offer = await this.loadOffer(scope, offerId);
         await this.logFailure("decline", scope, () =>
             this.call.run<void>("decline", (resolve, reject) =>
                 offer.decline((error) => (error ? reject(error) : resolve())),
@@ -199,19 +199,17 @@ export class SteamTradeSessionAdapter implements SteamTradeSession {
         const elapsedMs = this.stopwatch.start();
         try {
             const result = await action();
-            const fields = {
+            this.logger.debug(STEAM_LOG_EVENTS.CALL, {
                 ...describeCall(step, this.login.accountName, scope),
                 latencyMs: elapsedMs(),
                 ...summarize(result),
-            };
-            this.logger.debug(STEAM_LOG_EVENTS.CALL, fields);
+            });
             return result;
         } catch (error) {
-            const rateLimited = error instanceof Error && RATE_LIMITED.test(error.message);
             const fields = {
                 ...describeCall(step, this.login.accountName, scope),
                 latencyMs: elapsedMs(),
-                rateLimited,
+                rateLimited: error instanceof Error && RATE_LIMITED.test(error.message),
             };
             this.logger.error(STEAM_LOG_EVENTS.CALL_FAILED, fields, error);
             throw error;
@@ -278,9 +276,11 @@ export class SteamTradeSessionAdapter implements SteamTradeSession {
         );
     }
 
-    private findOffer(offerId: string): Promise<SteamLibraryOffer> {
-        return this.call.run<SteamLibraryOffer>("getOffer", (resolve, reject) =>
-            this.manager.getOffer(offerId, (error, offer) => (error ? reject(error) : resolve(offer))),
+    private loadOffer(scope: SteamCallScope, offerId: string): Promise<SteamLibraryOffer> {
+        return this.withSession("getOffer", scope, () =>
+            this.call.run<SteamLibraryOffer>("getOffer", (resolve, reject) =>
+                this.manager.getOffer(offerId, (error, offer) => (error ? reject(error) : resolve(offer))),
+            ),
         );
     }
 

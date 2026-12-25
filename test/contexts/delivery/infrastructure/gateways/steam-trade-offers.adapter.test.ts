@@ -96,6 +96,33 @@ describe("SteamTradeOffersAdapter", () => {
         await expect(offers).rejects.toThrow(SteamCredentialsNotFoundError);
     });
 
+    it("Should list only the received offers accepted since a time", async () => {
+        const offers = [
+            steamTradeOffer({ state: STEAM_OFFER_STATE.ACCEPTED, updatedAt: HOLD_ENDS_AT }),
+            steamTradeOffer({ id: "1", state: STEAM_OFFER_STATE.ACCEPTED, updatedAt: HOLD_ENDS_AT - 1 }),
+            steamTradeOffer({ id: "2", state: STEAM_OFFER_STATE.DECLINED, updatedAt: HOLD_ENDS_AT }),
+            steamTradeOffer({ id: "3", updatedAt: HOLD_ENDS_AT }),
+        ];
+        container.rebind(STEAM_SESSIONS).toConstantValue(new SteamSessionsFakeAdapter(offers));
+
+        const accepted = await container.get(STEAM_TRADE_OFFERS).listAcceptedSince(ACCOUNT_ID, HOLD_ENDS_AT);
+
+        expect(accepted.map((offer) => offer.id)).toEqual([OFFER_ID]);
+    });
+
+    it.each([
+        { state: STEAM_OFFER_STATE.ACCEPTED, outcome: "accepted" },
+        { state: STEAM_OFFER_STATE.IN_ESCROW, outcome: "on_hold" },
+        { state: STEAM_OFFER_STATE.ACTIVE, outcome: undefined },
+        { state: STEAM_OFFER_STATE.CANCELED, outcome: undefined },
+    ])("Should find $outcome as the outcome of an offer in state $state", async ({ state, outcome }) => {
+        container.rebind(STEAM_SESSIONS).toConstantValue(new SteamSessionsFakeAdapter([steamTradeOffer({ state })]));
+
+        const found = await container.get(STEAM_TRADE_OFFERS).findOutcome(ACCOUNT_ID, OFFER_ID, TRADE_ID);
+
+        expect(found).toBe(outcome);
+    });
+
     it("Should accept an offer", async () => {
         const outcome = await container.get(STEAM_TRADE_OFFERS).accept(ACCOUNT_ID, OFFER_ID, TRADE_ID);
 

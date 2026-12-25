@@ -57,6 +57,16 @@ describe("SteamTradeSessionAdapter", () => {
         });
     });
 
+    it("Should ask steam for the received offers changed since a time", async () => {
+        const libraries = new SteamLibrariesFakeAdapter();
+        const getOffersSpy = jest.spyOn(libraries.manager, "getOffers");
+
+        const offers = await realSteamSession(container, libraries).getReceivedOffersSince(HOLD_ENDS);
+
+        expect(offers).toHaveLength(1);
+        expect(getOffersSpy).toHaveBeenCalledWith(expect.any(Number), HOLD_ENDS, expect.any(Function));
+    });
+
     describe("Telling commodities apart", () => {
         it.each([
             { scenario: "marks as a commodity", commodity: true, expected: true },
