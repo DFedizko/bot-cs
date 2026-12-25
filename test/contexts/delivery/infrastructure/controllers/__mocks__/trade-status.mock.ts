@@ -35,11 +35,11 @@ export const capturedDepositStatus = (depositId: number, status: TradeStatus): S
         data: {
             id: depositId,
             status,
-            item_id: 4373098250,
+            item_id: 4300000250,
             item: {
                 market_name: "StatTrak™ MP7 | Armor Core (Field-Tested)",
                 market_value: 3.26,
-                asset_id: 43610773102,
+                asset_id: 43000000102,
             },
             total_value: 326,
             suggested_price: 69,
