@@ -29,7 +29,7 @@ export const MINUTE = 60 * SECOND;
 export const HOUR = 60 * MINUTE;
 export const DAY = 24 * HOUR;
 const STARTED_AT = Date.parse("2026-12-20T12:00:00Z");
-const OUR_STEAM_ID = "76561198000000042";
+export const OUR_STEAM_ID = "76561198000000042";
 const OUR_TRADE_URL = "https://steamcommunity.com/tradeoffer/new/?partner=39734314&token=our-tok1";
 const BALANCE = 10_000;
 
@@ -113,6 +113,10 @@ export class LiveWorld {
 
     events(event: string) {
         return logged(this.bot).entriesOf(event);
+    }
+
+    alerts() {
+        return logged(this.bot).entries.filter(({ fields }) => "alert" in fields);
     }
 
     private async step(stepMs: number): Promise<void> {
