@@ -57,7 +57,7 @@ const UNKNOWN_DEPOSIT_ID = 1;
 const PAGE_SIZE = 20;
 const PENDING_AT = MP7_CREDITED_AT - 1;
 const SUGGESTED_IN_CENTS_BY_MISTAKE = 44;
-const ANOTHER_ITEM_ID = 302000002;
+const ANOTHER_ITEM_ID = 900000003;
 
 const withHistory = (scenario: CsgTradeHistoryScenario) => {
     const fake = new CsgTradeHistoryHttpFakeAdapter(scenario);

@@ -17,12 +17,12 @@ const FIRST_FAILED_AT = Date.parse("2026-12-09T11:59:00.000Z");
 const LAST_FAILED_AT = Date.parse("2026-12-09T12:00:00.000Z");
 const ATTEMPTS = 6;
 const DISK_FULL = "disk full";
-const REASON = "No trade record has deposit id 370000840 yet";
+const REASON = "No trade record has deposit id 900000001 yet";
 
 const saleFailure = (): DeferredCommandFailure => ({
     deferred: {
         eventName: ItemSoldEvent.EVENT_NAME,
-        command: new RecordSaleCommand({ depositId: 370000840, saleCents: 1200, at: FIRST_FAILED_AT }),
+        command: new RecordSaleCommand({ depositId: 900000001, saleCents: 1200, at: FIRST_FAILED_AT }),
     },
     reason: REASON,
     attempts: ATTEMPTS,

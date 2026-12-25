@@ -6,7 +6,7 @@ import { RebuildProjectionCommand } from "@/contexts/trade-records/application/r
 import { listedRecord, receivedRecord } from "../../domain/trade-record/__builders__/trade-record.builder";
 import { projectionOf, saved } from "../__builders__/saved-trade-record.builder";
 
-const OTHER_PURCHASE_ID = 391827365;
+const OTHER_PURCHASE_ID = 900000018;
 
 let container: Container;
 

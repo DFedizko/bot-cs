@@ -4,10 +4,10 @@ import { mp7Withdrawal } from "./trades.mock";
 import { purchaseTransaction } from "./transactions.mock";
 
 export const CASE_NAME = "Dreams & Nightmares Case";
-export const CASE_PURCHASE_ID = 31000877;
+export const CASE_PURCHASE_ID = 90000006;
 export const CASE_PURCHASE_CENTS = 88;
-export const CASE_DEPOSIT_ID = 372000093;
-const CASE_ASSET_ID = 44000000671;
+export const CASE_DEPOSIT_ID = 900000010;
+const CASE_ASSET_ID = 90000000103;
 
 export const caseTransaction = (): WithdrawalInvoiceTransaction =>
     purchaseTransaction({ itemId: CASE_DEPOSIT_ID, cents: CASE_PURCHASE_CENTS, name: CASE_NAME });

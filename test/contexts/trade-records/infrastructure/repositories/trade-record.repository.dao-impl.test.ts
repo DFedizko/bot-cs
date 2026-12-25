@@ -26,7 +26,7 @@ import {
 } from "../../domain/trade-record/__builders__/trade-record.builder";
 
 const SAVED_AT = Date.parse("2026-12-09T12:00:00.000Z");
-const OTHER_PURCHASE_ID = 391827365;
+const OTHER_PURCHASE_ID = 900000018;
 const EARLIER = Date.parse("2026-11-30T10:00:00.000Z");
 
 const repository = () => container.get(TRADE_RECORD_REPOSITORY);

@@ -3,9 +3,9 @@ import type { WithdrawalInvoiceTransaction } from "@/contexts/trade-records/infr
 import { mp7Withdrawal } from "./trades.mock";
 import { MP7_NAME, purchaseTransaction } from "./transactions.mock";
 
-export const WON_DEPOSIT_ID = 371000764;
-export const WON_INVOICE_ID = 745100003;
-export const WON_PURCHASE_ID = 31000512;
+export const WON_DEPOSIT_ID = 900000007;
+export const WON_INVOICE_ID = 900000023;
+export const WON_PURCHASE_ID = 90000005;
 export const WON_CENTS = 499;
 export const WON_AT = Date.parse("2026-12-19T10:00:30Z");
 export const WON_ABOVE_RECOMMENDED_BPS = -718;
@@ -13,9 +13,9 @@ export const HANDED_OVER_AT = Date.parse("2026-12-19T10:12:00Z");
 export const PROTECTION_ENDS_AT = Date.parse("2026-12-27T08:00:00Z");
 const WON_PERCENT = -7.18;
 const SECONDS = 1000;
-const FIRST_BID = { invoiceId: 745100001, cents: 478, percent: -11.1, at: WON_AT - 20 * SECONDS };
-const SECOND_BID = { invoiceId: 745100002, cents: 488, percent: -9.14, at: WON_AT - 10 * SECONDS };
-const REVERSED_BID = { invoiceId: 745100009, cents: 515, percent: 0.8, at: WON_AT };
+const FIRST_BID = { invoiceId: 900000021, cents: 478, percent: -11.1, at: WON_AT - 20 * SECONDS };
+const SECOND_BID = { invoiceId: 900000022, cents: 488, percent: -9.14, at: WON_AT - 10 * SECONDS };
+const REVERSED_BID = { invoiceId: 900000029, cents: 515, percent: 0.8, at: WON_AT };
 const WINNING_BID = { invoiceId: WON_INVOICE_ID, cents: WON_CENTS, percent: WON_PERCENT, at: WON_AT };
 export const DISPUTE_REFUNDED_AT = Date.parse("2026-12-19T11:00:00Z");
 export const WITHDRAWAL_CANCELLED_AT = Date.parse("2026-12-19T10:08:00Z");

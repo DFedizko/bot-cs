@@ -6,7 +6,7 @@ import { ACCOUNT_BALANCE_GATEWAY } from "@/contexts/trade-records/external/di/tr
 import { AccountBalanceUnknownError } from "@/contexts/trade-records/application/forecast-capital/account-balance-unknown.error";
 
 const RESERVED_CENTS = 17_149;
-const ACCOUNT = { id: 303119, name: "Empire main", totalAmount: 250_000, reservations: { 288767047: RESERVED_CENTS } };
+const ACCOUNT = { id: 303119, name: "Sample main", totalAmount: 250_000, reservations: { 288767047: RESERVED_CENTS } };
 const UNKNOWN_ACCOUNT_ID = 404;
 
 let container: Container;

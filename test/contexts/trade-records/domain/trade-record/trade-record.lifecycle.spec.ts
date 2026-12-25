@@ -26,7 +26,7 @@ type Transition = {
 };
 
 const NEW_PRICE_CENTS = 1100;
-const NEW_DEPOSIT_ID = 370000999;
+const NEW_DEPOSIT_ID = 900000013;
 
 const TRANSITIONS: Transition[] = [
     {
