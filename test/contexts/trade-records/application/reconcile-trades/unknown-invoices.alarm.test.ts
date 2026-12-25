@@ -21,6 +21,7 @@ import {
     MP7_NAME,
     pendingPurchaseTransaction,
     pendingSaleInvoice,
+    processingPurchase,
     saleInvoice,
 } from "../../external/http/csgoempire/__mocks__/transactions.mock";
 import { saved } from "../__builders__/saved-trade-record.builder";
@@ -112,7 +113,11 @@ describe("UnknownInvoicesAlarm", () => {
     });
 
     it("Should never alert the statuses of a normal pending trade", async () => {
-        await reconcileEach([pendingPurchaseTransaction(MP7_CREDITED_AT), pendingSaleInvoice(MP7_CREDITED_AT)]);
+        await reconcileEach([
+            pendingPurchaseTransaction(MP7_CREDITED_AT),
+            processingPurchase(MP7_CREDITED_AT),
+            pendingSaleInvoice(MP7_CREDITED_AT),
+        ]);
 
         expect(alerts()).toEqual([]);
     });
