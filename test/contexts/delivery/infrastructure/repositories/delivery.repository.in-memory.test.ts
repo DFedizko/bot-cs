@@ -54,17 +54,18 @@ describe("DeliveryRepositoryInMemory", () => {
         });
     });
 
-    describe("findTakingOffers", () => {
-        it("Should find only the account's deliveries that still take offers", async () => {
+    describe("findByAccount", () => {
+        it("Should find only the account's deliveries, settled ones included", async () => {
             const repository = container.get(DELIVERY_REPOSITORY);
             const waiting = delivery({ tradeId: OTHER_TRADE_ID });
-            await repository.save(acceptedDelivery(OFFER_ID, false));
+            const settled = acceptedDelivery(OFFER_ID, false);
+            await repository.save(settled);
             await repository.save(waiting);
             await repository.save(delivery({ tradeId: THIRD_TRADE_ID, accountId: OTHER_ACCOUNT_ID }));
 
-            const found = await repository.findTakingOffers(ACCOUNT_ID);
+            const found = await repository.findByAccount(ACCOUNT_ID);
 
-            expect(found).toEqual([waiting]);
+            expect(found).toEqual([settled, waiting]);
         });
     });
 });

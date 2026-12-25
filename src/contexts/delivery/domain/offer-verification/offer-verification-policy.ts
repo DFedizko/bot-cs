@@ -13,16 +13,26 @@ export class OfferVerificationPolicy {
     private constructor(private readonly rules: readonly OfferRule[]) {}
 
     static forDelivery(delivery: Delivery): OfferVerificationPolicy {
-        const sellerSteamId = delivery.getSellerSteamId();
-        const sellerRules = sellerSteamId === undefined ? [] : [new ComesFromSeller(sellerSteamId)];
         return new OfferVerificationPolicy([
-            new GivesNoneOfOurItems(),
-            new CarriesOnlyExpectedItem(delivery.getExpectedItem(), sellerSteamId !== undefined),
-            ...sellerRules,
+            ...OfferVerificationPolicy.itemRulesFor(delivery),
             new HasNoTradeHold(),
             new IsActive(),
             new IsNotGlitched(),
         ]);
+    }
+
+    static forArrivedItem(delivery: Delivery): OfferVerificationPolicy {
+        return new OfferVerificationPolicy(OfferVerificationPolicy.itemRulesFor(delivery));
+    }
+
+    private static itemRulesFor(delivery: Delivery): OfferRule[] {
+        const sellerSteamId = delivery.getSellerSteamId();
+        const sellerRules = sellerSteamId === undefined ? [] : [new ComesFromSeller(sellerSteamId)];
+        return [
+            new GivesNoneOfOurItems(),
+            new CarriesOnlyExpectedItem(delivery.getExpectedItem(), sellerSteamId !== undefined),
+            ...sellerRules,
+        ];
     }
 
     verify(offer: ReceivedOffer): OfferVerdict {

@@ -84,6 +84,12 @@ export class Delivery extends AggregateRoot<TradeId> {
         return this.sellerSteamId?.getValue();
     }
 
+    isSamePurchaseAs(other: Delivery): boolean {
+        const seller = this.getSellerSteamId();
+        const isSameSeller = seller !== undefined && seller === other.getSellerSteamId();
+        return isSameSeller && this.expectedItem.isSameItemAs(other.expectedItem);
+    }
+
     getAcceptedOfferId(): string | undefined {
         return this.acceptedOfferId;
     }

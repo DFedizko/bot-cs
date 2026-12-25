@@ -17,10 +17,8 @@ export class DeliveryRepositoryInMemory implements DeliveryRepository {
         return this.store.get(tradeId.getValue());
     }
 
-    async findTakingOffers(accountId: number): Promise<Delivery[]> {
-        return [...this.store.values()].filter(
-            (delivery) => delivery.getAccountId() === accountId && delivery.canTakeOffers(),
-        );
+    async findByAccount(accountId: number): Promise<Delivery[]> {
+        return [...this.store.values()].filter((delivery) => delivery.getAccountId() === accountId);
     }
 
     async save(delivery: Delivery): Promise<void> {

@@ -50,6 +50,10 @@ export class ReceivedOffer extends ValueObject<ReceivedOfferProps> {
         return this.value.itemsToReceive;
     }
 
+    compareAge(other: ReceivedOffer): number {
+        return Number(BigInt(this.getId()) - BigInt(other.getId()));
+    }
+
     carriesAssetOf(expected: ExpectedItem): boolean {
         return this.value.itemsToReceive.some((item) => expected.isSameAsset(item.assetId, item.appId));
     }

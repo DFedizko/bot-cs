@@ -23,11 +23,11 @@ export class ExpectedItem extends ValueObject<ExpectedItemValue> {
     }
 
     isIdenticalCopy(item: ItemCopy): boolean {
-        return (
-            item.isCommodity &&
-            this.value.appId.getValue() === item.appId &&
-            this.value.marketName.getValue() === item.marketHashName
-        );
+        return item.isCommodity && this.isNamed(item.marketHashName, item.appId);
+    }
+
+    isSameItemAs(other: ExpectedItem): boolean {
+        return this.isNamed(other.value.marketName.getValue(), other.value.appId.getValue());
     }
 
     toPrimitives(): ExpectedItemProps {
@@ -36,5 +36,9 @@ export class ExpectedItem extends ValueObject<ExpectedItemValue> {
             marketName: this.value.marketName.getValue(),
             appId: this.value.appId.getValue(),
         };
+    }
+
+    private isNamed(marketHashName: string, appId: number): boolean {
+        return this.value.appId.getValue() === appId && this.value.marketName.getValue() === marketHashName;
     }
 }
