@@ -15,6 +15,7 @@ export interface SteamLibraryItem {
     amount: number;
     name: string;
     market_hash_name: string;
+    commodity?: boolean;
 }
 
 export interface SteamLibraryPartner {

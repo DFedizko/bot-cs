@@ -101,6 +101,11 @@ export class SteamTradeOffersAdapter
     }
 
     private mapItem(item: SteamEconItem): OfferItemDTO {
-        return { assetId: item.assetid, appId: item.appid };
+        return {
+            assetId: item.assetid,
+            appId: item.appid,
+            marketHashName: item.market_hash_name,
+            isCommodity: item.commodity,
+        };
     }
 }

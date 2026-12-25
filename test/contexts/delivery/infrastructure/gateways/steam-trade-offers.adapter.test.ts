@@ -5,8 +5,19 @@ import { STEAM_OFFER_STATE } from "@/contexts/delivery/infrastructure/steam/stea
 import { SteamTradeError } from "@/contexts/delivery/infrastructure/steam/errors/steam-trade.error";
 import { SteamCredentialsNotFoundError } from "@/contexts/delivery/external/credentials/errors/steam-credentials-not-found.error";
 import { SteamSessionsFakeAdapter } from "../../external/steam/steam-sessions.fake-adapter";
-import { scamOfferAskingOurItems, steamTradeOffer } from "../../external/steam/__mocks__/steam-trade-offer.mock";
-import { ACCOUNT_ID, ASSET_ID, SELLER_STEAM_ID, TRADE_ID } from "../../domain/__builders__/delivery.builder";
+import {
+    scamOfferAskingOurItems,
+    steamCaseItem,
+    steamTradeOffer,
+} from "../../external/steam/__mocks__/steam-trade-offer.mock";
+import {
+    ACCOUNT_ID,
+    ASSET_ID,
+    CASE_NAME,
+    MARKET_NAME,
+    SELLER_STEAM_ID,
+    TRADE_ID,
+} from "../../domain/__builders__/delivery.builder";
 import { OFFER_ID } from "../../domain/__builders__/received-offer.builder";
 
 const UNKNOWN_ACCOUNT_ID = 1;
@@ -31,8 +42,20 @@ describe("SteamTradeOffersAdapter", () => {
                 isGlitched: false,
                 isOnHold: false,
                 itemsToGive: [],
-                itemsToReceive: [{ assetId: ASSET_ID, appId: 730 }],
+                itemsToReceive: [{ assetId: ASSET_ID, appId: 730, marketHashName: MARKET_NAME, isCommodity: false }],
             },
+        ]);
+    });
+
+    it("Should tell an item steam marks as a commodity", async () => {
+        container
+            .rebind(STEAM_SESSIONS)
+            .toConstantValue(new SteamSessionsFakeAdapter([steamTradeOffer({ itemsToReceive: [steamCaseItem()] })]));
+
+        const [offer] = await container.get(STEAM_TRADE_OFFERS).listReceivedActive(ACCOUNT_ID, TRADE_ID);
+
+        expect(offer.itemsToReceive).toEqual([
+            { assetId: ASSET_ID, appId: 730, marketHashName: CASE_NAME, isCommodity: true },
         ]);
     });
 

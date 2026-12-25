@@ -1,4 +1,4 @@
-export type OfferItemDTO = { assetId: string; appId: number };
+export type OfferItemDTO = { assetId: string; appId: number; marketHashName: string; isCommodity: boolean };
 
 export type TradeOfferDTO = {
     id: string;

@@ -5,8 +5,10 @@ import { AcceptDeliveryOfferCommand } from "@/contexts/delivery/application/acce
 import { DeliveryStatus } from "@/contexts/delivery/domain/delivery/delivery-status";
 import { awaitingDelivery, TRADE_ID } from "@/contexts/delivery/domain/__builders__/delivery.builder";
 import { FakeSteamLibraryOffer, SteamLibrariesFakeAdapter } from "./steam-libraries.fake-adapter";
+import { steamEconItem } from "./__mocks__/steam-trade-offer.mock";
 import { givenRealSteam, realSteamSession } from "./__builders__/steam-trade-session.builder";
 
+const ODD_COMMODITY = "1" as unknown as boolean;
 const HOLD_ENDS = new Date("2026-12-28T00:00:00.000Z");
 
 const acceptDeliveryOffer = (container: Container): Promise<void> =>
@@ -52,6 +54,22 @@ describe("SteamTradeSessionAdapter", () => {
             await acceptDeliveryOffer(container);
 
             expect(offer.acceptCalls).toBe(0);
+        });
+    });
+
+    describe("Telling commodities apart", () => {
+        it.each([
+            { scenario: "marks as a commodity", commodity: true, expected: true },
+            { scenario: "marks as not a commodity", commodity: false, expected: false },
+            { scenario: "gives no commodity flag", commodity: undefined, expected: false },
+            { scenario: "gives an odd commodity flag", commodity: ODD_COMMODITY, expected: false },
+        ])("Should read commodity as $expected for an item steam $scenario", async ({ commodity, expected }) => {
+            const offer = new FakeSteamLibraryOffer({ item: { ...steamEconItem(), commodity } });
+            const session = realSteamSession(container, new SteamLibrariesFakeAdapter([offer]));
+
+            const [received] = await session.getReceivedActiveOffers();
+
+            expect(received.itemsToReceive[0].commodity).toBe(expected);
         });
     });
 
