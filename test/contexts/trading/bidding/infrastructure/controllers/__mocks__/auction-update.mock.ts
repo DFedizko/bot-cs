@@ -7,7 +7,7 @@ export const auctionUpdate: AuctionUpdate = [
         auction_highest_bid: 932,
         auction_highest_bidder: 90000011,
         auction_number_of_bids: 4,
-        auction_ends_at: 1792853449,
+        auction_ends_at: 1789381718,
     },
     {
         id: 900000015,
@@ -15,7 +15,7 @@ export const auctionUpdate: AuctionUpdate = [
         auction_highest_bid: 76,
         auction_highest_bidder: 90000012,
         auction_number_of_bids: 5,
-        auction_ends_at: 1792853347,
+        auction_ends_at: 1789381616,
     },
     {
         id: 900000015,
@@ -23,6 +23,6 @@ export const auctionUpdate: AuctionUpdate = [
         auction_highest_bid: 77,
         auction_highest_bidder: 90000013,
         auction_number_of_bids: 6,
-        auction_ends_at: 1792853347,
+        auction_ends_at: 1789381616,
     },
 ];

@@ -172,7 +172,7 @@ describe("TradeStatusWsController", () => {
         });
 
         it.each([
-            { reported: 1_798_000_507, expiresAt: 1_798_000_507_000 },
+            { reported: 1_794_528_776, expiresAt: 1_794_528_776_000 },
             { reported: 0, expiresAt: undefined },
             { reported: undefined, expiresAt: undefined },
         ])("Should track it until $expiresAt when csgoempire says $reported", async ({ reported, expiresAt }) => {

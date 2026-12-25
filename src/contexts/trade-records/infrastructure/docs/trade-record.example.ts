@@ -7,7 +7,7 @@ import { TradeRecordCreditedEvent } from "../../domain/trade-record/events/trade
 
 const PURCHASE_ID = 90000002;
 const CREDITED_CENTS = 326;
-const CREDITED_AT = "2026-12-09T15:06:41.069Z";
+const CREDITED_AT = "2026-10-30T10:44:30.069Z";
 
 export const TRADE_RECORD_EXAMPLE = {
     id: "019ae0f4-7a4c-7123-8abc-3f6d2b1e9c40",
@@ -30,13 +30,13 @@ export const TRADE_RECORD_EXAMPLE = {
     cycleTimeMs: 50853772766,
     dailyReturnPpm: 3408,
     annualizedReturnPpm: 2461857,
-    boughtAt: "2025-04-30T01:03:48.303Z",
-    receivedAt: "2025-04-30T01:08:46.000Z",
+    boughtAt: "2025-03-20T20:41:37.303Z",
+    receivedAt: "2025-03-20T20:46:35.000Z",
     tradeLockEndsAt: null,
-    listedAt: "2026-12-02T14:39:59.000Z",
-    soldAt: "2026-12-02T14:41:01.000Z",
-    deliveredAt: "2026-12-02T14:46:24.000Z",
-    reversalWindowEndsAt: "2026-12-09T15:10:00.000Z",
+    listedAt: "2026-10-23T10:17:48.000Z",
+    soldAt: "2026-10-23T10:18:50.000Z",
+    deliveredAt: "2026-10-23T10:24:13.000Z",
+    reversalWindowEndsAt: "2026-10-30T10:47:49.000Z",
     creditedAt: CREDITED_AT,
     notes: "Bought by hand before the bot ran",
 } satisfies TradeRecordDto;

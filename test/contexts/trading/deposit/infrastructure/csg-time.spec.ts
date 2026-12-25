@@ -1,7 +1,7 @@
 import { CsgTime } from "@/contexts/trading/deposit/infrastructure/csg-time";
 
-const REPORTED = "2026-12-02 14:41:01";
-const REPORTED_MS = Date.parse("2026-12-02T14:41:01.000Z");
+const REPORTED = "2026-10-23 10:18:50";
+const REPORTED_MS = Date.parse("2026-10-23T10:18:50.000Z");
 const UNREADABLE = "not a time";
 
 describe("CsgTime", () => {

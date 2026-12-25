@@ -7,7 +7,7 @@ export const CAPTURED_DEPOSIT_ID = 900000001;
 export const CAPTURED_ASSET_ID = "90000000101";
 export const CAPTURED_BUYER_STEAM_ID = "76561201960265729";
 export const CAPTURED_TRADE_URL = "https://steamcommunity.com/tradeoffer/new/?partner=4000000001&token=REDACTED";
-export const CAPTURED_EXPIRES_AT = 1796265659;
+export const CAPTURED_EXPIRES_AT = 1792793928;
 const CAPTURED_TRADE_OFFER_ID = 90000001;
 
 const capturedItem = () => ({
@@ -70,7 +70,7 @@ export const capturedSellerClickedSend = () =>
     fromCapture({
         id: CAPTURED_DEPOSIT_ID,
         tradeoffer_id: CAPTURED_TRADE_OFFER_ID,
-        metadata: { seller_clicked_send_at: 1796222624 },
+        metadata: { seller_clicked_send_at: 1792750893 },
     });
 
 export const capturedSentDeposit = () =>
@@ -79,7 +79,7 @@ export const capturedSentDeposit = () =>
         status: 5,
         status_message: "Sent",
         tradeoffer_id: CAPTURED_TRADE_OFFER_ID,
-        metadata: { item_validation: { validItemDetected: true, validatedAt: 1796222675 }, expires_at: 1796265875 },
+        metadata: { item_validation: { validItemDetected: true, validatedAt: 1792750944 }, expires_at: 1792794144 },
     });
 
 export const capturedCompletedDeposit = () =>
@@ -90,7 +90,7 @@ export const capturedCompletedDeposit = () =>
         tradeoffer_id: CAPTURED_TRADE_OFFER_ID,
         metadata: {
             verified_as_accepted_by_automation: true,
-            completed_but_reversible_at: 1796222784,
-            trade_protection_end_at: 1796829000,
+            completed_but_reversible_at: 1792751053,
+            trade_protection_end_at: 1793357269,
         },
     });

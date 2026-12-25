@@ -15,7 +15,7 @@ export const DEPOSIT_ITEM_EXAMPLE: DepositDto = {
     coinValue: DEPOSIT_EXAMPLE.coinValue,
     status: 3,
     statusMessage: "Sending",
-    deadline: "2026-12-03T02:40:59.000Z",
+    deadline: "2026-10-23T22:18:48.000Z",
 };
 
 export const INVENTORY_ITEM_EXAMPLE: InventoryItemDto = {
