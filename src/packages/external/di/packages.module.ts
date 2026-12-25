@@ -78,6 +78,8 @@ const LOG_DESTINATION_GRACE_MS = 5_000;
 const STDOUT = 1;
 const PROBE_TIMEOUT_MS = 1_000;
 
+const DEVELOPMENT: AppEnv["NODE_ENV"] = "development";
+
 export class PackagesModule extends ContainerModule {
     private static readonly HEALTH_DOC = healthDoc(new ValidatorZodAdapter(healthResponseSchema));
 
@@ -162,7 +164,7 @@ export class PackagesModule extends ContainerModule {
         bind(HTTP_SERVER)
             .toResolvedValue(
                 (server: HttpServer, authenticator: Authenticator) =>
-                    new HttpServerAuthenticationDecorator(server, authenticator, [new URL(env.PUBLIC_URL).origin]),
+                    new HttpServerAuthenticationDecorator(server, authenticator, PackagesModule.trustedOrigins(env)),
                 [RECORDING_HTTP_SERVER, AUTHENTICATOR],
             )
             .inSingletonScope();
@@ -174,6 +176,11 @@ export class PackagesModule extends ContainerModule {
             )
             .inSingletonScope();
         bind(HTTP_CONTROLLER).toService(HEALTH_CONTROLLER);
+    }
+
+    private static trustedOrigins({ NODE_ENV, PUBLIC_URL, HTTP_PORT }: AppEnv): string[] {
+        const app = new URL(PUBLIC_URL).origin;
+        return NODE_ENV === DEVELOPMENT ? [app, `http://localhost:${HTTP_PORT}`] : [app];
     }
 
     private static createLogDestination(env: AppEnv): DestinationStream {
