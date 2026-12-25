@@ -1,10 +1,19 @@
 import type { Container } from "inversify";
 import { testContainer } from "@/__builders__/test-container.builder";
+import { AcceptDeliveryOfferCommand } from "@/contexts/delivery/application/accept-delivery-offer/accept-delivery-offer.command";
+import { DisputeDeliveryCommand } from "@/contexts/delivery/application/dispute-delivery/dispute-delivery.command";
+import {
+    ACCEPT_OFFER_HANDLER,
+    DISPUTE_DELIVERY_HANDLER,
+    RECEIVED_OFFERS_GATEWAY,
+} from "@/contexts/delivery/external/di/delivery.identifiers";
 import { DeliveryStatus } from "@/contexts/delivery/domain/delivery/delivery-status";
 import { STEAM_OFFER_STATE } from "@/contexts/delivery/infrastructure/steam/steam-trade-offer";
 import { PurchaseOutcome } from "@/contexts/shared-kernel/events/purchase-outcome";
+import { flushChecks } from "../../__builders__/tracking.builder";
 import {
     acceptedOffers,
+    checkOffers,
     CASE,
     endPurchase,
     FIRST_ASSET,
@@ -73,6 +82,43 @@ describe("Receiving a case after csgoempire ended another purchase of it", () =>
         await reachDeadline(container);
 
         expect(await statusesOf(container, [waiting])).toEqual([DeliveryStatus.AWAITING_OFFER]);
+    });
+
+    it.each([PurchaseOutcome.COMPLETED, PurchaseOutcome.CANCELLED])(
+        "Should not dispute a purchase that is %s while the bot asks steam",
+        async (outcome) => {
+            const answer = Promise.withResolvers<[]>();
+            jest.spyOn(container.get(RECEIVED_OFFERS_GATEWAY), "listAcceptedSince").mockReturnValue(answer.promise);
+            const dispute = new DisputeDeliveryCommand(ended.tradeId);
+            const disputing = container.get(DISPUTE_DELIVERY_HANDLER).handle(dispute);
+            await endPurchase(container, ended, outcome);
+
+            answer.resolve([]);
+            await disputing;
+
+            expect(await statusesOf(container, [ended])).toEqual([DeliveryStatus.AWAITING_OFFER]);
+        },
+    );
+
+    it("Should leave the copy to the open purchase when the other is cancelled during its check", async () => {
+        const gateway = container.get(RECEIVED_OFFERS_GATEWAY);
+        const readOffers = gateway.listReceivedActive.bind(gateway);
+        const listing = Promise.withResolvers<void>();
+        jest.spyOn(gateway, "listReceivedActive").mockImplementationOnce(async (...args) => {
+            await listing.promise;
+            return readOffers(...args);
+        });
+        const accept = new AcceptDeliveryOfferCommand(ended.tradeId);
+        const checking = container.get(ACCEPT_OFFER_HANDLER).handle(accept);
+        await flushChecks();
+        await endPurchase(container, ended, PurchaseOutcome.CANCELLED);
+        steamOf(container).receive(offerOf(CASE, "11", "901"));
+
+        listing.resolve();
+        await checking;
+        await checkOffers(container);
+
+        expect(await acceptedOffers(container, [ended, waiting])).toEqual([undefined, "11"]);
     });
 
     it("Should take the asset a disputed purchase expected", async () => {

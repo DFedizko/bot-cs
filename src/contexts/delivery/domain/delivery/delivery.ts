@@ -107,7 +107,11 @@ export class Delivery extends AggregateRoot<TradeId> {
     }
 
     isOpen(): boolean {
-        return this.isAwaitingOffer() && !this.completedByMarket && !this.cancelledByMarket;
+        return this.isAwaitingOffer() && !this.isEndedByMarket();
+    }
+
+    isEndedByMarket(): boolean {
+        return this.completedByMarket || this.cancelledByMarket;
     }
 
     mayOwnArrivedItem(): boolean {
@@ -127,7 +131,7 @@ export class Delivery extends AggregateRoot<TradeId> {
     }
 
     canBeDisputed(): boolean {
-        return this.isAwaitingOffer() && !this.isAcceptingOffer();
+        return this.isOpen() && !this.isAcceptingOffer();
     }
 
     canBeConfirmed(): boolean {

@@ -55,6 +55,7 @@ export class AcceptDeliveryOfferCommandHandler implements CommandHandler<AcceptD
             .filter(({ verdict }) => !verdict.isAccepted())
             .forEach((rejected) => this.logRejection(delivery, rejected));
         const purchases = await this.repository.findByAccount(delivery.getAccountId());
+        if (delivery.isEndedByMarket()) return;
         const matcher = OfferMatcher.forDelivery(delivery, purchases);
         if (await this.settleUnanswered(delivery, matcher, checked)) return;
         const passing = checked.filter(({ verdict }) => verdict.isAccepted()).map(({ offer }) => offer);
