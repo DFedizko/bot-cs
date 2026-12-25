@@ -2,26 +2,26 @@ import type { AuctionUpdate } from "@/contexts/trading/shared/infrastructure/csg
 
 export const auctionUpdate: AuctionUpdate = [
     {
-        id: 368000236,
+        id: 900000014,
         above_recommended_price: -2.02,
         auction_highest_bid: 932,
-        auction_highest_bidder: 10000001,
+        auction_highest_bidder: 90000011,
         auction_number_of_bids: 4,
         auction_ends_at: 1792853449,
     },
     {
-        id: 368000191,
+        id: 900000015,
         above_recommended_price: 0.94,
         auction_highest_bid: 76,
-        auction_highest_bidder: 10000002,
+        auction_highest_bidder: 90000012,
         auction_number_of_bids: 5,
         auction_ends_at: 1792853347,
     },
     {
-        id: 368000191,
+        id: 900000015,
         above_recommended_price: 2.33,
         auction_highest_bid: 77,
-        auction_highest_bidder: 10000003,
+        auction_highest_bidder: 90000013,
         auction_number_of_bids: 6,
         auction_ends_at: 1792853347,
     },

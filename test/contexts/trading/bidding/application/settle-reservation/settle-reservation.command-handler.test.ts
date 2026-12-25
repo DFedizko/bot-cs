@@ -21,7 +21,7 @@ import {
 import { buildParticipation } from "../../domain/auction-participation/__builders__/participation.builder";
 
 const ACCOUNT_ID = 1;
-const DEPOSIT_ID = 371000764;
+const DEPOSIT_ID = 900000007;
 const UNKNOWN_DEPOSIT_ID = 5;
 const TOTAL = 10_000;
 const PRICE = 499;
@@ -29,7 +29,7 @@ const PRICE = 499;
 const purchaseEnded = (outcome: PurchaseOutcome, depositId = DEPOSIT_ID, accountId = ACCOUNT_ID) =>
     new PurchaseEndedEvent({
         accountId,
-        purchaseId: 31000512,
+        purchaseId: 90000005,
         depositId,
         marketHashName: "AWP | Asiimov (Field-Tested)",
         valueCents: PRICE,

@@ -6,7 +6,7 @@ import { ResynchronizeAccountCommand } from "@/contexts/trading/bidding/applicat
 import { DepositCreditedEvent } from "@/contexts/shared-kernel/events/deposit-credited.event";
 
 const ACCOUNT_ID = 12345678;
-const DEPOSIT_ID = 370000840;
+const DEPOSIT_ID = 900000001;
 const COIN_VALUE = 326;
 
 let container: Container;

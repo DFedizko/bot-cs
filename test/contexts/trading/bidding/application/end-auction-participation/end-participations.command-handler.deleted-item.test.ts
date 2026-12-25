@@ -36,7 +36,7 @@ import { placeBidSuccess } from "../../external/http/csgoempire/__mocks__/place-
 const MS_PER_SECOND = 1000;
 const ACCOUNT_ID = 1;
 const RIVAL_ID = 777;
-const AUCTION_ID = 371000094;
+const AUCTION_ID = 900000009;
 const NAME = "John Doe";
 const ITEM_NAME = "AWP | Asiimov (Field-Tested)";
 const BALANCE = 529;
@@ -92,7 +92,7 @@ const deleteItem = async (): Promise<void> => {
 const receivePurchase = async (): Promise<void> => {
     const purchase = new PurchaseEndedEvent({
         accountId: ACCOUNT_ID,
-        purchaseId: 31000512,
+        purchaseId: 90000005,
         depositId: AUCTION_ID,
         marketHashName: ITEM_NAME,
         valueCents: BID,

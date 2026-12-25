@@ -9,10 +9,10 @@ import { OnPurchaseEndParticipation } from "@/contexts/trading/bidding/applicati
 import { AUCTION_PARTICIPATION_REPO } from "@/contexts/trading/bidding/external/di/bidding.identifiers";
 import { buildParticipation } from "../../domain/auction-participation/__builders__/participation.builder";
 
-const AUCTION_ID = 371000764;
+const AUCTION_ID = 900000007;
 const ITEM = {
     accountId: 1,
-    purchaseId: 31000512,
+    purchaseId: 90000005,
     depositId: AUCTION_ID,
     marketHashName: "AWP | Asiimov (Field-Tested)",
     wearFloat: null,

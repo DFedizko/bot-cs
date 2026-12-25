@@ -43,7 +43,7 @@ export const initAuthenticatedFake: CsgoempireInitAuthenticated = {
     uid: 1234567,
     name: "fake_trader",
     steam_name: "fake_trader",
-    avatar: "https://avatars.steamstatic.com/0000000000000000000000000000000000000000_full.jpg",
+    avatar: "https://example.com/avatar_full.jpg",
     balance: 125050,
     balances: [
         {

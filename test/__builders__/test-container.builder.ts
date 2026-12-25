@@ -16,7 +16,7 @@ const STEAM_ACCOUNTS = JSON.stringify([
         identitySecret: "aWRlbnRpdHktc2VjcmV0",
     },
     {
-        accountId: 404220,
+        accountId: 900004,
         username: "second-buyer",
         password: "second-password",
         sharedSecret: "c2Vjb25kLXNoYXJlZA==",
