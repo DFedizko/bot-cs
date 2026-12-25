@@ -62,7 +62,7 @@ export class CsgDepositsFake {
         this.refuseUnless(sale.status === SENDING);
         this.markedAsSent.push(id);
         this.report(sale, sale.clickSend());
-        setTimeout(() => this.reportFrom(sale, SENDING, () => sale.seeOffer()), OFFER_SEEN_MS);
+        setTimeout(() => this.seeOffer(sale), OFFER_SEEN_MS);
         return { success: true };
     }
 
@@ -141,7 +141,18 @@ export class CsgDepositsFake {
 
     private askToSend(sale: CsgSaleFake): void {
         this.report(sale, sale.askToSend());
-        setTimeout(() => this.reportFrom(sale, SENDING, () => sale.end(9, "Timed Out")), sale.deadline - Date.now());
+        this.expireFrom(sale, SENDING);
+    }
+
+    private seeOffer(sale: CsgSaleFake): void {
+        if (sale.status !== SENDING) return;
+        this.report(sale, sale.seeOffer());
+        this.expireFrom(sale, SENT);
+    }
+
+    private expireFrom(sale: CsgSaleFake, status: number): void {
+        const expire = () => this.reportFrom(sale, status, () => sale.end(9, "Timed Out"));
+        setTimeout(expire, sale.deadline - Date.now());
     }
 
     private reportFrom(sale: CsgSaleFake, status: number, step: () => Step): void {

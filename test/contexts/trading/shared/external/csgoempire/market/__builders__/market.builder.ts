@@ -1,3 +1,4 @@
+import { MARKET_NAME, SELLER_STEAM_ID } from "@/contexts/delivery/domain/__builders__/delivery.builder";
 import { CsgMarketFake } from "../csg-market.fake";
 import type { CsgAccountProps } from "../csg-account.fake";
 import type { Lot } from "../csg-auctions.fake";
@@ -20,12 +21,12 @@ const accountProps = (overrides: Partial<CsgAccountProps> = {}): CsgAccountProps
 
 export const lot = (overrides: Partial<Lot> = {}): Lot => ({
     depositId: LOT_ID,
-    marketName: "AK-47 | Redline (Field-Tested)",
+    marketName: MARKET_NAME,
     assetId: "32000000001",
     commodity: false,
     priceCents: 1_000,
     suggestedCents: 1_000,
-    sellerSteamId: "76561198006409530",
+    sellerSteamId: SELLER_STEAM_ID,
     endsAt: Date.now() + 180_000,
     ...overrides,
 });

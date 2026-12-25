@@ -60,10 +60,6 @@ export class CsgHttpClientFake extends HttpClient {
         this.replyDelays.push({ call, delayMs });
     }
 
-    callsTo(call: RegExp): string[] {
-        return this.calls.filter((made) => call.test(made.call)).map((made) => made.call);
-    }
-
     bodiesOf(call: RegExp): Body[] {
         return this.calls.filter((made) => call.test(made.call)).map(({ body }) => body);
     }
