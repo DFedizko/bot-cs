@@ -1,5 +1,6 @@
 import { QueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
+import { createFakeExternalNavigator } from "@/__fakes__/create-fake-external-navigator";
 import { createFakeShortcutPlatform } from "@/__fakes__/create-fake-shortcut-platform";
 import { createFakeUserCalendar } from "@/__fakes__/create-fake-user-calendar";
 import { AppProviders } from "@/app/app-providers";
@@ -8,7 +9,11 @@ import type { TestAppOptions } from "./test-app-options";
 import { TEST_BOT_API_URL } from "./test-bot-api-url";
 import { TEST_QUERY_OPTIONS } from "./test-query-options";
 
-export function createAppWrapper({ shortcutModifier, calendar }: TestAppOptions = {}) {
+export function createAppWrapper({
+    shortcutModifier,
+    calendar,
+    externalNavigator = createFakeExternalNavigator(),
+}: TestAppOptions = {}) {
     const queryClient = new QueryClient({ defaultOptions: TEST_QUERY_OPTIONS });
     const httpClient = new HttpClientAxiosAdapter(TEST_BOT_API_URL);
     const shortcutPlatform = createFakeShortcutPlatform(shortcutModifier);
@@ -19,6 +24,7 @@ export function createAppWrapper({ shortcutModifier, calendar }: TestAppOptions 
             httpClient={httpClient}
             shortcutPlatform={shortcutPlatform}
             userCalendar={userCalendar}
+            externalNavigator={externalNavigator}
         >
             {children}
         </AppProviders>

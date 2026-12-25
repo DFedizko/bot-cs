@@ -1,3 +1,4 @@
+import { AUTH_ENV } from "@/__builders__/auth-env.builder";
 import { silentLogs } from "@/__builders__/silent-logs.builder";
 import { Container } from "inversify";
 import { PackagesModule } from "@/packages/external/di/packages.module";
@@ -10,6 +11,8 @@ import {
     HTTP_CONTROLLER,
     HTTP_SERVER,
 } from "@/packages/external/di/packages.identifiers";
+import { AUTHENTICATOR } from "@/packages/external/auth/auth.identifiers";
+import { AuthenticatorFakeAdapter } from "@/packages/external/auth/authenticator.fake-adapter";
 import { ApiDocumentZodOpenApiAdapter } from "@/packages/external/openapi/api-document.zod-openapi-adapter";
 import { ApiReferenceScalarAdapter } from "@/packages/external/openapi/api-reference.scalar-adapter";
 import { ApiDocumentHttpController } from "@/packages/infrastructure/http/docs/api-document.http-controller";
@@ -21,6 +24,7 @@ const ENV = {
     CSGOEMPIRE_API_KEY: "api-key",
     HTTP_PORT: 0,
     DATABASE_PATH: ":memory:",
+    ...AUTH_ENV,
 } as const;
 const FOO_PATH = "/foos/{fooId}";
 const DOCS_CONTROLLERS = [
@@ -34,6 +38,7 @@ describe("PackagesDevModule", () => {
     beforeEach(() => {
         container = new Container();
         container.load(new PackagesModule(ENV), new PackagesDevModule());
+        container.bind(AUTHENTICATOR).toConstantValue(new AuthenticatorFakeAdapter());
         silentLogs(container);
     });
 

@@ -31,6 +31,8 @@ import { ClockSystemAdapter } from "../clock/clock.system-adapter";
 import { StopwatchPerformanceAdapter } from "../clock/stopwatch.performance-adapter";
 import type { HttpErrorMapper, HttpErrorMapping } from "@/packages/infrastructure/http/http-error.mapper";
 import { HttpErrorMapperByErrorClass } from "@/packages/infrastructure/http/http-error.mapper.by-error-class";
+import type { Authenticator } from "@/packages/infrastructure/auth/authenticator";
+import { HttpServerAuthenticationDecorator } from "@/packages/infrastructure/http/http-server.authentication-decorator";
 import { HttpServerRouteRecordingDecorator } from "@/packages/infrastructure/http/http-server.route-recording-decorator";
 import { HttpErrorMapperLoggingDecorator } from "@/packages/infrastructure/http/http-error.mapper.logging-decorator";
 import type { HttpServer } from "@/packages/infrastructure/http/http-server";
@@ -39,6 +41,7 @@ import { HealthHttpController } from "@/packages/infrastructure/http/health/heal
 import { ValidatorZodAdapter } from "../validation/validator.zod-adapter";
 import { healthResponseSchema } from "../validation/health.response-schema";
 import type { Logger } from "@/packages/application/logger";
+import { AUTHENTICATOR } from "../auth/auth.identifiers";
 import { ObservabilityProbeGrafanaAdapter } from "../observability/observability-probe.grafana-adapter";
 import { TerminalStdoutAdapter } from "../terminal/terminal.stdout-adapter";
 import {
@@ -74,6 +77,8 @@ const NO_CORRELATION: LogCorrelation = {};
 const LOG_DESTINATION_GRACE_MS = 5_000;
 const STDOUT = 1;
 const PROBE_TIMEOUT_MS = 1_000;
+
+const DEVELOPMENT: AppEnv["NODE_ENV"] = "development";
 
 export class PackagesModule extends ContainerModule {
     private static readonly HEALTH_DOC = healthDoc(new ValidatorZodAdapter(healthResponseSchema));
@@ -156,7 +161,13 @@ export class PackagesModule extends ContainerModule {
                 [HTTP_ERROR_MAPPER],
             )
             .inSingletonScope();
-        bind(HTTP_SERVER).toService(RECORDING_HTTP_SERVER);
+        bind(HTTP_SERVER)
+            .toResolvedValue(
+                (server: HttpServer, authenticator: Authenticator) =>
+                    new HttpServerAuthenticationDecorator(server, authenticator, PackagesModule.trustedOrigins(env)),
+                [RECORDING_HTTP_SERVER, AUTHENTICATOR],
+            )
+            .inSingletonScope();
         bind(HTTP_ROUTE_CATALOG).toService(RECORDING_HTTP_SERVER);
         bind(HEALTH_CONTROLLER)
             .toResolvedValue(
@@ -165,6 +176,11 @@ export class PackagesModule extends ContainerModule {
             )
             .inSingletonScope();
         bind(HTTP_CONTROLLER).toService(HEALTH_CONTROLLER);
+    }
+
+    private static trustedOrigins({ NODE_ENV, PUBLIC_URL, HTTP_PORT }: AppEnv): string[] {
+        const app = new URL(PUBLIC_URL).origin;
+        return NODE_ENV === DEVELOPMENT ? [app, `http://localhost:${HTTP_PORT}`] : [app];
     }
 
     private static createLogDestination(env: AppEnv): DestinationStream {

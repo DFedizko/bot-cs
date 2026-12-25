@@ -41,3 +41,41 @@
         animation: none;
     }
 }
+
+@utility reel-pitch-* {
+    --reel-pitch: calc(var(--spacing) * --value(integer));
+}
+
+@utility reel-fade {
+    mask-image: linear-gradient(90deg, transparent, black 30%, black 70%, transparent);
+}
+
+@keyframes reel-settle {
+    from {
+        transform: translateX(calc(var(--reel-pitch) * 3.5));
+    }
+}
+
+@utility reel-settle {
+    transform: translateX(calc(var(--reel-pitch) / 2));
+    animation: reel-settle 1.2s var(--ease-snappy);
+
+    @media (prefers-reduced-motion: reduce) {
+        animation: none;
+    }
+}
+
+@keyframes reel-spin {
+    to {
+        transform: translateX(calc(var(--reel-pitch) * -11.5));
+    }
+}
+
+@utility reel-spin {
+    transform: translateX(calc(var(--reel-pitch) / 2));
+    animation: reel-spin 4s linear infinite;
+
+    @media (prefers-reduced-motion: reduce) {
+        animation: none;
+    }
+}

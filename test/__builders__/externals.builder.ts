@@ -7,6 +7,8 @@ import {
     STOPWATCH,
     TERMINAL,
 } from "@/packages/external/di/packages.identifiers";
+import { AUTHENTICATOR } from "@/packages/external/auth/auth.identifiers";
+import { AuthenticatorFakeAdapter } from "@/packages/external/auth/authenticator.fake-adapter";
 import { TerminalFakeAdapter } from "@/packages/external/terminal/terminal.fake-adapter";
 import { ObservabilityProbeFakeAdapter } from "@/packages/external/observability/observability-probe.fake-adapter";
 import { StopwatchFakeAdapter } from "@/packages/external/clock/stopwatch.fake-adapter";
@@ -92,6 +94,7 @@ export const fakeExternals = (container: Container): Container => {
     container.rebind(CSG_TRADE_HISTORY_HTTP).toConstantValue(new CsgTradeHistoryHttpFakeAdapter());
     container.rebind(TERMINAL).toConstantValue(new TerminalFakeAdapter());
     container.rebind(OBSERVABILITY_PROBE).toConstantValue(new ObservabilityProbeFakeAdapter());
+    container.rebind(AUTHENTICATOR).toConstantValue(new AuthenticatorFakeAdapter());
     container.rebind(PROCESS_EVENTS).toConstantValue(new EventEmitter());
     return container;
 };

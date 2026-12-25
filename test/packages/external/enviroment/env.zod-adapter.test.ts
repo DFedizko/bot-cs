@@ -1,4 +1,5 @@
 import { EnvZodAdapter } from "@/packages/external/environment/env.zod-adapter";
+import { AUTH_ENV } from "@/__builders__/auth-env.builder";
 import type { Env } from "@/packages/infrastructure/environment/env";
 import { InternalServerError } from "@/packages/infrastructure/http/errors/internal-server.error";
 
@@ -17,7 +18,9 @@ const RETENTION_DAYS = "30";
 const DEFAULT_LOG_DIRECTORY = "logs";
 const SERVER_URL = "https://bot.example.com";
 const OBSERVABILITY_URL = "https://logs.example.com";
-const RUNTIME_ENV = { NODE_ENV: "production", CSGOEMPIRE_API_KEY: API_KEY, HTTP_PORT };
+const SHORT_SECRET = "too-short";
+const REQUIRED_AUTH_KEYS = Object.keys(AUTH_ENV) as (keyof typeof AUTH_ENV)[];
+const RUNTIME_ENV = { NODE_ENV: "production", CSGOEMPIRE_API_KEY: API_KEY, HTTP_PORT, ...AUTH_ENV };
 
 let env: Env;
 
@@ -27,29 +30,30 @@ beforeEach(() => {
 
 describe("Env", () => {
     it("Should parse enviroment variables", () => {
-        const result = env.parse({ NODE_ENV: "development", CSGOEMPIRE_API_KEY: API_KEY, HTTP_PORT });
+        const result = env.parse({ NODE_ENV: "development", ...AUTH_ENV, CSGOEMPIRE_API_KEY: API_KEY, HTTP_PORT });
         expect(result.NODE_ENV).toBe("development");
     });
     it("Should parse the http port as a number", () => {
-        const result = env.parse({ NODE_ENV: "development", CSGOEMPIRE_API_KEY: API_KEY, HTTP_PORT });
+        const result = env.parse({ NODE_ENV: "development", ...AUTH_ENV, CSGOEMPIRE_API_KEY: API_KEY, HTTP_PORT });
 
         expect(result.HTTP_PORT).toBe(Number(HTTP_PORT));
     });
     it("Should throw an error when the http port is not a port number", () => {
-        const parse = () => env.parse({ NODE_ENV: "development", CSGOEMPIRE_API_KEY: API_KEY, HTTP_PORT: "http" });
+        const parse = () =>
+            env.parse({ NODE_ENV: "development", ...AUTH_ENV, CSGOEMPIRE_API_KEY: API_KEY, HTTP_PORT: "http" });
 
         expect(parse).toThrow(new InternalServerError('Missing value(s) to enviroment key(s): "HTTP_PORT"'));
     });
     it("Should throw an error when the http port is missing", () => {
-        const parse = () => env.parse({ NODE_ENV: "development", CSGOEMPIRE_API_KEY: API_KEY });
+        const parse = () => env.parse({ NODE_ENV: "development", ...AUTH_ENV, CSGOEMPIRE_API_KEY: API_KEY });
 
         expect(parse).toThrow(new InternalServerError('Missing value(s) to enviroment key(s): "HTTP_PORT"'));
     });
     it("Should throw an error when the enviroment has a missing key", () => {
-        expect(() => env.parse({ NODE_ENV: "", CSGOEMPIRE_API_KEY: API_KEY, HTTP_PORT })).toThrow(
+        expect(() => env.parse({ NODE_ENV: "", ...AUTH_ENV, CSGOEMPIRE_API_KEY: API_KEY, HTTP_PORT })).toThrow(
             new InternalServerError('Missing value(s) to enviroment key(s): "NODE_ENV"'),
         );
-        expect(() => env.parse({ NODE_ENV: "", CSGOEMPIRE_API_KEY: "", HTTP_PORT })).toThrow(
+        expect(() => env.parse({ NODE_ENV: "", ...AUTH_ENV, CSGOEMPIRE_API_KEY: "", HTTP_PORT })).toThrow(
             new InternalServerError('Missing value(s) to enviroment key(s): "NODE_ENV"; "CSGOEMPIRE_API_KEY"'),
         );
     });
@@ -84,6 +88,7 @@ describe("Env", () => {
         const result = env.load();
 
         expect(result).toEqual({
+            ...AUTH_ENV,
             NODE_ENV: "production",
             CSGOEMPIRE_API_KEY: API_KEY,
             HTTP_PORT: Number(HTTP_PORT),
@@ -111,6 +116,34 @@ describe("Env", () => {
             expect(parse).toThrow(
                 new InternalServerError('Missing value(s) to enviroment key(s): "SERVER_URL"; "OBSERVABILITY_URL"'),
             );
+        });
+    });
+
+    describe("Sign-in", () => {
+        it.each(REQUIRED_AUTH_KEYS)("Should name %s when it is missing", (key) => {
+            const parse = () => env.parse({ ...RUNTIME_ENV, [key]: undefined });
+
+            expect(parse).toThrow(new InternalServerError(`Missing value(s) to enviroment key(s): "${key}"`));
+        });
+        it.each(REQUIRED_AUTH_KEYS)("Should name %s when it is empty", (key) => {
+            const parse = () => env.parse({ ...RUNTIME_ENV, [key]: "" });
+
+            expect(parse).toThrow(new InternalServerError(`Missing value(s) to enviroment key(s): "${key}"`));
+        });
+        it("Should refuse a secret that is easy to guess, without showing it", () => {
+            const parse = () => env.parse({ ...RUNTIME_ENV, AUTH_SECRET: SHORT_SECRET });
+
+            expect(parse).toThrow(new InternalServerError('Missing value(s) to enviroment key(s): "AUTH_SECRET"'));
+        });
+        it.each([
+            ["PUBLIC_URL", "bot.example.com"],
+            ["PUBLIC_URL", "https://bot.example.com/app"],
+            ["PUBLIC_URL", "https://bot.example.com?page=1"],
+            ["ALLOWED_EMAIL", "owner"],
+        ])("Should refuse a %s that is not one", (key, value) => {
+            const parse = () => env.parse({ ...RUNTIME_ENV, [key]: value });
+
+            expect(parse).toThrow(new InternalServerError(`Missing value(s) to enviroment key(s): "${key}"`));
         });
     });
 
