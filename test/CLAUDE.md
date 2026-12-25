@@ -106,3 +106,6 @@ Each test has three blocks in this order, separated by a blank line, with no com
 ## External API contracts, mocks and fakes
 
 Never call a third-party API (e.g. CSGOEmpire) in tests.
+
+- **Extend the existing fakes of CSGOEmpire and Steam; never create a second fake for something they already simulate.** `testContainer()` binds them, so every test gets the same behaviour, errors and limits.
+- **A change to a crucial flow (buying, receiving or selling) needs a flow test**: the whole bot on `testContainer()`, checking what it did (bids, offers, disputes, balance, trade record), in the normal case and when something fails or arrives late, twice or out of order. Extend the flow's existing test when there is one.
