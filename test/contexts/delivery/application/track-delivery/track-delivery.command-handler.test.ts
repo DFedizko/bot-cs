@@ -14,8 +14,8 @@ import { OFFER_ID } from "@/contexts/delivery/domain/__builders__/received-offer
 import { givenDelivery } from "../__builders__/delivery-scenario.builder";
 import { fakeScheduler, trackedDelivery } from "../../__builders__/tracking.builder";
 
-const SENT_AT = Date.parse("2026-12-22T13:04:03Z");
-const DEADLINE = "2026-12-22T13:35:07.000Z";
+const SENT_AT = Date.parse("2026-11-10T10:00:00Z");
+const DEADLINE = "2026-11-10T10:31:04.000Z";
 const EXPIRES_AT = Date.parse(DEADLINE);
 
 let container: Container;

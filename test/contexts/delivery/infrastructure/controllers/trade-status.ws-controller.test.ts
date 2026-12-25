@@ -41,10 +41,10 @@ const SENT_AT_UTC = "2026-11-21T10:15:30Z";
 const PURCHASED_AT_UTC = "2025-02-25T01:01:01Z";
 const MS_IN_SECOND = 1000;
 const UNSENT_TRADE = {
-    updatedAt: "2026-12-22 13:04:03",
-    sentAt: Date.parse("2026-12-22T13:04:03Z"),
-    expiresAt: Date.parse("2026-12-22T13:35:07Z"),
-    disputedAt: "2026-12-22T13:30:18.000Z",
+    updatedAt: "2026-11-10 10:00:00",
+    sentAt: Date.parse("2026-11-10T10:00:00Z"),
+    expiresAt: Date.parse("2026-11-10T10:31:04Z"),
+    disputedAt: "2026-11-10T10:26:15.000Z",
 };
 const PRODUCTION_PRICES = [
     { coins: 3.28 as DecimalCoins, paidCents: 327, cents: 328 },
@@ -172,7 +172,7 @@ describe("TradeStatusWsController", () => {
         });
 
         it.each([
-            { reported: 1_794_528_776, expiresAt: 1_794_528_776_000 },
+            { reported: 1_700_000_000, expiresAt: 1_700_000_000_000 },
             { reported: 0, expiresAt: undefined },
             { reported: undefined, expiresAt: undefined },
         ])("Should track it until $expiresAt when csgoempire says $reported", async ({ reported, expiresAt }) => {
@@ -185,7 +185,7 @@ describe("TradeStatusWsController", () => {
             expect(trackSpy.mock.calls[0][0].expiresAt).toBe(expiresAt);
         });
 
-        it("Should dispute the unsent trade of 2026-12-22 before csgoempire closes it", async () => {
+        it("Should dispute the unsent trade before csgoempire closes it", async () => {
             container.rebind(STEAM_SESSIONS).toConstantValue(new SteamSessionsFakeAdapter([]));
             const wsClient = await listenTo(container);
             const disputes = disputeTimes(container);

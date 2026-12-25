@@ -24,7 +24,7 @@ import {
 } from "../../../external/ws/csgoempire/__mocks__/deposit-failed.from-docs.mock";
 
 const MS_PER_SECOND = 1000;
-const LISTED_UPDATED_AT = "2025-02-24T13:43:44Z";
+const LISTED_UPDATED_AT = "2025-02-24T10:05:00Z";
 const CAPTURED_FLOW = [
     { update: listedUpdate(), status: 2 },
     { update: confirmingUpdate(), status: 4 },

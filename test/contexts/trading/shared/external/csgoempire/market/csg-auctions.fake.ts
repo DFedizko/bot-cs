@@ -1,5 +1,5 @@
 // Docs: https://docs.csgoempire.com/reference/place-bid.md, create-withdrawal.md, get-active-auctions.md and
-// websocket-events.md, checked 2026-12-25. Refusals and timings: production, 2026-12-22 to 2026-12-25.
+// websocket-events.md, checked 2026-12-25. Refusals and timings: production.
 import type { PlaceBid } from "@/contexts/trading/bidding/infrastructure/http/csgoempire/place-bid";
 import type { ActiveAuction } from "@/contexts/trading/bidding/infrastructure/http/csgoempire/get-active-auctions";
 import type { NewItem } from "@/contexts/trading/shared/infrastructure/csgoempire/ws-events/new-item";

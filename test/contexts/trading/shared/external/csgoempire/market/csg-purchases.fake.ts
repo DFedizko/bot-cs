@@ -1,5 +1,5 @@
 // Docs: https://docs.csgoempire.com/reference/websocket-events.md (trade_status withdrawal), mark-as-received.md,
-// dispute-trade.md and get-active-trades.md, checked 2026-12-25. Endings: production, 2026-12-22 to 2026-12-25.
+// dispute-trade.md and get-active-trades.md, checked 2026-12-25. Endings: production.
 import type { TradeWithdrawal } from "@/contexts/delivery/infrastructure/http/csgoempire/types/trade-withdrawal";
 import type { DecimalCoins } from "@/contexts/delivery/infrastructure/http/csgoempire/types/decimal-coins";
 import { tradeWithdrawal } from "@/contexts/delivery/external/http/csgoempire/__mocks__/trade-withdrawal.mock";

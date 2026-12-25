@@ -21,7 +21,7 @@ import {
 } from "../../domain/__builders__/delivery.builder";
 import { OFFER_ID } from "../../domain/__builders__/received-offer.builder";
 
-const DEADLINE = "2026-12-22T13:35:07.000Z";
+const DEADLINE = "2026-11-10T10:31:04.000Z";
 
 let container: Container;
 
