@@ -70,4 +70,29 @@ describe("Telling the marketplace again that the item arrived", () => {
         expect(await statusOf(world, skinLot())).toBe(TradeRecordStatus.TRADE_LOCKED);
         expect(world.alerts()).toEqual([]);
     });
+
+    it("Should dispute nothing and alert once when the bot restarts before it could tell it", async () => {
+        await buyNow(world, skinLot());
+        world.market.failures.failFor(3 * MINUTE, RECEIVED, serverError());
+        sellerSends(world, skinLot());
+        await world.pass(2 * MINUTE);
+        await world.restart(2 * MINUTE);
+        await world.pass(HOUR);
+
+        expect([accepts(), world.market.purchases.disputes]).toEqual([1, []]);
+        expect(world.alerts().map(({ event }) => event)).toEqual([DELIVERY_LOG_EVENTS.DEADLINE_PASSED]);
+    });
+
+    it("Should close the trade record after a restart once the marketplace ends the purchase", async () => {
+        await buyNow(world, skinLot());
+        world.market.failures.failFor(DAY, RECEIVED, serverError());
+        sellerSends(world, skinLot());
+        await world.pass(2 * MINUTE);
+        await world.restart(2 * MINUTE);
+        world.market.purchases.completes(LOT_ID);
+        await world.pass(HOUR);
+
+        expect(await statusOf(world, skinLot())).toBe(TradeRecordStatus.TRADE_LOCKED);
+        expect([world.market.purchases.disputes, world.alerts()]).toEqual([[], []]);
+    });
 });
