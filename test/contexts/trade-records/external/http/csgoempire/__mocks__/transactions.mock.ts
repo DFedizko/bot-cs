@@ -21,6 +21,7 @@ const COMPLETE = { status: 300, status_name: "Complete" } as const;
 const DECLINED = { status: 301, status_name: "Declined" } as const;
 const AWAITING_REVERSAL_WINDOW = { status: 205, status_name: "Awaiting Reversal Window" } as const;
 const CREATED = { status: 200, status_name: "Created" } as const;
+const PROCESSING = { status: 201, status_name: "Processing" } as const;
 const PER_PAGE = 20;
 const BASE_URL = "user/transactions";
 const OUTBID_ITEM_ID = 370215420;
@@ -79,6 +80,11 @@ export const purchaseReporting = (percent: number | null | undefined): Withdrawa
 export const pendingPurchaseTransaction = (at: number): WithdrawalInvoiceTransaction => {
     const pending = purchaseTransaction({ itemId: PENDING_ITEM_ID, at });
     return { ...pending, data: { ...pending.data, ...CREATED } };
+};
+
+export const processingPurchase = (at: number): WithdrawalInvoiceTransaction => {
+    const pending = pendingPurchaseTransaction(at);
+    return { ...pending, data: { ...pending.data, ...PROCESSING } };
 };
 
 export const outbidTransaction = (): WithdrawalInvoiceTransaction => {
