@@ -23,6 +23,7 @@ export const DELIVERY_LOG_EVENTS = {
     RECEIVED: "delivery.received",
     NOT_MARKED: "delivery.not_marked",
     DISPUTED: "delivery.disputed",
+    ALREADY_ARRIVED: "delivery.already_arrived",
     NOT_DISPUTED: "delivery.not_disputed",
     STEP_FAILED: "delivery.step_failed",
     FINISHED: "delivery.finished",

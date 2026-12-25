@@ -1,3 +1,4 @@
+import type { SaleClock } from "../../application/sale-clock";
 import type { DeliveryJournal } from "../../application/delivery-journal";
 import { ContainerModule, type ContainerModuleLoadOptions } from "inversify";
 import {
@@ -50,6 +51,7 @@ import {
     OFFER_CANCELLATION_GATEWAY,
     OFFER_CONFIRMATION_GATEWAY,
     RECEIVED_OFFERS_GATEWAY,
+    SALE_CLOCK,
     MARK_RECEIVED_HANDLER,
     ON_DELIVERY_CONFIRMED,
     ON_OFFER_ACCEPTED,
@@ -126,9 +128,15 @@ export class DeliveryModule extends ContainerModule {
             .inSingletonScope();
         bind(DISPUTE_DELIVERY_HANDLER)
             .toResolvedValue(
-                (repo: DeliveryRepository, trades: CsgTradesGateway, bus: EventBus, logger: Logger) =>
-                    new DisputeDeliveryCommandHandler(repo, trades, bus, logger),
-                [DELIVERY_REPOSITORY, CSG_TRADES, ASYNC_EVENT_BUS, LOGGER],
+                (
+                    repo: DeliveryRepository,
+                    trades: CsgTradesGateway,
+                    offers: ReceivedOffersGateway,
+                    clock: SaleClock,
+                    bus: EventBus,
+                    logger: Logger,
+                ) => new DisputeDeliveryCommandHandler(repo, trades, offers, clock, bus, logger),
+                [DELIVERY_REPOSITORY, CSG_TRADES, RECEIVED_OFFERS_GATEWAY, SALE_CLOCK, ASYNC_EVENT_BUS, LOGGER],
             )
             .inSingletonScope();
     }
