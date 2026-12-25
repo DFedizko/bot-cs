@@ -32,9 +32,9 @@ const TIPPED_AT = 1783895456468;
 const SECONDS = 1000;
 const dateOf = (timestamp: number): string => new Date(timestamp).toISOString().slice(0, 19).replace("T", " ");
 const moneyOf = (timestamp: number, delta: number) => ({
-    balance: 46534,
+    balance: 50000,
     delta,
-    balance_after: 46534 + delta,
+    balance_after: 50000 + delta,
     timestamp: timestamp / SECONDS,
     timestamp_raw: timestamp,
     date: dateOf(timestamp),
