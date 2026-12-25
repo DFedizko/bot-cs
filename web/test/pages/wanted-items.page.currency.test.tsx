@@ -11,7 +11,7 @@ import { openAddDialog } from "./__builders__/open-add-dialog";
 import { openEditDialog } from "./__builders__/open-edit-dialog";
 import { WANTED_ITEMS_PATH } from "./__builders__/render-wanted-items";
 
-const ACCOUNT_ID = "6528461";
+const ACCOUNT_ID = "9000003";
 const ASIIMOV = "AWP | Asiimov (Factory New)";
 const VANILLA_KARAMBIT = "★ Karambit";
 const ASIIMOV_ITEM = mockWantedItemBuilder({ name: ASIIMOV, maxFor: { type: "value", value: 19400 } });

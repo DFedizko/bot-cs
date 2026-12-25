@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { openAddDialog } from "./__steps__/open-add-dialog";
 
-const WANTED_ITEMS_PATH = "/accounts/6528461/wanted-items";
+const WANTED_ITEMS_PATH = "/accounts/9000003/wanted-items";
 const STICKER = "Sticker | s1mple (Gold) | Stockholm 2021";
 const CASE = "Fracture Case";
 const ADD = { name: "Add wanted item" };

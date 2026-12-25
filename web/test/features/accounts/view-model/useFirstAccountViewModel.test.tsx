@@ -6,7 +6,7 @@ import { mswServer } from "@/__setup__/msw-server";
 import { useFirstAccountViewModel } from "@/features/accounts/view-model/useFirstAccountViewModel";
 import { listAccountsFailureMock } from "../__mocks__/list-accounts-failure.mock";
 
-const MAIN_ACCOUNT_ID = "6528461";
+const MAIN_ACCOUNT_ID = "9000003";
 
 const renderViewModel = () => renderHook(() => useFirstAccountViewModel(), { wrapper: createAppWrapper() });
 

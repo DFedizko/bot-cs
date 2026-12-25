@@ -10,8 +10,8 @@ import { filterInput } from "./__builders__/filter-items";
 import { searchCatalog } from "./__builders__/open-add-dialog";
 import { openEditDialog } from "./__builders__/open-edit-dialog";
 
-const ACCOUNT_ID = "6528461";
-const OTHER_ACCOUNT_ID = "7104022";
+const ACCOUNT_ID = "9000003";
+const OTHER_ACCOUNT_ID = "9000004";
 const ASIIMOV = "AWP | Asiimov (Factory New)";
 const FADE = "AWP | Fade (Factory New)";
 const WANTED_ITEMS_ROUTE = "/accounts/$accountId/wanted-items";

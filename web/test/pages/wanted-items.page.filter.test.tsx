@@ -15,7 +15,7 @@ const STICKERS = ["Sticker | Crown (Foil)", "Sticker | Titan (Holo) | Katowice 2
 const NO_ITEM = "zzz";
 const NO_MATCH = `No wanted items match “${NO_ITEM}”`;
 const CLEAR = { name: "Clear the text" };
-const EMPTY_ACCOUNT_PATH = "/accounts/7104022/wanted-items";
+const EMPTY_ACCOUNT_PATH = "/accounts/9000004/wanted-items";
 
 const expectCount = (count: number) => waitFor(async () => expect(await itemNames()).toHaveLength(count));
 
@@ -196,7 +196,7 @@ describe("WantedItemsPage filter", () => {
     });
 
     it("Should keep the short message when only the chips match nothing", async () => {
-        mswServer.use(...mockBotApiMock({ wantedItems: { "6528461": [ACTIVE_ITEM] } }));
+        mswServer.use(...mockBotApiMock({ wantedItems: { "9000003": [ACTIVE_ITEM] } }));
 
         renderApp(`${WANTED_ITEMS_PATH}?filter=paused`);
 

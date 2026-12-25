@@ -15,8 +15,8 @@ const UNKNOWN_ITEM = "Name Tag";
 const FIRST_BY_NAME = "★ Karambit | Doppler (Battle-Scarred)";
 const PAGE_SIZE = 18;
 const SIZED_IMAGE = /\/256fx256f$/;
-const MAIN_ACCOUNT_ID = "6528461";
-const ALT_ACCOUNT_ID = "7104022";
+const MAIN_ACCOUNT_ID = "9000003";
+const ALT_ACCOUNT_ID = "9000004";
 const SLOW_API_MS = 100;
 
 const itemCard = (name: string) => screen.getByRole("article", { name });
@@ -167,7 +167,7 @@ describe("WantedItemsPage", () => {
     it("Should invite to add an item when the account wants nothing yet", async () => {
         mswServer.use(...mockBotApiMock());
 
-        renderApp("/accounts/7104022/wanted-items");
+        renderApp("/accounts/9000004/wanted-items");
 
         expect(await screen.findByRole("heading", { name: "No wanted items yet" })).toBeInTheDocument();
     });
@@ -185,7 +185,7 @@ describe("WantedItemsPage", () => {
 
     it("Should say when the wanted items can't be loaded, and retry", async () => {
         mswServer.use(listWantedItemsFailureMock(), ...mockBotApiMock());
-        renderApp("/accounts/6528461/wanted-items");
+        renderApp("/accounts/9000003/wanted-items");
 
         expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't load your wanted items");
         expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
@@ -199,9 +199,9 @@ describe("WantedItemsPage", () => {
         renderApp(`/accounts/${MAIN_ACCOUNT_ID}/wanted-items`);
         await user.click(await screen.findByRole("button", { name: /Switch account/ }));
 
-        await user.click(await screen.findByRole("menuitem", { name: /Empire alt/ }));
+        await user.click(await screen.findByRole("menuitem", { name: /Sample alt/ }));
 
-        await screen.findByRole("button", { name: "Switch account, Empire alt" });
+        await screen.findByRole("button", { name: "Switch account, Sample alt" });
         expect(screen.queryByRole("article", { name: NEWEST_ITEM })).not.toBeInTheDocument();
         expect(await screen.findByRole("article", { name: altItem.name })).toBeInTheDocument();
     });

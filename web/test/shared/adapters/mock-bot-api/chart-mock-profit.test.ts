@@ -2,7 +2,7 @@ import { describe, expect, it } from "bun:test";
 import { chartMockProfit } from "@/shared/adapters/mock-bot-api/chart-mock-profit";
 import { creditedMockTradeBuilder } from "./__builders__/credited-mock-trade.builder";
 
-const ACCOUNT_ID = "6528461";
+const ACCOUNT_ID = "9000003";
 
 describe("chartMockProfit", () => {
     it("Should return every day of a short period, the empty ones as 0", () => {

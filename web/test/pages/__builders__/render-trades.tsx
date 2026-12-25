@@ -4,7 +4,7 @@ import { mockBotApiMock } from "@/__mocks__/mock-bot-api.mock";
 import { mswServer } from "@/__setup__/msw-server";
 import type { MockBotApiData } from "@/shared/adapters/mock-bot-api/create-mock-bot-api-handlers";
 
-export const TRADES_PATH = "/accounts/6528461/trades";
+export const TRADES_PATH = "/accounts/9000003/trades";
 const TRADES_TABLE = { name: "Trades" };
 const BODY_GROUP = 1;
 

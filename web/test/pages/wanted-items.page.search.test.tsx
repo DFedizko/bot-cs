@@ -258,7 +258,7 @@ describe("WantedItemsPage search", () => {
     it("Should open the search from the add button of an account that wants nothing yet", async () => {
         const user = userEvent.setup();
         mswServer.use(...mockBotApiMock());
-        renderApp("/accounts/7104022/wanted-items");
+        renderApp("/accounts/9000004/wanted-items");
         const empty = await screen.findByRole("region", { name: "No wanted items yet" });
 
         await user.click(within(empty).getByRole("button", { name: "Add wanted item" }));

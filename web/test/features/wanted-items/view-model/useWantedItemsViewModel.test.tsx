@@ -11,8 +11,8 @@ import { captureRequests } from "../__mocks__/capture-requests.mock";
 import { listWantedItemsFailureMock } from "../__mocks__/list-wanted-items-failure.mock";
 import { toggleWantedItemFailureMock } from "../__mocks__/toggle-wanted-item-failure.mock";
 
-const ACCOUNT_ID = "6528461";
-const EMPTY_ACCOUNT_ID = "7104022";
+const ACCOUNT_ID = "9000003";
+const EMPTY_ACCOUNT_ID = "9000004";
 const PAGE_SIZE = 18;
 
 const renderViewModel = (
