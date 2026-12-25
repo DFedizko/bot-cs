@@ -1,13 +1,15 @@
 import type { AccountId } from "@/contexts/shared-kernel/domain/account-id";
 import type { AuctionParticipationRepository } from "../../application/auction-participation.repository";
+import type { HeldParticipations } from "../../application/held-participations";
 import type { AuctionId } from "../../domain/auction-participation/auction-id";
 import {
     AuctionParticipation,
     type ParticipationPrimitives,
 } from "../../domain/auction-participation/auction-participation";
 
-export class AuctionParticipationRepositoryCached implements AuctionParticipationRepository {
+export class AuctionParticipationRepositoryCached implements AuctionParticipationRepository, HeldParticipations {
     private readonly byAuction = new Map<number, ParticipationPrimitives>();
+    private readonly held = new Set<number>();
 
     constructor(private readonly persisted: AuctionParticipationRepository) {}
 
@@ -34,6 +36,7 @@ export class AuctionParticipationRepositoryCached implements AuctionParticipatio
         try {
             await this.persisted.save(participation);
         } finally {
+            this.held.delete(participation.getId());
             this.remember(participation);
         }
     }
@@ -41,6 +44,20 @@ export class AuctionParticipationRepositoryCached implements AuctionParticipatio
     async removeByAuctionId(auctionId: AuctionId): Promise<void> {
         await this.persisted.removeByAuctionId(auctionId);
         this.byAuction.delete(auctionId.getValue());
+        this.held.delete(auctionId.getValue());
+    }
+
+    hold(participation: AuctionParticipation): void {
+        this.remember(participation);
+        this.held.add(participation.getId());
+    }
+
+    isHeld(auctionId: number): boolean {
+        return this.held.has(auctionId);
+    }
+
+    release(auctionId: number): void {
+        if (this.held.delete(auctionId)) this.byAuction.delete(auctionId);
     }
 
     private remember(participation: AuctionParticipation): void {

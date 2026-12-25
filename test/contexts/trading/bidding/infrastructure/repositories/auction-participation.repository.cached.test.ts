@@ -93,4 +93,27 @@ describe("AuctionParticipationRepositoryCached", () => {
 
         expect(await found()).toBeDefined();
     });
+
+    it("Should find a held participation without storing it", async () => {
+        cache().hold(buildParticipation());
+
+        expect([await found(), await persisted().findAll()]).toEqual([buildParticipation().toPrimitives(), []]);
+    });
+
+    it("Should forget a held participation once released", async () => {
+        cache().hold(buildParticipation());
+
+        cache().release(ID.getValue());
+
+        expect(await found()).toBeUndefined();
+    });
+
+    it("Should keep a participation saved after it was held, even if released", async () => {
+        cache().hold(buildParticipation());
+        await cache().save(buildParticipation());
+
+        cache().release(ID.getValue());
+
+        expect(await found()).toBeDefined();
+    });
 });
