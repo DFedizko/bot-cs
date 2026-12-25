@@ -29,9 +29,12 @@ const migrated = (container: Container): Container => {
     return container;
 };
 
-export const testContainer = (nodeEnv: AppEnv["NODE_ENV"] = REAL_GATEWAYS_ENV): Container =>
+export const testContainer = (
+    nodeEnv: AppEnv["NODE_ENV"] = REAL_GATEWAYS_ENV,
+    bindExternals: (container: Container) => Container = fakeExternals,
+): Container =>
     migrated(
-        fakeExternals(
+        bindExternals(
             new RootContainer({
                 NODE_ENV: nodeEnv,
                 CSGOEMPIRE_API_KEY: API_KEY,

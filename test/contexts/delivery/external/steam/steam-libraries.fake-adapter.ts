@@ -23,6 +23,7 @@ export const RATE_LIMITED_ERROR = "HTTP error 429";
 const BOT_STEAM_ID = "76561198000000042";
 const SESSION_ID = "session";
 const WEB_COOKIES = ["sessionid=session"];
+const WEB_TOKEN = "fake.web.token";
 
 export type SteamLibraryScenario = {
     offersNeverAnswer?: boolean;
@@ -80,18 +81,38 @@ export class FakeSteamLibraryOffer implements SteamLibraryOffer {
     }
 }
 
-class FakeSteamClient extends EventEmitter implements SteamLibraryClient {
+export class FakeSteamClient extends EventEmitter implements SteamLibraryClient {
     steamID: SteamID | null = null;
 
+    constructor(
+        private readonly steamId = BOT_STEAM_ID,
+        private readonly refusal: () => Error | undefined = () => undefined,
+    ) {
+        super();
+    }
+
     logOn(): void {
-        this.steamID = new SteamID(BOT_STEAM_ID);
+        queueMicrotask(() => this.answerLogOn());
+    }
+
+    logOff(): void {
+        this.steamID = null;
+    }
+
+    webLogOn(): void {
+        queueMicrotask(() => this.emit("webSession", SESSION_ID, this.cookies()));
+    }
+
+    private answerLogOn(): void {
+        const error = this.refusal();
+        if (error) return void this.emit("error", error);
+        this.steamID = new SteamID(this.steamId);
         this.webLogOn();
     }
 
-    logOff(): void {}
-
-    webLogOn(): void {
-        queueMicrotask(() => this.emit("webSession", SESSION_ID, WEB_COOKIES));
+    private cookies(): string[] {
+        const login = encodeURIComponent(`${this.steamId}||${WEB_TOKEN}`);
+        return [...WEB_COOKIES, `steamLoginSecure=${login}`];
     }
 }
 
