@@ -75,6 +75,17 @@ describe("CSGOEmpire request limit", () => {
         expect(world.market.deposits.markedAsSent).toEqual([id]);
     });
 
+    it("Should finish a sale after the limit blocked every call in the middle of it", async () => {
+        ownItem(world);
+        const id = await sellItem(world);
+        await world.pass(3 * SECOND);
+        world.market.requests.spendTheLimit();
+        await world.pass(10 * MINUTE);
+
+        expect(sentOffers(world)).toHaveLength(1);
+        expect(world.market.deposits.markedAsSent).toEqual([id]);
+    });
+
     it("Should stay under the limit in a busy hour", async () => {
         ownItem(world);
         await world.wants(MARKET_NAME, 1_500);

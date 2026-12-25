@@ -81,7 +81,7 @@ describe("Sale", () => {
         await world.pass(MINUTE);
         buyerAccepts(world, id);
         const asked = { event: "trade_status", payload: [{ type: "deposit", data: { ...sending, status: SENDING } }] };
-        world.account.socket.releaseEvents((held) => [...held, ...held, asked].toReversed());
+        world.account.socket.releaseEvents((held) => [asked, ...held, ...held].toReversed());
         await world.pass(SALE_TIME);
 
         expect(offeredAssets(world)).toEqual(ONE_RIGHT_OFFER);
