@@ -25,7 +25,7 @@ import {
 import { projectionOf } from "../__builders__/saved-trade-record.builder";
 
 const OTHER_ACCOUNT_ID = 404220;
-const OTHER_DEPOSIT_ID = 370950022;
+const OTHER_DEPOSIT_ID = 370000022;
 const ATTEMPTED_AT = BOUGHT_AT - 1;
 const OUTBID_GAP_CENTS = 50;
 const OUTBID_BOT_CENTS = PURCHASE_CENTS - OUTBID_GAP_CENTS;

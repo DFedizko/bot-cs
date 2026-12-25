@@ -3,9 +3,9 @@ import type { WithdrawalInvoiceTransaction } from "@/contexts/trade-records/infr
 import { mp7Withdrawal } from "./trades.mock";
 import { MP7_NAME, purchaseTransaction } from "./transactions.mock";
 
-export const WON_DEPOSIT_ID = 371099764;
+export const WON_DEPOSIT_ID = 371000764;
 export const WON_INVOICE_ID = 745100003;
-export const WON_PURCHASE_ID = 31400512;
+export const WON_PURCHASE_ID = 31000512;
 export const WON_CENTS = 499;
 export const WON_AT = Date.parse("2026-12-19T10:00:30Z");
 export const WON_ABOVE_RECOMMENDED_BPS = -718;

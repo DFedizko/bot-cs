@@ -7,11 +7,11 @@ import {
     MP7_PURCHASE_CENTS,
 } from "./transactions.mock";
 
-export const MP7_PURCHASE_ID = 27640766;
+export const MP7_PURCHASE_ID = 27000001;
 export const MP7_WEAR = 0.37;
 export const MP7_RECOMMENDED_CENTS = 47;
 export const MP7_RECEIVED_AT = Date.parse("2025-04-30T01:08:46Z");
-export const MP7_DEPOSIT_ID = 370209840;
+export const MP7_DEPOSIT_ID = 370000840;
 export const MP7_SELLER_CLICKED_SEND_AT = 1796222624000;
 export const MP7_REVERSIBLE_AT = 1796222784000;
 export const MP7_REVERSAL_WINDOW_ENDS_AT = 1796829000000;
@@ -23,7 +23,7 @@ export const mp7Withdrawal = (overrides: Partial<Trade> = {}): Trade => ({
     total_value: MP7_PURCHASE_CENTS,
     item_id: MP7_ITEM_ID_WHEN_BOUGHT,
     item: {
-        asset_id: 33706943796,
+        asset_id: 33000000101,
         id: MP7_ITEM_ID_WHEN_BOUGHT,
         is_commodity: false,
         market_name: MP7_NAME,
@@ -39,7 +39,7 @@ export const mp7Withdrawal = (overrides: Partial<Trade> = {}): Trade => ({
         expires_at: 1745976913,
         auction_highest_bid: MP7_PURCHASE_CENTS,
         auction_ends_at: 1745975033,
-        auction_highest_bidder: 4805684,
+        auction_highest_bidder: 4800001,
         auction_number_of_bids: 1,
     },
     created_at: "2025-04-30 01:03:57",
@@ -50,10 +50,10 @@ export const mp7Withdrawal = (overrides: Partial<Trade> = {}): Trade => ({
 export const mp7Deposit = (overrides: Partial<Trade> = {}): Trade => ({
     id: MP7_DEPOSIT_ID,
     total_value: MP7_EXPECTED_PRICE,
-    item_id: 4373098250,
+    item_id: 4300000250,
     item: {
         asset_id: MP7_ASSET_ID,
-        id: 4373098250,
+        id: 4300000250,
         is_commodity: false,
         market_name: MP7_NAME,
         market_value: 3.26,
@@ -63,7 +63,7 @@ export const mp7Deposit = (overrides: Partial<Trade> = {}): Trade => ({
     },
     status: 6,
     status_message: "Completed by trading automation",
-    tradeoffer_id: 31315184,
+    tradeoffer_id: 31000184,
     metadata: {
         verified_as_accepted_by_automation: true,
         expires_at: 1796265875,

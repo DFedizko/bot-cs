@@ -24,11 +24,11 @@ import { RecordCreditCommand } from "@/contexts/trade-records/application/record
 import { RecordDepositEndingCommand } from "@/contexts/trade-records/application/record-deposit-ending/record-deposit-ending.command";
 import type { Command } from "@/packages/building-blocks/command";
 
-const BOUGHT_DEPOSIT_ID = 370997141;
+const BOUGHT_DEPOSIT_ID = 370000141;
 
 const ACCOUNT_ID = 303119;
 const PURCHASE_ID = 391827364;
-const DEPOSIT_ID = 370209840;
+const DEPOSIT_ID = 370000840;
 const ASSET_ID = "41587713402";
 const NAME = "AK-47 | Redline (Field-Tested)";
 const AT = Date.parse("2026-12-09T12:00:00.000Z");

@@ -6,17 +6,17 @@ import type {
     WithdrawalInvoiceTransaction,
 } from "@/contexts/trade-records/infrastructure/http/csgoempire/get-transactions";
 
-export const ACCOUNT_ID = 4805684;
+export const ACCOUNT_ID = 4800001;
 export const MP7_NAME = "StatTrak™ MP7 | Armor Core (Field-Tested)";
-export const MP7_ITEM_ID_WHEN_BOUGHT = 302266625;
+export const MP7_ITEM_ID_WHEN_BOUGHT = 302000001;
 export const MP7_BOUGHT_AT = 1745975028303;
 export const MP7_PURCHASE_CENTS = 44;
-export const MP7_PURCHASE_INVOICE_ID = 141351701;
-export const MP7_ASSET_ID = 43610773102;
+export const MP7_PURCHASE_INVOICE_ID = 141000001;
+export const MP7_ASSET_ID = 43000000102;
 export const MP7_EXPECTED_PRICE = 326;
 export const MP7_PARTIALLY_PAID_AT = 1796222784000;
 export const MP7_CREDITED_AT = 1796828801069;
-export const MP7_CREDIT_INVOICE_ID = 744691327;
+export const MP7_CREDIT_INVOICE_ID = 744000001;
 const COMPLETE = { status: 300, status_name: "Complete" } as const;
 const DECLINED = { status: 301, status_name: "Declined" } as const;
 const AWAITING_REVERSAL_WINDOW = { status: 205, status_name: "Awaiting Reversal Window" } as const;
@@ -24,7 +24,7 @@ const CREATED = { status: 200, status_name: "Created" } as const;
 const PROCESSING = { status: 201, status_name: "Processing" } as const;
 const PER_PAGE = 20;
 const BASE_URL = "user/transactions";
-const OUTBID_ITEM_ID = 370215420;
+const OUTBID_ITEM_ID = 370000420;
 const OUTBID_BID_AT = 1796231033310;
 const PENDING_ITEM_ID = 370300001;
 const TIPPED_AT = 1783895456468;
@@ -47,7 +47,7 @@ const moneyOf = (timestamp: number, delta: number) => ({
 export const purchaseTransaction = (
     overrides: { itemId?: number; at?: number; cents?: number; name?: string } = {},
 ): WithdrawalInvoiceTransaction => ({
-    id: 1432056948,
+    id: 1432000001,
     key: "withdrawal_invoices",
     type: `P2P Withdrawal - ${overrides.name ?? MP7_NAME}`,
     ...moneyOf(overrides.at ?? MP7_BOUGHT_AT, -(overrides.cents ?? MP7_PURCHASE_CENTS)),
@@ -60,7 +60,7 @@ export const purchaseTransaction = (
             deposit_id: overrides.itemId ?? MP7_ITEM_ID_WHEN_BOUGHT,
             id: overrides.itemId ?? MP7_ITEM_ID_WHEN_BOUGHT,
             payment_method: "auction_bid",
-            depositor_id: 402683,
+            depositor_id: 400001,
             penalty: false,
             above_recommended_price: -3.73,
             auction_highest_bid: overrides.cents ?? MP7_PURCHASE_CENTS,
@@ -99,7 +99,7 @@ export const outbidTransaction = (): WithdrawalInvoiceTransaction => {
 export const creditTransaction = (
     overrides: { at?: number; delta?: number; assetId?: number; stillBlocked?: boolean } = {},
 ): DepositInvoiceTransaction => ({
-    id: 1756879059,
+    id: 1756000001,
     key: "deposit_invoices",
     type: `P2P Deposit - ${MP7_NAME}`,
     ...moneyOf(overrides.at ?? MP7_CREDITED_AT, overrides.delta ?? MP7_EXPECTED_PRICE - 1),
@@ -109,7 +109,7 @@ export const creditTransaction = (
         processor_name: "Steam",
         ...COMPLETE,
         metadata: {
-            item_id: 4373098250,
+            item_id: 4300000250,
             expected_price: MP7_EXPECTED_PRICE,
             payment_method: "p2p",
             item: {
@@ -117,7 +117,7 @@ export const creditTransaction = (
                 context_id: 2,
                 type: "StatTrak™ Mil-Spec Grade SMG",
                 asset_id: overrides.assetId ?? MP7_ASSET_ID,
-                id: 4373098250,
+                id: 4300000250,
                 is_commodity: false,
                 market_name: MP7_NAME,
                 market_value: 3.26,
@@ -159,11 +159,11 @@ export const partialCreditTransaction = (): DepositInvoiceTransaction =>
     creditTransaction({ at: MP7_PARTIALLY_PAID_AT, delta: 1 });
 
 export const tipTransaction = (secondsEarlier = 0): OtherTransaction => ({
-    id: 1693275469,
+    id: 1693000001,
     key: "tip",
     type: "Tip",
     ...moneyOf(TIPPED_AT - secondsEarlier * SECONDS, -1628),
-    data: { id: 7170787 },
+    data: { id: 7100001 },
 });
 
 export const transactionsPage = (all: Transaction[], page: number): GetTransactions.Response => {

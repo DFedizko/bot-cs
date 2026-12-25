@@ -1,9 +1,9 @@
 import type { ActiveDeposit } from "@/contexts/trading/deposit/infrastructure/http/csgoempire/get-active-trades";
 import { activeDeposit } from "../../../trading/deposit/external/http/csgoempire/__mocks__/active-trades.mock";
 
-const MP7_DEPOSIT_ID = 370209840;
-const MP7_ITEM_ID = 4373098250;
-const MP7_ASSET_ID = 43610773102;
+const MP7_DEPOSIT_ID = 370000840;
+const MP7_ITEM_ID = 4300000250;
+const MP7_ASSET_ID = 43000000102;
 const MP7_VALUE = 326;
 const MP7_NAME = "StatTrak™ MP7 | Armor Core (Field-Tested)";
 const MP7_SENDING_CAPTURE_UPDATED_AT = "2026-12-02 14:41:01";
@@ -32,13 +32,13 @@ export const mp7CapturedTradeStatuses = (): unknown[] => [
         {
             type: "deposit",
             data: {
-                id: 370209840,
+                id: 370000840,
                 total_value: 326,
-                item_id: 4373098250,
+                item_id: 4300000250,
                 item: {
                     market_name: "StatTrak™ MP7 | Armor Core (Field-Tested)",
                     market_value: 3.26,
-                    asset_id: 43610773102,
+                    asset_id: 43000000102,
                 },
                 status: 2,
                 created_at: "2026-12-02 14:39:59",
@@ -54,15 +54,15 @@ export const mp7CapturedTradeStatuses = (): unknown[] => [
             data: {
                 status: 4,
                 status_message: "Confirming",
-                tradeoffer_id: 31315184,
+                tradeoffer_id: 31000184,
                 created_at: "2026-12-02 14:39:59",
                 updated_at: "2026-12-02 14:40:58",
-                id: 370209840,
-                item_id: 4373098250,
+                id: 370000840,
+                item_id: 4300000250,
                 item: {
                     market_name: "StatTrak™ MP7 | Armor Core (Field-Tested)",
                     market_value: 3.26,
-                    asset_id: 43610773102,
+                    asset_id: 43000000102,
                 },
                 total_value: 326,
                 suggested_price: 69,
@@ -81,13 +81,13 @@ export const mp7CapturedTradeStatuses = (): unknown[] => [
                 },
                 created_at: "2026-12-02 14:39:59",
                 updated_at: "2026-12-02 14:41:01",
-                id: 370209840,
-                item_id: 4373098250,
-                tradeoffer_id: 31315184,
+                id: 370000840,
+                item_id: 4300000250,
+                tradeoffer_id: 31000184,
                 item: {
                     market_name: "StatTrak™ MP7 | Armor Core (Field-Tested)",
                     market_value: 3.26,
-                    asset_id: 43610773102,
+                    asset_id: 43000000102,
                 },
                 total_value: 326,
                 suggested_price: 69,
@@ -101,13 +101,13 @@ export const mp7CapturedTradeStatuses = (): unknown[] => [
                 metadata: { seller_clicked_send_at: 1796222624 },
                 created_at: "2026-12-02 14:39:59",
                 updated_at: "2026-12-02 14:43:44",
-                id: 370209840,
-                item_id: 4373098250,
-                tradeoffer_id: 31315184,
+                id: 370000840,
+                item_id: 4300000250,
+                tradeoffer_id: 31000184,
                 item: {
                     market_name: "StatTrak™ MP7 | Armor Core (Field-Tested)",
                     market_value: 3.26,
-                    asset_id: 43610773102,
+                    asset_id: 43000000102,
                 },
                 total_value: 326,
                 suggested_price: 69,
@@ -126,14 +126,14 @@ export const mp7CapturedTradeStatuses = (): unknown[] => [
                 },
                 created_at: "2026-12-02 14:39:59",
                 updated_at: "2026-12-02 14:44:35",
-                id: 370209840,
-                item_id: 4373098250,
-                tradeoffer_id: 31315184,
+                id: 370000840,
+                item_id: 4300000250,
+                tradeoffer_id: 31000184,
                 item: {
                     market_name: "StatTrak™ MP7 | Armor Core (Field-Tested)",
                     market_value: 3.26,
                     wear: 0.37,
-                    asset_id: 43610773102,
+                    asset_id: 43000000102,
                 },
                 total_value: 326,
                 suggested_price: 69,
@@ -163,13 +163,13 @@ export const mp7CapturedTradeStatuses = (): unknown[] => [
                 },
                 created_at: "2026-12-02 14:39:59",
                 updated_at: "2026-12-02 14:46:24",
-                id: 370209840,
-                item_id: 4373098250,
-                tradeoffer_id: 31315184,
+                id: 370000840,
+                item_id: 4300000250,
+                tradeoffer_id: 31000184,
                 item: {
                     market_name: "StatTrak™ MP7 | Armor Core (Field-Tested)",
                     market_value: 3.26,
-                    asset_id: 43610773102,
+                    asset_id: 43000000102,
                 },
                 total_value: 326,
                 suggested_price: 69,

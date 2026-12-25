@@ -10,7 +10,7 @@ import { TimerTimeoutAdapter } from "@/packages/external/scheduling/timer.timeou
 import { RecordPurchaseCommand } from "@/contexts/trade-records/application/record-purchase/record-purchase.command";
 import { PurchaseConfirmedEvent } from "@/contexts/shared-kernel/events/purchase-confirmed.event";
 
-const BOUGHT_DEPOSIT_ID = 370997141;
+const BOUGHT_DEPOSIT_ID = 370000141;
 
 const PURCHASES = 1000;
 const FIRST_PURCHASE_ID = 391827364;
