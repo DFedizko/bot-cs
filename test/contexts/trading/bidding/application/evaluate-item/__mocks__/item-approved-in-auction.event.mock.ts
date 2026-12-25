@@ -5,4 +5,5 @@ export const itemApprovedInAuctionEvent = new ItemApprovedInAuctionEvent({
     accountId: 1,
     value: 3647,
     maxPrice: 3647,
+    endsAt: Date.parse("2026-12-20T12:03:00Z"),
 });
