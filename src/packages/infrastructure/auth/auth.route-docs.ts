@@ -21,6 +21,11 @@ const OUTSIDE_THE_APP = {
     },
 };
 
+export const TOO_MANY_SIGN_INS = {
+    summary: "Too many attempts in a few seconds",
+    value: { code: "TOO_MANY_REQUESTS", message: "Too many attempts to sign in; wait a few seconds" },
+};
+
 export const startSignInDoc = (body: Validator<unknown>): HttpRouteDoc => ({
     summary: "Start signing in with Google",
     description:
@@ -34,7 +39,7 @@ export const startSignInDoc = (body: Validator<unknown>): HttpRouteDoc => ({
             examples: { started: { summary: "The sign-in started", value: SIGN_IN_URL_EXAMPLE } },
         },
         HttpErrorResponseDocs.badRequest(OUTSIDE_THE_APP),
-        { status: HttpStatus.TOO_MANY_REQUESTS, description: "Too many attempts; wait a few seconds" },
+        HttpErrorResponseDocs.tooManyRequests(TOO_MANY_SIGN_INS),
         HttpErrorResponseDocs.internalError(),
     ],
 });

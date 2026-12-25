@@ -61,6 +61,11 @@ export class HttpErrorResponseDocs {
         return HttpErrorResponseDocs.create(HttpStatus.UNPROCESSABLE_ENTITY, description, examples);
     }
 
+    static tooManyRequests(...examples: ErrorExample[]): ErrorResponseDoc {
+        const description = "Too many requests in a short time; wait and try again";
+        return HttpErrorResponseDocs.create(HttpStatus.TOO_MANY_REQUESTS, description, examples);
+    }
+
     static serviceUnavailable(...examples: ErrorExample[]): ErrorResponseDoc {
         const description = "A resource the route needs is not ready yet; try again later";
         return HttpErrorResponseDocs.create(HttpStatus.SERVICE_UNAVAILABLE, description, examples);

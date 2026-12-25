@@ -3,6 +3,7 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { lt } from "drizzle-orm";
 import type { Logger } from "@/packages/application/logger";
 import { AUTH_LOG_EVENTS } from "@/packages/infrastructure/auth/auth.log-events";
+import { TOO_MANY_SIGN_INS } from "@/packages/infrastructure/auth/auth.route-docs";
 import type { Authenticator, Session } from "@/packages/infrastructure/auth/authenticator";
 import type { SignInFlow, SignInStart } from "@/packages/infrastructure/auth/sign-in-flow";
 import type { Cookie, HttpRequest, HttpResponse } from "@/packages/infrastructure/http/http-server";
@@ -62,8 +63,7 @@ export class AuthenticatorBetterAuthAdapter implements Authenticator, SignInFlow
             callbackURL: new URL(returnTo, this.origin).href,
             errorCallbackURL: errorPage.href,
         });
-        const body = (await response.json()) as { url?: string };
-        return { ...this.toHttpResponse(response), body: response.ok ? { url: body.url } : body };
+        return { ...this.toHttpResponse(response), body: await this.readStart(response) };
     }
 
     async finish(request: HttpRequest): Promise<HttpResponse> {
@@ -113,7 +113,10 @@ export class AuthenticatorBetterAuthAdapter implements Authenticator, SignInFlow
                 session: { create: { before: async () => this.deleteExpiredSessions() } },
             },
             advanced: { cookiePrefix: this.nameCookies() },
-            onAPIError: { errorURL: new URL(SIGN_IN_PAGE, this.origin).href },
+            onAPIError: {
+                errorURL: new URL(SIGN_IN_PAGE, this.origin).href,
+                onError: (error) => this.logUnexpectedError(error),
+            },
             rateLimit: { enabled: true },
             telemetry: { enabled: false },
             logger: { disabled: true },
@@ -136,8 +139,19 @@ export class AuthenticatorBetterAuthAdapter implements Authenticator, SignInFlow
         this.database.delete(authSessions).where(lt(authSessions.expiresAt, new Date())).run();
     }
 
+    private logUnexpectedError(error: unknown): void {
+        const name = error instanceof Error ? error.name : UNKNOWN_REASON;
+        this.logger.error(AUTH_LOG_EVENTS.UNEXPECTED_ERROR, { error: name });
+    }
+
     private nameCookies(): string {
         return [COOKIE_PREFIX, new URL(this.origin).port].filter(Boolean).join("-");
+    }
+
+    private async readStart(response: Response): Promise<object> {
+        if (response.status === HttpStatus.TOO_MANY_REQUESTS) return TOO_MANY_SIGN_INS.value;
+        const body = (await response.json()) as { url?: string };
+        return response.ok ? { url: body.url } : body;
     }
 
     private post(request: HttpRequest, path: string, body: object): Promise<Response> {
@@ -178,8 +192,8 @@ export class AuthenticatorBetterAuthAdapter implements Authenticator, SignInFlow
     }
 
     private logOutcome({ pathname, searchParams }: URL): void {
-        if (pathname !== SIGN_IN_PAGE) return this.logger.info(AUTH_LOG_EVENTS.SIGNED_IN);
-        const error = searchParams.get("error") ?? UNKNOWN_REASON;
+        const error = pathname === SIGN_IN_PAGE ? searchParams.get("error") : null;
+        if (error === null) return this.logger.info(AUTH_LOG_EVENTS.SIGNED_IN);
         if (error === NOT_ALLOWED) return this.logger.warn(AUTH_LOG_EVENTS.SIGN_IN_REFUSED);
         this.logger.warn(AUTH_LOG_EVENTS.SIGN_IN_FAILED, { reason: REASON.test(error) ? error : UNKNOWN_REASON });
     }
