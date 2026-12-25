@@ -15,10 +15,10 @@ let world: LiveWorld;
 
 const accepts = () => world.steam.calls.filter((step) => step === "accept").length;
 const callTimes = () => world.http.calls.filter(({ call }) => RECEIVED.test(call)).map(({ at }) => at);
-const pauses = () =>
-    callTimes()
-        .slice(1)
-        .map((at, index) => at - callTimes()[index]);
+const pausesBetweenRetries = () => {
+    const [, ...retries] = callTimes();
+    return retries.slice(1).map((at, index) => at - retries[index]);
+};
 
 describe("Telling the marketplace again that the item arrived", () => {
     beforeEach(async () => {
@@ -30,7 +30,7 @@ describe("Telling the marketplace again that the item arrived", () => {
     it.each([
         { failure: "is down", error: serverError },
         { failure: "limits our requests", error: rateLimited },
-    ])("Should pause between the tries until it works when the marketplace $failure", async ({ error }) => {
+    ])("Should pause between its retries until it works when the marketplace $failure", async ({ error }) => {
         await buyNow(world, skinLot());
         world.market.failures.failFor(8 * MINUTE, RECEIVED, error());
         sellerSends(world, skinLot());
@@ -38,7 +38,7 @@ describe("Telling the marketplace again that the item arrived", () => {
 
         expect(world.market.purchases.receipts).toHaveLength(1);
         expect(await statusOf(world, skinLot())).toBe(TradeRecordStatus.TRADE_LOCKED);
-        expect(Math.min(...pauses().slice(1))).toBeGreaterThanOrEqual(PAUSE_MS);
+        expect(Math.min(...pausesBetweenRetries())).toBeGreaterThanOrEqual(PAUSE_MS);
         expect([accepts(), world.market.purchases.disputes, world.alerts()]).toEqual([1, [], []]);
     });
 
@@ -69,6 +69,23 @@ describe("Telling the marketplace again that the item arrived", () => {
         expect(callTimes()).toHaveLength(tries);
         expect(await statusOf(world, skinLot())).toBe(TradeRecordStatus.TRADE_LOCKED);
         expect(world.alerts()).toEqual([]);
+    });
+
+    it("Should stop and alert once when it missed that the marketplace cancelled the purchase", async () => {
+        await buyNow(world, skinLot());
+        world.market.failures.failFor(DAY, RECEIVED, serverError());
+        sellerSends(world, skinLot());
+        await world.pass(2 * MINUTE);
+        jest.spyOn(world.account.socket, "receive").mockImplementationOnce(() => {});
+        world.market.purchases.fails(LOT_ID);
+        const tries = callTimes().length;
+        await world.pass(MINUTE);
+        const alertsSoon = world.alerts().map(({ event }) => event);
+        await world.pass(HOUR);
+
+        expect(callTimes()).toHaveLength(tries);
+        expect(alertsSoon).toEqual([DELIVERY_LOG_EVENTS.RECEIPT_NOT_TOLD]);
+        expect(world.alerts()).toHaveLength(1);
     });
 
     it("Should dispute nothing and alert once when the bot restarts before it could tell it", async () => {
