@@ -139,7 +139,7 @@ export class Delivery extends AggregateRoot<TradeId> {
     }
 
     canBeMarkedReceived(): boolean {
-        return this.status === DeliveryStatus.CONFIRMED;
+        return this.status === DeliveryStatus.CONFIRMED && !this.cancelledByMarket;
     }
 
     needsConfirmation(): boolean {

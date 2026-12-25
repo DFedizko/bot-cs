@@ -32,6 +32,11 @@ const awaiting = (): Delivery => awaitingDelivery();
 const accepted = (needsConfirmation = NEEDS_CONFIRMATION): Delivery => acceptedDelivery(OFFER_ID, needsConfirmation);
 const confirmed = (): Delivery => confirmedDelivery(OFFER_ID);
 const received = (): Delivery => receivedDelivery(OFFER_ID);
+const cancelledByMarket = (): Delivery => {
+    const cancelled = confirmed();
+    cancelled.cancelByMarket();
+    return cancelled;
+};
 
 describe("Delivery", () => {
     describe("start", () => {
@@ -230,6 +235,7 @@ describe("Delivery", () => {
         { query: "canBeConfirmed", build: confirmed, expected: false },
         { query: "canBeMarkedReceived", build: confirmed, expected: true },
         { query: "canBeMarkedReceived", build: received, expected: false },
+        { query: "canBeMarkedReceived", build: cancelledByMarket, expected: false },
         { query: "needsConfirmation", build: () => accepted(true), expected: true },
         { query: "needsConfirmation", build: () => accepted(false), expected: false },
     ] as const)("$query", ({ query, build, expected }) => {

@@ -3,7 +3,12 @@ import { DELIVERY_LOG_EVENTS } from "@/contexts/delivery/application/delivery.lo
 import type { Container } from "inversify";
 import { testContainer } from "@/__builders__/test-container.builder";
 import { ASYNC_EVENT_BUS } from "@/packages/external/di/packages.identifiers";
-import { CSG_DELIVERY_HTTP, MARK_RECEIVED_HANDLER } from "@/contexts/delivery/external/di/delivery.identifiers";
+import { PurchaseOutcome } from "@/contexts/shared-kernel/events/purchase-outcome";
+import {
+    CSG_DELIVERY_HTTP,
+    CSG_TRADES,
+    MARK_RECEIVED_HANDLER,
+} from "@/contexts/delivery/external/di/delivery.identifiers";
 import { MarkDeliveryReceivedCommand } from "@/contexts/delivery/application/mark-delivery-received/mark-delivery-received.command";
 import { DeliveryStatus } from "@/contexts/delivery/domain/delivery/delivery-status";
 import { DeliveryNotFoundError } from "@/contexts/delivery/domain/delivery/errors/delivery-not-found.error";
@@ -90,6 +95,48 @@ describe("MarkDeliveryReceivedCommandHandler", () => {
         await markDeliveryReceived(container);
 
         expect(tracked.getStatus()).toBe(DeliveryStatus.RECEIVED);
+    });
+
+    it("Should not tell it twice when the first call worked and only its reply was lost", async () => {
+        const tracked = await givenDelivery(container, { tracked: confirmedDelivery(OFFER_ID) });
+        const http = container.get(CSG_DELIVERY_HTTP);
+        const markAsReceived = http.markAsReceived.bind(http);
+        const markSpy = jest.spyOn(http, "markAsReceived").mockImplementationOnce(async (request) => {
+            await markAsReceived(request);
+            throw new Error(EMPIRE_DOWN);
+        });
+        await expect(markDeliveryReceived(container)).rejects.toThrow(EMPIRE_DOWN);
+
+        await markDeliveryReceived(container);
+
+        expect(markSpy).toHaveBeenCalledTimes(1);
+        expect(tracked.getStatus()).toBe(DeliveryStatus.RECEIVED);
+    });
+
+    it("Should not tell it again while the first call waits for its reply", async () => {
+        await givenDelivery(container, { tracked: confirmedDelivery(OFFER_ID) });
+        const reply = Promise.withResolvers<{ success: true }>();
+        const markSpy = jest.spyOn(container.get(CSG_DELIVERY_HTTP), "markAsReceived").mockReturnValue(reply.promise);
+        const first = markDeliveryReceived(container);
+
+        await markDeliveryReceived(container);
+        reply.resolve({ success: true });
+        await first;
+
+        expect(markSpy).toHaveBeenCalledTimes(1);
+    });
+
+    it("Should give up when the marketplace cancelled the purchase meanwhile", async () => {
+        const tracked = await givenDelivery(container, { tracked: confirmedDelivery(OFFER_ID) });
+        const markSpy = jest.spyOn(container.get(CSG_DELIVERY_HTTP), "markAsReceived");
+        markSpy.mockRejectedValueOnce(new Error(EMPIRE_DOWN));
+        await expect(markDeliveryReceived(container)).rejects.toThrow(EMPIRE_DOWN);
+        jest.spyOn(container.get(CSG_TRADES), "findOutcome").mockResolvedValue(PurchaseOutcome.CANCELLED);
+
+        await markDeliveryReceived(container);
+
+        expect(markSpy).toHaveBeenCalledTimes(1);
+        expect([tracked.getStatus(), tracked.canBeMarkedReceived()]).toEqual([DeliveryStatus.CONFIRMED, false]);
     });
 
     it.each([

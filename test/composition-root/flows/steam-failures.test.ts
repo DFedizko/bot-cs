@@ -84,7 +84,7 @@ describe("Steam failures while receiving", () => {
         await expectReceivedOnce();
     });
 
-    it.failing("Should tell the marketplace later when received fails", async () => {
+    it("Should tell the marketplace later when received fails", async () => {
         await buyNow(world, skinLot());
         world.market.failures.failNext(/received$/, serverError());
         sellerSends(world, skinLot());

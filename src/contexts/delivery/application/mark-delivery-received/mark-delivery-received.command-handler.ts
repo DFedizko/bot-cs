@@ -1,5 +1,6 @@
 import { DELIVERY_LOG_EVENTS } from "../delivery.log-events";
 import { ItemReceivedEvent } from "@/contexts/shared-kernel/events/item-received.event";
+import { PurchaseOutcome } from "@/contexts/shared-kernel/events/purchase-outcome";
 import type { CommandHandler } from "@/packages/building-blocks/command-handler";
 import type { EventBus } from "@/packages/application/event-bus";
 import type { Logger } from "@/packages/application/logger";
@@ -11,6 +12,8 @@ import { MarkDeliveryReceivedCommand } from "./mark-delivery-received.command";
 
 export class MarkDeliveryReceivedCommandHandler implements CommandHandler<MarkDeliveryReceivedCommand> {
     private static readonly UNKNOWN_TRADE_LOCK_END = null;
+    private readonly telling = new Set<number>();
+    private readonly unanswered = new Set<number>();
 
     constructor(
         private readonly repository: DeliveryRepository,
@@ -25,12 +28,44 @@ export class MarkDeliveryReceivedCommandHandler implements CommandHandler<MarkDe
 
     async handle(command: MarkDeliveryReceivedCommand): Promise<void> {
         const delivery = await this.repository.getByTradeId(new TradeId(command.tradeId));
-        if (!delivery.canBeMarkedReceived())
-            return this.logger.info(DELIVERY_LOG_EVENTS.NOT_MARKED, {
+        if (!delivery.canBeMarkedReceived() || this.telling.has(command.tradeId))
+            return this.logger.debug(DELIVERY_LOG_EVENTS.NOT_MARKED, {
                 tradeId: command.tradeId,
                 status: delivery.getStatus(),
             });
-        await this.csgTrades.markAsReceived(delivery.getTradeOfferId());
+        this.telling.add(command.tradeId);
+        try {
+            await this.tellMarket(delivery);
+        } finally {
+            this.telling.delete(command.tradeId);
+        }
+    }
+
+    private async tellMarket(delivery: Delivery): Promise<void> {
+        const outcome = await this.findEarlierOutcome(delivery);
+        if (outcome === PurchaseOutcome.CANCELLED) return this.giveUp(delivery);
+        this.unanswered.add(delivery.getTradeId());
+        if (!outcome) await this.csgTrades.markAsReceived(delivery.getTradeOfferId());
+        this.unanswered.delete(delivery.getTradeId());
+        await this.receive(delivery);
+    }
+
+    private async findEarlierOutcome(delivery: Delivery): Promise<PurchaseOutcome | undefined> {
+        if (!this.unanswered.has(delivery.getTradeId())) return undefined;
+        return this.csgTrades.findOutcome(delivery.getTradeId());
+    }
+
+    private async giveUp(delivery: Delivery): Promise<void> {
+        this.unanswered.delete(delivery.getTradeId());
+        delivery.cancelByMarket();
+        await this.repository.save(delivery);
+        this.logger.warn(DELIVERY_LOG_EVENTS.NOT_MARKED, {
+            tradeId: delivery.getTradeId(),
+            outcome: PurchaseOutcome.CANCELLED,
+        });
+    }
+
+    private async receive(delivery: Delivery): Promise<void> {
         delivery.markReceived();
         await this.repository.save(delivery);
         await this.eventBus.publish([...delivery.pullDomainEvents(), this.itemReceived(delivery)]);

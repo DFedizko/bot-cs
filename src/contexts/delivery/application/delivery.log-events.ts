@@ -22,6 +22,7 @@ export const DELIVERY_LOG_EVENTS = {
     NOTHING_TO_CONFIRM: "delivery.nothing_to_confirm",
     OFFER_CANCELLED: "delivery.offer_cancelled",
     RECEIVED: "delivery.received",
+    RECEIPT_NOT_TOLD: "delivery.receipt_not_told",
     NOT_MARKED: "delivery.not_marked",
     DISPUTED: "delivery.disputed",
     ALREADY_ARRIVED: "delivery.already_arrived",

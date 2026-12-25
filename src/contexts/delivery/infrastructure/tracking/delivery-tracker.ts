@@ -4,6 +4,7 @@ import type { CommandBus } from "@/packages/application/command-bus";
 import type { Logger } from "@/packages/application/logger";
 import { AcceptDeliveryOfferCommand } from "../../application/accept-delivery-offer/accept-delivery-offer.command";
 import { DisputeDeliveryCommand } from "../../application/dispute-delivery/dispute-delivery.command";
+import { MarkDeliveryReceivedCommand } from "../../application/mark-delivery-received/mark-delivery-received.command";
 import { StopDeliveryTrackingCommand } from "../../application/stop-delivery-tracking/stop-delivery-tracking.command";
 import type { TrackedDelivery } from "../../application/delivery-trackers";
 import type { Clock } from "./clock";
@@ -33,6 +34,7 @@ export class DeliveryTracker {
     private disputing = false;
     private checkStartedAt = 0;
     private stopped = false;
+    private receiptFailed = false;
     private rateLimits = NO_RATE_LIMITS;
     private pausedUntil: number;
     private expiresAt: number;
@@ -101,11 +103,22 @@ export class DeliveryTracker {
         this.checkStartedAt = this.deps.clock.now();
         try {
             await this.deps.commandBus.dispatch(new AcceptDeliveryOfferCommand(this.delivery.tradeId));
+            await this.tellReceipt();
             this.rateLimits = NO_RATE_LIMITS;
         } catch (error) {
             this.onFailedCheck(error);
         } finally {
             this.checking = false;
+        }
+    }
+
+    private async tellReceipt(): Promise<void> {
+        try {
+            await this.deps.commandBus.dispatch(new MarkDeliveryReceivedCommand(this.delivery.tradeId));
+            this.receiptFailed = false;
+        } catch (error) {
+            this.receiptFailed = true;
+            throw error;
         }
     }
 
@@ -153,7 +166,8 @@ export class DeliveryTracker {
 
     private async giveUp(): Promise<void> {
         const { tradeId, accountId } = this.delivery;
-        this.deps.logger.error(DELIVERY_LOG_EVENTS.DEADLINE_PASSED, this.alertFields());
+        const { RECEIPT_NOT_TOLD, DEADLINE_PASSED: NO_ITEM } = DELIVERY_LOG_EVENTS;
+        this.deps.logger.error(this.receiptFailed ? RECEIPT_NOT_TOLD : NO_ITEM, this.alertFields());
         await this.deps.commandBus.dispatch(
             new StopDeliveryTrackingCommand({ tradeId, accountId, reason: DEADLINE_PASSED }),
         );
