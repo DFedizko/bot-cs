@@ -43,6 +43,12 @@ export const placeBidSuccess = {
 
 export const placeBidBadRequest = {} satisfies PlaceBid.ErrorResponse;
 
+export const placeBidLockTimeout = {
+    success: false,
+    message: "We cannot process your request at the moment. Please try a different item or try again in a few seconds.",
+    message_localized: { key: "lock_timeout_exception" },
+} satisfies PlaceBid.ErrorResponse;
+
 export const placeBidAlreadyPlaced = {
     success: false,
     message: "This item has already been bid on for a higher amount (2).",

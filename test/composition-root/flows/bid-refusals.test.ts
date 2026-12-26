@@ -6,7 +6,7 @@ import {
     replyLost,
     serverError,
 } from "@/contexts/trading/shared/external/csgoempire/market/__mocks__/csg-failures.mock";
-import { LiveWorld, MINUTE, SECOND } from "./__builders__/live-world.builder";
+import { HOUR, LiveWorld, MINUTE, SECOND } from "./__builders__/live-world.builder";
 import { LOT_ID, LOT_PRICE, skinLot } from "./__builders__/lots.builder";
 
 const BID_CALL = /\/bid$/;
@@ -70,12 +70,52 @@ describe("Refused and lost bids", () => {
         expect(world.market.auctions.bidOf(NEXT_LOT_ID).bidderId).toBe(world.account.id);
     });
 
-    it.failing("Should try again a few seconds after a lock timeout", async () => {
+    it("Should try again a few seconds after a lock timeout", async () => {
         world.market.failures.failNext(BID_CALL, lockTimedOut());
         await list();
         await world.pass(MINUTE);
 
         expect(world.bidsOn(LOT_ID)).toEqual([LOT_PRICE, LOT_PRICE]);
+    });
+
+    it("Should bid the raised price when a rival bids during a lock timeout", async () => {
+        world.market.failures.failNext(BID_CALL, lockTimedOut());
+        await list();
+        world.market.auctions.rivalBids(LOT_ID, LOT_PRICE);
+        await world.pass(MINUTE);
+
+        expect(world.market.auctions.bidOf(LOT_ID)).toEqual({ cents: 1_010, bidderId: world.account.id });
+        expect((await world.coins()).reserved).toBe(1_010);
+    });
+
+    it("Should stop after a few lock timeouts in a row, with its coins free", async () => {
+        world.market.failures.failFor(HOUR, BID_CALL, lockTimedOut());
+        await list();
+        await world.pass(2 * MINUTE);
+
+        expect(world.bidsOn(LOT_ID)).toEqual([LOT_PRICE, LOT_PRICE, LOT_PRICE]);
+        expect(await world.coins()).toEqual(FREE);
+    });
+
+    it("Should not try again on an auction that ended during a lock timeout", async () => {
+        world.market.failures.failNext(BID_CALL, lockTimedOut());
+        await list(LOT_ID, Date.now() + 2 * SECOND);
+        await world.pass(MINUTE);
+
+        expect(world.bidsOn(LOT_ID)).toEqual([LOT_PRICE]);
+        expect(await world.coins()).toEqual(FREE);
+    });
+
+    it("Should wait for the end of the limit when it starts during a lock timeout", async () => {
+        world.market.failures.failNext(BID_CALL, lockTimedOut());
+        await list();
+        world.market.requests.spendTheLimit();
+        await list(NEXT_LOT_ID);
+        await world.pass(45 * SECOND);
+        const whileBlocked = world.bidsOn(LOT_ID);
+        await world.pass(MINUTE);
+
+        expect([whileBlocked, world.bidsOn(LOT_ID)]).toEqual([[LOT_PRICE], [LOT_PRICE, LOT_PRICE]]);
     });
 
     it.each([

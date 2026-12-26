@@ -31,6 +31,7 @@ import { ToggleWantedItemCommandHandler } from "../../application/toggle-wanted-
 import { EvaluateItemCommandHandler } from "../../application/evaluate-item/evaluate-item.command-handler";
 import { PlaceBidCommandHandler } from "../../application/place-bid/place-bid.command-handler";
 import { WithdrawItemCommandHandler } from "../../application/withdraw-item/withdraw-item.command-handler";
+import { BidRetriesTimerAdapter } from "../../infrastructure/scheduling/bid-retries.timer-adapter";
 import { bindAuctionTracking } from "./bidding-tracking.bindings";
 import { ActiveTradesGatewayCsgAdapter } from "../../infrastructure/gateways/active-trades.gateway.csg-adapter";
 import { AccountRepositoryInMemory } from "../../infrastructure/repositories/account.repository.in-memory";
@@ -56,7 +57,6 @@ import {
     ACTIVE_TRADES_GATEWAY,
     ADD_WANTED_ITEM_HANDLER,
     AUCTION_GATEWAY,
-    AUCTION_PARTICIPATION_REPO,
     AUCTION_UPDATE_CONTROLLER,
     CSGOEMPIRE_AUCTION_HTTP,
     CSGOEMPIRE_TRADE_HTTP,
@@ -64,9 +64,12 @@ import {
     EVALUATE_ITEM_HANDLER,
     EVALUATION_TALLY,
     AUCTION_JOURNAL,
+    BID_RETRIES,
     BIDDING_CLOCK,
+    BIDDING_TIMER,
     NEW_ITEM_CONTROLLER,
     DEFERRED_COMMAND_BUS,
+    PARTICIPATION_CACHE,
     PLACE_BID_HANDLER,
     REMOVE_WANTED_ITEM_HANDLER,
     TOGGLE_WANTED_ITEM_HANDLER,
@@ -202,10 +205,18 @@ export class BiddingModule extends ContainerModule {
         bind(DEFERRED_COMMAND_BUS)
             .toDynamicValue((context) => ({ dispatch: (command) => context.get(COMMAND_BUS).dispatch(command) }))
             .inSingletonScope();
+        bind(BID_RETRIES)
+            .toDynamicValue((context) => {
+                const dispatcher: CommandDispatcher = {
+                    dispatch: (command, fields) => context.get(COMMAND_DISPATCHER).dispatch(command, fields),
+                };
+                return new BidRetriesTimerAdapter(dispatcher, context.get(BIDDING_TIMER), context.get(BIDDING_CLOCK));
+            })
+            .inSingletonScope();
         bind(PLACE_BID_HANDLER)
             .toResolvedValue(BiddingModule.createPlaceBid, [
                 ACCOUNT_REPOSITORY,
-                AUCTION_PARTICIPATION_REPO,
+                PARTICIPATION_CACHE,
                 LOGGER,
                 AUCTION_GATEWAY,
                 EVENT_BUS,
@@ -213,6 +224,7 @@ export class BiddingModule extends ContainerModule {
                 BIDDING_CLOCK,
                 ACCOUNT_CHANGES,
                 DEFERRED_COMMAND_BUS,
+                BID_RETRIES,
             ])
             .inSingletonScope();
         bind(WITHDRAW_ITEM_HANDLER)

@@ -85,6 +85,7 @@ import type {
 } from "../../infrastructure/controllers/list-wanted-items.http-controller";
 import type { Validator } from "@/packages/infrastructure/validation/validator";
 import type { AuctionUpdateWsController } from "../../infrastructure/controllers/auction-update.ws-controller";
+import type { BidRetries } from "../../application/place-bid/bid-retries";
 import type { BidPlacedEvent } from "../../application/place-bid/bid-placed.event";
 import type { ItemWithdrawnEvent } from "../../application/withdraw-item/item-withdrawn.event";
 
@@ -143,6 +144,7 @@ export const BIDDING_TIMER = identifier<Timer>("BiddingTimer");
 export const BIDDING_CLOCK = identifier<Clock>("BiddingClock");
 export const EVALUATE_ITEM_HANDLER = identifier<CommandHandler<EvaluateItemCommand>>("EvaluateItemHandler");
 export const SYNC_ACCOUNT_HANDLER = identifier<CommandHandler<SynchronizeAccountCommand>>("SyncAccountHandler");
+export const BID_RETRIES = identifier<BidRetries>("BidRetries");
 export const PLACE_BID_HANDLER = identifier<CommandHandler<PlaceBidCommand>>("PlaceBidHandler");
 export const DEFERRED_COMMAND_BUS = identifier<Pick<CommandBus, "dispatch">>("DeferredCommandBus");
 export const WITHDRAW_ITEM_HANDLER = identifier<CommandHandler<WithdrawItemCommand>>("WithdrawItemHandler");

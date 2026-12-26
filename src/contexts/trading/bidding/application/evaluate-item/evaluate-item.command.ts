@@ -8,6 +8,7 @@ type CommandProps = {
     aboveRecommendedPercentage: string;
     referencePrice: number;
     inAuction: boolean;
+    endsAt?: number;
 };
 
 export class EvaluateItemCommand extends Command {
@@ -19,6 +20,7 @@ export class EvaluateItemCommand extends Command {
     public readonly aboveRecommendedPercentage: string;
     public readonly referencePrice: number;
     public readonly inAuction: boolean;
+    public readonly endsAt?: number;
 
     constructor(props: CommandProps) {
         super();
@@ -29,5 +31,6 @@ export class EvaluateItemCommand extends Command {
         this.aboveRecommendedPercentage = props.aboveRecommendedPercentage;
         this.referencePrice = props.referencePrice;
         this.inAuction = props.inAuction;
+        this.endsAt = props.endsAt;
     }
 }
