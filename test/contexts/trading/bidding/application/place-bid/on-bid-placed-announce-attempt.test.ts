@@ -6,8 +6,8 @@ import { BidPlacedEvent } from "@/contexts/trading/bidding/application/place-bid
 import { PurchaseAttemptKind } from "@/contexts/shared-kernel/events/purchase-attempt-kind";
 import { PurchaseAttemptedEvent } from "@/contexts/shared-kernel/events/purchase-attempted.event";
 
-const DEPOSIT_ID = 370997141;
-const ACCOUNT_ID = 7170787;
+const DEPOSIT_ID = 900000005;
+const ACCOUNT_ID = 9000002;
 const BID_VALUE = 1236;
 
 let container: Container;

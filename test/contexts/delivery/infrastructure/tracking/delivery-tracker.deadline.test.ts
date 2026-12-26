@@ -22,15 +22,15 @@ import {
     trackedDelivery,
 } from "../../__builders__/tracking.builder";
 
-const SENT_AT = Date.parse("2026-12-22T13:04:03Z");
-const EXPIRES_AT = Date.parse("2026-12-22T13:35:07Z");
-const DISPUTE_AT = Date.parse("2026-12-22T13:30:07Z");
-const FALLBACK_DISPUTE_AT = Date.parse("2026-12-22T13:29:03Z");
-const TWELVE_HOURS_LATER = Date.parse("2026-12-23T01:04:03Z");
-const TWELVE_HOURS_DISPUTE_AT = Date.parse("2026-12-23T00:59:03Z");
-const NEAR_DEADLINE = Date.parse("2026-12-22T13:33:00Z");
-const AFTER_DEADLINE = Date.parse("2026-12-22T13:36:00Z");
-const NEXT_DAY = Date.parse("2026-12-23T13:04:03Z");
+const SENT_AT = Date.parse("2026-11-10T10:00:00Z");
+const EXPIRES_AT = Date.parse("2026-11-10T10:40:00Z");
+const DISPUTE_AT = Date.parse("2026-11-10T10:35:00Z");
+const FALLBACK_DISPUTE_AT = Date.parse("2026-11-10T10:25:00Z");
+const TWELVE_HOURS_LATER = Date.parse("2026-11-10T22:00:00Z");
+const TWELVE_HOURS_DISPUTE_AT = Date.parse("2026-11-10T21:55:00Z");
+const NEAR_DEADLINE = Date.parse("2026-11-10T10:38:00Z");
+const AFTER_DEADLINE = Date.parse("2026-11-10T10:41:00Z");
+const NEXT_DAY = Date.parse("2026-11-11T10:00:00Z");
 const ONE_MS = 1;
 const DISPUTE_REFUSED = new Error("HTTP error 400");
 const STEAM_DOWN = new Error("ECONNRESET");

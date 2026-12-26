@@ -6,7 +6,7 @@ import type { TestAppOptions } from "@/__builders__/test-app-options";
 import { mockBotApiMock } from "@/__mocks__/mock-bot-api.mock";
 import { mswServer } from "@/__setup__/msw-server";
 
-const MAIN_PATH = "/accounts/6528461/wanted-items";
+const MAIN_PATH = "/accounts/9000003/wanted-items";
 const DISABLED_PAGES = ["Auctions", "Settings"];
 const NAV_ITEMS = ["Dashboard", "Wanted items", "Auctions", "Trades", "Settings"];
 const NAV_LISTS = ["Bot", "App"];
@@ -47,13 +47,13 @@ describe("AccountPage", () => {
     it("Should link to the account's trades", async () => {
         await renderShell();
 
-        expect(screen.getByRole("link", { name: "Trades" })).toHaveAttribute("href", "/accounts/6528461/trades");
+        expect(screen.getByRole("link", { name: "Trades" })).toHaveAttribute("href", "/accounts/9000003/trades");
     });
 
     it("Should link to the account's dashboard", async () => {
         await renderShell();
 
-        expect(screen.getByRole("link", { name: "Dashboard" })).toHaveAttribute("href", "/accounts/6528461/dashboard");
+        expect(screen.getByRole("link", { name: "Dashboard" })).toHaveAttribute("href", "/accounts/9000003/dashboard");
     });
 
     it.each(DISABLED_PAGES)("Should show %s as a page that doesn't exist yet", async (name) => {
@@ -65,17 +65,17 @@ describe("AccountPage", () => {
     it("Should show the account's name, CSGOEmpire id and coin balance", async () => {
         const accountChip = await renderShell();
 
-        expect(accountChip).toHaveTextContent(/Empire main\s*#6528461\s*12,480\.36/);
+        expect(accountChip).toHaveTextContent(/Sample main\s*#9000003\s*12,480\.36/);
     });
 
     it("Should switch to another account's wanted items from the account menu", async () => {
         const user = userEvent.setup();
         await user.click(await renderShell());
 
-        await user.click(await screen.findByRole("menuitem", { name: /Empire alt/ }));
+        await user.click(await screen.findByRole("menuitem", { name: /Sample alt/ }));
 
         await waitFor(() =>
-            expect(screen.getByRole("button", { name: /Switch account/ })).toHaveTextContent("Empire alt"),
+            expect(screen.getByRole("button", { name: /Switch account/ })).toHaveTextContent("Sample alt"),
         );
     });
 
@@ -121,7 +121,7 @@ describe("AccountPage", () => {
     it.each(["trades", "dashboard"])("Should open the item search with ⌘K on the %s page", async (page) => {
         const user = userEvent.setup();
         mswServer.use(...mockBotApiMock());
-        renderApp(`/accounts/6528461/${page}`);
+        renderApp(`/accounts/9000003/${page}`);
         await screen.findByRole("button", { name: /Switch account/ });
 
         await user.keyboard("{Meta>}k{/Meta}");

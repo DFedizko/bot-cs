@@ -20,7 +20,7 @@ import { steamEconItem } from "./__mocks__/steam-trade-offer.mock";
 
 export const RATE_LIMITED_ERROR = "HTTP error 429";
 
-const BOT_STEAM_ID = "76561198000000042";
+const BOT_STEAM_ID = "76561195000000042";
 const SESSION_ID = "session";
 const WEB_COOKIES = ["sessionid=session"];
 const WEB_TOKEN = "fake.web.token";

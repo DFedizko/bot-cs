@@ -6,7 +6,7 @@ import { toggleWantedItemFailureMock } from "@/features/wanted-items/__mocks__/t
 import { renderWantedItems } from "./__builders__/render-wanted-items";
 
 const NEWEST_ITEM = "AWP | Asiimov (Factory New)";
-const PAUSE_PATH = `/accounts/6528461/wanted-items/${encodeURIComponent(NEWEST_ITEM)}/enabled`;
+const PAUSE_PATH = `/accounts/9000003/wanted-items/${encodeURIComponent(NEWEST_ITEM)}/enabled`;
 
 const itemSwitch = () => within(screen.getByRole("article", { name: NEWEST_ITEM })).getByRole("switch");
 

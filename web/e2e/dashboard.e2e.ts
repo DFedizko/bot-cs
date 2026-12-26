@@ -4,9 +4,9 @@ import { expectEvenCards } from "./__steps__/expect-even-cards";
 import { expectLastPointTooltip } from "./__steps__/expect-last-point-tooltip";
 import { expectStackedCharts } from "./__steps__/expect-stacked-charts";
 
-const WANTED_ITEMS_PATH = "/accounts/6528461/wanted-items";
-const DASHBOARD_PATH = "/accounts/6528461/dashboard?period=this-year";
-const CUSTOM_PERIOD_PATH = "/accounts/6528461/dashboard?period=custom";
+const WANTED_ITEMS_PATH = "/accounts/9000003/wanted-items";
+const DASHBOARD_PATH = "/accounts/9000003/dashboard?period=this-year";
+const CUSTOM_PERIOD_PATH = "/accounts/9000003/dashboard?period=custom";
 const FORECAST_ROWS = 25;
 const ALMOST_TWO_YEARS_MS = 700 * 86_400_000;
 const SCREENS = [

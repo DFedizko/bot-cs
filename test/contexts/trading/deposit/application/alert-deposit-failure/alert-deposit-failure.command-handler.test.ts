@@ -9,7 +9,7 @@ import { depositTestContainer } from "../../__builders__/deposit-test-container.
 import { DEPOSITOR_ACCOUNT_ID } from "../../external/ws/csgoempire/csg-deposit.ws-client.fake-adapter";
 
 const OTHER_ACCOUNT_ID = 1;
-const ITEM_ID_FROM_DOCS = 3731677704;
+const ITEM_ID_FROM_DOCS = 9000000014;
 const ERROR_KEY_FROM_DOCS = "insufficient_balance";
 const UNKNOWN_TEXT = "unknown";
 

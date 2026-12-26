@@ -16,7 +16,7 @@ const REDLINE = "AK-47 | Redline (Factory New)";
 const VALUE_ITEM = "StatTrak™ AK-47 | Redline (Factory New)";
 const FADE = "AWP | Fade (Factory New)";
 const STATTRAK_ASIIMOV = "StatTrak™ AWP | Asiimov (Factory New)";
-const ALT_ACCOUNT_PATH = "/accounts/7104022/wanted-items";
+const ALT_ACCOUNT_PATH = "/accounts/9000004/wanted-items";
 const EDIT = { name: "Edit wanted item" };
 const ROWS_PER_PAGE = 25;
 
@@ -115,7 +115,7 @@ describe("WantedItemsPage added marks", () => {
     it.each(["trades", "dashboard"])("Should edit an added item from the %s page", async (page) => {
         const user = userEvent.setup();
         mswServer.use(...mockBotApiMock());
-        renderApp(`/accounts/6528461/${page}`);
+        renderApp(`/accounts/9000003/${page}`);
         await screen.findByRole("button", { name: /Switch account/ });
         await searchWithShortcut(user, "asiimov factory");
         await user.click(await screen.findByRole("option", { name: `${ASIIMOV}, added, max −3%` }));

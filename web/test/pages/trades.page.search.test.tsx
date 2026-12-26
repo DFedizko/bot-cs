@@ -6,7 +6,7 @@ import { captureRequests } from "@/features/wanted-items/__mocks__/capture-reque
 import { bodyRows, renderTrades, rowWith, tradesTable } from "./__builders__/render-trades";
 
 const TRADE_RECORDS_PATH = "/trade-records";
-const MAIN_ACCOUNT_ID = "6528461";
+const MAIN_ACCOUNT_ID = "9000003";
 const KARAMBIT = "★ Karambit | Doppler (Factory New)";
 const MOST_ABOVE_RECOMMENDED = "+2.15%";
 const NAME_TAG = "Name Tag";

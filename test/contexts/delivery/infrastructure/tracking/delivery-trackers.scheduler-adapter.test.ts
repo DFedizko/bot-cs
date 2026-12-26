@@ -27,7 +27,7 @@ import {
     trackedDelivery,
 } from "../../__builders__/tracking.builder";
 
-const SECOND_OFFER_ID = "6745128888";
+const SECOND_OFFER_ID = "9000000024";
 
 const givenTwoAccounts = async (container: Container): Promise<void> => {
     const secondOffer = steamTradeOffer({

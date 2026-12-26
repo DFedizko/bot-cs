@@ -7,7 +7,7 @@ import { placeBidAlreadyPlaced, placeBidRequest } from "./__mocks__/place-bid.mo
 
 const AUCTION_ID = 11204;
 const BID_VALUE = 230;
-const USER_ID = 404220;
+const USER_ID = 900004;
 const UNKNOWN_DEPOSIT_ID = "999999";
 const BID_ON_AUCTION = { deposit_id: String(AUCTION_ID), bid_value: BID_VALUE } satisfies PlaceBid.Request;
 

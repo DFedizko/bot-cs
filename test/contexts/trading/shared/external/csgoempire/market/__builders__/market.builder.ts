@@ -13,8 +13,8 @@ export const START = Date.parse("2026-12-20T12:00:00Z");
 const accountProps = (overrides: Partial<CsgAccountProps> = {}): CsgAccountProps => ({
     id: OUR_ID,
     name: "our-account",
-    steamId: "76561198000000042",
-    tradeUrl: "https://steamcommunity.com/tradeoffer/new/?partner=39734314&token=our-tok1",
+    steamId: "76561201960265770",
+    tradeUrl: "https://steamcommunity.com/tradeoffer/new/?partner=4000000042&token=our-tok1",
     balance: 10_000,
     ...overrides,
 });
@@ -34,7 +34,7 @@ export const lot = (overrides: Partial<Lot> = {}): Lot => ({
 export const openMarket = () => {
     const market = new CsgMarketFake();
     const account = market.join(accountProps());
-    const buyer = market.join(accountProps({ id: OUR_ID + 1, name: "a-buyer", steamId: "76561198083722517" }));
+    const buyer = market.join(accountProps({ id: OUR_ID + 1, name: "a-buyer", steamId: "76561201960265771" }));
     account.own({ itemId: ITEM_ID, assetId: ITEM_ASSET_ID, marketName: "Sold Item", valueCents: ITEM_VALUE });
     return { market, account, buyer, http: market.clientFor(account) };
 };

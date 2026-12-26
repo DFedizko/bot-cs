@@ -3,8 +3,8 @@ import { testContainer } from "@/__builders__/test-container.builder";
 import { Account } from "@/contexts/trading/bidding/domain/account/account";
 import { ACCOUNT_REPOSITORY, ACCOUNTS_DAO } from "@/contexts/trading/bidding/external/di/bidding.identifiers";
 
-const MAIN = { id: 6528461, name: "Empire main", totalAmount: 1248036, reservations: { 288767047: 17149 } };
-const ALT = { id: 7104022, name: "Empire alt", totalAmount: 0 };
+const MAIN = { id: 9000003, name: "Sample main", totalAmount: 1248036, reservations: { 288767047: 17149 } };
+const ALT = { id: 9000004, name: "Sample alt", totalAmount: 0 };
 
 let container: Container;
 
@@ -22,11 +22,11 @@ describe("AccountsDaoInMemory", () => {
         expect(response).toEqual({
             items: [
                 {
-                    id: "6528461",
-                    name: "Empire main",
+                    id: "9000003",
+                    name: "Sample main",
                     balance: { total: 1248036, reserved: 17149, available: 1230887 },
                 },
-                { id: "7104022", name: "Empire alt", balance: { total: 0, reserved: 0, available: 0 } },
+                { id: "9000004", name: "Sample alt", balance: { total: 0, reserved: 0, available: 0 } },
             ],
         });
     });

@@ -9,7 +9,7 @@ const UNKNOWN_TRADE_ID = 1;
 const OTHER_TRADE_ID = TRADE_ID + 1;
 const THIRD_TRADE_ID = TRADE_ID + 2;
 const OTHER_ACCOUNT_ID = ACCOUNT_ID + 1;
-const OFFER_ID = "6745123987";
+const OFFER_ID = "9000000021";
 
 let container: Container;
 

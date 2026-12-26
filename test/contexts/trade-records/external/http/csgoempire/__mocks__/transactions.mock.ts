@@ -6,17 +6,17 @@ import type {
     WithdrawalInvoiceTransaction,
 } from "@/contexts/trade-records/infrastructure/http/csgoempire/get-transactions";
 
-export const ACCOUNT_ID = 4805684;
+export const ACCOUNT_ID = 9000001;
 export const MP7_NAME = "StatTrak™ MP7 | Armor Core (Field-Tested)";
-export const MP7_ITEM_ID_WHEN_BOUGHT = 302266625;
-export const MP7_BOUGHT_AT = 1745975028303;
+export const MP7_ITEM_ID_WHEN_BOUGHT = 900000002;
+export const MP7_BOUGHT_AT = 1742503297000;
 export const MP7_PURCHASE_CENTS = 44;
-export const MP7_PURCHASE_INVOICE_ID = 141351701;
-export const MP7_ASSET_ID = 43610773102;
+export const MP7_PURCHASE_INVOICE_ID = 900000011;
+export const MP7_ASSET_ID = 90000000101;
 export const MP7_EXPECTED_PRICE = 326;
-export const MP7_PARTIALLY_PAID_AT = 1796222784000;
-export const MP7_CREDITED_AT = 1796828801069;
-export const MP7_CREDIT_INVOICE_ID = 744691327;
+export const MP7_PARTIALLY_PAID_AT = 1792751053000;
+export const MP7_CREDITED_AT = 1793357070000;
+export const MP7_CREDIT_INVOICE_ID = 900000012;
 const COMPLETE = { status: 300, status_name: "Complete" } as const;
 const DECLINED = { status: 301, status_name: "Declined" } as const;
 const AWAITING_REVERSAL_WINDOW = { status: 205, status_name: "Awaiting Reversal Window" } as const;
@@ -24,17 +24,17 @@ const CREATED = { status: 200, status_name: "Created" } as const;
 const PROCESSING = { status: 201, status_name: "Processing" } as const;
 const PER_PAGE = 20;
 const BASE_URL = "user/transactions";
-const OUTBID_ITEM_ID = 370215420;
-const OUTBID_BID_AT = 1796231033310;
-const PENDING_ITEM_ID = 370300001;
-const TIPPED_AT = 1783895456468;
+const OUTBID_ITEM_ID = 900000004;
+const OUTBID_BID_AT = 1792759302000;
+const PENDING_ITEM_ID = 900000016;
+const TIPPED_AT = 1780423725000;
 
 const SECONDS = 1000;
 const dateOf = (timestamp: number): string => new Date(timestamp).toISOString().slice(0, 19).replace("T", " ");
 const moneyOf = (timestamp: number, delta: number) => ({
-    balance: 46534,
+    balance: 50000,
     delta,
-    balance_after: 46534 + delta,
+    balance_after: 50000 + delta,
     timestamp: timestamp / SECONDS,
     timestamp_raw: timestamp,
     date: dateOf(timestamp),
@@ -47,7 +47,7 @@ const moneyOf = (timestamp: number, delta: number) => ({
 export const purchaseTransaction = (
     overrides: { itemId?: number; at?: number; cents?: number; name?: string } = {},
 ): WithdrawalInvoiceTransaction => ({
-    id: 1432056948,
+    id: 9000000011,
     key: "withdrawal_invoices",
     type: `P2P Withdrawal - ${overrides.name ?? MP7_NAME}`,
     ...moneyOf(overrides.at ?? MP7_BOUGHT_AT, -(overrides.cents ?? MP7_PURCHASE_CENTS)),
@@ -60,13 +60,13 @@ export const purchaseTransaction = (
             deposit_id: overrides.itemId ?? MP7_ITEM_ID_WHEN_BOUGHT,
             id: overrides.itemId ?? MP7_ITEM_ID_WHEN_BOUGHT,
             payment_method: "auction_bid",
-            depositor_id: 402683,
+            depositor_id: 900001,
             penalty: false,
             above_recommended_price: -3.73,
             auction_highest_bid: overrides.cents ?? MP7_PURCHASE_CENTS,
             auction_highest_bidder: ACCOUNT_ID,
             auction_number_of_bids: 1,
-            auction_ends_at: 1745975088,
+            auction_ends_at: 1742503357,
         },
     },
 });
@@ -99,7 +99,7 @@ export const outbidTransaction = (): WithdrawalInvoiceTransaction => {
 export const creditTransaction = (
     overrides: { at?: number; delta?: number; assetId?: number; stillBlocked?: boolean } = {},
 ): DepositInvoiceTransaction => ({
-    id: 1756879059,
+    id: 9000000012,
     key: "deposit_invoices",
     type: `P2P Deposit - ${MP7_NAME}`,
     ...moneyOf(overrides.at ?? MP7_CREDITED_AT, overrides.delta ?? MP7_EXPECTED_PRICE - 1),
@@ -109,7 +109,7 @@ export const creditTransaction = (
         processor_name: "Steam",
         ...COMPLETE,
         metadata: {
-            item_id: 4373098250,
+            item_id: 9000000001,
             expected_price: MP7_EXPECTED_PRICE,
             payment_method: "p2p",
             item: {
@@ -117,7 +117,7 @@ export const creditTransaction = (
                 context_id: 2,
                 type: "StatTrak™ Mil-Spec Grade SMG",
                 asset_id: overrides.assetId ?? MP7_ASSET_ID,
-                id: 4373098250,
+                id: 9000000001,
                 is_commodity: false,
                 market_name: MP7_NAME,
                 market_value: 3.26,
@@ -129,9 +129,9 @@ export const creditTransaction = (
             can_be_bought_with_skin_balance: false,
             partial_payment: {
                 amount_coins: 1,
-                paid_at: "2026-12-02 14:46:24",
-                blocked_at: "2026-12-02 14:46:24",
-                unblocked_at: overrides.stillBlocked ? null : "2026-12-09 15:06:41",
+                paid_at: "2026-10-23 10:24:13",
+                blocked_at: "2026-10-23 10:24:13",
+                unblocked_at: overrides.stillBlocked ? null : "2026-10-30 10:44:30",
                 unblocked_amount_coins: overrides.stillBlocked ? null : 1,
                 refunded_at: null,
                 error: null,
@@ -159,11 +159,11 @@ export const partialCreditTransaction = (): DepositInvoiceTransaction =>
     creditTransaction({ at: MP7_PARTIALLY_PAID_AT, delta: 1 });
 
 export const tipTransaction = (secondsEarlier = 0): OtherTransaction => ({
-    id: 1693275469,
+    id: 9000000013,
     key: "tip",
     type: "Tip",
     ...moneyOf(TIPPED_AT - secondsEarlier * SECONDS, -1628),
-    data: { id: 7170787 },
+    data: { id: 9000002 },
 });
 
 export const transactionsPage = (all: Transaction[], page: number): GetTransactions.Response => {

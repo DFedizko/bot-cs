@@ -48,8 +48,8 @@ import {
     tipTransaction,
 } from "../../external/http/csgoempire/__mocks__/transactions.mock";
 
-const MP7_COMPLETED_AT = Date.parse("2026-12-09T15:06:40Z");
-const MP7_TRADE_CREATED_AT = "2025-04-30T01:03:57Z";
+const MP7_COMPLETED_AT = Date.parse("2026-10-30T10:44:29Z");
+const MP7_TRADE_CREATED_AT = "2025-03-20T20:41:46Z";
 const LONG_AGO = 0;
 const AFTER_THE_WIN = WON_AT + 3_600_000;
 const MP7_ABOVE_RECOMMENDED_BPS = -373;
@@ -57,7 +57,7 @@ const UNKNOWN_DEPOSIT_ID = 1;
 const PAGE_SIZE = 20;
 const PENDING_AT = MP7_CREDITED_AT - 1;
 const SUGGESTED_IN_CENTS_BY_MISTAKE = 44;
-const ANOTHER_ITEM_ID = 302266626;
+const ANOTHER_ITEM_ID = 900000003;
 
 const withHistory = (scenario: CsgTradeHistoryScenario) => {
     const fake = new CsgTradeHistoryHttpFakeAdapter(scenario);

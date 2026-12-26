@@ -6,7 +6,7 @@ import {
     DEPOSIT_VALUE,
 } from "../../../external/http/csgoempire/__mocks__/active-trades.mock";
 
-export const REPORTED_AT = Date.parse("2026-12-02T14:46:24Z");
+export const REPORTED_AT = Date.parse("2026-10-23T10:24:13Z");
 
 export const statusChange = (overrides: Partial<DepositStatusChange> = {}): DepositStatusChange => ({
     accountId: DEPOSITOR_ACCOUNT_ID,

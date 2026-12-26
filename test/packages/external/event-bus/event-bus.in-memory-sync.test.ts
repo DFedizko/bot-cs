@@ -12,7 +12,7 @@ const FAILURE = "listener failed after an await";
 
 const SLOW_STEPS = 5;
 const FOO_AGE = 18;
-const FOO_EMAIL = "john-doe@email.com";
+const FOO_EMAIL = "john-doe@example.com";
 const FOO_NAME = "John Doe";
 
 const slowReaction = (): Promise<void> =>

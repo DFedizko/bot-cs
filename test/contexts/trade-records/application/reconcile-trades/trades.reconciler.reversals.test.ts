@@ -23,8 +23,8 @@ import { withHistory, wonByBot } from "./__builders__/reconciled-records.builder
 
 const DAY_MS = 86_400_000;
 const ONE_REVERSAL = 1;
-const OTHER_INVOICE_ID = 745100010;
-const OTHER_DEPOSIT_ID = 371099765;
+const OTHER_INVOICE_ID = 900000030;
+const OTHER_DEPOSIT_ID = 900000008;
 const otherCancelledPurchase = () =>
     declinedAfterWinning().map((payment) => {
         const metadata = { ...payment.data.metadata, deposit_id: OTHER_DEPOSIT_ID };

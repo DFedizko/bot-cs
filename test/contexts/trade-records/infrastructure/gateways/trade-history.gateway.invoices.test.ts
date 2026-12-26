@@ -176,9 +176,9 @@ describe("TradeHistoryGatewayCsgAdapter invoices", () => {
 
     describe("When a sale was completed", () => {
         it("Should date a credited sale when CSGOEmpire last updated it", async () => {
-            const sale = await saleOf(mp7Deposit({ ...CREDITED, updated_at: "2026-12-09 15:06:40" }));
+            const sale = await saleOf(mp7Deposit({ ...CREDITED, updated_at: "2026-10-30 10:44:29" }));
 
-            expect(sale?.completedAt).toBe(Date.parse("2026-12-09T15:06:40Z"));
+            expect(sale?.completedAt).toBe(Date.parse("2026-10-30T10:44:29Z"));
         });
 
         it("Should leave it unknown while the sale is not completed", async () => {

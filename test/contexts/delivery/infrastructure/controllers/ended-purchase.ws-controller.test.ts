@@ -19,10 +19,10 @@ type StatusChange = Pick<TradeWithdrawal, "status" | "status_message">;
 type OutcomeCase = StatusChange & { outcome: PurchaseOutcome };
 
 const TRADE_STATUS = "trade_status";
-const ENDED_AT = "2026-12-19 10:12:01";
-const ENDED_AT_UTC = "2026-12-19T10:12:01Z";
-const BOUGHT_AT = "2026-12-19 10:00:30";
-const BOUGHT_AT_UTC = "2026-12-19T10:00:30Z";
+const ENDED_AT = "2026-11-05 09:20:30";
+const ENDED_AT_UTC = "2026-11-05T09:20:30Z";
+const BOUGHT_AT = "2026-11-05 09:00:00";
+const BOUGHT_AT_UTC = "2026-11-05T09:00:00Z";
 const COMPLETED = { status: 6, status_message: "Completed" } as const;
 const COMPLETED_REVERSIBLE = { status: 13, status_message: "Completed But Reversible" } as const;
 const DISPUTED = { status: 11, status_message: "Disputed" } as const;

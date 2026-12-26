@@ -9,9 +9,9 @@ const IN_MEMORY_DATABASE = ":memory:";
 const JOURNAL = `${MIGRATIONS_FOLDER}/meta/_journal.json`;
 const STATEMENT_BREAKPOINT = "--> statement-breakpoint";
 const ATTEMPT_MIGRATION = "0004_record_each_bot_attempt";
-const ACCOUNT_ID = 7170787;
-const DEPOSIT_ID = 368099236;
-const ATTEMPTED_AT = 1_797_877_143_600;
+const ACCOUNT_ID = 9000002;
+const DEPOSIT_ID = 900000014;
+const ATTEMPTED_AT = 1_700_000_000_000;
 const OLD_ATTEMPT = `INSERT INTO trade_record_purchase_attempts (account_id, deposit_id, attempted_at) VALUES (${ACCOUNT_ID}, ${DEPOSIT_ID}, ${ATTEMPTED_AT})`;
 
 const migrationTags = async (): Promise<string[]> =>

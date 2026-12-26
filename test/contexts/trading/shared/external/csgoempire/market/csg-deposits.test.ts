@@ -34,7 +34,7 @@ describe("CSGOEmpire deposits", () => {
         jest.useRealTimers();
     });
 
-    describe("Real messages, captured from one deposit on 2026-12-02", () => {
+    describe("Real messages, captured from one deposit", () => {
         beforeEach(async () => {
             const id = await list();
             world.market.deposits.buyerBuys(id, world.buyer);

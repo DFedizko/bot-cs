@@ -19,7 +19,7 @@ import {
 } from "@/contexts/trading/bidding/external/http/csgoempire/csgoempire-auction.http.fake-adapter";
 import { CSGOEMPIRE_AUCTION_HTTP } from "@/contexts/trading/bidding/external/di/bidding.identifiers";
 
-const ACCOUNT_ID = 404220;
+const ACCOUNT_ID = 900004;
 const AUCTION_ID = 11204;
 const BALANCE = 500;
 const BID_VALUE = 230;

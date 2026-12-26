@@ -172,7 +172,7 @@ describe("PublishItemSoldCommandHandler", () => {
         });
 
         it("Should not announce it when the trade URL's partner isn't the buyer", async () => {
-            const url = "https://steamcommunity.com/tradeoffer/new/?partner=1&token=x";
+            const url = "https://steamcommunity.com/tradeoffer/new/?partner=4000000001&token=x";
             container = quietContainer({ deposits: [withMetadata({ trade_url: url })] });
             const publishSpy = publishSpyOf();
 
@@ -182,7 +182,7 @@ describe("PublishItemSoldCommandHandler", () => {
         });
 
         it("Should never log the buyer's trade URL", async () => {
-            const url = "https://steamcommunity.com/tradeoffer/new/?partner=1&token=secret-token";
+            const url = "https://steamcommunity.com/tradeoffer/new/?partner=4000000001&token=secret-token";
             container = quietContainer({ deposits: [withMetadata({ trade_url: url })] });
 
             await container.get(PUBLISH_ITEM_SOLD_HANDLER).handle(command());

@@ -39,7 +39,7 @@ describe("WantedItemsPage remove", () => {
         await user.click(within(dialog).getByRole("button", { name: "Remove" }));
 
         await waitFor(() => expect(screen.queryByRole("article", { name: NEWEST_ITEM })).not.toBeInTheDocument());
-        expect(deletes.map(({ path }) => path)).toEqual([`/accounts/6528461/wanted-items/${NEWEST_ITEM}`]);
+        expect(deletes.map(({ path }) => path)).toEqual([`/accounts/9000003/wanted-items/${NEWEST_ITEM}`]);
         expect(screen.getByText(/Bot is bidding on/)).toHaveTextContent("40 of 46");
     });
 

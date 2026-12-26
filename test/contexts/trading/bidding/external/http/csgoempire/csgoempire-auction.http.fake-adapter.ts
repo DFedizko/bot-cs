@@ -1,6 +1,6 @@
 // Docs: https://docs.csgoempire.com/reference/place-bid.md (400 body "{}") and
 // getting-started-with-your-api.md (429 when rate limited), checked 2026-12-22. The docs leave out the
-// body of "bid_already_placed"; it's the one 14 real refusals carried on 2026-12-22.
+// body of "bid_already_placed"; it's the one real refusals carried.
 import { auctions } from "./__mocks__/auctions.mock";
 import { invoice, placeBidAlreadyPlaced, placeBidBadRequest } from "./__mocks__/place-bid.mock";
 import { CS_APP_ID } from "@/contexts/shared-kernel/domain/cs-app-id";

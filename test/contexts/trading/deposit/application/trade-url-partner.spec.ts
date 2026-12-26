@@ -1,7 +1,7 @@
 import { TradeUrlPartner } from "@/contexts/trading/deposit/application/trade-url-partner";
 
-const TRADE_URL = "https://steamcommunity.com/tradeoffer/new/?partner=1903532313&token=REDACTED";
-const PARTNER_STEAM_ID = "76561199863798041";
+const TRADE_URL = "https://steamcommunity.com/tradeoffer/new/?partner=4000000001&token=REDACTED";
+const PARTNER_STEAM_ID = "76561201960265729";
 
 describe("TradeUrlPartner", () => {
     it("Should turn the trade URL's partner into the buyer's Steam id", () => {
@@ -29,7 +29,9 @@ describe("TradeUrlPartner", () => {
     });
 
     it("Should find no partner in a URL off Steam", () => {
-        const steamId = TradeUrlPartner.steamIdOf("https://steamcommunity.evil.com/tradeoffer/new/?partner=1&token=x");
+        const steamId = TradeUrlPartner.steamIdOf(
+            "https://steamcommunity.evil.com/tradeoffer/new/?partner=4000000001&token=x",
+        );
 
         expect(steamId).toBeUndefined();
     });

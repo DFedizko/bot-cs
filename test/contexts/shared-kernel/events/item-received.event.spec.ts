@@ -1,7 +1,7 @@
 import { ItemReceivedEvent } from "@/contexts/shared-kernel/events/item-received.event";
 import { IntegrationEvent } from "@/packages/building-blocks/integration-event";
 
-const PAYLOAD = { accountId: 303119, purchaseId: 391827364, tradeLockEndsAt: null };
+const PAYLOAD = { accountId: 303119, purchaseId: 900000017, tradeLockEndsAt: null };
 
 describe("ItemReceivedEvent", () => {
     it("Should be named item_received", () => {

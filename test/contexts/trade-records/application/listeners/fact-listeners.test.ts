@@ -24,12 +24,12 @@ import { RecordCreditCommand } from "@/contexts/trade-records/application/record
 import { RecordDepositEndingCommand } from "@/contexts/trade-records/application/record-deposit-ending/record-deposit-ending.command";
 import type { Command } from "@/packages/building-blocks/command";
 
-const BOUGHT_DEPOSIT_ID = 370997141;
+const BOUGHT_DEPOSIT_ID = 900000005;
 
 const ACCOUNT_ID = 303119;
-const PURCHASE_ID = 391827364;
-const DEPOSIT_ID = 370209840;
-const ASSET_ID = "41587713402";
+const PURCHASE_ID = 900000017;
+const DEPOSIT_ID = 900000001;
+const ASSET_ID = "90000000104";
 const NAME = "AK-47 | Redline (Field-Tested)";
 const AT = Date.parse("2026-12-09T12:00:00.000Z");
 const OFFER_ID = "7712345678";
@@ -95,8 +95,8 @@ const CASES: [string, Event<unknown>, Command][] = [
             assetId: ASSET_ID,
             appId: 730,
             marketHashName: NAME,
-            buyerSteamId: "76561198000000000",
-            tradeUrl: "https://steamcommunity.com/tradeoffer/new/?partner=1&token=t",
+            buyerSteamId: "76561201960265729",
+            tradeUrl: "https://steamcommunity.com/tradeoffer/new/?partner=4000000001&token=t",
             deadline: "2026-12-09T13:00:00.000Z",
             coinValue: CENTS,
             reportedAt: null,
@@ -170,8 +170,8 @@ const REPORTED_CASES: [string, Event<unknown>, Command][] = [
             assetId: ASSET_ID,
             appId: 730,
             marketHashName: NAME,
-            buyerSteamId: "76561198000000000",
-            tradeUrl: "https://steamcommunity.com/tradeoffer/new/?partner=1&token=t",
+            buyerSteamId: "76561201960265729",
+            tradeUrl: "https://steamcommunity.com/tradeoffer/new/?partner=4000000001&token=t",
             deadline: "2026-12-09T13:00:00.000Z",
             coinValue: CENTS,
             reportedAt: REPORTED_AT,

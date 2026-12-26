@@ -2,7 +2,7 @@ import { PurchaseAttemptedEvent } from "@/contexts/shared-kernel/events/purchase
 import { PurchaseAttemptKind } from "@/contexts/shared-kernel/events/purchase-attempt-kind";
 import { IntegrationEvent } from "@/packages/building-blocks/integration-event";
 
-const PAYLOAD = { accountId: 7170787, depositId: 370997141, kind: PurchaseAttemptKind.BID, valueCents: 1236 };
+const PAYLOAD = { accountId: 9000002, depositId: 900000005, kind: PurchaseAttemptKind.BID, valueCents: 1236 };
 
 describe("PurchaseAttemptedEvent", () => {
     it("Should be named purchase_attempted", () => {

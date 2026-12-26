@@ -20,7 +20,7 @@ import { START_OF_TEST_MS } from "@/packages/external/clock/clock.fake-adapter";
 import { ReservationAlreadyExistsError } from "@/contexts/trading/bidding/domain/account/errors/reservation-already-exists.error";
 import { BidRejectedError } from "@/contexts/trading/bidding/application/place-bid/bid-rejected.error";
 
-const ACCOUNT_ID = 404220;
+const ACCOUNT_ID = 900004;
 const AUCTION_ID = 11204;
 const UNKNOWN_AUCTION_ID = 999999;
 const BALANCE = 500;

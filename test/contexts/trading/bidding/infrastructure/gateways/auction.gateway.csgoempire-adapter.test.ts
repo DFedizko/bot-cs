@@ -21,7 +21,7 @@ import {
 const AUCTION_ID = 11204;
 const UNKNOWN_AUCTION_ID = 999999;
 const BID_VALUE = 230;
-const USER_ID = 404220;
+const USER_ID = 900004;
 const MS_PER_SECOND = 1000;
 
 let container: Container;

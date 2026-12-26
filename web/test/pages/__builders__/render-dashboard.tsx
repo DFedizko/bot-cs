@@ -6,7 +6,7 @@ import { mswServer } from "@/__setup__/msw-server";
 import { dashboardMock } from "@/features/dashboard/__mocks__/dashboard.mock";
 import type { DashboardMockBodies } from "@/features/dashboard/__mocks__/dashboard.mock";
 
-export const DASHBOARD_PATH = "/accounts/6528461/dashboard";
+export const DASHBOARD_PATH = "/accounts/9000003/dashboard";
 
 export type DashboardRender = { search?: string; bodies?: DashboardMockBodies; calendar?: FakeCalendarOptions };
 
