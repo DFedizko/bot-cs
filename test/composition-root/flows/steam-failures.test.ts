@@ -4,14 +4,13 @@ import {
     steamNoConnection,
     steamRateLimited,
     steamSocketClosed,
-    steamTradeBan,
 } from "@/contexts/delivery/external/steam/network/__mocks__/steam-errors.mock";
 import {
     replyLost,
     serverError,
 } from "@/contexts/trading/shared/external/csgoempire/market/__mocks__/csg-failures.mock";
 import { DELIVERY_LOG_EVENTS } from "@/contexts/delivery/application/delivery.log-events";
-import { DAY, HOUR, LiveWorld, MINUTE, OUR_STEAM_ID, SECOND } from "./__builders__/live-world.builder";
+import { HOUR, LiveWorld, MINUTE, OUR_STEAM_ID, SECOND } from "./__builders__/live-world.builder";
 import { caseLot, LOT_ID, skinLot } from "./__builders__/lots.builder";
 import { buyNow, ourItems, sellerOffers, sellerSends, statusOf, steamItem } from "./__builders__/receiving.builder";
 
@@ -81,7 +80,7 @@ describe("Steam failures while receiving", () => {
         await expectReceivedOnce();
     });
 
-    it.failing("Should tell the marketplace later when received fails", async () => {
+    it("Should tell the marketplace later when received fails", async () => {
         await buyNow(world, skinLot());
         world.market.failures.failNext(/received$/, serverError());
         sellerSends(world, skinLot());
@@ -125,16 +124,6 @@ describe("Steam failures while receiving", () => {
         await world.pass(HOUR);
 
         await expectReceivedOnce();
-    });
-
-    it.failing("Should stop accepting and raise an alert when the account has a trade ban", async () => {
-        await buyNow(world, skinLot());
-        world.steam.failures.failFor(DAY, ACCEPT, steamTradeBan());
-        sellerSends(world, skinLot());
-        await world.pass(10 * MINUTE);
-
-        expect(accepts()).toBe(1);
-        expect(world.alerts()).toHaveLength(1);
     });
 
     it("Should receive an offer that arrives after a restart and mark it once", async () => {

@@ -41,6 +41,7 @@ export class Delivery extends AggregateRoot<TradeId> {
     private arrivedOfferId?: string;
     private completedByMarket = false;
     private cancelledByMarket = false;
+    private sellerBanned = false;
 
     private constructor(
         id: TradeId,
@@ -139,7 +140,7 @@ export class Delivery extends AggregateRoot<TradeId> {
     }
 
     canBeMarkedReceived(): boolean {
-        return this.status === DeliveryStatus.CONFIRMED;
+        return this.status === DeliveryStatus.CONFIRMED && !this.cancelledByMarket;
     }
 
     needsConfirmation(): boolean {
@@ -168,6 +169,14 @@ export class Delivery extends AggregateRoot<TradeId> {
 
     stopAccepting(): void {
         this.acceptingOfferId = undefined;
+    }
+
+    isSellerBanned(): boolean {
+        return this.sellerBanned;
+    }
+
+    noteSellerBan(): void {
+        this.sellerBanned = true;
     }
 
     acceptOffer(offerId: string, needsConfirmation: boolean): void {
