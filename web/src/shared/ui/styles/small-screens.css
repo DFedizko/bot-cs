@@ -1,0 +1,47 @@
+@theme static {
+    --screen-margin: max(var(--spacing-4), env(safe-area-inset-top), env(safe-area-inset-bottom));
+    --max-height-dialog: calc(100dvh - 2 * var(--screen-margin));
+    --width-dialog: calc(100vw - 2 * var(--spacing-3));
+}
+
+@utility dialog-at-top {
+    top: var(--screen-margin);
+}
+
+@utility safe-area {
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+
+@utility safe-area-rail {
+    margin-left: env(safe-area-inset-left);
+    padding-block: env(safe-area-inset-top) env(safe-area-inset-bottom);
+}
+
+@utility safe-p-* {
+    padding: max(--value(--spacing-*), env(safe-area-inset-top)) max(--value(--spacing-*), env(safe-area-inset-right))
+        max(--value(--spacing-*), env(safe-area-inset-bottom)) max(--value(--spacing-*), env(safe-area-inset-left));
+}
+
+@utility touch-target {
+    @media (pointer: coarse) {
+        &::after {
+            content: "";
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: max(100%, calc(var(--spacing) * 6));
+            height: max(100%, calc(var(--spacing) * 11));
+            transform: translate(-50%, -50%);
+        }
+    }
+}
+
+@utility scroll-hint {
+    @media (width < 1280px) {
+        background:
+            linear-gradient(to left, var(--color-surface) 50%, transparent) right / calc(var(--spacing) * 16) 100% local
+                no-repeat,
+            linear-gradient(to left, var(--color-line-strong), transparent) right / calc(var(--spacing) * 8) 100% scroll
+                no-repeat;
+    }
+}
