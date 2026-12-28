@@ -23,9 +23,10 @@ We will serve the web app and its API over **HTTPS only**, at one public host na
 - **The certificates live in a volume**, so replacing the container doesn't ask for new ones and reach the limits of Let's Encrypt.
 - **Any other host name, or the plain IP address, gets no answer.** The connection is closed.
 - **The container keeps its limits.** Caddy listens on high ports, so it needs no administrator and no extra capability.
-- **Security headers go on every answer**: HSTS, a Content Security Policy, no guessing of content types, no framing, and no referrer to other sites.
+- **Security headers go on every HTTPS answer**: HSTS, a Content Security Policy, no guessing of content types, no framing, and no referrer to other sites.
 - **Images may come only from the three hosts the catalog uses.** Scripts may come only from the app itself.
 - **Inline styles are allowed.** The library that animates numbers adds its own, and the dashboard breaks without them.
+- **A request to the API carries at most 1 MB.** The bot reads a request before it checks who sent it, so a stranger could fill its memory.
 - **A visitor can't choose the address we see.** Caddy replaces the `X-Forwarded-For` header that a visitor sends.
 - **The same file runs locally.** With a name that ends in `.localhost`, Caddy signs its own certificate.
 
