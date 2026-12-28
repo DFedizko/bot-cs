@@ -2,6 +2,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { buildPageList } from "@/shared/lib/build-page-list";
 import {
     Pagination,
+    PaginationControls,
     PaginationGap,
     PaginationPage,
     PaginationPageSize,
@@ -28,37 +29,38 @@ export function Pager({ pagination, unit, onPageChange, onPageSizeChange }: Page
                 Showing {from}–{to} of {total} {unit}
             </PaginationSummary>
             <PaginationPageSize value={pageSize} options={pageSizes} onValueChange={onPageSizeChange} />
-            <span className="flex-1" />
-            <PaginationStep
-                aria-label="Previous page"
-                disabled={page <= STEP}
-                onClick={() => onPageChange(page - STEP)}
-            >
-                <ChevronLeft aria-hidden />
-                Previous
-            </PaginationStep>
-            <PaginationPages>
-                {buildPageList(page, pageCount).map((entry, index) =>
-                    entry === "gap" ? (
-                        <PaginationGap key={`gap-${index}`} />
-                    ) : (
-                        <PaginationPage
-                            key={entry}
-                            page={entry}
-                            isCurrent={entry === page}
-                            onClick={() => onPageChange(entry)}
-                        />
-                    ),
-                )}
-            </PaginationPages>
-            <PaginationStep
-                aria-label="Next page"
-                disabled={page >= pageCount}
-                onClick={() => onPageChange(page + STEP)}
-            >
-                Next
-                <ChevronRight aria-hidden />
-            </PaginationStep>
+            <PaginationControls>
+                <PaginationStep
+                    aria-label="Previous page"
+                    disabled={page <= STEP}
+                    onClick={() => onPageChange(page - STEP)}
+                >
+                    <ChevronLeft aria-hidden />
+                    <span className="max-sm:hidden">Previous</span>
+                </PaginationStep>
+                <PaginationPages>
+                    {buildPageList(page, pageCount).map((entry, index) =>
+                        entry === "gap" ? (
+                            <PaginationGap key={`gap-${index}`} />
+                        ) : (
+                            <PaginationPage
+                                key={entry}
+                                page={entry}
+                                isCurrent={entry === page}
+                                onClick={() => onPageChange(entry)}
+                            />
+                        ),
+                    )}
+                </PaginationPages>
+                <PaginationStep
+                    aria-label="Next page"
+                    disabled={page >= pageCount}
+                    onClick={() => onPageChange(page + STEP)}
+                >
+                    <span className="max-sm:hidden">Next</span>
+                    <ChevronRight aria-hidden />
+                </PaginationStep>
+            </PaginationControls>
         </Pagination>
     );
 }
