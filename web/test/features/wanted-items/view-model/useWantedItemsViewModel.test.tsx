@@ -13,7 +13,7 @@ import { toggleWantedItemFailureMock } from "../__mocks__/toggle-wanted-item-fai
 
 const ACCOUNT_ID = "9000003";
 const EMPTY_ACCOUNT_ID = "9000004";
-const PAGE_SIZE = 18;
+const PAGE_SIZE = 24;
 
 const renderViewModel = (
     search: Partial<WantedItemsSearch> = {},
@@ -84,7 +84,7 @@ describe("useWantedItemsViewModel", () => {
 
         await renderReady({ sort: "max-desc" });
 
-        expect(requests.at(-1)?.searchParams.toString()).toBe("page=1&pageSize=18&sort=max&order=desc&currency=COIN");
+        expect(requests.at(-1)?.searchParams.toString()).toBe("page=1&pageSize=24&sort=max&order=desc&currency=COIN");
     });
 
     it("Should go back to the first page when the filter changes", async () => {
@@ -101,7 +101,7 @@ describe("useWantedItemsViewModel", () => {
 
         const { onSearchChange } = await renderReady({ page: 9 });
 
-        expect(onSearchChange).toHaveBeenCalledWith({ ...DEFAULT_WANTED_ITEMS_SEARCH, page: 3 }, { replace: true });
+        expect(onSearchChange).toHaveBeenCalledWith({ ...DEFAULT_WANTED_ITEMS_SEARCH, page: 2 }, { replace: true });
     });
 
     it("Should pause an item at once, before the bot answers", async () => {

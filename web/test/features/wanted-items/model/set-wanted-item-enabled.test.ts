@@ -8,7 +8,7 @@ const OTHER = wantedItemBuilder({ name: "AK-47 | Redline (Field-Tested)" });
 const PAGE: WantedItemsPage = {
     items: [ITEM, OTHER],
     page: 1,
-    pageSize: 18,
+    pageSize: 24,
     total: 2,
     counts: { all: 2, enabled: 2, disabled: 0 },
 };

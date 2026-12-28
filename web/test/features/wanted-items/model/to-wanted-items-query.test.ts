@@ -36,9 +36,9 @@ describe("toWantedItemsQuery", () => {
     });
 
     it("Should ask for the page and its size", () => {
-        expect(toWantedItemsQuery({ ...DEFAULT_WANTED_ITEMS_SEARCH, page: 2, pageSize: 36 })).toMatchObject({
+        expect(toWantedItemsQuery({ ...DEFAULT_WANTED_ITEMS_SEARCH, page: 2, pageSize: 48 })).toMatchObject({
             page: 2,
-            pageSize: 36,
+            pageSize: 48,
         });
     });
 });

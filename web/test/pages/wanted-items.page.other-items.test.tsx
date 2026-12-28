@@ -80,7 +80,7 @@ describe("WantedItemsPage items that are not skins", () => {
     });
 
     it("Should show a wanted case's rarity, type and name on its card, with no wear", async () => {
-        await renderWantedItems("?pageSize=72");
+        await renderWantedItems("?pageSize=48");
 
         expect(itemCard(KILOWATT)).toHaveTextContent(/Base Grade.*Case.*Kilowatt Case/);
         expect(itemCard(KILOWATT)).not.toHaveTextContent(WEAR_PILL);
@@ -88,7 +88,7 @@ describe("WantedItemsPage items that are not skins", () => {
 
     it("Should show a wanted agent by its name and rarity in the list view", async () => {
         const user = userEvent.setup();
-        await renderWantedItems("?pageSize=72");
+        await renderWantedItems("?pageSize=48");
 
         await user.click(screen.getByRole("button", { name: "List view" }));
 

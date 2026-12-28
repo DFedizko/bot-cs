@@ -63,7 +63,7 @@ test("Should turn a wanted item off and go to the next page", async ({ page }) =
     await expect(itemSwitch).not.toBeChecked();
     await page.getByRole("button", { name: "Next page" }).tap();
 
-    await expect(page.getByText("Showing 19–36 of 47 items")).toBeVisible();
+    await expect(page.getByText("Showing 25–47 of 47 items")).toBeVisible();
 });
 
 test("Should filter the trades, sort them and go to the next page", async ({ page }) => {
