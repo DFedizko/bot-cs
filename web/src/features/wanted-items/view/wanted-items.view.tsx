@@ -30,7 +30,7 @@ export function WantedItemsView(viewModel: WantedItemsViewModel) {
         return <WantedItemsEmpty shortcutModifier={viewModel.shortcutModifier} onAdd={viewModel.openSearch} />;
     if (status === "error") return <WantedItemsError onRetry={retry} />;
     return (
-        <section aria-label="Wanted items" className="flex flex-1 flex-col gap-4 overflow-y-auto p-6">
+        <section aria-label="Wanted items" className="flex flex-1 flex-col gap-4 overflow-y-auto p-3 md:p-4 lg:p-6">
             <WantedItemsToolbar {...viewModel} clearFilterText={clearFilterText} filterInput={filterInput} />
             {status === "loading" ? (
                 <WantedItemsLoading count={pagination.pageSize} />
