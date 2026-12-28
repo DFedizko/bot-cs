@@ -8,7 +8,7 @@ export function DashboardView({ period, cards, profit, forecast }: DashboardView
     return (
         <section
             aria-label="Dashboard"
-            className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-3 md:p-4 lg:p-6 xl:overflow-hidden"
+            className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-3 max-xl:relative md:p-4 lg:p-6 xl:overflow-hidden"
         >
             <DashboardToolbar {...period} />
             <SummaryCards {...cards} />
