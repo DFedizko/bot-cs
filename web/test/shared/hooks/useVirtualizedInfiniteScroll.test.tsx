@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { UserEvent } from "@testing-library/user-event";
 import { createFakePager } from "./__fakes__/create-fake-pager";
@@ -12,6 +12,7 @@ const FIRST_POSITION = 1;
 const LAST_ITEM = `Item ${TOTAL - 1}`;
 const LONG_TOTAL = 250;
 const ROW_HEIGHT = 64;
+const TALL_ROW_HEIGHT = 88;
 const ROWS_IN_VIEW = 6;
 const SEVENTH_PAGE = 7;
 const FOURTH_PAGE = 4;
@@ -100,6 +101,16 @@ describe("useVirtualizedInfiniteScroll", () => {
         await user.click(screen.getByRole("button", { name: "Reset" }));
 
         expect(await screen.findByRole("option", { name: "Other 0", selected: true })).toBeInTheDocument();
+    });
+
+    it("Should make room for taller rows when the row height changes", async () => {
+        const { user } = await startList();
+        const spacer = within(screen.getByRole("listbox")).getByRole("presentation");
+        expect(spacer).toHaveStyle({ height: `${TOTAL * ROW_HEIGHT}px` });
+
+        await user.click(screen.getByRole("button", { name: "Taller rows" }));
+
+        expect(spacer).toHaveStyle({ height: `${TOTAL * TALL_ROW_HEIGHT}px` });
     });
 
     it("Should leave the arrow keys alone while text is being composed", async () => {
