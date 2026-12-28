@@ -9,7 +9,7 @@ export function SortMenuTrigger({ className, children, ...props }: ComponentProp
     return (
         <DropdownMenuTrigger
             className={cn(
-                "inline-flex h-8 items-center gap-2 rounded-md border border-line px-3 text-sm font-medium whitespace-nowrap text-ink outline-none hover:border-line-strong focus-visible:ring-2 focus-visible:ring-ring data-popup-open:border-line-strong data-popup-open:bg-surface-2 [&_svg]:size-4 [&_svg]:text-muted",
+                "touch-target relative inline-flex h-8 items-center gap-2 rounded-md border border-line px-3 text-sm font-medium whitespace-nowrap text-ink outline-none hover:border-line-strong focus-visible:ring-2 focus-visible:ring-ring data-popup-open:border-line-strong data-popup-open:bg-surface-2 [&_svg]:size-4 [&_svg]:text-muted",
                 className,
             )}
             {...props}
