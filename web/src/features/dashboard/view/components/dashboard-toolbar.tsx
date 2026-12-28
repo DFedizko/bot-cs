@@ -31,7 +31,14 @@ export function DashboardToolbar({ preset, choices, rangeText, selectPreset, pic
                 </SelectContent>
             </Select>
             <Popover open={picker.isOpen} onOpenChange={(open) => (open ? picker.open() : picker.close())}>
-                <PopoverTrigger render={<Button variant="ghost" className="h-9 text-figure text-muted" />}>
+                <PopoverTrigger
+                    render={
+                        <Button
+                            variant="ghost"
+                            className="h-9 text-figure text-muted max-md:h-auto max-md:min-h-9 max-md:shrink max-md:whitespace-normal"
+                        />
+                    }
+                >
                     <CalendarRange data-icon="inline-start" aria-hidden />
                     {rangeText}
                 </PopoverTrigger>

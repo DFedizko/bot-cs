@@ -6,10 +6,13 @@ import { SummaryCards } from "./components/summary-cards";
 
 export function DashboardView({ period, cards, profit, forecast }: DashboardViewModel) {
     return (
-        <section aria-label="Dashboard" className="flex min-h-0 flex-1 flex-col gap-4 overflow-hidden p-6">
+        <section
+            aria-label="Dashboard"
+            className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-3 md:p-4 lg:p-6 xl:overflow-hidden"
+        >
             <DashboardToolbar {...period} />
             <SummaryCards {...cards} />
-            <div className="grid min-h-0 flex-1 grid-rows-2 gap-4">
+            <div className="grid gap-4 xl:min-h-0 xl:flex-1 xl:grid-rows-2">
                 <ProfitPanel {...profit} />
                 <ForecastPanel {...forecast} />
             </div>

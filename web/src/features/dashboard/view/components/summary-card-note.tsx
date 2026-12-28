@@ -15,7 +15,7 @@ export function SummaryCardNote({ label, note }: SummaryCardNoteProps) {
                 delay={HOVER_DELAY_MS}
                 aria-label={`About ${label}`}
                 aria-describedby={noteId}
-                className="-m-1 shrink-0 rounded-sm p-1 text-faint outline-none hover:text-ink focus-visible:text-ink focus-visible:ring-2 focus-visible:ring-ring"
+                className="touch-target relative -m-1 shrink-0 rounded-sm p-1 text-faint outline-none hover:text-ink focus-visible:text-ink focus-visible:ring-2 focus-visible:ring-ring"
             >
                 <Info aria-hidden className="size-3" />
             </PopoverTrigger>
