@@ -16,4 +16,5 @@ RUN bun run --cwd web build
 FROM caddy:2.11.9-alpine
 COPY web/Caddyfile /etc/caddy/Caddyfile
 COPY --from=build /app/web/dist /srv
+RUN chown nobody:nobody /data
 USER nobody
