@@ -7,7 +7,7 @@ import { mswServer } from "@/__setup__/msw-server";
 import { AUTH_FAILURES } from "@/features/auth/__mocks__/auth-failures.mock";
 import { createMockSession } from "@/shared/adapters/mock-bot-api/create-mock-session";
 
-const TRADES_PATH = "/accounts/6528461/trades";
+const TRADES_PATH = "/accounts/9000003/trades";
 const FILTERED_TRADES = `${TRADES_PATH}?q=redline`;
 const GOOGLE_BUTTON = { name: "Sign in with Google" };
 const SIGN_OUT = { name: "Sign out" };
@@ -39,7 +39,7 @@ describe("AccountPage, session", () => {
     });
 
     it("Should lead to the sign-in page when the session ends in the middle of the work", async () => {
-        const { session, user } = renderSignedIn("/accounts/6528461/wanted-items");
+        const { session, user } = renderSignedIn("/accounts/9000003/wanted-items");
         const [toggle] = await screen.findAllByRole("switch");
         session.change("signed-out");
 

@@ -1,14 +1,14 @@
 import { describe, expect, it } from "bun:test";
 import { readReturnPath } from "@/features/auth/model/read-return-path";
 
-const INSIDE_THE_APP = ["/", "/accounts/6528461/trades", "/accounts/6528461/wanted-items?page=2&q=a%20b#top"];
+const INSIDE_THE_APP = ["/", "/accounts/9000003/trades", "/accounts/9000003/wanted-items?page=2&q=a%20b#top"];
 const OUTSIDE_THE_APP = [
     "https://evil.example",
     "//evil.example",
     "/\\evil.example",
     "/\t/evil.example",
     "javascript:alert(1)",
-    "accounts/6528461",
+    "accounts/9000003",
     "//[",
     "",
 ];

@@ -5,7 +5,7 @@ import { mswServer } from "@/__setup__/msw-server";
 import { createMockSession } from "@/shared/adapters/mock-bot-api/create-mock-session";
 import type { MockSignIn } from "@/shared/adapters/mock-bot-api/create-mock-session";
 
-const RETURN_TO = "/accounts/6528461/trades";
+const RETURN_TO = "/accounts/9000003/trades";
 
 const useSession = (signIn?: MockSignIn) => {
     const session = createMockSession(signIn);
