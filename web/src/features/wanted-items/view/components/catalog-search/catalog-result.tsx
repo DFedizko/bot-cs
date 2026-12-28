@@ -39,7 +39,7 @@ export function CatalogResult({ item, slot, total, query, onChoose, onActivate }
             </RarityTile>
             <span className="flex min-w-0 flex-1 flex-col gap-1">
                 <HighlightedName name={item.name} query={query} />
-                <span className="flex min-w-0 items-center gap-2 text-xs">
+                <span className={cn("flex min-w-0 items-center gap-2 text-xs", item.wear && "max-sm:w-3/5")}>
                     <span className={cn("flex min-w-0 items-center gap-2", item.added && "max-sm:hidden")}>
                         <span className={cn("truncate", item.tone ? RARITY_COLORS[item.tone].text : "text-muted")}>
                             {item.caption}
@@ -49,7 +49,7 @@ export function CatalogResult({ item, slot, total, query, onChoose, onActivate }
                     {item.added && <AddedMark mark={item.added} />}
                 </span>
             </span>
-            {item.wear && <WearPill>{item.wear}</WearPill>}
+            {item.wear && <WearPill className="max-sm:absolute max-sm:right-2 max-sm:bottom-2">{item.wear}</WearPill>}
         </CommandItem>
     );
 }

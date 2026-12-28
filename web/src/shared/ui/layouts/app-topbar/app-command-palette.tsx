@@ -22,7 +22,7 @@ export function AppCommandPalette({ children }: AppCommandPaletteProps) {
             onOpenChange={setOpen}
             title={SEARCH_LABEL}
             description={SEARCH_DESCRIPTION}
-            className="max-w-xl sm:max-w-xl"
+            className="max-w-xl max-xl:dialog-at-top max-xl:max-h-dialog max-sm:w-dialog sm:max-w-xl"
         >
             {children}
         </CommandDialog>
