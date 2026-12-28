@@ -41,6 +41,17 @@ test("Should fit the item search above the keyboard and close it by touch", asyn
     await expect(search).toBeHidden();
 });
 
+["karambit", "asiimov", "copenhagen"].forEach((text) => {
+    test(`Should show whole names when searching ${text}`, async ({ page }) => {
+        await page.goto(WANTED_ITEMS_PATH);
+
+        const results = await searchCatalog(page, text);
+
+        await expect(results.getByRole("option").first()).toBeVisible();
+        await expectDialogFits(page.getByRole("dialog", { name: "Search any item" }));
+    });
+});
+
 test("Should add an item with the keyboard open", async ({ page }) => {
     await page.goto(WANTED_ITEMS_PATH);
     const dialog = await openAddDialog(page, "karambit factory", SKIN_WITH_WEARS);

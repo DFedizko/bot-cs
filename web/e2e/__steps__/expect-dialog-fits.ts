@@ -1,5 +1,6 @@
 import { expect } from "@playwright/test";
 import type { Locator } from "@playwright/test";
+import { findCutTexts } from "./find-cut-texts";
 
 const ROUNDING = 1;
 
@@ -15,5 +16,6 @@ export async function expectDialogFits(dialog: Locator) {
         });
         expect(fit.outside).toBeLessThanOrEqual(ROUNDING);
         expect(fit.sideways).toBeLessThanOrEqual(ROUNDING);
+        expect(await findCutTexts(dialog)).toEqual([]);
     }).toPass();
 }

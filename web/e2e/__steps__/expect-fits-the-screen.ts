@@ -1,5 +1,6 @@
 import { expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
+import { findCutTexts } from "./find-cut-texts";
 
 const findMisfits = (page: Page) =>
     page.evaluate(() => {
@@ -7,7 +8,6 @@ const findMisfits = (page: Page) =>
         const MIN_TARGET = 24;
         const MIN_FIELD_TEXT = 16;
         const CONTROLS = "main :is(button, a, input, [role=combobox], [role=switch], h1, h2, h3, dd, p, nav)";
-        const TEXTS = "main :is(h1, h2, h3, p, dd, dt, span, button)";
         const OWN_SCROLL = "[data-slot=table-container]";
         const describe = (problem: string) => (element: Element) =>
             `${problem}: ${element.tagName} ${element.getAttribute("aria-label") ?? element.textContent}`.slice(0, 80);
@@ -16,10 +16,6 @@ const findMisfits = (page: Page) =>
             const { left, right } = element.getBoundingClientRect();
             return left < -ROUNDING || right > window.innerWidth + ROUNDING;
         };
-        const isCutText = (element: Element) =>
-            element.clientWidth > ROUNDING &&
-            window.getComputedStyle(element).overflowX !== "visible" &&
-            element.scrollWidth > element.clientWidth + ROUNDING;
         const isTooSmall = (element: Element) => {
             const target = window.getComputedStyle(element, "::after");
             const { width, height } = element.getBoundingClientRect();
@@ -37,14 +33,17 @@ const findMisfits = (page: Page) =>
         const sideways = [document.documentElement, ...document.querySelectorAll("main, main section")].filter(
             (element) => element.scrollWidth > element.clientWidth + ROUNDING,
         );
-        const texts = [...document.querySelectorAll(TEXTS)].filter(isShown);
+        const hiddenBelow = [...document.querySelectorAll("main")].filter(
+            (element) => element.scrollHeight > element.clientHeight + ROUNDING,
+        );
         return [
+            ...hiddenBelow.map(describe("Hides content below")),
             ...sideways.map(describe("Scrolls sideways")),
             ...outsideTables.filter(isOutside).map(describe("Outside the screen")),
-            ...texts.filter(isCutText).map(describe("Cuts its text")),
             ...targets.filter(isTooSmall).map(describe("Too small to touch")),
             ...shown.filter(isZoomingField).map(describe("Zooms in when focused")),
         ];
     });
 
-export const expectFitsTheScreen = (page: Page) => expect.poll(() => findMisfits(page)).toEqual([]);
+export const expectFitsTheScreen = (page: Page) =>
+    expect.poll(async () => [...(await findMisfits(page)), ...(await findCutTexts(page.locator("main")))]).toEqual([]);
