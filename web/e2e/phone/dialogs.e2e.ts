@@ -10,7 +10,7 @@ import { skipSkinPictures } from "../__steps__/skip-skin-pictures";
 const WANTED_ITEMS_PATH = "/accounts/9000003/wanted-items";
 const DASHBOARD_PATH = "/accounts/9000003/dashboard?period=this-year";
 const ITEM = "AWP | Asiimov (Factory New)";
-const SKIN_WITH_WEARS = "★ Karambit | Doppler (Battle-Scarred)";
+const SKIN_WITH_WEARS = "★ Karambit | Fade (Factory New)";
 const ABOVE_THE_KEYBOARD = { width: 360, height: 380 };
 const WHOLE = { ratio: 1 };
 
@@ -41,16 +41,17 @@ test("Should fit the item search above the keyboard and close it by touch", asyn
     await expect(search).toBeHidden();
 });
 
-test("Should reach the add button above the keyboard", async ({ page }) => {
+test("Should add an item with the keyboard open", async ({ page }) => {
     await page.goto(WANTED_ITEMS_PATH);
-    const dialog = await openAddDialog(page, "karambit doppler", SKIN_WITH_WEARS);
+    const dialog = await openAddDialog(page, "karambit factory", SKIN_WITH_WEARS);
     await expectDialogFits(dialog);
 
     await openKeyboard(page);
     await expectDialogFits(dialog);
-    await dialog.getByRole("button", { name: "Cancel" }).tap();
+    await dialog.getByRole("button", { name: /^Add/ }).tap();
 
     await expect(dialog).toBeHidden();
+    await expect(page.getByRole("article").first()).toHaveAccessibleName(SKIN_WITH_WEARS);
 });
 
 test("Should fit the edit dialog in the screen", async ({ page }) => {
