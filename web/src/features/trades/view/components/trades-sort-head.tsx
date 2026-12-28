@@ -17,7 +17,7 @@ export function TradesSortHead({ direction, onSort, children }: TradesSortHeadPr
                 type="button"
                 onClick={onSort}
                 className={cn(
-                    "inline-flex items-center gap-1 hover:text-ink",
+                    "touch-target relative inline-flex items-center gap-1 hover:text-ink",
                     direction === UNSORTED ? "text-muted" : "text-ink",
                 )}
             >
