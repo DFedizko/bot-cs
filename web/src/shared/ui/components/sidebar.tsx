@@ -164,7 +164,7 @@ function Sidebar({
 
     if (isMobile) {
         return (
-            <Sheet open={openMobile} onOpenChange={setOpenMobile} {...props}>
+            <Sheet open={openMobile} onOpenChange={setOpenMobile}>
                 <SheetContent
                     dir={dir}
                     data-sidebar="sidebar"
@@ -182,7 +182,9 @@ function Sidebar({
                         <SheetTitle>Menu</SheetTitle>
                         <SheetDescription>The app's pages, sign out and accounts.</SheetDescription>
                     </SheetHeader>
-                    <div className="flex size-full flex-col">{children}</div>
+                    <div className="flex size-full flex-col" {...props}>
+                        {children}
+                    </div>
                 </SheetContent>
             </Sheet>
         );

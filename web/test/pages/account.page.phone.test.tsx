@@ -43,6 +43,14 @@ describe("AccountPage on a phone", () => {
         expect(await within(menu).findByRole("button", { name: /Switch account/ })).toBeInTheDocument();
     });
 
+    it("Should offer the pages as the main navigation", async () => {
+        const { menu } = await openMenu();
+
+        const navigation = within(menu).getByRole("navigation", { name: "Main" });
+
+        expect(within(navigation).getByRole("link", { name: "Trades" })).toBeInTheDocument();
+    });
+
     it("Should open the menu with the keyboard", async () => {
         const user = userEvent.setup();
         mswServer.use(...mockBotApiMock());
