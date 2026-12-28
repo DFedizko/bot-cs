@@ -58,7 +58,7 @@ export function WantedItemsGrid({ items, onToggle, onEdit, onRemove }: WantedIte
                                 )}
                                 {item.kind ? (
                                     <span className="truncate">
-                                        {item.rarityName && "· "}
+                                        {item.rarityName && <span className="max-xl:hidden">· </span>}
                                         {item.kind}
                                     </span>
                                 ) : (
