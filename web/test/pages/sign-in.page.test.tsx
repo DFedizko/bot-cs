@@ -9,7 +9,7 @@ import { AUTH_FAILURES } from "@/features/auth/__mocks__/auth-failures.mock";
 import { createMockSession } from "@/shared/adapters/mock-bot-api/create-mock-session";
 import type { MockSignIn } from "@/shared/adapters/mock-bot-api/create-mock-session";
 
-const TRADES_PATH = "/accounts/6528461/trades";
+const TRADES_PATH = "/accounts/9000003/trades";
 const RETURN_TO_TRADES = `/sign-in?returnTo=${encodeURIComponent(TRADES_PATH)}`;
 const FILTERED_TRADES = `${TRADES_PATH}?q=redline`;
 const GOOGLE_BUTTON = { name: "Sign in with Google" };
@@ -35,8 +35,14 @@ describe("SignInPage", () => {
         renderSignIn("/sign-in");
 
         expect(await screen.findByRole("button", GOOGLE_BUTTON)).toBeEnabled();
-        expect(screen.getByRole("heading", { name: "bot-cs" })).toBeInTheDocument();
+        expect(screen.getByRole("heading", { name: "Sign in to bot-cs" })).toBeInTheDocument();
         expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
+    });
+
+    it("Should show the app's logo", async () => {
+        renderSignIn("/sign-in");
+
+        expect(await screen.findByRole("img", { name: "bot-cs" })).toBeInTheDocument();
     });
 
     it("Should ask the bot only for the session", async () => {

@@ -7,20 +7,20 @@ type SignInMessageProps = { isLeaving: boolean; problem: SignInProblem | null };
 
 export function SignInMessage({ isLeaving, problem }: SignInMessageProps) {
     return (
-        <div className="min-h-16">
+        <div className="absolute inset-x-0 top-full pt-4">
             <p role="status" className="text-helper text-muted">
                 {isLeaving && "Opening Google…"}
             </p>
             {problem && (
                 <div role="alert" className="flex flex-col gap-1">
-                    <p className="flex items-center justify-center gap-2 text-body font-medium text-ink">
+                    <p className="flex items-center gap-2 text-body font-medium text-ink">
                         <CircleAlert
                             aria-hidden
                             className={cn("size-4 shrink-0", problem === "cancelled" ? "text-muted" : "text-danger")}
                         />
                         {SIGN_IN_PROBLEMS[problem].title}
                     </p>
-                    <p className="text-helper text-balance text-muted">{SIGN_IN_PROBLEMS[problem].detail}</p>
+                    <p className="text-helper text-pretty text-muted">{SIGN_IN_PROBLEMS[problem].detail}</p>
                 </div>
             )}
         </div>

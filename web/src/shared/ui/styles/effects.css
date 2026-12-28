@@ -42,40 +42,62 @@
     }
 }
 
-@utility reel-pitch-* {
-    --reel-pitch: calc(var(--spacing) * --value(integer));
+@utility skins-backdrop {
+    background-color: black;
+    mix-blend-mode: screen;
 }
 
-@utility reel-fade {
-    mask-image: linear-gradient(90deg, transparent, black 30%, black 70%, transparent);
+@property --light-x {
+    syntax: "<percentage>";
+    inherits: true;
+    initial-value: 30%;
 }
 
-@keyframes reel-settle {
-    from {
-        transform: translateX(calc(var(--reel-pitch) * 3.5));
+@property --light-y {
+    syntax: "<percentage>";
+    inherits: true;
+    initial-value: 26%;
+}
+
+@keyframes light-drift {
+    0%,
+    100% {
+        --light-x: 30%;
+        --light-y: 26%;
+    }
+    25% {
+        --light-x: 76%;
+        --light-y: 34%;
+    }
+    50% {
+        --light-x: 68%;
+        --light-y: 78%;
+    }
+    75% {
+        --light-x: 24%;
+        --light-y: 68%;
     }
 }
 
-@utility reel-settle {
-    transform: translateX(calc(var(--reel-pitch) / 2));
-    animation: reel-settle 1.2s var(--ease-snappy);
+@utility moving-light {
+    background-image: radial-gradient(
+        circle 620px at var(--light-x) var(--light-y),
+        var(--color-ink),
+        var(--color-accent) 34%,
+        var(--color-line-strong) 78%,
+        var(--color-line)
+    );
 
-    @media (prefers-reduced-motion: reduce) {
-        animation: none;
-    }
-}
+    @media (prefers-reduced-motion: no-preference) {
+        --light-x: var(--pointer-x, 30%);
+        --light-y: var(--pointer-y, 26%);
+        transition:
+            --light-x 0.5s ease-out,
+            --light-y 0.5s ease-out;
+        animation: light-drift 16s ease-in-out infinite;
 
-@keyframes reel-spin {
-    to {
-        transform: translateX(calc(var(--reel-pitch) * -11.5));
-    }
-}
-
-@utility reel-spin {
-    transform: translateX(calc(var(--reel-pitch) / 2));
-    animation: reel-spin 4s linear infinite;
-
-    @media (prefers-reduced-motion: reduce) {
-        animation: none;
+        &[data-following] {
+            animation: none;
+        }
     }
 }

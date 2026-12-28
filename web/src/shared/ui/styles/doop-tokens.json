@@ -64,6 +64,24 @@
             "value": "#25282c",
             "description": "Highest neutral step: image tiles inside cards, chip counts, pressed states"
         },
+        {
+            "name": "--color-google-surface",
+            "type": "color",
+            "value": "#ffffff",
+            "description": "Google sign-in button fill (Google's light button theme). Only for GoogleButton"
+        },
+        {
+            "name": "--color-google-hover",
+            "type": "color",
+            "value": "#f2f2f2",
+            "description": "Google sign-in button hover fill. Only for GoogleButton"
+        },
+        {
+            "name": "--color-google-ink",
+            "type": "color",
+            "value": "#1f1f1f",
+            "description": "Google sign-in button label. Only for GoogleButton"
+        },
         { "name": "--radius-sm", "type": "radius", "value": "6px" },
         { "name": "--radius-md", "type": "radius", "value": "8px" },
         { "name": "--radius-lg", "type": "radius", "value": "10px" },

@@ -1,10 +1,27 @@
 import { expect, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import { startSignedAs } from "./__steps__/start-signed-as";
 
-const TRADES_PATH = "/accounts/6528461/trades";
+const TRADES_PATH = "/accounts/9000003/trades";
 const TRADES = { name: "Trades", level: 1 };
 const GOOGLE_BUTTON = { name: "Sign in with Google" };
-const REEL_STILL = "none";
+const ANIMATION = /skins-animation.*\.webm$/;
+const STILL_IMAGE = /skins-still.*\.webp$/;
+const PHONE = { width: 390, height: 844 };
+const SPLIT_LIMIT = { width: 960, height: 800 };
+const LARGE_SCREEN = { width: 1440, height: 900 };
+
+const recordFiles = (page: Page) => {
+    const files: Array<string> = [];
+    page.on("request", (request) => files.push(request.url()));
+    return files;
+};
+
+const openSignIn = async (page: Page) => {
+    await startSignedAs(page, "signed-out");
+    await page.goto("/sign-in", { waitUntil: "networkidle" });
+    await page.getByRole("button", GOOGLE_BUTTON).waitFor();
+};
 
 test("Should sign in and return to the page the person wanted", async ({ page }) => {
     await startSignedAs(page, "signed-out");
@@ -36,12 +53,33 @@ test("Should explain when the Google account isn't allowed", async ({ page }) =>
     await expect(page.getByRole("button", GOOGLE_BUTTON)).toBeEnabled();
 });
 
-test("Should keep the reel still for who prefers less motion", async ({ page }) => {
+test("Should play the animation beside the form on a large screen", async ({ page }) => {
+    await page.setViewportSize(LARGE_SCREEN);
+
+    await openSignIn(page);
+
+    await expect(page.locator("video")).toHaveJSProperty("paused", false);
+});
+
+[PHONE, SPLIT_LIMIT].forEach((viewport) =>
+    test(`Should download no animation at ${viewport.width} px, where it is hidden`, async ({ page }) => {
+        await page.setViewportSize(viewport);
+        const files = recordFiles(page);
+
+        await openSignIn(page);
+
+        await expect(page.locator("video")).toBeHidden();
+        expect(files.filter((file) => ANIMATION.test(file) || STILL_IMAGE.test(file))).toEqual([]);
+    }),
+);
+
+test("Should show a still image to who prefers less motion", async ({ page }) => {
+    await page.setViewportSize(LARGE_SCREEN);
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await startSignedAs(page, "signed-out");
-    await page.goto("/sign-in");
+    const files = recordFiles(page);
 
-    await page.getByRole("button", GOOGLE_BUTTON).waitFor();
+    await openSignIn(page);
 
-    await expect(page.locator("main ul")).toHaveCSS("animation-name", REEL_STILL);
+    expect(files.some((file) => STILL_IMAGE.test(file))).toBe(true);
+    expect(files.filter((file) => ANIMATION.test(file))).toEqual([]);
 });

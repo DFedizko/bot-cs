@@ -1,26 +1,28 @@
 import { Navigate } from "@tanstack/react-router";
 import { APP_NAME } from "@/shared/lib/app-name";
+import { AppLogo } from "@/shared/ui/components/app-logo";
 import type { SignInViewModel } from "../view-model/useSignInViewModel";
 import { GoogleButton } from "./components/google-button";
-import { RarityReel } from "./components/rarity-reel";
 import { SignInMessage } from "./components/sign-in-message";
+import { SkinsPanel } from "./components/skins-panel";
 
 export function SignInView({ status, returnTo, isLeaving, problem, signIn }: SignInViewModel) {
     if (status === "checking") return null;
     if (status === "signed-in") return <Navigate to={returnTo} href={returnTo} replace />;
     return (
-        <main className="flex min-h-svh flex-col items-center justify-center gap-8 overflow-hidden py-8">
-            <RarityReel isSpinning={isLeaving} />
-            <div className="flex w-full max-w-96 flex-col items-center gap-6 px-6 text-center">
-                <div className="flex flex-col gap-2">
-                    <h1 className="text-page-title font-mono text-ink">{APP_NAME}</h1>
-                    <p className="text-body text-balance text-muted">
-                        Watches CS2 skin auctions and bids within the limits you set.
-                    </p>
+        <div className="flex h-svh min-h-140">
+            <main className="relative grid min-w-0 flex-1 place-items-center p-6">
+                <div className="absolute top-6 left-6">
+                    <AppLogo />
                 </div>
-                <GoogleButton isBusy={isLeaving} onClick={signIn} />
-                <SignInMessage isLeaving={isLeaving} problem={problem} />
-            </div>
-        </main>
+                <div className="relative w-full max-w-90">
+                    <h1 className="text-page-title">Sign in to {APP_NAME}</h1>
+                    <p className="pt-2 pb-8 text-body text-muted">Use your Google account to continue.</p>
+                    <GoogleButton isBusy={isLeaving} onClick={signIn} />
+                    <SignInMessage isLeaving={isLeaving} problem={problem} />
+                </div>
+            </main>
+            <SkinsPanel />
+        </div>
     );
 }
