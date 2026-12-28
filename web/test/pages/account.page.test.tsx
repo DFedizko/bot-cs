@@ -88,6 +88,7 @@ describe("AccountPage", () => {
         expect(screen.getByRole("button", TOGGLE)).toHaveAttribute("aria-expanded", "false");
         expect(NAV_ITEMS.every(isLabelHidden)).toBe(true);
         expect(screen.getByRole("link", { name: "Wanted items" })).toBeInTheDocument();
+        expect(screen.getByRole("img", { name: "bot-cs" })).toBeInTheDocument();
     });
 
     it("Should expand the collapsed sidebar again", async () => {
