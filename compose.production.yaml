@@ -26,6 +26,7 @@ services:
               format: raw
         environment:
             NODE_ENV: production
+            PUBLIC_URL: https://${PUBLIC_HOST:?set it to the host name of the web app, like bot.example.com}
             HTTP_PORT: "3000"
             DATABASE_PATH: data/bot.sqlite
             LOG_DIRECTORY: logs
@@ -49,7 +50,15 @@ services:
         build:
             context: .
             dockerfile: web/Dockerfile
+        environment:
+            PUBLIC_HOST: ${PUBLIC_HOST:?set it to the host name of the web app, like bot.example.com}
         ports:
-            - 127.0.0.1:8080:8080
+            - "80:8080"
+            - "443:8443"
+        volumes:
+            - certificates:/data
         mem_limit: 128m
         stop_grace_period: 10s
+
+volumes:
+    certificates:

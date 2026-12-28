@@ -1,7 +1,7 @@
 # ADR-0012: Run in production in containers
 
 - **Date:** 2026-12-23
-- **Status:** Accepted; its point "Grafana stays local" is superseded by [ADR-0015](0015-run-grafana-on-the-server-too.md)
+- **Status:** Accepted; its point "Grafana stays local" is superseded by [ADR-0015](0015-run-grafana-on-the-server-too.md), and its point "Nothing is public" by [ADR-0016](0016-serve-the-web-app-over-https.md)
 - **Deciders:** DFedizko
 
 ## Context

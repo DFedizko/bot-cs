@@ -1,13 +1,40 @@
 {
 	admin off
-	auto_https off
 	persist_config off
+	skip_install_trust
+	http_port 8080
+	https_port 8443
+	servers {
+		protocols h1 h2
+	}
 }
 
-:8080 {
+(security_headers) {
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://community.akamai.steamstatic.com https://cdn.steamstatic.com https://raw.githubusercontent.com/ByMykel/; media-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy same-origin
+	}
+}
+
+http:// {
+	abort
+}
+
+https:// {
+	abort
+}
+
+https://{$PUBLIC_HOST} {
+	import security_headers
 	encode
 
 	handle_path /bot-api/* {
+		request_body {
+			max_size 1MB
+		}
 		reverse_proxy bot:3000
 	}
 
