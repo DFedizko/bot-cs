@@ -32,6 +32,9 @@ https://{$PUBLIC_HOST} {
 	encode
 
 	handle_path /bot-api/* {
+		request_body {
+			max_size 1MB
+		}
 		reverse_proxy bot:3000
 	}
 
