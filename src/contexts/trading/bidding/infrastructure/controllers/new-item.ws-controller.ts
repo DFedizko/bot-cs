@@ -6,6 +6,8 @@ import type { CsgWsClient } from "@/contexts/trading/shared/infrastructure/csgoe
 type NewItemEntry = NewItem[number];
 
 export class NewItemWsController {
+    private static readonly MS_PER_SECOND = 1000;
+
     constructor(
         private readonly csgWsClient: CsgWsClient,
         private readonly dispatcher: CommandDispatcher,
@@ -24,8 +26,13 @@ export class NewItemWsController {
                 referencePrice: item.suggested_price,
                 aboveRecommendedPercentage: item.above_recommended_price.toString(),
                 inAuction: !!item.auction_ends_at,
+                endsAt: this.endOf(item),
             }),
             { itemId: item.id, accountId },
         );
+    }
+
+    private endOf({ auction_ends_at }: NewItemEntry): number | undefined {
+        return auction_ends_at ? auction_ends_at * NewItemWsController.MS_PER_SECOND : undefined;
     }
 }

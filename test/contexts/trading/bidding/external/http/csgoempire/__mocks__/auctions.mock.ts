@@ -36,7 +36,7 @@ export const auctions = {
         {
             auction_ends_at: 1666083582,
             auction_highest_bid: 16480,
-            auction_highest_bidder: 412887,
+            auction_highest_bidder: 900006,
             auction_number_of_bids: 4,
             custom_price_percentage: 3,
             icon_url:

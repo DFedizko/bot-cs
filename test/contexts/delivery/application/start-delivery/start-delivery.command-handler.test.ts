@@ -39,7 +39,7 @@ const startDeliveryCommand = (overrides: Partial<StartDeliveryProps> = {}) =>
     });
 
 const PRICE_CENTS = 1000;
-const BOUGHT_DEPOSIT_ID = 370997141;
+const BOUGHT_DEPOSIT_ID = 900000005;
 const RECOMMENDED_CENTS = 1100;
 const WEAR_FLOAT = 0.2154;
 const PURCHASED_AT = Date.parse("2026-12-09T10:00:00.000Z");

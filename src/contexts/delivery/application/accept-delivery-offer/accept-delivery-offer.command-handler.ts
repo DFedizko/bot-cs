@@ -1,8 +1,8 @@
 import type { DeliveryJournal, JournalVerdict } from "../delivery-journal";
-import { DELIVERY_LOG_EVENTS } from "../delivery.log-events";
+import { DELIVERY_ALERT, DELIVERY_LOG_EVENTS } from "../delivery.log-events";
 import type { CommandHandler } from "@/packages/building-blocks/command-handler";
 import type { EventBus } from "@/packages/application/event-bus";
-import type { Logger } from "@/packages/application/logger";
+import type { LogFields, Logger } from "@/packages/application/logger";
 import type { Delivery } from "../../domain/delivery/delivery";
 import { OfferVerificationPolicy } from "../../domain/offer-verification/offer-verification-policy";
 import { OfferMatcher } from "../../domain/offer-verification/offer-matcher";
@@ -13,16 +13,19 @@ import { TradeId } from "../../domain/delivery/trade-id";
 import { ACCEPT_OUTCOME, type AcceptOutcome, type OfferAcceptanceGateway } from "./offer-acceptance.gateway";
 import type { ReceivedOffersGateway } from "./received-offers.gateway";
 import { AcceptDeliveryOfferCommand } from "./accept-delivery-offer.command";
+import { AcceptRefusedError } from "./errors/accept-refused.error";
 import { DeliveryOfferNotFoundEvent } from "./delivery-offer-not-found.event";
 import { ScamOffersFoundEvent } from "./scam-offers-found.event";
 
 const ANY_SELLER = "any";
+const REFUSALS_BEFORE_ALERT = 3;
 
 type AskSteam = (offerId: string) => Promise<AcceptOutcome | undefined>;
 type CheckedOffer = { offer: ReceivedOffer; verdict: OfferVerdict };
 
 export class AcceptDeliveryOfferCommandHandler implements CommandHandler<AcceptDeliveryOfferCommand> {
     private readonly unanswered = new Map<number, ReceivedOffer>();
+    private readonly refusals = new Map<number, number>();
 
     constructor(
         private readonly repository: DeliveryRepository,
@@ -39,7 +42,7 @@ export class AcceptDeliveryOfferCommandHandler implements CommandHandler<AcceptD
 
     async handle(command: AcceptDeliveryOfferCommand): Promise<void> {
         const delivery = await this.repository.getByTradeId(new TradeId(command.tradeId));
-        if (!delivery.canTakeOffers())
+        if (!delivery.canTakeOffers() || delivery.isSellerBanned())
             return this.logger.debug(DELIVERY_LOG_EVENTS.NOTHING_TO_ACCEPT, {
                 tradeId: command.tradeId,
                 status: delivery.getStatus(),
@@ -68,7 +71,7 @@ export class AcceptDeliveryOfferCommandHandler implements CommandHandler<AcceptD
         });
         const chosen = matcher.choose(free, passing);
         if (!chosen) return this.reportNoMatch(delivery, free.length, checked.length);
-        await this.acceptOffer(delivery, chosen);
+        await this.acceptOffer(delivery, chosen, command.deadline);
     }
 
     private async verifyReceivedOffers(delivery: Delivery): Promise<CheckedOffer[]> {
@@ -162,10 +165,41 @@ export class AcceptDeliveryOfferCommandHandler implements CommandHandler<AcceptD
         ]);
     }
 
-    private async acceptOffer(delivery: Delivery, offer: ReceivedOffer): Promise<void> {
-        await this.takeOffer(delivery, offer, (offerId) =>
-            this.offerAcceptance.accept(delivery.getAccountId(), offerId, delivery.getTradeId()),
-        );
+    private async acceptOffer(delivery: Delivery, offer: ReceivedOffer, deadline?: string): Promise<void> {
+        try {
+            await this.takeOffer(delivery, offer, (offerId) =>
+                this.offerAcceptance.accept(delivery.getAccountId(), offerId, delivery.getTradeId()),
+            );
+            this.refusals.delete(delivery.getTradeId());
+            if (delivery.isSellerBanned()) this.alert(DELIVERY_LOG_EVENTS.SELLER_BANNED, delivery, offer, { deadline });
+        } catch (error) {
+            if (error instanceof AcceptRefusedError) this.countRefusal(delivery, offer, error, deadline);
+            throw error;
+        }
+    }
+
+    private countRefusal(
+        delivery: Delivery,
+        offer: ReceivedOffer,
+        { message }: AcceptRefusedError,
+        deadline?: string,
+    ): void {
+        const refusals = (this.refusals.get(delivery.getTradeId()) ?? 0) + 1;
+        this.refusals.set(delivery.getTradeId(), refusals);
+        if (refusals !== REFUSALS_BEFORE_ALERT) return;
+        this.alert(DELIVERY_LOG_EVENTS.ACCEPT_REFUSED, delivery, offer, { steamMessage: message, deadline });
+    }
+
+    private alert(event: string, delivery: Delivery, offer: ReceivedOffer, details: LogFields): void {
+        this.logger.error(event, {
+            tradeId: delivery.getTradeId(),
+            accountId: delivery.getAccountId(),
+            tradeOfferId: offer.getId(),
+            itemName: delivery.getExpectedItem().toPrimitives().marketName,
+            sellerSteamId: offer.getPartnerSteamId(),
+            ...details,
+            alert: DELIVERY_ALERT,
+        });
     }
 
     private async takeOffer(delivery: Delivery, offer: ReceivedOffer, ask: AskSteam): Promise<boolean> {
@@ -176,16 +210,23 @@ export class AcceptDeliveryOfferCommandHandler implements CommandHandler<AcceptD
             this.unanswered.delete(delivery.getTradeId());
             if (!outcome) return false;
             this.recordOutcome(delivery, offer.getId(), outcome);
-            await this.announceAccepted(delivery, offer, outcome);
+            await this.repository.save(delivery);
+            await this.eventBus.publish(delivery.pullDomainEvents());
+            this.logOutcome(delivery, offer, outcome);
             return true;
         } finally {
             delivery.stopAccepting();
         }
     }
 
-    private async announceAccepted(delivery: Delivery, offer: ReceivedOffer, outcome: AcceptOutcome): Promise<void> {
-        await this.repository.save(delivery);
-        await this.eventBus.publish(delivery.pullDomainEvents());
+    private recordOutcome(delivery: Delivery, offerId: string, outcome: AcceptOutcome): void {
+        if (outcome === ACCEPT_OUTCOME.SELLER_BANNED) return delivery.noteSellerBan();
+        if (outcome === ACCEPT_OUTCOME.ON_HOLD) return delivery.holdOffer(offerId);
+        delivery.acceptOffer(offerId, outcome === ACCEPT_OUTCOME.NEEDS_CONFIRMATION);
+    }
+
+    private logOutcome(delivery: Delivery, offer: ReceivedOffer, outcome: AcceptOutcome): void {
+        if (outcome === ACCEPT_OUTCOME.SELLER_BANNED) return;
         this.journal.accepted(delivery.getTradeId(), offer.getId());
         this.logger.info(DELIVERY_LOG_EVENTS.OFFER_ACCEPTED, {
             tradeId: delivery.getTradeId(),
@@ -196,10 +237,5 @@ export class AcceptDeliveryOfferCommandHandler implements CommandHandler<AcceptD
             receivedItem: this.describeItem(offer.getItemsToReceive()[0]),
             expectedItem: this.describeItem(delivery.getExpectedItem().toPrimitives()),
         });
-    }
-
-    private recordOutcome(delivery: Delivery, offerId: string, outcome: AcceptOutcome): void {
-        if (outcome === ACCEPT_OUTCOME.ON_HOLD) return delivery.holdOffer(offerId);
-        delivery.acceptOffer(offerId, outcome === ACCEPT_OUTCOME.NEEDS_CONFIRMATION);
     }
 }

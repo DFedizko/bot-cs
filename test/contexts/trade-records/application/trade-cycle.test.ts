@@ -40,9 +40,9 @@ const UNKNOWN_PURCHASE_ID = 1;
 const SALE_ATTEMPTS = 6;
 const DAILY_RETURN_PPM = 9827;
 const RECOMMENDED_COINS = 3.28;
-const PRODUCTION_ACCOUNT_ID = 7170787;
-const BOT_PURCHASE = { purchaseId: 31359478, depositId: 370997141 };
-const MANUAL_PURCHASE = { purchaseId: 31356600, depositId: 370950022 };
+const PRODUCTION_ACCOUNT_ID = 9000002;
+const BOT_PURCHASE = { purchaseId: 90000003, depositId: 900000005 };
+const MANUAL_PURCHASE = { purchaseId: 90000004, depositId: 900000006 };
 const OUTBID_GAP_CENTS = 50;
 
 const botBid = (depositId: number, bidCents: number) =>

@@ -15,7 +15,7 @@ beforeEach(() => {
 describe("Event Listener", () => {
     it("Should react a domain event", async () => {
         await eventListener.on(
-            new FooCreatedDomainEvent(FooId.create(), { age: 20, email: "johndoe@email.com", name: "John Doe" }),
+            new FooCreatedDomainEvent(FooId.create(), { age: 20, email: "johndoe@example.com", name: "John Doe" }),
         );
         expect(eventListener.subscribedTo()).toBe("foo_created");
         expect(repo.save).toHaveBeenCalledTimes(1);

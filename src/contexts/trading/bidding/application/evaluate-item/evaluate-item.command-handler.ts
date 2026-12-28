@@ -76,13 +76,14 @@ export class EvaluateItemCommandHandler implements CommandHandler<EvaluateItemCo
     }
 
     private approvalOf(command: EvaluateItemCommand, decision: BidDecision) {
-        const { itemId, accountId, price, inAuction } = command;
+        const { itemId, accountId, price, inAuction, endsAt } = command;
         if (!inAuction) return new ItemApprovedOffAuctionEvent({ itemId, accountId, value: price });
         return new ItemApprovedInAuctionEvent({
             auctionId: itemId,
             accountId,
             value: price,
             maxPrice: decision.maxPrice,
+            endsAt,
         });
     }
 }

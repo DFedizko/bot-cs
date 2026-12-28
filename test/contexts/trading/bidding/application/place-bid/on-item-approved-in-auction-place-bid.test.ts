@@ -24,5 +24,6 @@ describe("OnItemApprovedInAuctionPlaceBid", () => {
         expect(command.accountId).toBe(itemApprovedInAuctionEvent.payload.accountId);
         expect(command.bidValue).toBe(itemApprovedInAuctionEvent.payload.value);
         expect(command.maxBid).toBe(itemApprovedInAuctionEvent.payload.maxPrice);
+        expect(command.endsAt).toBe(itemApprovedInAuctionEvent.payload.endsAt);
     });
 });

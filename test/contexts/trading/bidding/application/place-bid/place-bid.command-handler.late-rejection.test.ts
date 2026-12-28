@@ -10,7 +10,7 @@ import { AccountId } from "@/contexts/shared-kernel/domain/account-id";
 import { PlaceBidCommand } from "@/contexts/trading/bidding/application/place-bid/place-bid.command";
 import { BidRejectedError } from "@/contexts/trading/bidding/application/place-bid/bid-rejected.error";
 
-const ACCOUNT_ID = 404220;
+const ACCOUNT_ID = 900004;
 const AUCTION_ID = 11204;
 const BALANCE = 5000;
 const OLD_BID = 1111;

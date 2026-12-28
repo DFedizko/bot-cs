@@ -7,8 +7,8 @@ import { useCurrencyPreferenceStore } from "@/shared/adapters/store/currency-pre
 import { useAccountSwitcherViewModel } from "@/features/accounts/view-model/useAccountSwitcherViewModel";
 import { listAccountsFailureMock } from "../__mocks__/list-accounts-failure.mock";
 
-const MAIN_ACCOUNT_ID = "6528461";
-const ALT_ACCOUNT_ID = "7104022";
+const MAIN_ACCOUNT_ID = "9000003";
+const ALT_ACCOUNT_ID = "9000004";
 
 const renderViewModel = (accountId: string) =>
     renderHook(() => useAccountSwitcherViewModel(accountId), { wrapper: createAppWrapper() });
@@ -30,8 +30,8 @@ describe("useAccountSwitcherViewModel", () => {
         await waitFor(() =>
             expect(result.current.current).toEqual({
                 id: MAIN_ACCOUNT_ID,
-                name: "Empire main",
-                initial: "E",
+                name: "Sample main",
+                initial: "S",
                 balance: { text: "12,480.36", coin: true },
             }),
         );

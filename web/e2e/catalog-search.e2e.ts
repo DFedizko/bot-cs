@@ -3,7 +3,7 @@ import type { Locator, Page } from "@playwright/test";
 import { expectedAwpName } from "./__steps__/expected-awp-name";
 import { searchCatalog } from "./__steps__/search-catalog";
 
-const WANTED_ITEMS_PATH = "/accounts/6528461/wanted-items";
+const WANTED_ITEMS_PATH = "/accounts/9000003/wanted-items";
 const AWP_MATCHES = 130;
 const FIRST_AWP = "AWP | Asiimov (Battle-Scarred)";
 const LAST_AWP = "StatTrak™ AWP | Wildfire (Well-Worn)";

@@ -2,7 +2,7 @@ import { BOT_API_FAILURE, botApiHttp } from "@/__mocks__/bot-api-failure.mock";
 
 const ACCOUNT_BALANCE_UNKNOWN = {
     code: "ACCOUNT_BALANCE_UNKNOWN",
-    message: "The balance of the account 6528461 is not known yet",
+    message: "The balance of the account 9000003 is not known yet",
 };
 
 export const tradesSummaryFailureMock = () =>

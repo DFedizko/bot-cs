@@ -2,9 +2,9 @@ import type { DepositDto } from "../../application/list-deposits/list-deposits.r
 import type { InventoryItemDto } from "../../application/list-inventory/list-inventory.response";
 
 export const DEPOSIT_EXAMPLE = {
-    accountId: "6528461",
-    depositId: "370209840",
-    itemId: 4373098250,
+    accountId: "9000003",
+    depositId: "900000001",
+    itemId: 9000000001,
     coinValue: 326,
 } as const;
 
@@ -15,12 +15,12 @@ export const DEPOSIT_ITEM_EXAMPLE: DepositDto = {
     coinValue: DEPOSIT_EXAMPLE.coinValue,
     status: 3,
     statusMessage: "Sending",
-    deadline: "2026-12-03T02:40:59.000Z",
+    deadline: "2026-10-23T22:18:48.000Z",
 };
 
 export const INVENTORY_ITEM_EXAMPLE: InventoryItemDto = {
     itemId: DEPOSIT_EXAMPLE.itemId,
-    assetId: "43610773102",
+    assetId: "90000000101",
     marketHashName: DEPOSIT_ITEM_EXAMPLE.marketHashName,
     marketValue: 330,
     wear: 0.37,

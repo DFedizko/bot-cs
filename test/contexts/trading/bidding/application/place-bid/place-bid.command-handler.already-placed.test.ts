@@ -32,7 +32,7 @@ const THIRD_BID = 464;
 const MAX_BID = 461;
 const HIGH_MAX_BID = 470;
 const NOTHING_RESERVED = 0;
-const OTHER_ACCOUNT_ID = 404221;
+const OTHER_ACCOUNT_ID = 900005;
 const ABOVE_MAX = "next_bid_above_max";
 
 const place = (command: PlaceBidCommand): Promise<void> => container.get(PLACE_BID_HANDLER).handle(command);

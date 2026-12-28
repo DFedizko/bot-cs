@@ -29,7 +29,7 @@ const LONG_AGO = 0;
 const SALE_DAY = MP7_REVERSIBLE_AT;
 const READ_IN_WINDOW_AT = SALE_DAY + HOUR_MS;
 const READ_AFTER_CREDIT_AT = MP7_CREDITED_AT + 5 * MINUTE_MS;
-const COMPLETED_AT = Date.parse("2026-12-09T15:06:40Z");
+const COMPLETED_AT = Date.parse("2026-10-30T10:44:29Z");
 const SALE_DAY_TEXT = new Date(SALE_DAY).toISOString().slice(0, 19).replace("T", " ");
 const NO_WINDOW = { metadata: { ...mp7Deposit().metadata, trade_protection_end_at: undefined } };
 

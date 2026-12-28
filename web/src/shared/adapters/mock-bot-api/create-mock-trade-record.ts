@@ -2,7 +2,7 @@ import type { MockTradeRecord } from "./mock-trade-record";
 
 type MockTradeRecordSeed = Partial<MockTradeRecord> & Pick<MockTradeRecord, "id" | "marketHashName">;
 
-const MOCK_ACCOUNT_ID = 6528461;
+const MOCK_ACCOUNT_ID = 9000003;
 
 export const createMockTradeRecord = (seed: MockTradeRecordSeed): MockTradeRecord => ({
     accountId: MOCK_ACCOUNT_ID,

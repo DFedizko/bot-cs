@@ -17,7 +17,7 @@ export const ALLOWED_TRANSITIONS: Readonly<Record<DeliveryStatus, readonly Deliv
     ],
     [DeliveryStatus.DISPUTED]: [DeliveryStatus.OFFER_ACCEPTED, DeliveryStatus.FAILED, DeliveryStatus.CANCELLED],
     [DeliveryStatus.OFFER_ACCEPTED]: [DeliveryStatus.CONFIRMED, DeliveryStatus.FAILED],
-    [DeliveryStatus.CONFIRMED]: [DeliveryStatus.RECEIVED],
+    [DeliveryStatus.CONFIRMED]: [DeliveryStatus.RECEIVED, DeliveryStatus.CANCELLED],
     [DeliveryStatus.RECEIVED]: [],
     [DeliveryStatus.FAILED]: [],
     [DeliveryStatus.CANCELLED]: [],

@@ -32,6 +32,11 @@ const awaiting = (): Delivery => awaitingDelivery();
 const accepted = (needsConfirmation = NEEDS_CONFIRMATION): Delivery => acceptedDelivery(OFFER_ID, needsConfirmation);
 const confirmed = (): Delivery => confirmedDelivery(OFFER_ID);
 const received = (): Delivery => receivedDelivery(OFFER_ID);
+const cancelledByMarket = (): Delivery => {
+    const cancelled = confirmed();
+    cancelled.cancelByMarket();
+    return cancelled;
+};
 
 describe("Delivery", () => {
     describe("start", () => {
@@ -126,6 +131,16 @@ describe("Delivery", () => {
         });
     });
 
+    describe("noteSellerBan", () => {
+        it("Should remember that the seller is banned and stay open to a dispute", () => {
+            const subject = awaiting();
+
+            subject.noteSellerBan();
+
+            expect([subject.isSellerBanned(), subject.canBeDisputed()]).toEqual([true, true]);
+        });
+    });
+
     describe("confirm", () => {
         it("Should confirm an accepted offer and record it", () => {
             const subject = accepted();
@@ -194,8 +209,16 @@ describe("Delivery", () => {
             expect(event).toBeInstanceOf(DeliveryCancelledEvent);
         });
 
-        it("Should not cancel a confirmed delivery", () => {
-            expect(() => confirmed().cancel()).toThrow(InvalidDeliveryTransitionError);
+        it("Should cancel a confirmed delivery whose purchase ended without its receipt", () => {
+            const subject = confirmed();
+
+            subject.cancel();
+
+            expect(subject.getStatus()).toBe(DeliveryStatus.CANCELLED);
+        });
+
+        it("Should not cancel a received delivery", () => {
+            expect(() => received().cancel()).toThrow(InvalidDeliveryTransitionError);
         });
     });
 
@@ -217,6 +240,7 @@ describe("Delivery", () => {
         { query: "canBeConfirmed", build: confirmed, expected: false },
         { query: "canBeMarkedReceived", build: confirmed, expected: true },
         { query: "canBeMarkedReceived", build: received, expected: false },
+        { query: "canBeMarkedReceived", build: cancelledByMarket, expected: false },
         { query: "needsConfirmation", build: () => accepted(true), expected: true },
         { query: "needsConfirmation", build: () => accepted(false), expected: false },
     ] as const)("$query", ({ query, build, expected }) => {

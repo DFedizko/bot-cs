@@ -4,7 +4,7 @@ import { summarizeMockTrades } from "@/shared/adapters/mock-bot-api/summarize-mo
 import { creditedMockTradeBuilder } from "./__builders__/credited-mock-trade.builder";
 
 const DECEMBER = {
-    accountId: "6528461",
+    accountId: "9000003",
     timeZone: "UTC",
     from: Date.parse("2026-12-01T03:00:00.000Z"),
     to: Date.parse("2026-12-21T18:30:00.000Z"),

@@ -31,7 +31,7 @@ describe("ItemSoldEvent", () => {
         const payload = itemSoldPayload();
         const event = new ItemSoldEvent(payload);
 
-        payload.tradeUrl = "https://steamcommunity.com/tradeoffer/new/?partner=1&token=evil";
+        payload.tradeUrl = "https://steamcommunity.com/tradeoffer/new/?partner=4000000001&token=evil";
 
         expect(event.payload.tradeUrl).toBe(itemSoldPayload().tradeUrl);
     });

@@ -10,16 +10,16 @@ import {
 } from "@/contexts/delivery/domain/__builders__/delivery.builder";
 import { OFFER_ID } from "@/contexts/delivery/domain/__builders__/received-offer.builder";
 
-export const OUR_ASSET_ID = "29384756102";
-export const OTHER_OFFER_ID = "6745123999";
-export const STEAM_OFFER_UPDATED_AT = Date.parse("2026-12-02T14:46:20.000Z");
+export const OUR_ASSET_ID = "90000000110";
+export const OTHER_OFFER_ID = "9000000022";
+export const STEAM_OFFER_UPDATED_AT = Date.parse("2026-10-23T10:24:09.000Z");
 
 export const steamEconItem = (overrides: Partial<SteamEconItem> = {}): SteamEconItem => ({
     assetid: ASSET_ID,
     appid: 730,
     contextid: "2",
-    classid: "310776560",
-    instanceid: "302028390",
+    classid: "900000032",
+    instanceid: "900000031",
     amount: 1,
     name: "AK-47 | Redline",
     market_hash_name: MARKET_NAME,

@@ -10,7 +10,7 @@ import {
 import { CREDITED_CENTS, fact, SALE_CENTS } from "../../domain/trade-record/__builders__/trade-record-history.builder";
 import { listedRecord, receivedRecord } from "../../domain/trade-record/__builders__/trade-record.builder";
 
-const OTHER_PURCHASE_ID = 391827365;
+const OTHER_PURCHASE_ID = 900000018;
 const MINUTE_MS = 60_000;
 
 const saveTrades = async (container: Container, clock: ClockFakeAdapter) => {

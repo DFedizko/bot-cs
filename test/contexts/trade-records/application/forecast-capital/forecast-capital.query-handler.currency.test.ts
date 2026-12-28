@@ -26,7 +26,7 @@ const withPendingWithdrawal = () =>
     container.get(ACCOUNT_REPOSITORY).save(
         Account.sync({
             id: ACCOUNT_ID,
-            name: "Empire main",
+            name: "Sample main",
             totalAmount: BALANCE_CENTS + OPEN_COST,
             reservations: { [OPEN_PURCHASE_ID]: OPEN_COST },
         }),

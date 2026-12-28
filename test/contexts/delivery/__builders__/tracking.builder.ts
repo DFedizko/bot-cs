@@ -14,10 +14,10 @@ import { ACCOUNT_ID, MARKET_NAME, TRADE_ID } from "@/contexts/delivery/domain/__
 import type { SchedulerFakeAdapter } from "@/contexts/delivery/external/scheduling/scheduler.fake-adapter";
 import type { ClockFakeAdapter } from "@/contexts/delivery/external/scheduling/clock.fake-adapter";
 
-export const SECOND_ACCOUNT_ID = 404220;
+export const SECOND_ACCOUNT_ID = 900004;
 export const SECOND_TRADE_ID = 26124999;
 export const SECOND_TRADE_OFFER_ID = 298883999;
-export const SECOND_ASSET_ID = "34511549999";
+export const SECOND_ASSET_ID = "90000000109";
 export const SECOND_STEAM_ACCOUNT = "second-buyer";
 
 export const trackedDelivery = (overrides: Partial<TrackedDelivery> = {}): TrackedDelivery => ({

@@ -7,12 +7,22 @@ import { buyNow, ourItems, sellerSends } from "./__builders__/receiving.builder"
 import { buyerAccepts, ownItem, sellItem, sentOffers } from "./__builders__/selling.builder";
 
 const ANY_CALL = /./;
+const AUCTION_CALL = /(\/bid|user\/auctions)$/;
 const MARK_SENT = /\/sent$/;
 const AUCTIONS = 10;
+const MANY_AUCTIONS = 80;
 const FREE = { total: 10_000, reserved: 0 };
 
 let world: LiveWorld;
 
+const loseDuringTheLimit = async (maxCents: number, runsForMs = 5 * MINUTE) => {
+    await world.wants(MARKET_NAME, maxCents);
+    world.market.auctions.list(skinLot({ endsAt: Date.now() + runsForMs }));
+    await world.pass(SECOND);
+    world.market.requests.spendTheLimit();
+    world.market.auctions.rivalBids(LOT_ID);
+    await world.pass(SECOND);
+};
 const callsWhileBlocked = async (call = ANY_CALL): Promise<number> => {
     const before = world.http.bodiesOf(call).length;
     await world.pass(45 * SECOND);
@@ -50,7 +60,78 @@ describe("CSGOEmpire request limit", () => {
         expect(await callsWhileBlocked()).toBe(0);
     });
 
-    it.failing("Should answer after the limit a rival who bid during it, while the auction still runs", async () => {
+    it("Should make its first bid after the limit refused it, while the auction still runs", async () => {
+        await world.wants(MARKET_NAME, 1_200);
+        world.market.requests.spendTheLimit();
+        world.market.auctions.list(skinLot({ endsAt: Date.now() + 5 * MINUTE }));
+        await world.pass(2 * MINUTE);
+
+        expect(world.bidsOn(LOT_ID)).toEqual([1_000, 1_000]);
+        expect((await world.coins()).reserved).toBe(1_000);
+    });
+
+    it("Should answer the last price once when rivals kept bidding during the limit", async () => {
+        await loseDuringTheLimit(1_200);
+        world.market.auctions.rivalBids(LOT_ID);
+        await world.pass(20 * SECOND);
+        world.market.auctions.rivalBids(LOT_ID);
+        await world.pass(2 * MINUTE);
+
+        expect(world.bidsOn(LOT_ID)).toEqual([1_000, 1_020, 1_040]);
+        expect((await world.coins()).reserved).toBe(1_040);
+    });
+
+    it("Should leave after the limit when rivals went above the max price during it", async () => {
+        await loseDuringTheLimit(1_030);
+        world.market.auctions.rivalBids(LOT_ID, 1_100);
+        await world.pass(2 * MINUTE);
+
+        expect(world.bidsOn(LOT_ID)).toEqual([1_000, 1_020]);
+        expect(world.events("auction.left")).toHaveLength(1);
+        expect(await world.coins()).toEqual(FREE);
+    });
+
+    it("Should ask nothing about an auction that ended during the limit", async () => {
+        await loseDuringTheLimit(1_200, 30 * SECOND);
+        const before = world.http.bodiesOf(AUCTION_CALL).length;
+        await world.pass(2 * MINUTE);
+
+        expect(world.http.bodiesOf(AUCTION_CALL)).toHaveLength(before);
+        expect(await world.coins()).toEqual(FREE);
+    });
+
+    it("Should not try a refused bid again while the limit lasts", async () => {
+        await loseDuringTheLimit(1_200);
+
+        expect(await callsWhileBlocked(AUCTION_CALL)).toBe(0);
+    });
+
+    it("Should bid on every refused auction after the limit without reaching it again", async () => {
+        await world.wants(MARKET_NAME, 1_200);
+        world.market.requests.spendTheLimit();
+        const lots = Array.from({ length: MANY_AUCTIONS }, (_, index) => LOT_ID + index);
+        const endsAt = Date.now() + 10 * MINUTE;
+        lots.forEach((depositId) => world.market.auctions.list(skinLot({ depositId, endsAt, priceCents: 100 })));
+        await world.pass(SECOND);
+        const refusals = world.market.requests.refusals;
+        await world.pass(4 * MINUTE);
+
+        expect(world.market.requests.refusals).toBe(refusals);
+        expect(lots.filter((id) => world.market.auctions.bidOf(id).bidderId !== ACCOUNT_ID)).toEqual([]);
+    });
+
+    it("Should give up after a few tries when the limit never ends", async () => {
+        await world.wants(MARKET_NAME, 1_200);
+        world.market.failures.failFor(HOUR, AUCTION_CALL, rateLimited());
+        world.market.auctions.list(skinLot({ endsAt: Date.now() + HOUR }));
+        await world.pass(20 * MINUTE);
+
+        expect(world.bidsOn(LOT_ID)).toEqual([1_000]);
+        expect(world.events("bid.postponed")).toHaveLength(2);
+        expect(await world.coins()).toEqual(FREE);
+    });
+
+    it("Should answer after the limit a rival who bid during it, while the auction still runs", async () => {
         await world.wants(MARKET_NAME, 1_200);
         world.market.auctions.list(skinLot({ endsAt: Date.now() + 5 * MINUTE }));
         await world.pass(SECOND);

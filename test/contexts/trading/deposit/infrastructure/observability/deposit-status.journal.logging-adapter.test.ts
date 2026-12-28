@@ -12,7 +12,7 @@ import { REPORTED_AT, statusChange } from "../../application/track-deposit-updat
 const OTHER_DEPOSIT_ID = 292732111;
 const SECOND_MS = 1000;
 const MARKET_NAME = "AK-47 | Redline (Field-Tested)";
-const WINDOW_ENDS_AT = Date.parse("2026-12-09T15:10:00Z");
+const WINDOW_ENDS_AT = Date.parse("2026-10-30T10:47:49Z");
 const SENDING = 3;
 const SENT = 5;
 const REVERSIBLE = 13;
@@ -48,8 +48,8 @@ describe("DepositStatusJournalLoggingAdapter", () => {
                     status: REVERSIBLE,
                     statusMessage: "Completed But Reversible",
                     previousStatus: null,
-                    reversalWindowEndsAt: "2026-12-09T15:10:00.000Z",
-                    reportedAt: "2026-12-02T14:46:24.000Z",
+                    reversalWindowEndsAt: "2026-10-30T10:47:49.000Z",
+                    reportedAt: "2026-10-23T10:24:13.000Z",
                     source: "live",
                 },
             },

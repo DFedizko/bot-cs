@@ -21,7 +21,7 @@ const EUR_BALANCE_CENTS = 56_176;
 const withAccount = () =>
     container
         .get(ACCOUNT_REPOSITORY)
-        .save(Account.sync({ id: ACCOUNT_ID, name: "Empire main", totalAmount: BALANCE_CENTS }));
+        .save(Account.sync({ id: ACCOUNT_ID, name: "Sample main", totalAmount: BALANCE_CENTS }));
 
 let container: Container;
 

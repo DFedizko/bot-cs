@@ -22,7 +22,7 @@ import {
 import { givenDelivery, steamSession } from "../__builders__/delivery-scenario.builder";
 
 const OTHER_TRADE_ID = TRADE_ID + 1;
-const THIRD_ASSET_ID = "34511548800";
+const THIRD_ASSET_ID = "90000000108";
 
 const exactOffer = () => steamTradeOffer({ itemsToReceive: [steamCaseItem()] });
 const copyOffer = (assetid = OTHER_ASSET_ID) =>

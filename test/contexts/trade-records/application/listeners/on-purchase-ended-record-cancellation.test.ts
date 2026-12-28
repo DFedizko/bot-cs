@@ -13,8 +13,8 @@ const BOUGHT_AT = 1_797_700_000_000;
 const ENDED_AT = 1_797_703_600_000;
 const ACCOUNT_AND_ITEM = {
     accountId: 1,
-    purchaseId: 31400512,
-    depositId: 371099764,
+    purchaseId: 90000005,
+    depositId: 900000007,
     marketHashName: "AWP | Asiimov (Field-Tested)",
     recommendedCents: 540,
     wearFloat: 0.2,

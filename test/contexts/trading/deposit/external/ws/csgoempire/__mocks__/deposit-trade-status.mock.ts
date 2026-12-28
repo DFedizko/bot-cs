@@ -24,8 +24,8 @@ export const PROTECTION_END_AT = SENT_AT + 604_216;
 const WITHDRAWAL_ID = 221232898;
 
 const depositData = (overrides: Partial<DepositTradeStatusData> = {}): DepositTradeStatusData => ({
-    created_at: "2025-02-24 13:39:59",
-    updated_at: "2025-02-24 13:43:44",
+    created_at: "2025-02-24 10:00:00",
+    updated_at: "2025-02-24 10:05:00",
     id: DEPOSIT_ID,
     item_id: DEPOSIT_ITEM_ID,
     item: { market_name: DEPOSIT_MARKET_NAME, market_value: 4.99, asset_id: DEPOSIT_ASSET_ID },
@@ -81,7 +81,7 @@ export const acceptedUpdate = () =>
             partial_payment: {
                 amount_coins: 1,
                 paid_at: null,
-                blocked_at: "2025-02-24 13:46:24",
+                blocked_at: "2025-02-24 10:10:00",
                 unblocked_at: null,
                 unblocked_amount_coins: null,
                 refunded_at: null,

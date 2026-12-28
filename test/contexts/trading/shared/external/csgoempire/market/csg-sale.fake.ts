@@ -1,4 +1,4 @@
-// Statuses 2, 4, 3, none, 5 and 13: shapes and timings of a real deposit, 2026-12-02. The other statuses follow
+// Statuses 2, 4, 3, none, 5 and 13: shapes and timings of a real deposit. The other statuses follow
 // https://docs.csgoempire.com/reference/get-active-trades.md, checked 2026-12-25; no real message shows their fields.
 import type { DepositTradeStatusData } from "@/contexts/trading/deposit/infrastructure/ws/csgoempire/deposit-trade-status";
 import type { ActiveDeposit } from "@/contexts/trading/deposit/infrastructure/http/csgoempire/get-active-trades";

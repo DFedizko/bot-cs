@@ -23,7 +23,7 @@ const SESSION_METADATA = {
         registration_ip: SENTINEL,
         extra_cred: { value: SENTINEL },
         session: { id: SENTINEL },
-        steam_trade_url: `https://steamcommunity.com/tradeoffer/new/?partner=1&token=${SENTINEL}`,
+        steam_trade_url: `https://steamcommunity.com/tradeoffer/new/?partner=4000000001&token=${SENTINEL}`,
     },
 };
 const NETWORK_CODE = "ECONNRESET";

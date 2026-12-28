@@ -1,5 +1,5 @@
 // Docs: https://docs.csgoempire.com/reference/transaction-history.md and get-trade.md, checked 2026-12-09;
-// shapes completed from the account's real read-only responses of that day.
+// shapes completed from real read-only responses.
 import type { CsgTradeHistoryHttp } from "@/contexts/trade-records/infrastructure/http/csgoempire/csg-trade-history.http";
 import type { GetTrade, Trade } from "@/contexts/trade-records/infrastructure/http/csgoempire/get-trade";
 import type {

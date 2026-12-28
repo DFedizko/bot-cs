@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { chooseCurrency } from "./__steps__/choose-currency";
 import { openAddDialog } from "./__steps__/open-add-dialog";
 
-const WANTED_ITEMS_PATH = "/accounts/6528461/wanted-items";
+const WANTED_ITEMS_PATH = "/accounts/9000003/wanted-items";
 const VANILLA_KARAMBIT = "★ Karambit";
 const US_DOLLARS = "US dollars ($)";
 

@@ -4,7 +4,7 @@ import { SteamTradeError } from "@/contexts/delivery/infrastructure/steam/errors
 import { SteamSessionsFakeAdapter } from "./steam-sessions.fake-adapter";
 import { STEAM_ACCESS_TOKEN, TRACKED_STEAM_ID } from "../http/csgoempire/__mocks__/trade-tracking.mock";
 
-const OTHER_STEAM_ID = "76561198000000001";
+const OTHER_STEAM_ID = "76561195000000030";
 const login: SteamLogin = {
     accountName: "seller",
     password: "password",

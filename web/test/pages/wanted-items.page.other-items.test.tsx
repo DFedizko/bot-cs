@@ -17,7 +17,7 @@ const DARRYL = "Bloody Darryl The Strapped | The Professionals";
 const WEARS_GROUP = { name: "Wears" };
 const WEAR_PILL = /Factory New|Minimal Wear|Field-Tested|Well-Worn|Battle-Scarred/;
 
-const ACCOUNT_ID = "6528461";
+const ACCOUNT_ID = "9000003";
 const WANTED_KEY = mockWantedItemBuilder({
     name: CASE_KEY,
     catalog: {

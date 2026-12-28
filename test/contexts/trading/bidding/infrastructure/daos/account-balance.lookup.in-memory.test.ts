@@ -3,7 +3,7 @@ import { testContainer } from "@/__builders__/test-container.builder";
 import { Account } from "@/contexts/trading/bidding/domain/account/account";
 import { ACCOUNT_BALANCE_LOOKUP, ACCOUNT_REPOSITORY } from "@/contexts/trading/bidding/external/di/bidding.identifiers";
 
-const MAIN = { id: 6528461, name: "Empire main", totalAmount: 1248036, reservations: { 288767047: 17149 } };
+const MAIN = { id: 9000003, name: "Sample main", totalAmount: 1248036, reservations: { 288767047: 17149 } };
 const UNKNOWN_ACCOUNT_ID = 404;
 
 let container: Container;

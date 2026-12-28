@@ -5,11 +5,11 @@ import type { SaleOfferAcceptedPayload } from "@/contexts/shared-kernel/events/s
 export const itemSoldPayload = (): ItemSoldPayload => ({
     accountId: 1234567,
     depositId: 987654,
-    assetId: "36201592717",
+    assetId: "90000000105",
     appId: 730,
     marketHashName: "AK-47 | Redline (Field-Tested)",
-    buyerSteamId: "76561198000000001",
-    tradeUrl: "https://steamcommunity.com/tradeoffer/new/?partner=39734273&token=abcd1234",
+    buyerSteamId: "76561201960265730",
+    tradeUrl: "https://steamcommunity.com/tradeoffer/new/?partner=4000000002&token=abcd1234",
     deadline: "2026-11-26T12:30:00.000Z",
     reportedAt: null,
 });

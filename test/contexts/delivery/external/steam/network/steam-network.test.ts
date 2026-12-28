@@ -10,7 +10,7 @@ import {
     steamOfferUnavailable,
 } from "./__mocks__/steam-errors.mock";
 
-const US = "76561198000000042";
+const US = "76561195000000042";
 const IDENTITY_SECRET = "aWRlbnRpdHk=";
 
 let steam: SteamNetworkFake;

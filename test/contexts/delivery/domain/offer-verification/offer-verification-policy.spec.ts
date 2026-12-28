@@ -12,7 +12,7 @@ import {
 } from "../__builders__/received-offer.builder";
 
 const OTHER_APP_ID = 440;
-const THIRD_ASSET_ID = "34511548800";
+const THIRD_ASSET_ID = "90000000108";
 const OTHER_CASE_NAME = "Kilowatt Case";
 
 const otherSkin: OfferItem = { ...expectedOfferItem, assetId: OTHER_ASSET_ID };

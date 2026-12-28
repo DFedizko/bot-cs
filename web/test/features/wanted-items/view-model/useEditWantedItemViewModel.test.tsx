@@ -6,7 +6,7 @@ import { useEditWantedItemStore } from "@/features/wanted-items/view-model/adapt
 import { useEditWantedItemViewModel } from "@/features/wanted-items/view-model/useEditWantedItemViewModel";
 import { wantedItemBuilder } from "../__builders__/wanted-item.builder";
 
-const ACCOUNT_ID = "6528461";
+const ACCOUNT_ID = "9000003";
 
 describe("useEditWantedItemViewModel", () => {
     it("Should stop editing when it leaves the page", () => {

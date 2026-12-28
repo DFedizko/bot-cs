@@ -1,5 +1,5 @@
 // Docs: https://docs.csgoempire.com/reference/create-deposit.md, update-deposit-price.md, cancel-deposit.md,
-// sell-now.md and mark-as-sent.md, checked 2026-12-25. Timings between statuses: a real deposit, 2026-12-02.
+// sell-now.md and mark-as-sent.md, checked 2026-12-25. Timings between statuses: a real deposit.
 import type { CreateDeposit } from "@/contexts/trading/deposit/infrastructure/http/csgoempire/create-deposit";
 import type { SellDepositNow } from "@/contexts/trading/deposit/infrastructure/http/csgoempire/sell-deposit-now";
 import type { ActiveDeposit } from "@/contexts/trading/deposit/infrastructure/http/csgoempire/get-active-trades";

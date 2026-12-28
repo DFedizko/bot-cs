@@ -31,13 +31,13 @@ const OPEN_PURCHASE_ID = 2;
 const withAccount = () =>
     container
         .get(ACCOUNT_REPOSITORY)
-        .save(Account.sync({ id: ACCOUNT_ID, name: "Empire main", totalAmount: BALANCE_CENTS }));
+        .save(Account.sync({ id: ACCOUNT_ID, name: "Sample main", totalAmount: BALANCE_CENTS }));
 
 const withPendingWithdrawal = () =>
     container.get(ACCOUNT_REPOSITORY).save(
         Account.sync({
             id: ACCOUNT_ID,
-            name: "Empire main",
+            name: "Sample main",
             totalAmount: BALANCE_CENTS + OPEN_COST,
             reservations: { [OPEN_PURCHASE_ID]: OPEN_COST },
         }),

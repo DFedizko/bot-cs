@@ -6,11 +6,11 @@ import { UserCurrency } from "@/contexts/shared-kernel/domain/user-currency";
 import { ACCOUNTS_DAO, LIST_ACCOUNTS_HANDLER } from "@/contexts/trading/bidding/external/di/bidding.identifiers";
 
 const ACCOUNTS = {
-    items: [{ id: "6528461", name: "Empire main", balance: { total: 1248036, reserved: 17149, available: 1230887 } }],
+    items: [{ id: "9000003", name: "Sample main", balance: { total: 1248036, reserved: 17149, available: 1230887 } }],
 };
 
 const IN_DOLLARS = {
-    items: [{ id: "6528461", name: "Empire main", balance: { total: 766645, reserved: 10534, available: 756110 } }],
+    items: [{ id: "9000003", name: "Sample main", balance: { total: 766645, reserved: 10534, available: 756110 } }],
     currency: UserCurrency.USD,
 };
 

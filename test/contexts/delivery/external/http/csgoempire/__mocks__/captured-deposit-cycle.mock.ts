@@ -3,12 +3,12 @@ import { tradeDeposit } from "./trade-deposit.mock";
 
 type CapturedDeposit = Partial<GetActiveTradesDeposit> & Pick<GetActiveTradesDeposit, "id" | "metadata">;
 
-export const CAPTURED_DEPOSIT_ID = 370209840;
-export const CAPTURED_ASSET_ID = "43610773102";
-export const CAPTURED_BUYER_STEAM_ID = "76561199863798041";
-export const CAPTURED_TRADE_URL = "https://steamcommunity.com/tradeoffer/new/?partner=1903532313&token=REDACTED";
-export const CAPTURED_EXPIRES_AT = 1796265659;
-const CAPTURED_TRADE_OFFER_ID = 31315184;
+export const CAPTURED_DEPOSIT_ID = 900000001;
+export const CAPTURED_ASSET_ID = "90000000101";
+export const CAPTURED_BUYER_STEAM_ID = "76561201960265729";
+export const CAPTURED_TRADE_URL = "https://steamcommunity.com/tradeoffer/new/?partner=4000000001&token=REDACTED";
+export const CAPTURED_EXPIRES_AT = 1792793928;
+const CAPTURED_TRADE_OFFER_ID = 90000001;
 
 const capturedItem = () => ({
     ...tradeDeposit().item,
@@ -23,7 +23,7 @@ const fromCapture = (captured: CapturedDeposit): GetActiveTradesDeposit => ({
     status_message: undefined,
     tradeoffer_id: undefined,
     total_value: 326,
-    item_id: 4373098250,
+    item_id: 9000000001,
     item: capturedItem(),
     ...captured,
 });
@@ -56,11 +56,11 @@ export const capturedSendingDeposit = () =>
             trade_url: CAPTURED_TRADE_URL,
             partner: {
                 steam_id: CAPTURED_BUYER_STEAM_ID,
-                steam_name: "3",
-                avatar: "https://avatars.steamstatic.com/fd928a00cf1ded6487bc1b3b8e28f3fe62186e63.jpg",
-                avatar_full: "https://avatars.steamstatic.com/fd928a00cf1ded6487bc1b3b8e28f3fe62186e63_full.jpg",
-                profile_url: `https://steamcommunity.com/profiles/${CAPTURED_BUYER_STEAM_ID}/`,
-                timecreated: 1749137757,
+                steam_name: "B",
+                avatar: "https://example.com/avatar.jpg",
+                avatar_full: "https://example.com/avatar_full.jpg",
+                profile_url: `https://example.com/profiles/${CAPTURED_BUYER_STEAM_ID}/`,
+                timecreated: 1700000000,
                 steam_level: 6,
             },
         },
@@ -70,7 +70,7 @@ export const capturedSellerClickedSend = () =>
     fromCapture({
         id: CAPTURED_DEPOSIT_ID,
         tradeoffer_id: CAPTURED_TRADE_OFFER_ID,
-        metadata: { seller_clicked_send_at: 1796222624 },
+        metadata: { seller_clicked_send_at: 1792750893 },
     });
 
 export const capturedSentDeposit = () =>
@@ -79,7 +79,7 @@ export const capturedSentDeposit = () =>
         status: 5,
         status_message: "Sent",
         tradeoffer_id: CAPTURED_TRADE_OFFER_ID,
-        metadata: { item_validation: { validItemDetected: true, validatedAt: 1796222675 }, expires_at: 1796265875 },
+        metadata: { item_validation: { validItemDetected: true, validatedAt: 1792750944 }, expires_at: 1792794144 },
     });
 
 export const capturedCompletedDeposit = () =>
@@ -90,7 +90,7 @@ export const capturedCompletedDeposit = () =>
         tradeoffer_id: CAPTURED_TRADE_OFFER_ID,
         metadata: {
             verified_as_accepted_by_automation: true,
-            completed_but_reversible_at: 1796222784,
-            trade_protection_end_at: 1796829000,
+            completed_but_reversible_at: 1792751053,
+            trade_protection_end_at: 1793357269,
         },
     });

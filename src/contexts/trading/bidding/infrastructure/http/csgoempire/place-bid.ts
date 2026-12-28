@@ -9,7 +9,7 @@ export namespace PlaceBid {
         auction_data: PlaceBidAuctionData;
         invoice: PlaceBidInvoice;
     }
-    export type ErrorResponse = Record<string, never> | PlaceBidAlreadyPlaced;
+    export type ErrorResponse = Record<string, never> | PlaceBidAlreadyPlaced | PlaceBidLockTimeout;
 }
 
 export interface PlaceBidAlreadyPlaced {
@@ -17,6 +17,12 @@ export interface PlaceBidAlreadyPlaced {
     message: string;
     message_localized: { key: "auction.offer_already_placed" };
     data: { error_key: "bid_already_placed"; next_bid: number };
+}
+
+export interface PlaceBidLockTimeout {
+    success: false;
+    message: string;
+    message_localized: { key: "lock_timeout_exception" };
 }
 
 interface PlaceBidAuctionData {

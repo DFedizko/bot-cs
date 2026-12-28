@@ -1,5 +1,6 @@
 import { DELIVERY_LOG_EVENTS } from "../../application/delivery.log-events";
 import type { Logger } from "@/packages/application/logger";
+import type { PurchaseOutcome } from "@/contexts/shared-kernel/events/purchase-outcome";
 import type { CsgTradesGateway, TradeStatusDTO } from "../../application/csg-trades.gateway";
 
 const MARK_RECEIVED = "mark_received";
@@ -21,5 +22,9 @@ export class CsgTradesGatewayDryRunAdapter implements CsgTradesGateway {
 
     getTradeStatus(tradeId: number): Promise<TradeStatusDTO> {
         return this.gateway.getTradeStatus(tradeId);
+    }
+
+    findOutcome(tradeId: number): Promise<PurchaseOutcome | undefined> {
+        return this.gateway.findOutcome(tradeId);
     }
 }

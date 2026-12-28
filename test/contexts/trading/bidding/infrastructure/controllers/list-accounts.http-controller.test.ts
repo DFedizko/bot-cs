@@ -11,7 +11,7 @@ import { startWantedItemsApi } from "./__builders__/wanted-items-api.builder";
 
 const GET = "GET";
 const ACCOUNTS_PATH = "/accounts";
-const MAIN = { id: 6528461, name: "Empire main", totalAmount: 1248036, reservations: { 288767047: 17149 } };
+const MAIN = { id: 9000003, name: "Sample main", totalAmount: 1248036, reservations: { 288767047: 17149 } };
 
 let container: Container;
 
@@ -35,8 +35,8 @@ describe("ListAccountsHttpController", () => {
             body: {
                 items: [
                     {
-                        id: "6528461",
-                        name: "Empire main",
+                        id: "9000003",
+                        name: "Sample main",
                         balance: { total: 1248036, reserved: 17149, available: 1230887 },
                     },
                 ],

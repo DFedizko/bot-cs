@@ -9,7 +9,7 @@ import { STEAM_ACCESS_TOKEN } from "../../external/http/csgoempire/__mocks__/tra
 import { HOUR_MS, givenTracking, renewalTimer } from "./__builders__/tracking-scenario.builder";
 
 const NO_TOKEN = { has_access_token: false, access_token_expires_at: null };
-const OTHER_STEAM_ID = "76561198000000001";
+const OTHER_STEAM_ID = "76561195000000030";
 const FIRST_RETRY_MS = 60_000;
 const SHORT_LIVED_MS = HOUR_MS;
 const FAILURES_BEFORE_ALERT = 3;

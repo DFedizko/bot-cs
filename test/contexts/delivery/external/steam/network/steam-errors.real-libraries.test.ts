@@ -25,7 +25,7 @@ type SteamFailure = Error & { eresult?: number; cause?: string };
 const RealOffer = createRequire(import.meta.url)("steam-tradeoffer-manager/lib/classes/TradeOffer.js");
 const OFFER_ID = "6900000001";
 const NO_NETWORK_TIME_OFFSET = 0;
-const PARTNER = new SteamID("76561198006409530");
+const PARTNER = new SteamID("76561195000000077");
 
 const realOffer = ({ status, body }: HttpAnswer, state: number = STEAM_OFFER_STATE.ACTIVE) => {
     const answer = (_url: string, _options: object, callback: AnswerCallback) =>

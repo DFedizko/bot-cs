@@ -76,7 +76,7 @@ describe("WantedItemsPage edit", () => {
             expect(patches).toEqual([
                 {
                     method: "PATCH",
-                    path: `/accounts/6528461/wanted-items/${NEWEST_ITEM}`,
+                    path: `/accounts/9000003/wanted-items/${NEWEST_ITEM}`,
                     body: { maxFor: { type: "percentage", value: -5 } },
                 },
             ]);

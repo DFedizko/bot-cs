@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-const WANTED_ITEMS_PATH = "/accounts/6528461/wanted-items";
+const WANTED_ITEMS_PATH = "/accounts/9000003/wanted-items";
 const KARAMBIT = "★ Karambit | Doppler (Factory New)";
 
 test("Should open the trades from the sidebar, search a skin and sort by return", async ({ page }) => {

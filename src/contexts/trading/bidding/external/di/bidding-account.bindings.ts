@@ -9,7 +9,8 @@ import {
     EVENT_LISTENER,
     LOGGER,
 } from "@/packages/external/di/packages.identifiers";
-import { SOCKET_METADATA_HTTP } from "@/contexts/trading/shared/external/di/trading-shared.identifiers";
+import { CSG_WS_CLIENT, SOCKET_METADATA_HTTP } from "@/contexts/trading/shared/external/di/trading-shared.identifiers";
+import type { CsgWsClient } from "@/contexts/trading/shared/infrastructure/csgoempire/csg.ws-client";
 import type { SocketMetadataHttp } from "@/contexts/trading/shared/infrastructure/csgoempire/http/socket-metadata.http";
 import type { CommandBus } from "@/packages/application/command-bus";
 import type { Logger } from "@/packages/application/logger";
@@ -71,9 +72,9 @@ const bindSynchronization = ({ bind }: ContainerModuleLoadOptions): void => {
         .inSingletonScope();
     bind(ACCOUNT_SYNC_STARTUP)
         .toResolvedValue(
-            (dispatcher: CommandDispatcher, timer: Timer, env: AppEnv) =>
-                new AccountSyncStartup(dispatcher, timer, env.ACCOUNT_SYNC_INTERVAL_SECONDS),
-            [COMMAND_DISPATCHER, BIDDING_TIMER, ENV],
+            (dispatcher: CommandDispatcher, timer: Timer, wsClient: CsgWsClient, env: AppEnv) =>
+                new AccountSyncStartup(dispatcher, timer, wsClient, env.ACCOUNT_SYNC_INTERVAL_SECONDS),
+            [COMMAND_DISPATCHER, BIDDING_TIMER, CSG_WS_CLIENT, ENV],
         )
         .inSingletonScope();
 };

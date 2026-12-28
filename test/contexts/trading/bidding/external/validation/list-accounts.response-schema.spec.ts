@@ -11,7 +11,7 @@ describe("listAccountsResponseSchema", () => {
     });
 
     it("Should document two accounts", () => {
-        expect(ACCOUNTS_LIST.items.map(({ name }) => name)).toEqual(["Empire main", "Empire alt"]);
+        expect(ACCOUNTS_LIST.items.map(({ name }) => name)).toEqual(["Sample main", "Sample alt"]);
     });
 
     it("Should reject an id that is not in plain digits", () => {

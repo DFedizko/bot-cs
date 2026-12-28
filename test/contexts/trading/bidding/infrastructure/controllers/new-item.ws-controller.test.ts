@@ -16,6 +16,8 @@ import { NEW_ITEM_CONTROLLER } from "@/contexts/trading/bidding/external/di/bidd
 const FAILURE = "auction already ended";
 const [FAILING_ITEM] = newItem;
 
+const MS_PER_SECOND = 1000;
+
 let container: Container;
 let httpServer: HttpServer;
 let wsServer: WsServer;
@@ -51,6 +53,7 @@ describe("NewItemWsController", () => {
                 referencePrice: command.referencePrice,
                 aboveRecommendedPercentage: command.aboveRecommendedPercentage,
                 inAuction: command.inAuction,
+                endsAt: command.endsAt,
             }));
             expect(dispatchSpy).toHaveBeenCalledTimes(3);
             expect(commandPayloads).toEqual(
@@ -62,6 +65,7 @@ describe("NewItemWsController", () => {
                     referencePrice: item.suggested_price,
                     aboveRecommendedPercentage: item.above_recommended_price.toString(),
                     inAuction: !!item.auction_ends_at,
+                    endsAt: item.auction_ends_at ? item.auction_ends_at * MS_PER_SECOND : undefined,
                 })),
             );
             done();

@@ -6,7 +6,7 @@ import { ACCOUNT_ID, TRADE_ID, TRADE_OFFER_ID } from "@/contexts/delivery/domain
 import { OFFER_ID } from "@/contexts/delivery/domain/__builders__/received-offer.builder";
 import { OTHER_OFFER_ID } from "../../external/steam/__mocks__/steam-trade-offer.mock";
 
-export const SECOND_SCAM_OFFER_ID = "6745124001";
+export const SECOND_SCAM_OFFER_ID = "9000000023";
 
 const identity = { tradeId: TRADE_ID, tradeOfferId: TRADE_OFFER_ID, accountId: ACCOUNT_ID };
 

@@ -81,6 +81,7 @@ describe("EvaluateItemCommandHandler", () => {
         expect(event.name).toBe(ItemApprovedInAuctionEvent.EVENT_NAME);
         expect(event.payload.value).toBe(command.price);
         expect(event.payload.maxPrice).toBe(3647);
+        expect(event.payload.endsAt).toBe(command.endsAt);
     });
     it("Should evaluate and approve a item out of the auction within its max for", async () => {
         const wantedItemRepo = container.get(WANTED_ITEM_REPOSITORY);

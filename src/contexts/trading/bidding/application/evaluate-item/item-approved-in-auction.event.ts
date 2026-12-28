@@ -5,6 +5,7 @@ type Payload = {
     accountId: number;
     value: number;
     maxPrice: number;
+    endsAt?: number;
 };
 
 export class ItemApprovedInAuctionEvent extends ApplicationEvent<Payload> {

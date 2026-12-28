@@ -4,7 +4,7 @@ import { sentOffer, soldItem, UNRELATED_ASSET_ID } from "../__builders__/sent-of
 import { sale } from "../__builders__/sale.builder";
 
 const OTHER_APP_ID = 440;
-const STEAM_UPDATED_AT = Date.parse("2026-12-02T14:46:20.000Z");
+const STEAM_UPDATED_AT = Date.parse("2026-10-23T10:24:09.000Z");
 
 describe("SentOffer", () => {
     it("Should tell when Steam last updated it", () => {

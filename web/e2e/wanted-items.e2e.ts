@@ -4,7 +4,7 @@ import { openEditDialog } from "./__steps__/open-edit-dialog";
 import { searchCatalog } from "./__steps__/search-catalog";
 import { removeThroughBotApi } from "./__steps__/remove-through-bot-api";
 
-const ACCOUNT_ID = "6528461";
+const ACCOUNT_ID = "9000003";
 const WANTED_ITEMS_PATH = `/accounts/${ACCOUNT_ID}/wanted-items`;
 const ITEM = "AWP | Asiimov (Factory New)";
 const VANILLA_KARAMBIT = "★ Karambit";

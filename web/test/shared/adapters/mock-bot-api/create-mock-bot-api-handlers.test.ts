@@ -4,13 +4,13 @@ import { mockBotApiMock } from "@/__mocks__/mock-bot-api.mock";
 import { mswServer } from "@/__setup__/msw-server";
 import { mockWantedItemBuilder } from "./__builders__/mock-wanted-item.builder";
 
-const WANTED_ITEMS_URL = `${TEST_BOT_API_URL}/accounts/6528461/wanted-items`;
+const WANTED_ITEMS_URL = `${TEST_BOT_API_URL}/accounts/9000003/wanted-items`;
 const WANTED_NAME = "AWP | Asiimov (Factory New)";
 const UNKNOWN_NAME = "AWP | Dragon Lore (Factory New)";
 const KARAMBIT = "★ Karambit";
 const ACCOUNT = {
-    id: "6528461",
-    name: "Empire main",
+    id: "9000003",
+    name: "Sample main",
     balance: { total: 1248036, reserved: 17149, available: 1230887 },
 };
 const NO_CHANGES = {

@@ -23,7 +23,7 @@ import {
 } from "@/contexts/trading/bidding/external/http/csgoempire/csgoempire-trade.http.fake-adapter";
 import { activeTrades } from "@/contexts/trading/bidding/external/http/csgoempire/__mocks__/active-trades.mock";
 
-const ACCOUNT_ID = 404220;
+const ACCOUNT_ID = 900004;
 const ACCOUNT_NAME = "John Doe";
 const ITEM_ID = 288767047;
 const BALANCE = 10_000;

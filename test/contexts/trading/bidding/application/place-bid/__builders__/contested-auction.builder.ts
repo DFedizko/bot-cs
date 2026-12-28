@@ -21,7 +21,7 @@ import {
 type Contest = PlaceBidScenario & { balance?: number };
 type Meanwhile = () => Promise<void>;
 
-export const ACCOUNT_ID = 404220;
+export const ACCOUNT_ID = 900004;
 export const RIVAL_ID = 777;
 export const AUCTION_ID = 11204;
 export const BALANCE = 5000;
