@@ -35,6 +35,7 @@ export type Callback = (req: HttpRequest) => HttpResponse | Promise<HttpResponse
 export type HttpRouteOptions = {
     input?: Validator<unknown>;
     doc?: HttpRouteDoc;
+    open?: boolean;
 };
 
 export interface HttpServer {

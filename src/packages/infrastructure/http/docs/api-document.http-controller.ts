@@ -9,7 +9,7 @@ export class ApiDocumentHttpController implements HttpController {
         httpServer: HttpServer,
         private readonly apiDocument: ApiDocument,
     ) {
-        httpServer.get(ApiDocumentHttpController.PATH, () => this.handle());
+        httpServer.get(ApiDocumentHttpController.PATH, () => this.handle(), { open: true });
     }
 
     async handle(): Promise<HttpResponse> {

@@ -7,6 +7,7 @@ import { DeliveryTrackingModule } from "@/contexts/delivery/external/di/delivery
 import { DepositModule } from "@/contexts/trading/deposit/external/di/deposit.module";
 import { CatalogModule } from "@/contexts/catalog/external/di/catalog.module";
 import { TradeRecordsModule } from "@/contexts/trade-records/external/di/trade-records.module";
+import { AuthModule } from "@/packages/external/auth/auth.module";
 import { DatabaseModule } from "@/packages/external/database/database.module";
 import { ENVIRONMENT_MODULES } from "./environment-modules";
 import { HTTP_MODULES } from "./http-modules";
@@ -18,6 +19,7 @@ export class RootContainer extends Container {
         this.load(
             new PackagesModule(env, LOG_CORRELATION),
             new DatabaseModule(),
+            new AuthModule(),
             new TradingSharedModule(),
             new BiddingModule(),
             ...HTTP_MODULES(),

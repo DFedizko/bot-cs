@@ -1,3 +1,4 @@
+import { AUTH_ENV } from "@/__builders__/auth-env.builder";
 import type { Container } from "inversify";
 import { RootContainer } from "@/composition-root/root-container";
 import { DATABASE_MIGRATOR } from "@/packages/external/database/database.identifiers";
@@ -32,6 +33,7 @@ const migrated = (container: Container): Container => {
 export const testContainer = (
     nodeEnv: AppEnv["NODE_ENV"] = REAL_GATEWAYS_ENV,
     bindExternals: (container: Container) => Container = fakeExternals,
+    settings: Partial<AppEnv> = {},
 ): Container =>
     migrated(
         bindExternals(
@@ -40,7 +42,9 @@ export const testContainer = (
                 CSGOEMPIRE_API_KEY: API_KEY,
                 HTTP_PORT: ANY_FREE_PORT,
                 DATABASE_PATH: IN_MEMORY_DATABASE,
+                ...AUTH_ENV,
                 STEAM_ACCOUNTS,
+                ...settings,
             }),
         ),
     );

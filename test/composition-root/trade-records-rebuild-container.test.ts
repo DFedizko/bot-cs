@@ -1,3 +1,4 @@
+import { AUTH_ENV } from "@/__builders__/auth-env.builder";
 import { silentLogs } from "@/__builders__/silent-logs.builder";
 import type { Container } from "inversify";
 import { TradeRecordsRebuildContainer } from "@/composition-root/trade-records-rebuild-container";
@@ -13,6 +14,7 @@ const PRODUCTION_ENV: AppEnv = {
     CSGOEMPIRE_API_KEY: "api-key",
     HTTP_PORT: 0,
     DATABASE_PATH: ":memory:",
+    ...AUTH_ENV,
 };
 const MARKETPLACE_CONNECTIONS = [SOCKET_METADATA, CSG_WS_CLIENT];
 

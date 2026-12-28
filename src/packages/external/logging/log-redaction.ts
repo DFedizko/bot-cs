@@ -17,6 +17,8 @@ const SECRET_KEYS = new Set([
     "api_token",
     "csgoempire_api_key",
     "steam_accounts",
+    "auth_secret",
+    "google_oauth_client_secret",
     "authorization",
     "cookie",
     "set-cookie",

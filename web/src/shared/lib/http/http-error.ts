@@ -18,6 +18,7 @@ export class HttpError extends Error {
     static readonly INVALID_REQUEST = "INVALID_REQUEST";
     static readonly NETWORK_ERROR = "NETWORK_ERROR";
     static readonly UNEXPECTED_RESPONSE = "UNEXPECTED_RESPONSE";
+    static readonly UNAUTHENTICATED = 401;
 
     readonly status?: number;
     readonly code: string;

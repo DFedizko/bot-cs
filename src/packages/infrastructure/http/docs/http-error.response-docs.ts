@@ -17,6 +17,16 @@ const INTERNAL_ERROR: ErrorExample = {
     value: { code: "INTERNAL_SERVER_ERROR", message: "Internal server error" },
 };
 
+const SIGNED_OUT: ErrorExample = {
+    summary: "Nobody is signed in",
+    value: { code: "UNAUTHENTICATED", message: "Sign in to use the bot" },
+};
+
+const OTHER_SITE: ErrorExample = {
+    summary: "Another site sent the request",
+    value: { code: "UNTRUSTED_ORIGIN", message: "Only the app itself may send this request" },
+};
+
 export class HttpErrorResponseDocs {
     static badRequest(...validations: ErrorExample[]): ErrorResponseDoc {
         const description = "The input is invalid: the fields name each failing field, or the body is not JSON";
@@ -26,6 +36,16 @@ export class HttpErrorResponseDocs {
     static badQuery(...validations: ErrorExample[]): ErrorResponseDoc {
         const description = "The path or query params are invalid: the fields name each failing one";
         return HttpErrorResponseDocs.create(HttpStatus.BAD_REQUEST, description, validations);
+    }
+
+    static unauthenticated(): ErrorResponseDoc {
+        const description = "No valid session came with the request; sign in first";
+        return HttpErrorResponseDocs.create(HttpStatus.UNAUTHORIZED, description, [SIGNED_OUT]);
+    }
+
+    static untrustedOrigin(): ErrorResponseDoc {
+        const description = "The request came from a page of another site";
+        return HttpErrorResponseDocs.create(HttpStatus.FORBIDDEN, description, [OTHER_SITE]);
     }
 
     static notFound(...examples: ErrorExample[]): ErrorResponseDoc {
@@ -39,6 +59,11 @@ export class HttpErrorResponseDocs {
     static unprocessable(...examples: ErrorExample[]): ErrorResponseDoc {
         const description = "The input is well formed but breaks a domain rule";
         return HttpErrorResponseDocs.create(HttpStatus.UNPROCESSABLE_ENTITY, description, examples);
+    }
+
+    static tooManyRequests(...examples: ErrorExample[]): ErrorResponseDoc {
+        const description = "Too many requests in a short time; wait and try again";
+        return HttpErrorResponseDocs.create(HttpStatus.TOO_MANY_REQUESTS, description, examples);
     }
 
     static serviceUnavailable(...examples: ErrorExample[]): ErrorResponseDoc {

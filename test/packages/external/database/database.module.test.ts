@@ -1,3 +1,4 @@
+import { AUTH_ENV } from "@/__builders__/auth-env.builder";
 import { silentLogs } from "@/__builders__/silent-logs.builder";
 import { Container } from "inversify";
 import { PackagesModule } from "@/packages/external/di/packages.module";
@@ -33,6 +34,7 @@ describe("DatabaseModule", () => {
                 CSGOEMPIRE_API_KEY: API_KEY,
                 HTTP_PORT: ANY_FREE_PORT,
                 DATABASE_PATH: IN_MEMORY_DATABASE,
+                ...AUTH_ENV,
             }),
             new DatabaseModule(),
         );

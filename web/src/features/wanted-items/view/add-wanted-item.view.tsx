@@ -43,9 +43,7 @@ function AddWantedItemForm({ maxInput, ...viewModel }: AddWantedItemFormProps) {
         <form noValidate onSubmit={handleSubmit} className="flex min-w-0 flex-col">
             <WantedItemDialogHeader>
                 <WantedItemDialogTitle>Add wanted item</WantedItemDialogTitle>
-                <WantedItemDialogDescription>
-                    The bot will bid on this item in CSGOEmpire auctions.
-                </WantedItemDialogDescription>
+                <WantedItemDialogDescription>The bot will bid on this item in auctions.</WantedItemDialogDescription>
             </WantedItemDialogHeader>
             <WantedItemDialogBody>
                 {alreadyWanted && <AlreadyWantedNotice />}

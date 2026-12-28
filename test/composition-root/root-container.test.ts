@@ -1,3 +1,4 @@
+import { AUTH_ENV } from "@/__builders__/auth-env.builder";
 import type { AuctionGatewayLoggingDecorator } from "@/contexts/trading/bidding/infrastructure/gateways/auction.gateway.logging-decorator";
 import type { Container } from "inversify";
 import { RootContainer } from "@/composition-root/root-container";
@@ -13,7 +14,7 @@ import {
     HTTP_CONTROLLER,
     HTTP_SERVER,
 } from "@/packages/external/di/packages.identifiers";
-import { HttpServerRouteRecordingDecorator } from "@/packages/infrastructure/http/http-server.route-recording-decorator";
+import { HttpServerAuthenticationDecorator } from "@/packages/infrastructure/http/http-server.authentication-decorator";
 import { INIT_CSG_SESSION, SOCKET_METADATA } from "@/contexts/trading/shared/external/di/trading-shared.identifiers";
 import {
     ADD_WANTED_ITEM_CONTROLLER,
@@ -99,6 +100,7 @@ describe.each([...AUCTION_GATEWAYS])("RootContainer in $nodeEnv", ({ nodeEnv, ga
                 CSGOEMPIRE_API_KEY: API_KEY,
                 HTTP_PORT: ANY_FREE_PORT,
                 DATABASE_PATH: IN_MEMORY_DATABASE,
+                ...AUTH_ENV,
             }),
         );
     });
@@ -111,6 +113,7 @@ describe.each([...AUCTION_GATEWAYS])("RootContainer in $nodeEnv", ({ nodeEnv, ga
             CSGOEMPIRE_API_KEY: API_KEY,
             HTTP_PORT: ANY_FREE_PORT,
             DATABASE_PATH: IN_MEMORY_DATABASE,
+            ...AUTH_ENV,
         });
     });
 
@@ -120,10 +123,10 @@ describe.each([...AUCTION_GATEWAYS])("RootContainer in $nodeEnv", ({ nodeEnv, ga
         expect(commandBus).toBeInstanceOf(CommandBusLogContextDecorator);
     });
 
-    it("Should resolve the route-recording http server", async () => {
+    it("Should resolve the http server that closes its routes", async () => {
         const httpServer = await container.getAsync(HTTP_SERVER);
 
-        expect(httpServer).toBeInstanceOf(HttpServerRouteRecordingDecorator);
+        expect(httpServer).toBeInstanceOf(HttpServerAuthenticationDecorator);
     });
 
     it("Should resolve the socket metadata", async () => {
@@ -197,6 +200,7 @@ describe.each([...API_DOCS_SERVED])("RootContainer api docs in $nodeEnv", ({ nod
                 CSGOEMPIRE_API_KEY: API_KEY,
                 HTTP_PORT: ANY_FREE_PORT,
                 DATABASE_PATH: IN_MEMORY_DATABASE,
+                ...AUTH_ENV,
             }),
         );
 

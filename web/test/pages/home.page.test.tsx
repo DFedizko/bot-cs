@@ -21,7 +21,7 @@ describe("HomePage", () => {
 
         renderApp(HOME_PATH);
 
-        expect(await screen.findByText("The bot has no CSGOEmpire account yet")).toBeInTheDocument();
+        expect(await screen.findByText("The bot has no account yet")).toBeInTheDocument();
     });
 
     it("Should say when the accounts can't be loaded", async () => {

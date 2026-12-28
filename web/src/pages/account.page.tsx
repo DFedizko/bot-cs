@@ -1,5 +1,6 @@
 import { Outlet, useParams } from "@tanstack/react-router";
 import { AccountSwitcherScreen } from "@/features/accounts";
+import { SignOutScreen } from "@/features/auth";
 import { AddWantedItemScreen, CatalogSearchScreen, EditWantedItemScreen } from "@/features/wanted-items";
 import { AppContent } from "@/shared/ui/layouts/app-content";
 import { AppShellLayout } from "@/shared/ui/layouts/app-shell.layout";
@@ -15,7 +16,7 @@ export function AccountPage() {
             <AppSidebar>
                 <AppSidebarHeader />
                 <AppSidebarNavigation accountId={accountId} />
-                <AppSidebarFooter>
+                <AppSidebarFooter signOut={<SignOutScreen />}>
                     <AccountSwitcherScreen accountId={accountId} />
                 </AppSidebarFooter>
             </AppSidebar>

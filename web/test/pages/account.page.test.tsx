@@ -8,7 +8,7 @@ import { mswServer } from "@/__setup__/msw-server";
 
 const MAIN_PATH = "/accounts/9000003/wanted-items";
 const DISABLED_PAGES = ["Auctions", "Settings"];
-const NAV_ITEMS = ["Dashboard", "Wanted items", "Auctions", "Trades", "Settings"];
+const NAV_ITEMS = ["Dashboard", "Wanted items", "Auctions", "Trades", "Settings", "Sign out"];
 const NAV_LISTS = ["Bot", "App"];
 const ADD = { name: "Add wanted item" };
 const TOGGLE = { name: "Toggle sidebar" };
@@ -88,6 +88,7 @@ describe("AccountPage", () => {
         expect(screen.getByRole("button", TOGGLE)).toHaveAttribute("aria-expanded", "false");
         expect(NAV_ITEMS.every(isLabelHidden)).toBe(true);
         expect(screen.getByRole("link", { name: "Wanted items" })).toBeInTheDocument();
+        expect(screen.getByRole("img", { name: "bot-cs" })).toBeInTheDocument();
     });
 
     it("Should expand the collapsed sidebar again", async () => {

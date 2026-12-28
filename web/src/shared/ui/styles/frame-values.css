@@ -5,10 +5,38 @@
     --shadow-modal: 0 30px 80px rgb(0 0 0 / 0.6);
     --shadow-popover: 0 24px 60px rgb(0 0 0 / 0.55);
 
+    --breakpoint-split: 961px;
+
     --ease-snappy: cubic-bezier(0.2, 0.8, 0.2, 1);
     --default-transition-duration: 150ms;
 }
 
 @utility grid-cols-cards {
     grid-template-columns: repeat(auto-fill, minmax(calc(var(--spacing) * 52), 1fr));
+}
+
+@utility app-logo {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+}
+
+@utility app-logo-mark {
+    width: 41px;
+    height: 22px;
+    object-fit: contain;
+    filter: brightness(0) invert(0.91);
+}
+
+@utility app-logo-mark-compact {
+    width: 34px;
+    height: 18px;
+}
+
+@utility app-logo-name {
+    font-family: var(--font-mono);
+    font-size: var(--text-lg);
+    font-weight: --theme(--font-weight-semibold);
+    line-height: 1;
+    letter-spacing: -0.02em;
 }

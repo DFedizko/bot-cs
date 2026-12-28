@@ -7,7 +7,7 @@ export function FirstAccountRedirectView({ status, accountId }: FirstAccountView
     return (
         <main className="grid min-h-svh place-items-center p-8 text-center">
             {status === "loading" && <Skeleton aria-label="Loading accounts" className="h-6 w-60" />}
-            {status === "empty" && <p className="text-body text-muted">The bot has no CSGOEmpire account yet</p>}
+            {status === "empty" && <p className="text-body text-muted">The bot has no account yet</p>}
             {status === "error" && (
                 <p role="alert" className="text-body text-danger">
                     Couldn't reach the bot. Check that it is running, then reload.

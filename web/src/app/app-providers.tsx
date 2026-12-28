@@ -4,6 +4,13 @@ import { useState } from "react";
 import type { ReactNode } from "react";
 import { AccountsHttpService, AccountsServiceProvider } from "@/features/accounts";
 import {
+    BrowserExternalNavigator,
+    ExternalNavigatorProvider,
+    SessionHttpService,
+    SessionServiceProvider,
+} from "@/features/auth";
+import type { ExternalNavigator } from "@/features/auth";
+import {
     BrowserUserCalendar,
     DashboardHttpService,
     DashboardServiceProvider,
@@ -44,6 +51,7 @@ export type AppDependencies = {
     httpClient: HttpClient;
     shortcutPlatform?: ShortcutPlatform;
     userCalendar?: UserCalendar;
+    externalNavigator?: ExternalNavigator;
 };
 
 type AppProvidersProps = AppDependencies & { children: ReactNode };
@@ -52,14 +60,17 @@ const sidebarPreference = { readOpen: () => readSidebarCookie() };
 const browserShortcutPlatform: ShortcutPlatform = { readModifier: () => readShortcutModifier() };
 const keyboardShortcuts = createWindowKeyboardShortcuts();
 const browserUserCalendar = new BrowserUserCalendar();
+const browserExternalNavigator = new BrowserExternalNavigator();
 
 export function AppProviders({
     queryClient,
     httpClient,
     shortcutPlatform = browserShortcutPlatform,
     userCalendar = browserUserCalendar,
+    externalNavigator = browserExternalNavigator,
     children,
 }: AppProvidersProps) {
+    const [sessionService] = useState(() => new SessionHttpService(httpClient));
     const [accountsService] = useState(() => new AccountsHttpService(httpClient));
     const [wantedItemsService] = useState(() => new WantedItemsHttpService(httpClient));
     const [catalogService] = useState(() => new CatalogHttpService(httpClient));
@@ -83,7 +94,15 @@ export function AppProviders({
                                                                 <TradesServiceProvider value={tradesService}>
                                                                     <DashboardServiceProvider value={dashboardService}>
                                                                         <UserCalendarProvider value={userCalendar}>
-                                                                            {children}
+                                                                            <SessionServiceProvider
+                                                                                value={sessionService}
+                                                                            >
+                                                                                <ExternalNavigatorProvider
+                                                                                    value={externalNavigator}
+                                                                                >
+                                                                                    {children}
+                                                                                </ExternalNavigatorProvider>
+                                                                            </SessionServiceProvider>
                                                                         </UserCalendarProvider>
                                                                     </DashboardServiceProvider>
                                                                 </TradesServiceProvider>

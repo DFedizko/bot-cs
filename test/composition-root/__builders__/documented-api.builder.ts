@@ -30,6 +30,7 @@ const JSON_TYPE = "application/json";
 const PATH_PARAM = /:(\w+)/g;
 const READ_METHOD = "get";
 const QUERY = "query";
+const NO_FOLLOWING: RequestInit = { redirect: "manual" };
 
 export type Route = { method: string; path: string };
 export type DocumentedRoute = Route & { operation: OpenApiOperation };
@@ -120,7 +121,8 @@ export const startDocumentedApi = async (container: Container): Promise<Document
         served: routes.filter(({ path }) => !DOCS_PATHS.includes(path)).map(({ method, path }) => ({ method, path })),
         documented: listOperations(document),
         send: async (route, body) => {
-            if (readsOnly(route)) return answerOf(await fetch(`${url}${fillPath(route)}${toQueryString(body)}`));
+            if (readsOnly(route))
+                return answerOf(await fetch(`${url}${fillPath(route)}${toQueryString(body)}`, NO_FOLLOWING));
             const init = body && { headers: { "content-type": JSON_TYPE }, body: JSON.stringify(body) };
             return answerOf(await fetch(`${url}${fillPath(route)}`, { method: route.method, ...init }));
         },

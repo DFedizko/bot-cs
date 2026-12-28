@@ -11,7 +11,7 @@ export class HealthHttpController implements HttpController<HealthHttpResponse> 
     private isReady = false;
 
     constructor(httpServer: HttpServer, doc: HttpRouteDoc) {
-        httpServer.get(HealthHttpController.PATH, () => this.handle(), { doc });
+        httpServer.get(HealthHttpController.PATH, () => this.handle(), { doc, open: true });
     }
 
     markReady(): void {

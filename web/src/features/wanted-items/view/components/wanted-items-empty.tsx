@@ -28,8 +28,7 @@ export function WantedItemsEmpty({ shortcutModifier, onAdd }: WantedItemsEmptyPr
                 No wanted items yet
             </h2>
             <p className="max-w-sm text-body text-muted">
-                Add a skin, knife or gloves and the bot will bid on it in CSGOEmpire auctions — never above the max you
-                set.
+                Add a skin, knife or gloves and the bot will bid on it in auctions — never above the max you set.
             </p>
             <p className="mt-2 flex items-center gap-2 text-helper text-muted">
                 Press <ShortcutKbd modifier={shortcutModifier} shortcutKey={COMMAND_PALETTE_KEY} /> to add one

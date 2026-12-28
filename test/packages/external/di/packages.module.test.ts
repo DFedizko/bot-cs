@@ -1,3 +1,4 @@
+import { AUTH_ENV } from "@/__builders__/auth-env.builder";
 import { Container } from "inversify";
 import type { CommandHandler } from "@/packages/building-blocks/command-handler";
 import type { Command } from "@/packages/building-blocks/command";
@@ -27,12 +28,14 @@ import {
     TERMINAL,
     OBSERVABILITY_PROBE,
 } from "@/packages/external/di/packages.identifiers";
+import { AUTHENTICATOR } from "@/packages/external/auth/auth.identifiers";
+import { AuthenticatorFakeAdapter } from "@/packages/external/auth/authenticator.fake-adapter";
 import { TerminalStdoutAdapter } from "@/packages/external/terminal/terminal.stdout-adapter";
 import { ObservabilityProbeGrafanaAdapter } from "@/packages/external/observability/observability-probe.grafana-adapter";
 import { ClockSystemAdapter } from "@/packages/external/clock/clock.system-adapter";
 import { StopwatchPerformanceAdapter } from "@/packages/external/clock/stopwatch.performance-adapter";
 import { HttpErrorMapperLoggingDecorator } from "@/packages/infrastructure/http/http-error.mapper.logging-decorator";
-import { HttpServerRouteRecordingDecorator } from "@/packages/infrastructure/http/http-server.route-recording-decorator";
+import { HttpServerAuthenticationDecorator } from "@/packages/infrastructure/http/http-server.authentication-decorator";
 import { HttpStatus } from "@/packages/infrastructure/http/http-status";
 import { FooNotFoundError } from "@/packages/infrastructure/http/__stubs__/foo.errors";
 import { LoggerPinoAdapter } from "@/packages/external/logging/logger.pino-adapter";
@@ -55,6 +58,7 @@ const API_KEY = "api-key";
 const ANY_FREE_PORT = 0;
 const IN_MEMORY_DATABASE = ":memory:";
 const FOO_ID = "foo-1";
+const FOO_PATH = "/foos";
 const ENVIRONMENTS: AppEnv["NODE_ENV"][] = ["development", "production"];
 
 let container: Container;
@@ -70,8 +74,10 @@ describe.each(ENVIRONMENTS)("PackagesModule in %s", (nodeEnv) => {
                 CSGOEMPIRE_API_KEY: API_KEY,
                 HTTP_PORT: ANY_FREE_PORT,
                 DATABASE_PATH: IN_MEMORY_DATABASE,
+                ...AUTH_ENV,
             }),
         );
+        container.bind(AUTHENTICATOR).toConstantValue(new AuthenticatorFakeAdapter());
         container.rebind(LOG_DESTINATION).toConstantValue(new Writable({ write: (_line, _encoding, done) => done() }));
     });
 
@@ -83,6 +89,7 @@ describe.each(ENVIRONMENTS)("PackagesModule in %s", (nodeEnv) => {
             CSGOEMPIRE_API_KEY: API_KEY,
             HTTP_PORT: ANY_FREE_PORT,
             DATABASE_PATH: IN_MEMORY_DATABASE,
+            ...AUTH_ENV,
         });
     });
 
@@ -245,16 +252,18 @@ describe.each(ENVIRONMENTS)("PackagesModule in %s", (nodeEnv) => {
         expect(bound).toEqual([expect.any(TerminalStdoutAdapter), expect.any(ObservabilityProbeGrafanaAdapter)]);
     });
 
-    it("Should bind an http server that records its routes", () => {
+    it("Should bind an http server that closes its routes", () => {
         const httpServer = container.get(HTTP_SERVER);
 
-        expect(httpServer).toBeInstanceOf(HttpServerRouteRecordingDecorator);
+        expect(httpServer).toBeInstanceOf(HttpServerAuthenticationDecorator);
     });
 
     it("Should catalog the routes of the bound http server", () => {
-        const catalog = container.get(HTTP_ROUTE_CATALOG);
+        container.get(HTTP_SERVER).get(FOO_PATH, () => ({}));
 
-        expect(Object.is(catalog, container.get(HTTP_SERVER))).toBe(true);
+        const routes = container.get(HTTP_ROUTE_CATALOG).routes();
+
+        expect(routes.map(({ path }) => path)).toEqual([FOO_PATH]);
     });
 
     it("Should bind one http server", () => {

@@ -1,55 +1,62 @@
 {
-    "version": "7",
-    "dialect": "sqlite",
-    "entries": [
-        {
-            "idx": 0,
-            "version": "6",
-            "when": 1796846756192,
-            "tag": "0000_create_bidding_wanted_items",
-            "breakpoints": true
-        },
-        {
-            "idx": 1,
-            "version": "6",
-            "when": 1796850794012,
-            "tag": "0001_create_trade_records",
-            "breakpoints": true
-        },
-        {
-            "idx": 2,
-            "version": "6",
-            "when": 1796863744787,
-            "tag": "0002_create_trade_record_sync_cursors",
-            "breakpoints": true
-        },
-        {
-            "idx": 3,
-            "version": "6",
-            "when": 1797877143600,
-            "tag": "0003_outgoing_lady_bullseye",
-            "breakpoints": true
-        },
-        {
-            "idx": 4,
-            "version": "6",
-            "when": 1797893790677,
-            "tag": "0004_record_each_bot_attempt",
-            "breakpoints": true
-        },
-        {
-            "idx": 5,
-            "version": "6",
-            "when": 1797900588327,
-            "tag": "0005_add_above_recommended_at_purchase",
-            "breakpoints": true
-        },
-        {
-            "idx": 6,
-            "version": "6",
-            "when": 1797917426415,
-            "tag": "0006_create_auction_participations",
-            "breakpoints": true
-        }
-    ]
+  "version": "7",
+  "dialect": "sqlite",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1796846756192,
+      "tag": "0000_create_bidding_wanted_items",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1796850794012,
+      "tag": "0001_create_trade_records",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1796863744787,
+      "tag": "0002_create_trade_record_sync_cursors",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1797877143600,
+      "tag": "0003_outgoing_lady_bullseye",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1797893790677,
+      "tag": "0004_record_each_bot_attempt",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1797900588327,
+      "tag": "0005_add_above_recommended_at_purchase",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1797917426415,
+      "tag": "0006_create_auction_participations",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1798210759841,
+      "tag": "0007_auth",
+      "breakpoints": true
+    }
+  ]
 }
