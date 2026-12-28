@@ -1,11 +1,12 @@
 import type { ReactElement, ReactNode } from "react";
-import { SidebarMenuButton, SidebarMenuItem } from "@/shared/ui/components/sidebar";
+import { SidebarMenuButton, SidebarMenuItem, useSidebar } from "@/shared/ui/components/sidebar";
 import { APP_SIDEBAR_NAV_BUTTON } from "./app-sidebar-nav-button";
 import { AppSidebarLabel } from "./app-sidebar-label";
 
 type AppSidebarLinkProps = { label: string; isActive?: boolean; render: ReactElement; children: ReactNode };
 
 export function AppSidebarLink({ label, isActive = false, render, children }: AppSidebarLinkProps) {
+    const { setOpenMobile } = useSidebar();
     return (
         <SidebarMenuItem>
             <SidebarMenuButton
@@ -13,6 +14,7 @@ export function AppSidebarLink({ label, isActive = false, render, children }: Ap
                 isActive={isActive}
                 tooltip={label}
                 aria-label={label}
+                onClick={() => setOpenMobile(false)}
                 className={APP_SIDEBAR_NAV_BUTTON}
             >
                 {children}

@@ -170,7 +170,7 @@ function Sidebar({
                     data-sidebar="sidebar"
                     data-slot="sidebar"
                     data-mobile="true"
-                    className="w-sidebar bg-sidebar p-0 text-sidebar-foreground [&>button]:hidden"
+                    className="w-sidebar bg-sidebar safe-p-3 text-sidebar-foreground [&>button]:hidden"
                     style={
                         {
                             "--sidebar-width": SIDEBAR_WIDTH_MOBILE,
@@ -179,8 +179,8 @@ function Sidebar({
                     side={side}
                 >
                     <SheetHeader className="sr-only">
-                        <SheetTitle>Sidebar</SheetTitle>
-                        <SheetDescription>Displays the mobile sidebar.</SheetDescription>
+                        <SheetTitle>Menu</SheetTitle>
+                        <SheetDescription>The app's pages, sign out and accounts.</SheetDescription>
                     </SheetHeader>
                     <div className="flex size-full flex-col">{children}</div>
                 </SheetContent>

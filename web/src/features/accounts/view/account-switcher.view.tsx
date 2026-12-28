@@ -8,7 +8,7 @@ import {
     DropdownMenuLabel,
     DropdownMenuTrigger,
 } from "@/shared/ui/components/dropdown-menu";
-import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "@/shared/ui/components/sidebar";
+import { SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from "@/shared/ui/components/sidebar";
 import { Skeleton } from "@/shared/ui/components/skeleton";
 import { AppSidebarLabel } from "@/shared/ui/layouts/app-sidebar";
 import type { AccountSwitcherViewModel } from "../view-model/useAccountSwitcherViewModel";
@@ -17,6 +17,7 @@ import { AccountChip, AccountChipAvatar, AccountChipDetails } from "./components
 const CHECK_STROKE = 2.4;
 
 export function AccountSwitcherView({ status, current, accounts }: AccountSwitcherViewModel) {
+    const { setOpenMobile } = useSidebar();
     if (status === "loading") return <Skeleton aria-label="Loading accounts" className="h-12 w-full" />;
     if (!current) return <p className="px-2 text-helper text-faint">Accounts unavailable</p>;
     return (
@@ -47,6 +48,7 @@ export function AccountSwitcherView({ status, current, accounts }: AccountSwitch
                                 <DropdownMenuItem
                                     key={account.id}
                                     className="gap-3"
+                                    onClick={() => setOpenMobile(false)}
                                     render={
                                         <Link
                                             to="/accounts/$accountId/wanted-items"
