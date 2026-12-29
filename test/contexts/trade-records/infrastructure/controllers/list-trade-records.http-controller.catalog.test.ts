@@ -5,7 +5,7 @@ import { HttpStatus } from "@/packages/infrastructure/http/http-status";
 import { Rarity } from "@/contexts/shared-kernel/domain/rarity";
 import { CATALOG_CACHE } from "@/contexts/catalog/external/di/catalog.identifiers";
 import {
-    karambitDopplerBlackPearl,
+    karambitDopplerPhaseTwo,
     stattrakAwpAsiimov,
 } from "@/contexts/catalog/external/http/bymykel/__mocks__/skins-not-grouped.mock";
 import { listTradeRecordsResponseSchema } from "@/contexts/trade-records/external/validation/list-trade-records.response-schema";
@@ -18,7 +18,7 @@ const UNKNOWN_ID = 1002;
 const PHASED_ID = 1003;
 const CREDITED_CENTS = 1500;
 const ASIIMOV = stattrakAwpAsiimov.market_hash_name;
-const PHASED_KARAMBIT = `${karambitDopplerBlackPearl.market_hash_name} - Phase 2`;
+const PHASED_KARAMBIT = `${karambitDopplerPhaseTwo.market_hash_name} - Phase 2`;
 const UNKNOWN = "AWP | Not In The Catalog (Field-Tested)";
 
 type ListedRecord = { purchaseId: number; marketHashName: string; catalog: unknown };
@@ -61,12 +61,12 @@ describe("ListTradeRecordsHttpController with the catalog", () => {
         expect(catalog).toEqual({ imageUrl: stattrakAwpAsiimov.image, rarity: Rarity.COVERT });
     });
 
-    it("Should give a Doppler sent with its phase the picture of the item, keeping the name as announced", async () => {
+    it("Should give a Doppler sent with its phase the picture of that phase, keeping the name as announced", async () => {
         const doppler = await listed(PHASED_ID);
 
         expect(doppler).toMatchObject({
             marketHashName: PHASED_KARAMBIT,
-            catalog: { imageUrl: karambitDopplerBlackPearl.image },
+            catalog: { imageUrl: karambitDopplerPhaseTwo.image },
         });
     });
 

@@ -1,3 +1,4 @@
+import type { DopplerPhase } from "@/contexts/shared-kernel/domain/doppler-phase";
 import type { WearName } from "@/contexts/shared-kernel/domain/wear-name";
 import type { ByMykelRarityId } from "./bymykel-skin";
 
@@ -11,6 +12,7 @@ export type ByMykelSkinEntry = {
     wear?: Named<WearName>;
     stattrak: boolean;
     souvenir?: boolean;
+    phase?: DopplerPhase;
     rarity: { id: ByMykelRarityId };
     image: string;
 };

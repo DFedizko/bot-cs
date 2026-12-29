@@ -1,8 +1,9 @@
 import type { Container } from "inversify";
 import { testContainer } from "@/__builders__/test-container.builder";
+import { DopplerPhase } from "@/contexts/shared-kernel/domain/doppler-phase";
 import type { CatalogRow } from "@/contexts/catalog/infrastructure/sources/catalog.source";
 import { CATALOG_CACHE, CATALOG_LOOKUP, CATALOG_SOURCE } from "@/contexts/catalog/external/di/catalog.identifiers";
-import { catalogRow, namedRows } from "../../__builders__/catalog-row.builder";
+import { catalogRow, dopplerRow, namedRows, plainDopplerRow } from "../../__builders__/catalog-row.builder";
 
 const ASIIMOV = "AWP | Asiimov (Field-Tested)";
 const REDLINE = "AK-47 | Redline (Field-Tested)";
@@ -43,6 +44,15 @@ describe("CatalogItemsDaoMemoryCache as the catalog lookup", () => {
         const found = await lookup.findByNames([ASIIMOV]);
 
         expect(found).toEqual({ items: [catalogRow()] });
+    });
+
+    it("Should find a Doppler by its plain name, as Steam names it, and each phase by its own", async () => {
+        const rows = [plainDopplerRow(), dopplerRow(DopplerPhase.RUBY), dopplerRow(DopplerPhase.PHASE_1)];
+        const lookup = await warmedWith(container, rows);
+
+        const found = await lookup.findByNames([rows[0].marketHashName, rows[1].marketHashName]);
+
+        expect(found).toEqual({ items: [plainDopplerRow(), dopplerRow(DopplerPhase.RUBY)] });
     });
 
     it("Should skip the market names it doesn't know", async () => {

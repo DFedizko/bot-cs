@@ -7,6 +7,7 @@ export const tradeRecordBuilder = (overrides: Partial<TradeRecord> = {}): TradeR
     marketHashName: "AWP | Asiimov (Field-Tested)",
     status: "credited",
     origin: "bot",
+    phase: null,
     wearFloat: 0.266,
     costCents: 9200,
     aboveReferenceBps: -373,

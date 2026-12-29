@@ -9,7 +9,7 @@ describe("itemWearsResponseSchema", () => {
     });
 
     it("Should accept an item without other wears", () => {
-        const result = itemWearsResponseSchema.safeParse({ items: [] });
+        const result = itemWearsResponseSchema.safeParse({ items: [], phases: [] });
 
         expect(result.success).toBe(true);
     });

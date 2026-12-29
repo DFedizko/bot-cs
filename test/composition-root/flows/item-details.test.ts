@@ -5,7 +5,7 @@ import {
     itemDetails,
 } from "@/contexts/shared-kernel/domain/__builders__/item-details.builder";
 import { DopplerPhase } from "@/contexts/shared-kernel/domain/doppler-phase";
-import { karambitDopplerBlackPearl } from "@/contexts/catalog/external/http/bymykel/__mocks__/skins-not-grouped.mock";
+import { karambitDopplerPhaseTwo } from "@/contexts/catalog/external/http/bymykel/__mocks__/skins-not-grouped.mock";
 import { ACCOUNT_ID } from "@/contexts/delivery/domain/__builders__/delivery.builder";
 import type { TradeWithdrawalItem } from "@/contexts/delivery/infrastructure/http/csgoempire/types/trade-withdrawal";
 import { TRADE_RECORDS_PATH } from "@/contexts/trade-records/infrastructure/controllers/__builders__/trade-records-api.builder";
@@ -21,7 +21,7 @@ import { LISTING_PRICE, listItem, showInInventory } from "./__builders__/selling
 
 type SentDetails = Partial<TradeWithdrawalItem>;
 
-const NAME_ON_STEAM = karambitDopplerBlackPearl.market_hash_name;
+const NAME_ON_STEAM = karambitDopplerPhaseTwo.market_hash_name;
 const DESCRIBED = "trade_record.item_described";
 const SENT_DETAILS: SentDetails = {
     fade_percentage: "97.50000000000000",
@@ -79,7 +79,7 @@ describe("Details of a bought item", () => {
                 purchaseId: world.market.purchases.idOf(LOT_ID),
                 depositId,
                 ...fullItemDetails(),
-                catalog: expect.objectContaining({ imageUrl: karambitDopplerBlackPearl.image }),
+                catalog: expect.objectContaining({ imageUrl: karambitDopplerPhaseTwo.image }),
             }),
         ]);
     });

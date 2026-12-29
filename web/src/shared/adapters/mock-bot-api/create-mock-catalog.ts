@@ -1,4 +1,5 @@
 import { MOCK_CATALOG_EXAMPLES } from "./mock-catalog-examples";
+import { MOCK_DOPPLER_SKINS, MOCK_DOPPLER_WEARS } from "./mock-doppler-skins";
 import { MOCK_CATALOG_SKINS } from "./mock-catalog-skins";
 import { WEARS } from "@/shared/model/wear/wears";
 import type { MockCatalogItem } from "./mock-catalog-item";
@@ -31,6 +32,9 @@ const EXAMPLES_WITH_SKINS = MOCK_CATALOG_EXAMPLES.flatMap(withOtherSkins);
 const variantsOf = (wear: MockSkin["wear"]): Array<MockSkin> =>
     STATTRAK_VARIANTS.flatMap((stattrak) => EXAMPLES_WITH_SKINS.map((example) => ({ ...example, wear, stattrak })));
 
+const dopplersIn = (wear: MockSkin["wear"]): Array<MockSkin> =>
+    STATTRAK_VARIANTS.flatMap((stattrak) => MOCK_DOPPLER_SKINS.map((skin) => ({ ...skin, wear, stattrak })));
+
 const vanillaKarambit = (stattrak: boolean): MockCatalogItem => toMockSkinItem({ ...VANILLA_KARAMBIT, stattrak });
 
 const toPartialWearItems = ({ wears, ...skin }: (typeof MOCK_PARTIAL_WEAR_SKINS)[number]): Array<MockCatalogItem> =>
@@ -39,6 +43,7 @@ const toPartialWearItems = ({ wears, ...skin }: (typeof MOCK_PARTIAL_WEAR_SKINS)
 export function createMockCatalog(): Array<MockCatalogItem> {
     return [
         ...WEARS.flatMap(variantsOf).map(toMockSkinItem),
+        ...MOCK_DOPPLER_WEARS.flatMap(dopplersIn).map(toMockSkinItem),
         ...STATTRAK_VARIANTS.map(vanillaKarambit),
         ...MOCK_PARTIAL_WEAR_SKINS.flatMap(toPartialWearItems),
         ...MOCK_OTHER_ITEMS,

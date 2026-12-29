@@ -37,6 +37,10 @@ describe("toTradeRow", () => {
         });
     });
 
+    it("Should give a Doppler its phase", () => {
+        expect(toTradeRow(tradeRecordBuilder({ phase: "Phase 2" })).phase).toBe("Phase 2");
+    });
+
     it("Should give a losing trade negative tones", () => {
         const row = toTradeRow(tradeRecordBuilder({ profitCents: -150, returnBps: -484, dailyReturnPpm: -4126 }));
 

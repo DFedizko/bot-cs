@@ -1,8 +1,10 @@
+import { ItemTag } from "@/shared/ui/components/item-tag";
 import { WearPill } from "@/shared/ui/components/wear-pill";
 import type { WantedItemView } from "../../model/wanted-item-view";
 import { ITEM_IMAGE_SIZE } from "./item-image-size";
 import { ItemActionsMenu } from "./item-actions-menu";
 import { MaxBadgeNote } from "./max-badge";
+import { MissingPhaseNote } from "./missing-phase-note";
 import { PausedMark } from "./paused-mark";
 import { WantedItemMax } from "./wanted-item-max";
 import {
@@ -38,9 +40,13 @@ export function WantedItemsList({ items, onToggle, onEdit, onRemove }: WantedIte
                         </WantedItemRowTile>
                         <WantedItemRowName>
                             <WantedItemRowTitle>{item.shortName}</WantedItemRowTitle>
-                            <WantedItemRowCaption tone={item.tone}>
-                                {item.rarityName ?? item.kind ?? NO_CATALOG}
-                            </WantedItemRowCaption>
+                            <div className="flex items-center gap-2">
+                                <WantedItemRowCaption tone={item.tone}>
+                                    {item.rarityName ?? item.kind ?? NO_CATALOG}
+                                </WantedItemRowCaption>
+                                {item.phase && <ItemTag kind="phase">{item.phase}</ItemTag>}
+                            </div>
+                            {item.lacksPhase && <MissingPhaseNote />}
                         </WantedItemRowName>
                         <WantedItemRowDetails>
                             <WantedItemRowCell className="@4xl:w-30">

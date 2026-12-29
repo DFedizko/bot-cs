@@ -1,4 +1,5 @@
 import { CATALOG_LOG_EVENTS } from "../catalog.log-events";
+import { PhasedItemName } from "@/contexts/shared-kernel/domain/phased-item-name";
 import type { Pagination } from "@/packages/building-blocks/pagination";
 import { PaginatorInMemory } from "@/packages/infrastructure/in-memory-query/paginator.in-memory";
 import type { Logger } from "@/packages/application/logger";
@@ -55,7 +56,8 @@ export class CatalogItemsDaoMemoryCache implements CatalogItemsDao, CatalogLooku
         if (!catalog) return this.refuseWhileLoading();
         const item = catalog.rowsByName.get(marketHashName);
         const wears = item ? catalog.wears.wearsOf(item) : [];
-        return { items: wears.map((row) => this.mapToDto(row)) };
+        const phases = item ? catalog.wears.phasesOf(item) : [];
+        return { items: wears.map((row) => this.mapToDto(row)), phases: phases.map((row) => this.mapToDto(row)) };
     }
 
     private async load(): Promise<void> {
@@ -71,9 +73,13 @@ export class CatalogItemsDaoMemoryCache implements CatalogItemsDao, CatalogLooku
     private indexCatalog(rows: readonly CatalogRow[]): LoadedCatalog {
         return {
             rowsByName: new Map(rows.map((row) => [row.marketHashName, row])),
-            search: new CatalogSearchIndex(rows),
+            search: new CatalogSearchIndex(rows.filter((row) => this.canBeWanted(row))),
             wears: new CatalogWearsIndex(rows),
         };
+    }
+
+    private canBeWanted({ marketHashName }: CatalogRow): boolean {
+        return !PhasedItemName.read(marketHashName).lacksPhase();
     }
 
     private findNothingWhileLoading(): CatalogLookupResponse {
@@ -87,7 +93,7 @@ export class CatalogItemsDaoMemoryCache implements CatalogItemsDao, CatalogLooku
     }
 
     private mapToDto(row: CatalogRow): CatalogItemDto {
-        const { type, marketHashName, name, rarity, imageUrl, weapon, skin, wear, stattrak, souvenir } = row;
-        return { type, marketHashName, name, rarity, imageUrl, weapon, skin, wear, stattrak, souvenir };
+        const { type, marketHashName, name, rarity, imageUrl, weapon, skin, wear, stattrak, souvenir, phase } = row;
+        return { type, marketHashName, name, rarity, imageUrl, weapon, skin, wear, stattrak, souvenir, phase };
     }
 }

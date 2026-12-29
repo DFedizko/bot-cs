@@ -7,7 +7,7 @@ import { bodyRows, renderTrades, rowWith, tradesTable } from "./__builders__/ren
 
 const TRADE_RECORDS_PATH = "/trade-records";
 const MAIN_ACCOUNT_ID = "9000003";
-const KARAMBIT = "★ Karambit | Doppler (Factory New)";
+const KARAMBIT = "★ Karambit | Doppler (Factory New) - Phase 2";
 const MOST_ABOVE_REFERENCE = "+2.15%";
 const NAME_TAG = "Name Tag";
 

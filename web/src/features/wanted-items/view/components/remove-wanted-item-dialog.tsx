@@ -22,7 +22,8 @@ type RemoveWantedItemDialogProps = {
     onPause: () => void;
 };
 
-const describeItem = ({ wear, max }: WantedItemView) => [wear, `${MAX_LABEL} ${max.value}`].filter(Boolean).join(" · ");
+const describeItem = ({ phase, wear, max }: WantedItemView) =>
+    [phase, wear, `${MAX_LABEL} ${max.value}`].filter(Boolean).join(" · ");
 
 export function RemoveWantedItemDialog({
     item,

@@ -6,7 +6,7 @@ import { CATALOG_ITEM_WEARS_DAO, ITEM_WEARS_HANDLER } from "@/contexts/catalog/e
 import { catalogRow } from "../../__builders__/catalog-row.builder";
 
 const MARKET_HASH_NAME = "AWP | Asiimov (Field-Tested)";
-const WEARS_FOUND = { items: [catalogRow()] };
+const WEARS_FOUND = { items: [catalogRow()], phases: [] };
 
 let container: Container;
 

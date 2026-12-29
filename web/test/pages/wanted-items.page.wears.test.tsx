@@ -12,7 +12,7 @@ import { mockBotApiMock } from "@/__mocks__/mock-bot-api.mock";
 
 const DRAGON_LORE = "AWP | Dragon Lore";
 const DRAGON_LORE_FT = `${DRAGON_LORE} (Field-Tested)`;
-const DOPPLER_FN = "★ Karambit | Doppler (Factory New)";
+const DOPPLER_FN = "★ Karambit | Doppler (Factory New) - Ruby";
 const VANILLA_KARAMBIT = "★ Karambit";
 const WEARS_GROUP = { name: "Wears" };
 const MINUS_FIVE = { type: "percentage", value: -5 };
@@ -224,7 +224,7 @@ describe("WantedItemsPage add several wears", () => {
         await renderWantedItems();
         const posts = captureBodies("POST");
         mswServer.use(findAddedItemsPendingMock());
-        const dialog = await openAddDialog(user, "doppler factory", DOPPLER_FN);
+        const dialog = await openAddDialog(user, "doppler factory ruby", DOPPLER_FN);
 
         await user.click(within(dialog).getByRole("button", { name: "Add wanted item" }));
 

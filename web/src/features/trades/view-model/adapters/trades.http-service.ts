@@ -30,6 +30,7 @@ export class TradesHttpService implements TradesService {
             marketHashName,
             status,
             origin,
+            phase: item.phase,
             wearFloat: item.wearFloat,
             costCents: item.purchaseCents,
             aboveReferenceBps: item.aboveReferenceBps,

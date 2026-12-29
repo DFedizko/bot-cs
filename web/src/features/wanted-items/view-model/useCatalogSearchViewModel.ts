@@ -9,6 +9,7 @@ import { toCatalogRows } from "../model/to-catalog-rows";
 import { toCatalogSearchStatus } from "../model/to-catalog-search-status";
 import { findAddedItem } from "../model/find-added-item";
 import { toNamesByPage } from "../model/to-names-by-page";
+import { toOwnPhases } from "../model/to-own-phases";
 import { toOwnWears } from "../model/to-own-wears";
 import { useAddWantedItemStore } from "./ports/store/add-wanted-item.store";
 import { useEditWantedItemStore } from "./ports/store/edit-wanted-item.store";
@@ -41,7 +42,7 @@ export function useCatalogSearchViewModel(accountId: string) {
         setPaletteOpen(false);
         const wanted = findAddedItem(added, name);
         if (wanted) startEditing(wanted, createEditDraft(wanted, currency));
-        else startAdding(item, createWantedItemDraft(item, currency), toOwnWears(item));
+        else startAdding(item, createWantedItemDraft(item, currency), toOwnPhases(item), toOwnWears(item));
     };
 
     return {

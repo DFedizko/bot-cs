@@ -1,7 +1,8 @@
 import { WearName } from "@/contexts/shared-kernel/domain/wear-name";
+import { DopplerPhase } from "@/contexts/shared-kernel/domain/doppler-phase";
 import type { CatalogRow } from "@/contexts/catalog/infrastructure/sources/catalog.source";
 import { CatalogWearsIndex } from "@/contexts/catalog/infrastructure/daos/catalog-wears.index";
-import { catalogRow, itemRow } from "../../__builders__/catalog-row.builder";
+import { catalogRow, dopplerRow, itemRow, plainDopplerRow } from "../../__builders__/catalog-row.builder";
 
 const STATTRAK = "StatTrak™ ";
 const SOUVENIR = "Souvenir ";
@@ -33,6 +34,13 @@ const FADE_FN = fade(WearName.FACTORY_NEW);
 const FADE_MW = fade(WearName.MINIMAL_WEAR);
 const STATTRAK_FADE_FN = fade(WearName.FACTORY_NEW, STATTRAK);
 const VANILLA = catalogRow({ marketHashName: "★ Karambit", weapon: "Karambit", skin: null, wear: null });
+
+const RUBY_FN = dopplerRow(DopplerPhase.RUBY);
+const RUBY_MW = dopplerRow(DopplerPhase.RUBY, WearName.MINIMAL_WEAR);
+const PHASE_ONE_FN = dopplerRow(DopplerPhase.PHASE_1);
+const PHASE_ONE_MW = dopplerRow(DopplerPhase.PHASE_1, WearName.MINIMAL_WEAR);
+const STATTRAK_RUBY_FN = dopplerRow(DopplerPhase.RUBY, WearName.FACTORY_NEW, true);
+const DOPPLERS = [RUBY_MW, plainDopplerRow(), STATTRAK_RUBY_FN, PHASE_ONE_MW, RUBY_FN, PHASE_ONE_FN];
 
 const namesOf = (rows: readonly CatalogRow[]) => rows.map(({ marketHashName }) => marketHashName);
 
@@ -77,6 +85,41 @@ describe("CatalogWearsIndex", () => {
         const wears = index.wearsOf(FIELD_TESTED);
 
         expect(namesOf(wears)).toEqual(namesOf([FIELD_TESTED]));
+    });
+
+    it("Should keep the wears of one phase together, apart from the other phases", () => {
+        const index = new CatalogWearsIndex(DOPPLERS);
+
+        const wears = index.wearsOf(RUBY_MW);
+
+        expect(namesOf(wears)).toEqual(namesOf([RUBY_FN, RUBY_MW]));
+    });
+
+    it.each([
+        ["a phase", RUBY_FN],
+        ["the plain name", DOPPLERS[1]],
+    ])("Should give every phase in every wear of the same version for %s", (_case, item) => {
+        const index = new CatalogWearsIndex(DOPPLERS);
+
+        const phases = index.phasesOf(item);
+
+        expect(namesOf(phases)).toEqual(namesOf([PHASE_ONE_FN, PHASE_ONE_MW, RUBY_FN, RUBY_MW]));
+    });
+
+    it("Should give only the StatTrak™ phases of a StatTrak™ item", () => {
+        const index = new CatalogWearsIndex(DOPPLERS);
+
+        const phases = index.phasesOf(STATTRAK_RUBY_FN);
+
+        expect(namesOf(phases)).toEqual(namesOf([STATTRAK_RUBY_FN]));
+    });
+
+    it("Should give no phase for a finish without phases", () => {
+        const index = new CatalogWearsIndex([FADE_FN, FADE_MW, ...DOPPLERS]);
+
+        const phases = index.phasesOf(FADE_FN);
+
+        expect(phases).toEqual([]);
     });
 
     it("Should give no wear for an item without wear", () => {

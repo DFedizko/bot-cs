@@ -20,6 +20,7 @@ export function TradeCard({ row }: TradeCardProps) {
                     imageUrl={row.imageUrl}
                     rarityName={row.rarityName}
                     tone={row.tone}
+                    phase={row.phase}
                     className="min-w-0"
                     nameClassName="whitespace-normal"
                 />

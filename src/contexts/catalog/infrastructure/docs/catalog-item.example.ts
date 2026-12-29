@@ -1,3 +1,4 @@
+import { DopplerPhase } from "@/contexts/shared-kernel/domain/doppler-phase";
 import { WearName } from "@/contexts/shared-kernel/domain/wear-name";
 import { Rarity } from "@/contexts/shared-kernel/domain/rarity";
 import { ItemType } from "@/contexts/shared-kernel/domain/item-type";
@@ -6,7 +7,7 @@ import type { CatalogItemDto } from "../../application/search-catalog-items/sear
 
 export const SEARCH_TEXT_EXAMPLE = "awp asii";
 
-const WITHOUT_SKIN_DETAILS = { weapon: null, skin: null, wear: null, stattrak: null, souvenir: null };
+const WITHOUT_SKIN_DETAILS = { weapon: null, skin: null, wear: null, stattrak: null, souvenir: null, phase: null };
 
 export const CATALOG_ITEM_EXAMPLE: CatalogItemDto = {
     type: ItemType.SKIN,
@@ -20,6 +21,7 @@ export const CATALOG_ITEM_EXAMPLE: CatalogItemDto = {
     wear: WearName.FIELD_TESTED,
     stattrak: false,
     souvenir: false,
+    phase: null,
 };
 
 export const VANILLA_ITEM_EXAMPLE: CatalogItemDto = {
@@ -34,6 +36,22 @@ export const VANILLA_ITEM_EXAMPLE: CatalogItemDto = {
     wear: null,
     stattrak: false,
     souvenir: false,
+    phase: null,
+};
+
+export const DOPPLER_ITEM_EXAMPLE: CatalogItemDto = {
+    type: ItemType.SKIN,
+    marketHashName: "★ Karambit | Doppler (Factory New) - Ruby",
+    name: "★ Karambit | Doppler (Factory New)",
+    rarity: Rarity.COVERT,
+    imageUrl:
+        "https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyL6kJ_m-B1Q7uCvZaZkNM-SA1iC1Oxvj-xoXSu_kBQ9tjm6lob-KT-JbgMoW8Z5Ee8Isha9k9K1YeLr7wXci4wQzyqsjCxBuytssrkLV6Ek-LqX0V8zRrFpiQ",
+    weapon: "Karambit",
+    skin: "Doppler",
+    wear: WearName.FACTORY_NEW,
+    stattrak: false,
+    souvenir: false,
+    phase: DopplerPhase.RUBY,
 };
 
 export const STICKER_ITEM_EXAMPLE: CatalogItemDto = {

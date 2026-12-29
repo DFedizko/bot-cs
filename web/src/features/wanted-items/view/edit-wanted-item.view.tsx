@@ -42,7 +42,7 @@ function EditWantedItemForm({ maxInput, ...viewModel }: EditWantedItemFormProps)
                     detail={item.wear}
                 >
                     <span className="flex gap-1 empty:hidden">
-                        <WantedItemTags stattrak={item.stattrak} souvenir={item.souvenir} />
+                        <WantedItemTags stattrak={item.stattrak} souvenir={item.souvenir} phase={item.phase} />
                     </span>
                 </ItemHero>
                 <WantedItemMaxFields

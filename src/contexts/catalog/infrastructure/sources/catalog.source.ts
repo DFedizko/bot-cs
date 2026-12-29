@@ -1,3 +1,4 @@
+import type { DopplerPhase } from "@/contexts/shared-kernel/domain/doppler-phase";
 import type { ItemRarity } from "@/contexts/shared-kernel/domain/item-rarity";
 import type { ItemType } from "@/contexts/shared-kernel/domain/item-type";
 import type { WearName } from "@/contexts/shared-kernel/domain/wear-name";
@@ -13,6 +14,7 @@ export type CatalogRow = {
     wear: WearName | null;
     stattrak: boolean | null;
     souvenir: boolean | null;
+    phase: DopplerPhase | null;
 };
 
 export interface CatalogSource {

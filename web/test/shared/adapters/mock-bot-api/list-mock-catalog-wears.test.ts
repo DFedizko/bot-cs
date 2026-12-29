@@ -1,5 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import { createMockCatalog } from "@/shared/adapters/mock-bot-api/create-mock-catalog";
+import { DOPPLER_PHASES } from "@/shared/model/doppler-phase/doppler-phases";
 import { listMockCatalogWears } from "@/shared/adapters/mock-bot-api/list-mock-catalog-wears";
 
 const wearNamesOf = (marketHashName: string) =>
@@ -17,9 +18,33 @@ describe("listMockCatalogWears", () => {
     });
 
     it("Should list only the wears of the same StatTrak™ version", () => {
-        expect(wearNamesOf("★ StatTrak™ Karambit | Doppler (Well-Worn)").at(0)).toBe(
-            "★ StatTrak™ Karambit | Doppler (Factory New)",
+        expect(wearNamesOf("StatTrak™ AWP | Asiimov (Well-Worn)").at(0)).toBe("StatTrak™ AWP | Asiimov (Factory New)");
+    });
+
+    it("Should list only the wears of the same phase", () => {
+        expect(wearNamesOf("★ Karambit | Doppler (Minimal Wear) - Ruby")).toEqual([
+            "★ Karambit | Doppler (Factory New) - Ruby",
+            "★ Karambit | Doppler (Minimal Wear) - Ruby",
+        ]);
+    });
+
+    it("Should list every phase of the same version in every wear", () => {
+        const { phases } = listMockCatalogWears(
+            createMockCatalog(),
+            "★ StatTrak™ Karambit | Doppler (Factory New) - Ruby",
         );
+
+        expect(phases.map(({ phase, wear }) => `${phase} ${wear}`)).toEqual(
+            DOPPLER_PHASES.filter((phase) => phase !== "Emerald").flatMap((phase) => [
+                `${phase} Factory New`,
+                `${phase} Minimal Wear`,
+            ]),
+        );
+        expect(phases.every(({ stattrak }) => stattrak)).toBe(true);
+    });
+
+    it("Should list no phase for a finish without phases", () => {
+        expect(listMockCatalogWears(createMockCatalog(), "★ Karambit | Fade (Minimal Wear)").phases).toEqual([]);
     });
 
     it("Should list only the wears a skin exists in", () => {

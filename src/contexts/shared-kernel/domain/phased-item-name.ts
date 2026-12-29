@@ -4,7 +4,11 @@ import { DopplerPhase } from "./doppler-phase";
 type PhasedName = { itemName: string; phase: DopplerPhase | null };
 
 export class PhasedItemName extends ValueObject<PhasedName> {
-    private static readonly PHASED = /^(?<itemName>.+ \| (?<finish>Doppler|Gamma Doppler) \([^)]+\)) - (?<phase>.+)$/;
+    private static readonly SEPARATOR = " - ";
+    private static readonly PLAIN = /^.+ \| (?:Doppler|Gamma Doppler) \([^)]+\)$/;
+    private static readonly PHASED = new RegExp(
+        `^(?<itemName>.+ \\| (?<finish>Doppler|Gamma Doppler) \\([^)]+\\))${PhasedItemName.SEPARATOR}(?<phase>.+)$`,
+    );
     private static readonly NUMBERED_PHASES = [
         DopplerPhase.PHASE_1,
         DopplerPhase.PHASE_2,
@@ -25,8 +29,17 @@ export class PhasedItemName extends ValueObject<PhasedName> {
         return new PhasedItemName(known ? { itemName, phase: known } : { itemName: marketHashName, phase: null });
     }
 
-    getItemName(): string {
-        return this.value.itemName;
+    static of(itemName: string, phase: DopplerPhase): PhasedItemName {
+        return new PhasedItemName({ itemName, phase });
+    }
+
+    getMarketHashName(): string {
+        const { itemName, phase } = this.value;
+        return phase ? `${itemName}${PhasedItemName.SEPARATOR}${phase}` : itemName;
+    }
+
+    lacksPhase(): boolean {
+        return this.value.phase === null && PhasedItemName.PLAIN.test(this.value.itemName);
     }
 
     getPhase(): DopplerPhase | null {

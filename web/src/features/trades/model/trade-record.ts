@@ -1,4 +1,5 @@
 import type { Currency } from "@/shared/model/currency/currency";
+import type { DopplerPhase } from "@/shared/model/doppler-phase/doppler-phase";
 import type { Rarity } from "@/shared/model/rarity/rarity";
 import type { TradeOrigin } from "./trade-origin";
 import type { TradeStatus } from "./trade-status";
@@ -10,6 +11,7 @@ export type TradeRecord = {
     marketHashName: string;
     status: TradeStatus;
     origin: TradeOrigin;
+    phase: DopplerPhase | null;
     wearFloat: number | null;
     costCents: number | null;
     aboveReferenceBps: number | null;

@@ -1,4 +1,6 @@
+import type { DopplerPhase } from "@/contexts/shared-kernel/domain/doppler-phase";
 import { ItemType } from "@/contexts/shared-kernel/domain/item-type";
+import { PhasedItemName } from "@/contexts/shared-kernel/domain/phased-item-name";
 import { Rarity } from "@/contexts/shared-kernel/domain/rarity";
 import type { Logger } from "@/packages/application/logger";
 import type { Validator } from "@/packages/infrastructure/validation/validator";
@@ -32,7 +34,14 @@ export class CatalogSourceByMykelSkinsAdapter extends CatalogSourceByMykelFile<B
         return this.http.getSkinsNotGrouped();
     }
 
-    protected mapToRow(entry: ByMykelSkinEntry): CatalogRow {
+    protected mapToRows(entry: ByMykelSkinEntry): CatalogRow[] {
+        const plain = this.mapToPlainRow(entry);
+        const { phase } = entry;
+        if (!phase) return [plain];
+        return [plain, { ...plain, phase, marketHashName: this.nameWithPhase(plain.marketHashName, phase) }];
+    }
+
+    private mapToPlainRow(entry: ByMykelSkinEntry): CatalogRow {
         return {
             type: ItemType.SKIN,
             marketHashName: entry.market_hash_name,
@@ -44,6 +53,11 @@ export class CatalogSourceByMykelSkinsAdapter extends CatalogSourceByMykelFile<B
             wear: entry.wear?.name ?? null,
             stattrak: entry.stattrak,
             souvenir: entry.souvenir ?? false,
+            phase: null,
         };
+    }
+
+    private nameWithPhase(marketHashName: string, phase: DopplerPhase): string {
+        return PhasedItemName.of(marketHashName, phase).getMarketHashName();
     }
 }

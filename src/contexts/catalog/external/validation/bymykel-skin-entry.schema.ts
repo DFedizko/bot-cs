@@ -1,4 +1,5 @@
 import z from "zod";
+import { DopplerPhase } from "@/contexts/shared-kernel/domain/doppler-phase";
 import { WearName } from "@/contexts/shared-kernel/domain/wear-name";
 import type { ByMykelRarityId } from "../../infrastructure/http/bymykel/types/bymykel-skin";
 import type { ByMykelSkinEntry } from "../../infrastructure/http/bymykel/types/bymykel-skin-entry";
@@ -24,6 +25,7 @@ export const byMykelSkinEntrySchema = z.object({
     wear: z.object({ name: z.enum(WearName) }).optional(),
     stattrak: z.boolean(),
     souvenir: z.boolean().optional(),
+    phase: z.enum(DopplerPhase).optional(),
     rarity: z.object({ id: z.enum(RARITY_IDS) }),
     image: z.url(),
 }) satisfies z.ZodType<ByMykelSkinEntry>;

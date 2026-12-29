@@ -4,5 +4,5 @@ import { botApiHttp } from "@/__mocks__/bot-api-failure.mock";
 export const slowWearsMock = () =>
     botApiHttp.get("/catalog/items/wears", async ({ response }) => {
         await delay("infinite");
-        return response(200).json({ items: [] });
+        return response(200).json({ items: [], phases: [] });
     });

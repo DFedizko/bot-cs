@@ -21,12 +21,12 @@ export abstract class CatalogSourceByMykelFile<TEntry> implements CatalogFileSou
         const entries = (await this.readEntries()).filter((entry) => !this.isNotTradable(entry));
         const accepted = entries.map((entry) => this.parseEntry(entry)).filter((entry) => entry !== undefined);
         this.warnAboutRejected(entries.length - accepted.length);
-        return accepted.map((entry) => this.mapToRow(entry));
+        return accepted.flatMap((entry) => this.mapToRows(entry));
     }
 
     protected abstract readEntries(): Promise<readonly unknown[]>;
 
-    protected abstract mapToRow(entry: TEntry): CatalogRow;
+    protected abstract mapToRows(entry: TEntry): CatalogRow[];
 
     protected reuseMarketNameIfSame(name: string, marketHashName: string): string {
         return name === marketHashName ? marketHashName : name;

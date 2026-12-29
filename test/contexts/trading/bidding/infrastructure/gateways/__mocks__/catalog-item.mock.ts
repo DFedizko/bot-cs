@@ -22,6 +22,7 @@ export const asiimovItem = (overrides: Partial<CatalogItemDto> = {}): CatalogIte
     wear: WearName.FIELD_TESTED,
     stattrak: false,
     souvenir: false,
+    phase: null,
     ...overrides,
 });
 
@@ -36,6 +37,7 @@ export const vanillaKarambitItem = (): CatalogItemDto => ({
     wear: null,
     stattrak: false,
     souvenir: false,
+    phase: null,
 });
 
 export const crownStickerItem = (): CatalogItemDto => ({
@@ -49,4 +51,5 @@ export const crownStickerItem = (): CatalogItemDto => ({
     wear: null,
     stattrak: null,
     souvenir: null,
+    phase: null,
 });
