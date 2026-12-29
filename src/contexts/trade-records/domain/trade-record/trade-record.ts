@@ -43,6 +43,7 @@ export type TradeRecordPrimitives = TradeRecordState & { id: string; version: nu
 
 export class TradeRecord extends EventSourcedAggregateRoot<TradeRecordId, TradeRecordEvent> {
     static readonly UNLOCKED_BY_LISTING = "unlocked";
+    static readonly DISPUTED_BY_DELIVERY = "disputed";
     private state!: TradeRecordState;
     private readonly factKeys = new Set<string>();
 
@@ -135,7 +136,8 @@ export class TradeRecord extends EventSourcedAggregateRoot<TradeRecordId, TradeR
     }
 
     cancelListing(fact: Fact, reason: string): void {
-        if (this.hasListingEnded()) return;
+        if (this.hasListingEnded() || this.isLostToTheBuyer()) return;
+        if (this.wasDelivered()) return this.dispute(fact);
         this.transition(fact, TradeRecordStatus.TRADABLE, () => {
             return new TradeRecordListingCancelledEvent(
                 this.id,
@@ -155,9 +157,12 @@ export class TradeRecord extends EventSourcedAggregateRoot<TradeRecordId, TradeR
     }
 
     deliver(fact: Fact): void {
-        this.stayInAny(fact, DELIVERABLE_STATUSES, () => {
+        if (this.hasRecorded(fact)) return;
+        const hadEnded = this.hasListingEnded();
+        this.stayInAny(fact, hadEnded ? [TradeRecordStatus.TRADABLE] : DELIVERABLE_STATUSES, () => {
             return new TradeRecordDeliveredEvent(this.id, { factKey: fact.getKey() }, fact.getAt().getValue());
         });
+        if (hadEnded) this.recordThat(this.disputedBy(fact.derive(TradeRecord.DISPUTED_BY_DELIVERY)));
     }
 
     startReversalWindow(fact: Fact, endsAt: number | null): void {
@@ -202,9 +207,7 @@ export class TradeRecord extends EventSourcedAggregateRoot<TradeRecordId, TradeR
     }
 
     dispute(fact: Fact): void {
-        this.transition(fact, TradeRecordStatus.DISPUTED, () => {
-            return new TradeRecordDisputedEvent(this.id, { factKey: fact.getKey() }, fact.getAt().getValue());
-        });
+        this.transition(fact, TradeRecordStatus.DISPUTED, () => this.disputedBy(fact));
     }
 
     setCost(fact: Fact, purchaseCents: number): void {
@@ -273,6 +276,18 @@ export class TradeRecord extends EventSourcedAggregateRoot<TradeRecordId, TradeR
 
     private hasListingEnded(): boolean {
         return this.state.status === TradeRecordStatus.TRADABLE && this.state.depositId !== null;
+    }
+
+    private isLostToTheBuyer(): boolean {
+        return this.state.status === TradeRecordStatus.DISPUTED && this.wasDelivered();
+    }
+
+    private wasDelivered(): boolean {
+        return this.state.deliveredAt !== null;
+    }
+
+    private disputedBy(fact: Fact): TradeRecordDisputedEvent {
+        return new TradeRecordDisputedEvent(this.id, { factKey: fact.getKey() }, fact.getAt().getValue());
     }
 
     private hasMovedOnFrom(depositId: number): boolean {

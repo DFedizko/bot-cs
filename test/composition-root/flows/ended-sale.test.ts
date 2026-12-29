@@ -2,8 +2,10 @@ import { SALE_LOG_EVENTS } from "@/contexts/delivery/application/sale.log-events
 import { STEAM_OFFER_STATE } from "@/contexts/delivery/infrastructure/steam/steam-trade-offer";
 import { steamSocketClosed } from "@/contexts/delivery/external/steam/network/__mocks__/steam-errors.mock";
 import { rateLimited } from "@/contexts/trading/shared/external/csgoempire/market/__mocks__/csg-failures.mock";
+import { TradeRecordStatus } from "@/contexts/trade-records/domain/trade-record/trade-record-status";
+import { TRADE_RECORD_FAILED_EVENTS_DAO } from "@/contexts/trade-records/external/di/trade-records.identifiers";
 import { LiveWorld, MINUTE, SECOND } from "./__builders__/live-world.builder";
-import { ownItem, SALE_TIME, sellItem, sentOffers } from "./__builders__/selling.builder";
+import { ownItem, SALE_TIME, saleRecord, sellItem, sentOffers } from "./__builders__/selling.builder";
 
 const { ACCEPTED, CANCELED } = STEAM_OFFER_STATE;
 const TIMED_OUT = 9;
@@ -62,5 +64,19 @@ describe("Sale that ends while the marketplace limits us", () => {
         expect(offerStates()).toEqual([ACCEPTED]);
         expect(world.events(SALE_LOG_EVENTS.ACCEPTED_AFTER_TRADE_ENDED)).toHaveLength(1);
         expect([callsOf(SEND), callsOf(CANCEL)]).toEqual([1, 1]);
+    });
+
+    it("Should record the item as disputed when the buyer accepts before the cancel", async () => {
+        world.steam.failures.failNext(CANCEL_CALL, steamSocketClosed());
+        await world.pass(3 * SECOND);
+        const acceptedAt = Math.floor(Date.now() / SECOND) * SECOND;
+        world.steam.accept(sentOffers(world)[0]);
+        await world.pass(LIMIT);
+
+        expect(await saleRecord(world, sale().id)).toMatchObject({
+            status: TradeRecordStatus.DISPUTED,
+            deliveredAt: acceptedAt,
+        });
+        expect(await world.bot.get(TRADE_RECORD_FAILED_EVENTS_DAO).listUnresolved()).toEqual([]);
     });
 });
