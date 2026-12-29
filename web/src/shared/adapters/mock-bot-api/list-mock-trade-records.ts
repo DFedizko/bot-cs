@@ -21,7 +21,9 @@ const showIn = (record: MockTradeRecord, currency: Currency): MockTradeRecord =>
     purchaseCents: convert(record.purchaseCents, currency),
     purchaseReferenceCents: convert(record.purchaseReferenceCents, currency),
     listedCents: convert(record.listedCents, currency),
+    listedReferenceCents: convert(record.listedReferenceCents, currency),
     saleCents: convert(record.saleCents, currency),
+    saleReferenceCents: convert(record.saleReferenceCents, currency),
     creditedCents: convert(record.creditedCents, currency),
     profitCents: convert(record.profitCents, currency),
 });
