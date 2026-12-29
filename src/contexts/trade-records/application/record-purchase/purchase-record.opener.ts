@@ -72,7 +72,7 @@ export class PurchaseRecordOpener {
             wearFloat: purchase.wearFloat,
             purchaseId: purchase.purchaseId,
             purchaseCents: purchase.purchaseCents,
-            recommendedCents: purchase.recommendedCents,
+            purchaseReferenceCents: purchase.purchaseReferenceCents,
         };
     }
 }

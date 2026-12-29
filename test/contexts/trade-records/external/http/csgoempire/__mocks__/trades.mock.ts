@@ -9,7 +9,7 @@ import {
 
 export const MP7_PURCHASE_ID = 90000002;
 export const MP7_WEAR = 0.37;
-export const MP7_RECOMMENDED_CENTS = 47;
+export const MP7_REFERENCE_CENTS = 47;
 export const MP7_RECEIVED_AT = Date.parse("2025-03-20T20:46:35Z");
 export const MP7_DEPOSIT_ID = 900000001;
 export const MP7_SELLER_CLICKED_SEND_AT = 1792750893000;

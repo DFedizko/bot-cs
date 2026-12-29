@@ -21,6 +21,7 @@ import {
 
 const SENT_AT = DEPOSIT_EXPIRES_AT - 43_000;
 export const PROTECTION_END_AT = SENT_AT + 604_216;
+export const LISTED_RECOMMENDED_CENTS = 69;
 const WITHDRAWAL_ID = 221232898;
 
 const depositData = (overrides: Partial<DepositTradeStatusData> = {}): DepositTradeStatusData => ({
@@ -30,7 +31,7 @@ const depositData = (overrides: Partial<DepositTradeStatusData> = {}): DepositTr
     item_id: DEPOSIT_ITEM_ID,
     item: { market_name: DEPOSIT_MARKET_NAME, market_value: 4.99, asset_id: DEPOSIT_ASSET_ID },
     total_value: DEPOSIT_VALUE,
-    suggested_price: 69,
+    suggested_price: LISTED_RECOMMENDED_CENTS,
     ...overrides,
 });
 

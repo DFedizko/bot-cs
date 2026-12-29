@@ -16,7 +16,7 @@ import {
     MARKET_HASH_NAME,
     PURCHASE_CENTS,
     PURCHASE_ID,
-    RECOMMENDED_CENTS,
+    REFERENCE_CENTS,
     WEAR_FLOAT,
 } from "../../domain/trade-record/__builders__/trade-record-history.builder";
 import { receivedRecord } from "../../domain/trade-record/__builders__/trade-record.builder";
@@ -29,7 +29,7 @@ const PURCHASE = {
     depositId: BOUGHT_DEPOSIT_ID,
     marketHashName: MARKET_HASH_NAME,
     purchaseCents: PURCHASE_CENTS,
-    recommendedCents: RECOMMENDED_CENTS,
+    purchaseReferenceCents: REFERENCE_CENTS,
     wearFloat: WEAR_FLOAT,
     at: BOUGHT_AT,
 };

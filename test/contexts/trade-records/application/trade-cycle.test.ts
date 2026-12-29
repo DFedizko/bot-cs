@@ -28,9 +28,12 @@ import {
     ACCOUNT_ID,
     BOUGHT_AT,
     CREDITED_AT,
+    LISTED_REFERENCE_CENTS,
     MARKET_HASH_NAME,
     PURCHASE_CENTS,
     PURCHASE_ID,
+    REFERENCE_CENTS,
+    SALE_REFERENCE_CENTS,
     BOUGHT_DEPOSIT_ID,
 } from "../domain/trade-record/__builders__/trade-record-history.builder";
 
@@ -114,6 +117,17 @@ describe("Recording a trade cycle", () => {
             returnBps: RETURN_BPS,
             cycleTimeMs: CREDITED_AT - BOUGHT_AT,
             dailyReturnPpm: DAILY_RETURN_PPM,
+        });
+    });
+
+    it("Should keep the reference price of each moment: bought, listed and sold", async () => {
+        await recordInOrder(tradeCycleFacts());
+
+        const [row] = await container.get(TRADE_RECORDS_PROJECTION_DAO).readAll();
+        expect(row).toMatchObject({
+            purchaseReferenceCents: REFERENCE_CENTS,
+            listedReferenceCents: LISTED_REFERENCE_CENTS,
+            saleReferenceCents: SALE_REFERENCE_CENTS,
         });
     });
 

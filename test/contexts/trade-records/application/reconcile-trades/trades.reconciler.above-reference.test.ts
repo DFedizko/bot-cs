@@ -25,14 +25,14 @@ import {
 import { mp7BoughtByBot, mp7Listed, withHistory } from "./__builders__/reconciled-records.builder";
 
 const DAY_MS = 86_400_000;
-const MP7_ABOVE_RECOMMENDED_BPS = -373;
+const MP7_ABOVE_REFERENCE_BPS = -373;
 const NOT_REPORTED = undefined;
 
 const reconcile = () => container.get(TRADES_RECONCILER).reconcile(ACCOUNT_ID);
 
 let container: Container;
 
-describe("TradesReconciler above recommended at purchase", () => {
+describe("TradesReconciler above reference at purchase", () => {
     beforeEach(() => {
         container = testContainer();
         jest.spyOn(container.get(CLOCK), "now").mockReturnValue(MP7_BOUGHT_AT + DAY_MS);
@@ -46,7 +46,7 @@ describe("TradesReconciler above recommended at purchase", () => {
         const [row] = await projectionOf(container);
         expect(row).toMatchObject({
             origin: TradeRecordOrigin.MANUAL,
-            purchaseAboveRecommendedBps: MP7_ABOVE_RECOMMENDED_BPS,
+            purchaseAboveReferenceBps: MP7_ABOVE_REFERENCE_BPS,
         });
     });
 
@@ -61,7 +61,7 @@ describe("TradesReconciler above recommended at purchase", () => {
             const [row] = await projectionOf(container);
             expect(row).toMatchObject({
                 origin: TradeRecordOrigin.BOT,
-                purchaseAboveRecommendedBps: MP7_ABOVE_RECOMMENDED_BPS,
+                purchaseAboveReferenceBps: MP7_ABOVE_REFERENCE_BPS,
             });
         },
     );
@@ -83,7 +83,7 @@ describe("TradesReconciler above recommended at purchase", () => {
 
         const [row] = await projectionOf(container);
         const failed = await container.get(TRADE_RECORD_FAILED_EVENTS_DAO).listUnresolved();
-        expect({ bps: row.purchaseAboveRecommendedBps, failed }).toEqual({ bps: null, failed: [] });
+        expect({ bps: row.purchaseAboveReferenceBps, failed }).toEqual({ bps: null, failed: [] });
     });
 
     it("Should record a case without a float, never a zero", async () => {

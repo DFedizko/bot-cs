@@ -21,8 +21,13 @@ export type DashboardTrade = {
 const sellUpToCredit = (record: TradeRecord, id: number, creditedAt: number, creditedCents: number): TradeRecord => {
     const step = (name: string, hoursBefore: number) =>
         fact(`deposit:${id}:${name}`, creditedAt - hoursBefore * HOUR_MS);
-    record.list(step("listed", 3), { depositId: id, assetId: String(id), listedCents: creditedCents });
-    record.sell(step("sold", 2), creditedCents);
+    record.list(step("listed", 3), {
+        depositId: id,
+        assetId: String(id),
+        listedCents: creditedCents,
+        listedReferenceCents: null,
+    });
+    record.sell(step("sold", 2), creditedCents, null);
     record.startReversalWindow(step("reversible", 1), creditedAt);
     record.credit(step("credited", 0), creditedCents);
     return record;

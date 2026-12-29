@@ -10,7 +10,7 @@ import { HttpError } from "@/packages/infrastructure/http/errors/http.error";
 import { projectionOf } from "../__builders__/saved-trade-record.builder";
 import {
     auctionWin,
-    WON_ABOVE_RECOMMENDED_BPS,
+    WON_ABOVE_REFERENCE_BPS,
     WON_AT,
     WON_DEPOSIT_ID,
     wonWithdrawal,
@@ -120,7 +120,7 @@ describe("TradesReconciler under CSGOEmpire's rate limit", () => {
             await reconcile();
 
             const [row] = await projectionOf(container);
-            expect(row.purchaseAboveRecommendedBps).toBe(WON_ABOVE_RECOMMENDED_BPS);
+            expect(row.purchaseAboveReferenceBps).toBe(WON_ABOVE_REFERENCE_BPS);
         },
     );
 });

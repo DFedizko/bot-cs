@@ -3,6 +3,7 @@ import { DEPOSITOR_ACCOUNT_ID } from "../../../external/ws/csgoempire/csg-deposi
 import {
     BUYER_TRADE_URL,
     DEPOSIT_ID,
+    DEPOSIT_RECOMMENDED_CENTS,
     DEPOSIT_VALUE,
 } from "../../../external/http/csgoempire/__mocks__/active-trades.mock";
 
@@ -14,6 +15,7 @@ export const statusChange = (overrides: Partial<DepositStatusChange> = {}): Depo
     status: 3,
     statusMessage: "Sending",
     coinValue: DEPOSIT_VALUE,
+    recommendedCents: DEPOSIT_RECOMMENDED_CENTS,
     reportedAt: REPORTED_AT,
     raw: { id: DEPOSIT_ID, status: 3, metadata: { trade_url: BUYER_TRADE_URL } },
     ...overrides,

@@ -79,19 +79,19 @@ describe("ListTradeRecordsHttpController", () => {
         ]);
     });
 
-    it("Should sort by the percentage above recommended at purchase, unknown ones last", async () => {
+    it("Should sort by the percentage above reference at purchase, unknown ones last", async () => {
         await savedLedger(container, [
             manualPurchase(MANUAL_ID),
             boughtAtPercentage(ABOVE_ID, ABOVE_BPS),
             boughtAtPercentage(BELOW_ID, BELOW_BPS),
         ]);
 
-        const { page } = await list("?sort=aboveRecommended&order=asc");
+        const { page } = await list("?sort=aboveReference&order=asc");
 
         expect(page.items).toEqual([
-            expect.objectContaining({ purchaseId: BELOW_ID, aboveRecommendedBps: BELOW_BPS }),
-            expect.objectContaining({ purchaseId: ABOVE_ID, aboveRecommendedBps: ABOVE_BPS }),
-            expect.objectContaining({ purchaseId: MANUAL_ID, aboveRecommendedBps: null }),
+            expect.objectContaining({ purchaseId: BELOW_ID, aboveReferenceBps: BELOW_BPS }),
+            expect.objectContaining({ purchaseId: ABOVE_ID, aboveReferenceBps: ABOVE_BPS }),
+            expect.objectContaining({ purchaseId: MANUAL_ID, aboveReferenceBps: null }),
         ]);
     });
 

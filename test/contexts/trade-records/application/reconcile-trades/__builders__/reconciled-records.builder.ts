@@ -11,7 +11,7 @@ import {
     MP7_LISTED_AT,
     MP7_PURCHASE_ID,
     MP7_RECEIVED_AT,
-    MP7_RECOMMENDED_CENTS,
+    MP7_REFERENCE_CENTS,
     MP7_WEAR,
 } from "../../../external/http/csgoempire/__mocks__/trades.mock";
 import {
@@ -45,7 +45,7 @@ export const mp7BoughtByBot = (): TradeRecord =>
             wearFloat: MP7_WEAR,
             purchaseId: MP7_PURCHASE_ID,
             purchaseCents: MP7_PURCHASE_CENTS,
-            recommendedCents: MP7_RECOMMENDED_CENTS,
+            purchaseReferenceCents: MP7_REFERENCE_CENTS,
         },
         factOf(`purchase:${MP7_PURCHASE_ID}:opened`, MP7_BOUGHT_AT),
     );
@@ -57,6 +57,7 @@ export const mp7Listed = (): TradeRecord => {
         depositId: MP7_DEPOSIT_ID,
         assetId: String(MP7_ASSET_ID),
         listedCents: MP7_EXPECTED_PRICE,
+        listedReferenceCents: null,
     });
     return record;
 };
@@ -68,7 +69,7 @@ export const wonOnItsWay = (): TradeRecord => {
         wearFloat: MP7_WEAR,
         purchaseId: WON_PURCHASE_ID,
         purchaseCents: WON_CENTS,
-        recommendedCents: null,
+        purchaseReferenceCents: null,
     };
     const record = TradeRecord.open(purchase, factOf(`purchase:${WON_PURCHASE_ID}:opened`, WON_AT));
     record.startReceiving(factOf(`purchase:${WON_PURCHASE_ID}:receiving`, WON_AT));

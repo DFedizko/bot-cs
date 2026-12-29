@@ -28,10 +28,12 @@ export const DEPOSIT_ID = 900000001;
 export const BOUGHT_DEPOSIT_ID = 900000005;
 export const ASSET_ID = "90000000101";
 export const PURCHASE_CENTS = 1000;
-export const RECOMMENDED_CENTS = 1050;
+export const REFERENCE_CENTS = 1050;
 export const LISTED_CENTS = 1200;
 export const SALE_CENTS = 1200;
 export const CREDITED_CENTS = 1150;
+export const LISTED_REFERENCE_CENTS = 1080;
+export const SALE_REFERENCE_CENTS = 1130;
 
 export const BOUGHT_AT = Date.parse("2026-12-01T10:00:00.000Z");
 export const SENT_AT = BOUGHT_AT + HOUR_MS;
@@ -59,7 +61,7 @@ export const opened = (overrides: Partial<TradeRecordOpenedPayload> = {}): Trade
             origin: TradeRecordOrigin.BOT,
             purchaseId: PURCHASE_ID,
             purchaseCents: PURCHASE_CENTS,
-            recommendedCents: RECOMMENDED_CENTS,
+            purchaseReferenceCents: REFERENCE_CENTS,
             ...overrides,
         },
         BOUGHT_AT,
@@ -82,11 +84,16 @@ const listed = () =>
             depositId: DEPOSIT_ID,
             assetId: ASSET_ID,
             listedCents: LISTED_CENTS,
+            listedReferenceCents: LISTED_REFERENCE_CENTS,
         },
         LISTED_AT,
     );
 const sold = () =>
-    new TradeRecordSoldEvent(RECORD_ID, { factKey: `deposit:${DEPOSIT_ID}:sold`, saleCents: SALE_CENTS }, SOLD_AT);
+    new TradeRecordSoldEvent(
+        RECORD_ID,
+        { factKey: `deposit:${DEPOSIT_ID}:sold`, saleCents: SALE_CENTS, saleReferenceCents: SALE_REFERENCE_CENTS },
+        SOLD_AT,
+    );
 const delivered = () =>
     new TradeRecordDeliveredEvent(RECORD_ID, { factKey: `deposit:${DEPOSIT_ID}:delivered` }, DELIVERED_AT);
 const reversalWindowStarted = () =>

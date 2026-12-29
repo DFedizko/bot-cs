@@ -18,7 +18,8 @@ import { listedRecord } from "../domain/trade-record/__builders__/trade-record.b
 const CONCURRENT_NOTES = "Written by another writer meanwhile";
 const CONFLICT_RETRIES = 3;
 
-const sell = () => new RecordSaleCommand({ depositId: DEPOSIT_ID, saleCents: SALE_CENTS, at: SOLD_AT });
+const sell = () =>
+    new RecordSaleCommand({ depositId: DEPOSIT_ID, saleCents: SALE_CENTS, saleReferenceCents: null, at: SOLD_AT });
 
 let container: Container;
 

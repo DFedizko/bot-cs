@@ -6,6 +6,7 @@ export type RecordListingProps = {
     assetId: string;
     marketHashName: string;
     listedCents: number;
+    listedReferenceCents: number | null;
     at: number;
 };
 
@@ -16,6 +17,7 @@ export class RecordListingCommand extends Command {
     readonly assetId: string;
     readonly marketHashName: string;
     readonly listedCents: number;
+    readonly listedReferenceCents: number | null;
     readonly at: number;
 
     constructor(props: RecordListingProps) {
@@ -25,6 +27,7 @@ export class RecordListingCommand extends Command {
         this.assetId = props.assetId;
         this.marketHashName = props.marketHashName;
         this.listedCents = props.listedCents;
+        this.listedReferenceCents = props.listedReferenceCents;
         this.at = props.at;
     }
 }

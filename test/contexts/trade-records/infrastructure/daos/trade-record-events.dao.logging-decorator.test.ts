@@ -84,6 +84,7 @@ describe("TradeRecordEventsDaoLoggingDecorator", () => {
             depositId: DEPOSIT_ID,
             assetId: ASSET_ID,
             listedCents: LISTED_CENTS,
+            listedReferenceCents: null,
         });
         await save(record);
 

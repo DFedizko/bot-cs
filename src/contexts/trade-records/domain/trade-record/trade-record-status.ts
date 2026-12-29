@@ -54,6 +54,14 @@ export const HELD_STATUSES: readonly TradeRecordStatus[] = [
     TradeRecordStatus.TRADABLE,
 ];
 
+export const DELIVERABLE_STATUSES: readonly TradeRecordStatus[] = [
+    TradeRecordStatus.SOLD,
+    TradeRecordStatus.REVERSIBLE,
+    TradeRecordStatus.CREDITED,
+    TradeRecordStatus.REVERSED,
+    TradeRecordStatus.DISPUTED,
+];
+
 export const ENDED_STATUSES: readonly TradeRecordStatus[] = [
     TradeRecordStatus.CREDITED,
     TradeRecordStatus.CANCELLED,

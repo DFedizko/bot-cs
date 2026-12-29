@@ -25,6 +25,7 @@ export class MissingSaleFacts {
         TradeRecordStatus.REVERSIBLE,
     ];
     private static readonly BEFORE_REVERSAL_WINDOW = [TradeRecordStatus.LISTED, TradeRecordStatus.SOLD];
+    private static readonly UNKNOWN_REFERENCE = null;
     private readonly alertedAssetIds = new Set<string>();
 
     constructor(
@@ -71,7 +72,14 @@ export class MissingSaleFacts {
     private saleOf(record: TradeRecord, { depositId, credit, found }: Sale): Command[] {
         if (record.getStatus() !== TradeRecordStatus.LISTED) return [];
         const at = found?.soldAt ?? found?.reversibleAt ?? credit.datedAt;
-        return [new RecordSaleCommand({ depositId, saleCents: found?.saleCents ?? null, at })];
+        return [
+            new RecordSaleCommand({
+                depositId,
+                saleCents: found?.saleCents ?? null,
+                saleReferenceCents: MissingSaleFacts.UNKNOWN_REFERENCE,
+                at,
+            }),
+        ];
     }
 
     private reversalOf(record: TradeRecord, { depositId, found }: Sale): Command[] {

@@ -19,6 +19,8 @@ import {
     DEPOSIT_EXPIRES_AT,
     DEPOSIT_ID,
     DEPOSIT_MARKET_NAME,
+    DEPOSIT_RECOMMENDED_CENTS,
+    DEPOSIT_UPDATED_AT,
     DEPOSIT_UPDATED_AT_MS,
     DEPOSIT_VALUE,
 } from "../../external/http/csgoempire/__mocks__/active-trades.mock";
@@ -27,6 +29,9 @@ const OTHER_ACCOUNT_ID = 1;
 const MS_IN_SECOND = 1000;
 const DEADLINE_MS = DEPOSIT_EXPIRES_AT * MS_IN_SECOND;
 const LISTED = { status: 2, status_message: "Processing" } as const;
+const HOUR_IN_SECONDS = 3600;
+const LATER_DEADLINE = DEPOSIT_UPDATED_AT_MS / MS_IN_SECOND + HOUR_IN_SECONDS;
+const UNREADABLE_TIME = "not a time";
 const OTHER_GAME_APP_ID = 570;
 const SENT_OFFER_ID = "7712345678";
 const command = (accountId = DEPOSITOR_ACCOUNT_ID) => new PublishItemSoldCommand(accountId, DEPOSIT_ID);
@@ -65,6 +70,7 @@ describe("PublishItemSoldCommandHandler", () => {
                     tradeUrl: BUYER_TRADE_URL,
                     deadline: new Date(DEADLINE_MS).toISOString(),
                     coinValue: DEPOSIT_VALUE,
+                    recommendedCents: DEPOSIT_RECOMMENDED_CENTS,
                     reportedAt: DEPOSIT_UPDATED_AT_MS,
                 },
             }),
@@ -79,6 +85,39 @@ describe("PublishItemSoldCommandHandler", () => {
         expect(publishSpy).toHaveBeenCalledWith([
             expect.objectContaining({ payload: expect.objectContaining({ coinValue: DEPOSIT_VALUE }) }),
         ]);
+    });
+
+    describe("the recommended price at the sale", () => {
+        const { SALE_PRICE_FRESH_MS } = PublishItemSoldCommandHandler;
+
+        const stillWaiting = { ...activeDeposit().metadata, expires_at: LATER_DEADLINE };
+
+        const announcedPriceAt = async (now: number, updated_at = DEPOSIT_UPDATED_AT): Promise<number | null> => {
+            container = quietContainer({ deposits: [activeDeposit({ metadata: stillWaiting, updated_at })] });
+            container.rebind(CLOCK).toConstantValue(new ClockFakeAdapter(now));
+            const publishSpy = publishSpyOf();
+            await container.get(PUBLISH_ITEM_SOLD_HANDLER).handle(command());
+            const [[[event]]] = publishSpy.mock.calls;
+            return (event as ItemSoldEvent).payload.recommendedCents;
+        };
+
+        it("Should announce the price read right after the sale", async () => {
+            const recommendedCents = await announcedPriceAt(DEPOSIT_UPDATED_AT_MS + SALE_PRICE_FRESH_MS);
+
+            expect(recommendedCents).toBe(DEPOSIT_RECOMMENDED_CENTS);
+        });
+
+        it("Should leave unknown a price read long after the sale, because it follows the market", async () => {
+            const recommendedCents = await announcedPriceAt(DEPOSIT_UPDATED_AT_MS + SALE_PRICE_FRESH_MS + 1);
+
+            expect(recommendedCents).toBeNull();
+        });
+
+        it("Should leave the price unknown when CSGOEmpire doesn't say when the item was sold", async () => {
+            const recommendedCents = await announcedPriceAt(DEPOSIT_UPDATED_AT_MS, UNREADABLE_TIME);
+
+            expect(recommendedCents).toBeNull();
+        });
     });
 
     it("Should announce a sold item only once", async () => {

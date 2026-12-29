@@ -4,7 +4,7 @@ import { TradeRecordStatus } from "./trade-record-status";
 import { UnknownTradeRecordEventError } from "./errors/unknown-trade-record-event.error";
 import type { TradeRecordEvent } from "./events/trade-record.event";
 import type { TradeRecordOpenedEvent } from "./events/trade-record-opened.event";
-import { TradeRecordAboveRecommendedReportedEvent } from "./events/trade-record-above-recommended-reported.event";
+import { TradeRecordAboveReferenceReportedEvent } from "./events/trade-record-above-reference-reported.event";
 import { TradeRecordReceivingStartedEvent } from "./events/trade-record-receiving-started.event";
 import { TradeRecordReceivedEvent } from "./events/trade-record-received.event";
 import { TradeRecordUnlockedEvent } from "./events/trade-record-unlocked.event";
@@ -23,14 +23,14 @@ import { TradeRecordNotesWrittenEvent } from "./events/trade-record-notes-writte
 
 type Evolve<TEvent extends TradeRecordEvent> = (state: TradeRecordState, event: TEvent, at: number) => TradeRecordState;
 
-const NO_SALE = { saleCents: null, soldAt: null, deliveredAt: null };
+const NO_SALE = { saleCents: null, saleReferenceCents: null, soldAt: null, deliveredAt: null };
 
 export class TradeRecordEvolution {
     private static readonly STEPS: Record<string, Evolve<never>> = {
-        [TradeRecordAboveRecommendedReportedEvent.EVENT_NAME]: (
+        [TradeRecordAboveReferenceReportedEvent.EVENT_NAME]: (
             state,
-            { payload }: TradeRecordAboveRecommendedReportedEvent,
-        ) => ({ ...state, aboveRecommendedBps: payload.aboveRecommendedBps }),
+            { payload }: TradeRecordAboveReferenceReportedEvent,
+        ) => ({ ...state, aboveReferenceBps: payload.aboveRecommendedBps }),
         [TradeRecordReceivingStartedEvent.EVENT_NAME]: (state) => ({ ...state, status: TradeRecordStatus.RECEIVING }),
         [TradeRecordReceivedEvent.EVENT_NAME]: (state, event: TradeRecordReceivedEvent, at) => ({
             ...state,
@@ -50,11 +50,13 @@ export class TradeRecordEvolution {
             depositId: payload.depositId,
             assetId: payload.assetId,
             listedCents: payload.listedCents,
+            listedReferenceCents: payload.listedReferenceCents,
             listedAt: at,
         }),
         [TradeRecordRelistedEvent.EVENT_NAME]: (state, { payload }: TradeRecordRelistedEvent) => ({
             ...state,
             listedCents: payload.listedCents,
+            listedReferenceCents: payload.listedReferenceCents,
         }),
         [TradeRecordListingCancelledEvent.EVENT_NAME]: (state) => ({
             ...state,
@@ -65,6 +67,7 @@ export class TradeRecordEvolution {
             ...state,
             status: TradeRecordStatus.SOLD,
             saleCents: payload.saleCents,
+            saleReferenceCents: payload.saleReferenceCents,
             soldAt: at,
         }),
         [TradeRecordDeliveredEvent.EVENT_NAME]: (state, _event, at) => ({ ...state, deliveredAt: at }),
@@ -112,9 +115,10 @@ export class TradeRecordEvolution {
             assetId: null,
             depositId: null,
             purchaseCents: payload.purchaseCents,
-            recommendedCents: payload.recommendedCents,
-            aboveRecommendedBps: null,
+            purchaseReferenceCents: payload.purchaseReferenceCents,
+            aboveReferenceBps: null,
             listedCents: null,
+            listedReferenceCents: null,
             ...NO_SALE,
             creditedCents: null,
             boughtAt: seenBought ? at : null,

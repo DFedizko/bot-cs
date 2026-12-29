@@ -71,7 +71,7 @@ const failedBotPurchase = () => ({
             depositId: MP7_ITEM_ID_WHEN_BOUGHT,
             marketHashName: MP7_NAME,
             purchaseCents: MP7_PURCHASE_CENTS,
-            recommendedCents: null,
+            purchaseReferenceCents: null,
             wearFloat: null,
             at: MP7_BOUGHT_AT,
         }),
@@ -187,6 +187,7 @@ describe("TradesReconciler", () => {
             expect(row).toMatchObject({
                 status: TradeRecordStatus.CREDITED,
                 saleCents: MP7_EXPECTED_PRICE,
+                saleReferenceCents: null,
                 deliveredAt: MP7_REVERSIBLE_AT,
                 reversalWindowEndsAt: MP7_REVERSAL_WINDOW_ENDS_AT,
                 creditedCents: MP7_EXPECTED_PRICE,

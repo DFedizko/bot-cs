@@ -19,7 +19,7 @@ export class OnPurchaseEndedRecordCancellation extends DeferredCommandListener<P
             depositId: payload.depositId,
             marketHashName: payload.marketHashName,
             purchaseCents: payload.valueCents,
-            recommendedCents: payload.recommendedCents,
+            purchaseReferenceCents: payload.recommendedCents,
             wearFloat: payload.wearFloat,
             at: payload.boughtAt ?? at,
         };

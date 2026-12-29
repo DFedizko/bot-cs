@@ -7,7 +7,7 @@ const UNKNOWN_TRADE = tradeRecordBuilder({
     origin: "unknown",
     wearFloat: null,
     costCents: null,
-    aboveRecommendedBps: null,
+    aboveReferenceBps: null,
     saleCents: null,
     profitCents: null,
     returnBps: null,
@@ -28,7 +28,7 @@ describe("toTradeRow", () => {
             tone: "covert",
             wearFloat: "0.266",
             cost: { text: "92.00", coin: true },
-            aboveRecommended: "-3.73%",
+            aboveReference: "-3.73%",
             sale: { text: "105.00", coin: true },
             profit: { value: { text: "+13.00", coin: true }, tone: "positive" },
             return: { text: "+14.13%", tone: "positive" },
@@ -51,9 +51,12 @@ describe("toTradeRow", () => {
         [-600, "-6.00%"],
         [842, "+8.42%"],
         [0, "0.00%"],
-    ] as const)("Should take a purchase %p basis points above recommended as %p", (aboveRecommendedBps, shown) => {
-        expect(toTradeRow(tradeRecordBuilder({ aboveRecommendedBps })).aboveRecommended).toBe(shown);
-    });
+    ] as const)(
+        "Should take a purchase %p basis points above the reference price as %p",
+        (aboveReferenceBps, shown) => {
+            expect(toTradeRow(tradeRecordBuilder({ aboveReferenceBps })).aboveReference).toBe(shown);
+        },
+    );
 
     it.each([
         [0.07, "0.07"],
@@ -66,7 +69,7 @@ describe("toTradeRow", () => {
         expect(toTradeRow(UNKNOWN_TRADE)).toMatchObject({
             wearFloat: null,
             cost: null,
-            aboveRecommended: null,
+            aboveReference: null,
             sale: null,
             profit: null,
             return: null,

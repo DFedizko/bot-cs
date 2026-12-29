@@ -14,7 +14,7 @@ import {
     fixedPricePurchase,
     sentWithdrawal,
     settledWin,
-    WON_ABOVE_RECOMMENDED_BPS,
+    WON_ABOVE_REFERENCE_BPS,
     WON_AT,
     WON_CENTS,
     WON_DEPOSIT_ID,
@@ -49,7 +49,7 @@ const failedBotPurchase = () => {
         depositId: WON_DEPOSIT_ID,
         marketHashName: MP7_NAME,
         purchaseCents: WON_CENTS,
-        recommendedCents: null,
+        purchaseReferenceCents: null,
         wearFloat: null,
         at: WON_AT,
     });
@@ -133,8 +133,8 @@ describe("TradesReconciler purchase lookups", () => {
 
         const [row] = await projectionOf(container);
         const lookups = history.calls.filter((call) => call === PURCHASE_LOOKUP);
-        expect({ bps: row.purchaseAboveRecommendedBps, lookups }).toEqual({
-            bps: WON_ABOVE_RECOMMENDED_BPS,
+        expect({ bps: row.purchaseAboveReferenceBps, lookups }).toEqual({
+            bps: WON_ABOVE_REFERENCE_BPS,
             lookups: [PURCHASE_LOOKUP],
         });
     });

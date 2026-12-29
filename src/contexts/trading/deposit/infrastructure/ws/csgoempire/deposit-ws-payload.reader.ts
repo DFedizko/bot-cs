@@ -1,5 +1,6 @@
 import type { DepositStatusChange } from "../../../application/track-deposit-update/deposit-status-change";
 import type { DepositFailureNotice } from "../../../application/alert-deposit-failure/deposit-failure-notice";
+import { CsgRecommendedPrice } from "../../csg-recommended-price";
 import { CsgTime } from "../../csg-time";
 
 type Entry = Record<string, unknown>;
@@ -44,6 +45,7 @@ export class DepositWsPayloadReader {
             status: DepositWsPayloadReader.numberOf(data.status),
             statusMessage: DepositWsPayloadReader.textOf(data.status_message),
             coinValue: DepositWsPayloadReader.numberOf(data.total_value),
+            recommendedCents: CsgRecommendedPrice.centsOf(data.suggested_price),
             ...DepositWsPayloadReader.itemOf(DepositWsPayloadReader.entryOf(data.item)),
             reversalWindowEndsAt: DepositWsPayloadReader.reversalEndOf(DepositWsPayloadReader.entryOf(data.metadata)),
             reportedAt: DepositWsPayloadReader.timeOf(data.updated_at),

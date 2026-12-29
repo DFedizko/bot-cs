@@ -8,7 +8,7 @@ import { bodyRows, renderTrades, rowWith, tradesTable } from "./__builders__/ren
 const TRADE_RECORDS_PATH = "/trade-records";
 const MAIN_ACCOUNT_ID = "9000003";
 const KARAMBIT = "★ Karambit | Doppler (Factory New)";
-const MOST_ABOVE_RECOMMENDED = "+2.15%";
+const MOST_ABOVE_REFERENCE = "+2.15%";
 const NAME_TAG = "Name Tag";
 
 const lastListQuery = (urls: Array<URL>) =>
@@ -81,14 +81,14 @@ describe("TradesPage filters, sorting and pages", () => {
         expect(router.state.location.search).toEqual({ sort: "return" });
     });
 
-    it("Should sort by % off from its column header, the furthest above recommended first", async () => {
+    it("Should sort by % off from its column header, the furthest above the reference price first", async () => {
         const user = userEvent.setup();
         const { router } = await renderTrades();
 
         await user.click(within(percentOffHeader()).getByRole("button"));
 
-        await waitFor(() => expect(bodyRows()[0]).toHaveTextContent(MOST_ABOVE_RECOMMENDED));
-        expect(router.state.location.search).toEqual({ sort: "aboveRecommended" });
+        await waitFor(() => expect(bodyRows()[0]).toHaveTextContent(MOST_ABOVE_REFERENCE));
+        expect(router.state.location.search).toEqual({ sort: "aboveReference" });
     });
 
     it("Should flip the order when the sorted column is clicked again", async () => {

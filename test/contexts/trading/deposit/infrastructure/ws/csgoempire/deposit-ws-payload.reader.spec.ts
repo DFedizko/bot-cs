@@ -9,6 +9,7 @@ import {
 import {
     acceptedUpdate,
     confirmingUpdate,
+    LISTED_RECOMMENDED_CENTS,
     listedUpdate,
     PROTECTION_END_AT,
     sellerClickedSendUpdate,
@@ -62,6 +63,21 @@ describe("DepositWsPayloadReader", () => {
         const [change] = DepositWsPayloadReader.changesOf(DEPOSITOR_ACCOUNT_ID, tradeStatusEvent(listedUpdate()));
 
         expect(change.reportedAt).toBe(Date.parse(LISTED_UPDATED_AT));
+    });
+
+    it("Should read the deposit's recommended price, in coin cents", () => {
+        const [change] = DepositWsPayloadReader.changesOf(DEPOSITOR_ACCOUNT_ID, tradeStatusEvent(listedUpdate()));
+
+        expect(change.recommendedCents).toBe(LISTED_RECOMMENDED_CENTS);
+    });
+
+    it("Should leave the recommended price unknown when CSGOEmpire sent none", () => {
+        const listed = listedUpdate();
+        const update = { ...listed, data: { ...listed.data, suggested_price: undefined } };
+
+        const [change] = DepositWsPayloadReader.changesOf(DEPOSITOR_ACCOUNT_ID, [update]);
+
+        expect(change).toMatchObject({ status: 2, recommendedCents: null });
     });
 
     it("Should leave the reversal window end unknown when CSGOEmpire sent none", () => {

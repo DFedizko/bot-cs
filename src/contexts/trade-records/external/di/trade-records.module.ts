@@ -10,7 +10,6 @@ import type { TradeRecordEventsDao } from "../../infrastructure/daos/trade-recor
 import { TradeRecordEventsDaoLoggingDecorator } from "../../infrastructure/daos/trade-record-events.dao.logging-decorator";
 import type { TradeRecordsProjectionDao } from "../../infrastructure/daos/trade-records-projection.dao";
 import { UpcasterRegistry } from "@/packages/infrastructure/event-sourcing/upcaster-registry";
-import type { EventUpcaster } from "@/packages/infrastructure/event-sourcing/event-upcaster";
 import { TradeRecordEventMapper } from "../../infrastructure/persistence/trade-record-event.mapper";
 import { TradeRecordsProjectionRebuilder } from "../../infrastructure/projections/trade-records.projection-rebuilder";
 import { TradeRecordRepositoryDaoImpl } from "../../infrastructure/repositories/trade-record.repository.dao-impl";
@@ -24,6 +23,7 @@ import { RetryPolicy } from "@/packages/infrastructure/deferred-command/retry-po
 import type { Timer } from "@/packages/infrastructure/deferred-command/timer";
 import { TradeRecordFailedEventsDaoDrizzle } from "../daos/trade-record-failed-events.dao.drizzle";
 import { TimerTimeoutAdapter } from "@/packages/external/scheduling/timer.timeout-adapter";
+import { TRADE_RECORD_EVENT_UPCASTERS } from "./trade-records.upcasters";
 import { bindTradeRecordListeners } from "./trade-records-listeners.bindings";
 import { bindTradeRecordCommands } from "./trade-records-commands.bindings";
 import { bindTradeRecordQueries } from "./trade-records-queries.bindings";
@@ -49,7 +49,6 @@ import {
 
 const MAX_ATTEMPTS = 6;
 const BASE_RETRY_DELAY_MS = 2_000;
-const NO_UPCASTERS_YET: readonly EventUpcaster[] = [];
 
 export class TradeRecordsModule extends ContainerModule {
     constructor() {
@@ -83,7 +82,7 @@ export class TradeRecordsModule extends ContainerModule {
             .toResolvedValue((database: DrizzleDatabase) => new TradeRecordsProjectionDaoDrizzle(database), [DATABASE])
             .inSingletonScope();
         bind(TRADE_RECORD_UPCASTERS)
-            .toResolvedValue(() => new UpcasterRegistry(NO_UPCASTERS_YET))
+            .toResolvedValue(() => new UpcasterRegistry(TRADE_RECORD_EVENT_UPCASTERS))
             .inSingletonScope();
         bind(TRADE_RECORD_EVENT_MAPPER)
             .toResolvedValue(

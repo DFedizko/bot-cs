@@ -69,6 +69,37 @@ describe("CSGOEmpire deposits", () => {
         });
     });
 
+    describe("Recommended price, seen on real deposits", () => {
+        const RISEN_CENTS = ITEM_VALUE + 250;
+        const activeDeposits = async () => {
+            const { data } = await world.http.get<{ data: { deposits: ActiveDeposit[] } }>("/trading/user/trades");
+            return data.deposits;
+        };
+
+        it("Should follow the market on the deposit, in coin cents, in the next message", async () => {
+            const id = await list();
+            world.market.deposits.recommend(id, RISEN_CENTS);
+            world.market.deposits.buyerBuys(id, world.buyer);
+
+            expect(received.map((event) => dataOf(event).suggested_price)).toEqual([ITEM_VALUE, RISEN_CENTS]);
+        });
+
+        it("Should follow the market on the deposit but not on its item, in decimal coins, in the active trades", async () => {
+            const id = await list();
+            world.market.deposits.recommend(id, RISEN_CENTS);
+
+            expect(await activeDeposits()).toMatchObject([
+                { suggested_price: RISEN_CENTS, item: { suggested_price: ITEM_VALUE / 100 } },
+            ]);
+        });
+
+        it("Should send no price on the item of a message", async () => {
+            await list();
+
+            expect(dataOf(received.at(-1)).item).not.toHaveProperty("suggested_price");
+        });
+    });
+
     describe("Statuses the docs name, with fields no real message has shown yet", () => {
         it("Should credit the coins when the trade protection ends", async () => {
             const id = await list();

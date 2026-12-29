@@ -12,19 +12,19 @@ import {
     MARKET_HASH_NAME,
     PURCHASE_CENTS,
     PURCHASE_ID,
-    RECOMMENDED_CENTS,
+    REFERENCE_CENTS,
     RECORD_ID,
     recordedBy,
     WEAR_FLOAT,
 } from "./__builders__/trade-record-history.builder";
 
-const purchase = (purchaseCents = PURCHASE_CENTS, recommendedCents: number | null = RECOMMENDED_CENTS) => ({
+const purchase = (purchaseCents = PURCHASE_CENTS, purchaseReferenceCents: number | null = REFERENCE_CENTS) => ({
     accountId: ACCOUNT_ID,
     marketHashName: MARKET_HASH_NAME,
     wearFloat: WEAR_FLOAT,
     purchaseId: PURCHASE_ID,
     purchaseCents,
-    recommendedCents,
+    purchaseReferenceCents,
 });
 const COINS_NOT_CENTS = 3.28;
 const item = { accountId: ACCOUNT_ID, marketHashName: MARKET_HASH_NAME, wearFloat: null };
@@ -37,7 +37,7 @@ describe("TradeRecord opening", () => {
             expect(TradeRecord.open(purchase(), fact("opened", BOUGHT_AT)).getStatus()).toBe(TradeRecordStatus.BOUGHT);
         });
 
-        it("Should record that the bot bought the item, with its cost and recommended price", () => {
+        it("Should record that the bot bought the item, with its cost and reference price", () => {
             const record = TradeRecord.open(purchase(), fact("opened", BOUGHT_AT));
 
             expect(recordedBy(record)).toEqual([
@@ -59,14 +59,14 @@ describe("TradeRecord opening", () => {
             expect(() => TradeRecord.open(purchase(cents), fact("opened"))).toThrow(NegativeCentsError);
         });
 
-        it.each([NEGATIVE_CENTS, COINS_NOT_CENTS])("Should refuse a recommended price of %p coin cents", (cents) => {
+        it.each([NEGATIVE_CENTS, COINS_NOT_CENTS])("Should refuse a reference price of %p coin cents", (cents) => {
             expect(() => TradeRecord.open(purchase(PURCHASE_CENTS, cents), fact("opened"))).toThrow(NegativeCentsError);
         });
 
-        it("Should open a trade record whose recommended price is unknown", () => {
+        it("Should open a trade record whose reference price is unknown", () => {
             const record = TradeRecord.open(purchase(PURCHASE_CENTS, null), fact("opened"));
 
-            expect(record.toPrimitives()).toMatchObject({ recommendedCents: null });
+            expect(record.toPrimitives()).toMatchObject({ purchaseReferenceCents: null });
         });
     });
 
@@ -86,7 +86,7 @@ describe("TradeRecord opening", () => {
             expect(() => TradeRecord.openByHand(purchase(NEGATIVE_CENTS), fact("opened"))).toThrow(NegativeCentsError);
         });
 
-        it("Should refuse a recommended price in coins instead of coin cents", () => {
+        it("Should refuse a reference price in coins instead of coin cents", () => {
             const opening = () => TradeRecord.openByHand(purchase(PURCHASE_CENTS, COINS_NOT_CENTS), fact("opened"));
 
             expect(opening).toThrow(NegativeCentsError);

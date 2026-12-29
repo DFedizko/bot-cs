@@ -15,9 +15,11 @@ const ITEM_ID = 71_000_001;
 export const ownItem = (world: LiveWorld): void => {
     const item = steamItem(skinLot(), SOLD_ASSET);
     world.steam.itemsOf(OUR_STEAM_ID).push(item);
-    const { market_hash_name: marketName } = item;
-    world.account.own({ itemId: ITEM_ID, assetId: SOLD_ASSET, marketName, valueCents: LOT_PRICE });
+    showInInventory(world, SOLD_ASSET);
 };
+
+export const showInInventory = (world: LiveWorld, assetId: string, valueCents = LOT_PRICE): void =>
+    world.account.own({ itemId: ITEM_ID, assetId, marketName: skinLot().marketName, valueCents });
 
 export const listItem = async (world: LiveWorld, coinValue = LISTING_PRICE): Promise<number> => {
     await world.dispatch(new DepositItemsCommand(ACCOUNT_ID, [{ itemId: ITEM_ID, coinValue }]));

@@ -11,7 +11,7 @@ export type TradeRow = {
     status: string;
     origin: string;
     wearFloat: string | null;
-    aboveRecommended: string | null;
+    aboveReference: string | null;
     cost: FormattedMoney | null;
     sale: FormattedMoney | null;
     profit: TonedValue<FormattedMoney> | null;

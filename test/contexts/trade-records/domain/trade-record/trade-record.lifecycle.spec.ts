@@ -10,9 +10,11 @@ import {
     HISTORY,
     LATER,
     LISTED_CENTS,
+    LISTED_REFERENCE_CENTS,
     recordedBy,
     REVERSAL_WINDOW_ENDS_AT,
     SALE_CENTS,
+    SALE_REFERENCE_CENTS,
     TRADE_LOCK_ENDS_AT,
 } from "./__builders__/trade-record-history.builder";
 
@@ -26,6 +28,7 @@ type Transition = {
 };
 
 const NEW_PRICE_CENTS = 1100;
+const NEW_REFERENCE_CENTS = 1060;
 const NEW_DEPOSIT_ID = 900000013;
 
 const TRANSITIONS: Transition[] = [
@@ -65,19 +68,35 @@ const TRANSITIONS: Transition[] = [
         when: "a tradable item is listed",
         history: HISTORY.tradable,
         act: (record) =>
-            record.list(fact("listed"), { depositId: DEPOSIT_ID, assetId: ASSET_ID, listedCents: LISTED_CENTS }),
+            record.list(fact("listed"), {
+                depositId: DEPOSIT_ID,
+                assetId: ASSET_ID,
+                listedCents: LISTED_CENTS,
+                listedReferenceCents: LISTED_REFERENCE_CENTS,
+            }),
         status: TradeRecordStatus.LISTED,
         event: "trade_record.listed",
-        payload: { factKey: "listed", depositId: DEPOSIT_ID, assetId: ASSET_ID, listedCents: LISTED_CENTS },
+        payload: {
+            factKey: "listed",
+            depositId: DEPOSIT_ID,
+            assetId: ASSET_ID,
+            listedCents: LISTED_CENTS,
+            listedReferenceCents: LISTED_REFERENCE_CENTS,
+        },
     },
     {
         when: "a listed item gets a new price on the same deposit",
         history: HISTORY.listed,
         act: (record) =>
-            record.list(fact("relisted"), { depositId: DEPOSIT_ID, assetId: ASSET_ID, listedCents: NEW_PRICE_CENTS }),
+            record.list(fact("relisted"), {
+                depositId: DEPOSIT_ID,
+                assetId: ASSET_ID,
+                listedCents: NEW_PRICE_CENTS,
+                listedReferenceCents: NEW_REFERENCE_CENTS,
+            }),
         status: TradeRecordStatus.LISTED,
         event: "trade_record.relisted",
-        payload: { factKey: "relisted", listedCents: NEW_PRICE_CENTS },
+        payload: { factKey: "relisted", listedCents: NEW_PRICE_CENTS, listedReferenceCents: NEW_REFERENCE_CENTS },
     },
     {
         when: "the listing of an item is cancelled",
@@ -98,10 +117,10 @@ const TRANSITIONS: Transition[] = [
     {
         when: "a listed item is sold",
         history: HISTORY.listed,
-        act: (record) => record.sell(fact("sold"), SALE_CENTS),
+        act: (record) => record.sell(fact("sold"), SALE_CENTS, SALE_REFERENCE_CENTS),
         status: TradeRecordStatus.SOLD,
         event: "trade_record.sold",
-        payload: { factKey: "sold", saleCents: SALE_CENTS },
+        payload: { factKey: "sold", saleCents: SALE_CENTS, saleReferenceCents: SALE_REFERENCE_CENTS },
     },
     {
         when: "the buyer accepts the offer of a sold item",
@@ -191,10 +210,17 @@ const TRANSITIONS: Transition[] = [
                 depositId: NEW_DEPOSIT_ID,
                 assetId: ASSET_ID,
                 listedCents: LISTED_CENTS,
+                listedReferenceCents: LISTED_REFERENCE_CENTS,
             }),
         status: TradeRecordStatus.LISTED,
         event: "trade_record.listed",
-        payload: { factKey: "listed again", depositId: NEW_DEPOSIT_ID, assetId: ASSET_ID, listedCents: LISTED_CENTS },
+        payload: {
+            factKey: "listed again",
+            depositId: NEW_DEPOSIT_ID,
+            assetId: ASSET_ID,
+            listedCents: LISTED_CENTS,
+            listedReferenceCents: LISTED_REFERENCE_CENTS,
+        },
     },
 ];
 

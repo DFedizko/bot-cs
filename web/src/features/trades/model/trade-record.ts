@@ -12,7 +12,7 @@ export type TradeRecord = {
     origin: TradeOrigin;
     wearFloat: number | null;
     costCents: number | null;
-    aboveRecommendedBps: number | null;
+    aboveReferenceBps: number | null;
     saleCents: number | null;
     profitCents: number | null;
     returnBps: number | null;

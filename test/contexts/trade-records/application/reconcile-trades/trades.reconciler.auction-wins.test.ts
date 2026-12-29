@@ -16,7 +16,7 @@ import {
     reversedPurchase,
     sentWithdrawal,
     settledWithdrawal,
-    WON_ABOVE_RECOMMENDED_BPS,
+    WON_ABOVE_REFERENCE_BPS,
     WON_AT,
     WON_CENTS,
     WON_PURCHASE_ID,
@@ -27,7 +27,7 @@ import { ACCOUNT_ID } from "../../external/http/csgoempire/__mocks__/transaction
 import { withHistory, wonByBot } from "./__builders__/reconciled-records.builder";
 
 const DAY_MS = 86_400_000;
-const ABOVE_RECOMMENDED_REPORTED = "trade_record.above_recommended_reported";
+const ABOVE_REFERENCE_REPORTED = "trade_record.above_recommended_reported";
 
 const reconcile = () => container.get(TRADES_RECONCILER).reconcile(ACCOUNT_ID);
 const eventNames = async () => (await container.get(TRADE_RECORD_EVENTS_DAO).readAll()).map((event) => event.eventType);
@@ -49,7 +49,7 @@ describe("TradesReconciler auction wins", () => {
             expect.objectContaining({
                 purchaseId: WON_PURCHASE_ID,
                 purchaseCents: WON_CENTS,
-                purchaseAboveRecommendedBps: WON_ABOVE_RECOMMENDED_BPS,
+                purchaseAboveReferenceBps: WON_ABOVE_REFERENCE_BPS,
             }),
         ]);
     });
@@ -60,11 +60,11 @@ describe("TradesReconciler auction wins", () => {
 
         await reconcile();
 
-        const reported = (await eventNames()).filter((name) => name === ABOVE_RECOMMENDED_REPORTED);
+        const reported = (await eventNames()).filter((name) => name === ABOVE_REFERENCE_REPORTED);
         const [row] = await projectionOf(container);
-        expect({ reported, bps: row.purchaseAboveRecommendedBps }).toEqual({
-            reported: [ABOVE_RECOMMENDED_REPORTED],
-            bps: WON_ABOVE_RECOMMENDED_BPS,
+        expect({ reported, bps: row.purchaseAboveReferenceBps }).toEqual({
+            reported: [ABOVE_REFERENCE_REPORTED],
+            bps: WON_ABOVE_REFERENCE_BPS,
         });
     });
 
@@ -89,7 +89,7 @@ describe("TradesReconciler auction wins", () => {
 
         await reconcile();
 
-        expect(await eventNames()).toEqual([...before, ABOVE_RECOMMENDED_REPORTED]);
+        expect(await eventNames()).toEqual([...before, ABOVE_REFERENCE_REPORTED]);
     });
 
     it("Should leave the percentage of a fixed-price purchase unknown", async () => {
@@ -98,7 +98,7 @@ describe("TradesReconciler auction wins", () => {
         await reconcile();
 
         const [row] = await projectionOf(container);
-        expect(row).toMatchObject({ purchaseId: WON_PURCHASE_ID, purchaseAboveRecommendedBps: null });
+        expect(row).toMatchObject({ purchaseId: WON_PURCHASE_ID, purchaseAboveReferenceBps: null });
     });
 
     it.each([

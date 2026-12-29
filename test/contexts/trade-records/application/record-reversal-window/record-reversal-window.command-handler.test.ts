@@ -21,7 +21,7 @@ describe("RecordReversalWindowCommandHandler", () => {
 
     it("Should make the sale reversible until the end the marketplace reported", async () => {
         const record = listedRecord();
-        record.sell(fact("sold"), null);
+        record.sell(fact("sold"), null, null);
         await saved(container, record);
 
         await container.get(RECORD_REVERSAL_WINDOW_HANDLER).handle(

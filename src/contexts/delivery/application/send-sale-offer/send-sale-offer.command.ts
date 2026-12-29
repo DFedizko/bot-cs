@@ -1,7 +1,9 @@
 import type { ItemSoldPayload } from "@/contexts/shared-kernel/events/item-sold.event";
 import { DeliveryStepCommand } from "../delivery-step.command";
 
-export type SendSaleOfferProps = Omit<ItemSoldPayload, "reportedAt"> & { replacesOfferId?: string };
+export type SendSaleOfferProps = Omit<ItemSoldPayload, "recommendedCents" | "reportedAt"> & {
+    replacesOfferId?: string;
+};
 
 export class SendSaleOfferCommand extends DeliveryStepCommand {
     static readonly COMMAND_NAME = "send_sale_offer";

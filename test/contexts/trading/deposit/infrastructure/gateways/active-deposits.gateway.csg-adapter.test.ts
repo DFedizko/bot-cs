@@ -11,6 +11,7 @@ import {
     DEPOSIT_ID,
     DEPOSIT_ITEM_ID,
     DEPOSIT_MARKET_NAME,
+    DEPOSIT_RECOMMENDED_CENTS,
     DEPOSIT_TRADE_OFFER_ID,
     DEPOSIT_UPDATED_AT_MS,
     DEPOSIT_VALUE,
@@ -19,6 +20,7 @@ import {
 const MS_IN_SECOND = 1000;
 const CS_APP_ID = 730;
 
+const COINS_NOT_CENTS = 2.81;
 const UNREADABLE_TIME = "not a time";
 
 let container: Container;
@@ -37,6 +39,7 @@ describe("ActiveDepositsGatewayCsgAdapter", () => {
                 appId: CS_APP_ID,
                 marketHashName: DEPOSIT_MARKET_NAME,
                 coinValue: DEPOSIT_VALUE,
+                recommendedCents: DEPOSIT_RECOMMENDED_CENTS,
                 status: 3,
                 statusMessage: "Sending",
                 tradeOfferId: DEPOSIT_TRADE_OFFER_ID,
@@ -56,6 +59,14 @@ describe("ActiveDepositsGatewayCsgAdapter", () => {
         const [deposit] = await container.get(ACTIVE_DEPOSITS_GATEWAY).listActive();
 
         expect(deposit?.appId).toBe(CS_APP_ID);
+    });
+
+    it("Should leave unknown a recommended price it can't read, and still list the deposit", async () => {
+        container = depositTestContainer({ deposits: [activeDeposit({ suggested_price: COINS_NOT_CENTS })] });
+
+        const [deposit] = await container.get(ACTIVE_DEPOSITS_GATEWAY).listActive();
+
+        expect(deposit).toMatchObject({ depositId: DEPOSIT_ID, recommendedCents: null });
     });
 
     it("Should report no time for an update time it can't read", async () => {

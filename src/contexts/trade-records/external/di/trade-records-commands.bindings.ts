@@ -6,7 +6,7 @@ import type { TradeRecordRepository } from "../../application/trade-record.repos
 import { RecordPurchaseCommandHandler } from "../../application/record-purchase/record-purchase.command-handler";
 import { PurchaseRecordOpener } from "../../application/record-purchase/purchase-record.opener";
 import { RecordPurchaseCancellationCommandHandler } from "../../application/record-purchase-cancellation/record-purchase-cancellation.command-handler";
-import { RecordAboveRecommendedCommandHandler } from "../../application/record-above-recommended/record-above-recommended.command-handler";
+import { RecordAboveReferenceCommandHandler } from "../../application/record-above-reference/record-above-reference.command-handler";
 import { RecordPurchaseReversalCommandHandler } from "../../application/record-purchase-reversal/record-purchase-reversal.command-handler";
 import { RecordReceiptCommandHandler } from "../../application/record-receipt/record-receipt.command-handler";
 import { RecordListingCommandHandler } from "../../application/record-listing/record-listing.command-handler";
@@ -25,7 +25,7 @@ import { WriteNotesCommandHandler } from "../../application/write-notes/write-no
 import type { ProjectionRebuilder } from "../../application/rebuild-projection/projection.rebuilder";
 import { RebuildProjectionCommandHandler } from "../../application/rebuild-projection/rebuild-projection.command-handler";
 import {
-    ABOVE_RECOMMENDED_HANDLER,
+    ABOVE_REFERENCE_HANDLER,
     PURCHASE_CANCEL_HANDLER,
     PURCHASE_RECORD_OPENER,
     PURCHASE_REVERSAL_HANDLER,
@@ -50,7 +50,7 @@ type RecordingHandler = new (repository: TradeRecordRepository) => object;
 
 const RECORDING_HANDLERS: [symbol, RecordingHandler][] = [
     [RECORD_LISTING_HANDLER, RecordListingCommandHandler],
-    [ABOVE_RECOMMENDED_HANDLER, RecordAboveRecommendedCommandHandler],
+    [ABOVE_REFERENCE_HANDLER, RecordAboveReferenceCommandHandler],
     [PURCHASE_REVERSAL_HANDLER, RecordPurchaseReversalCommandHandler],
     [RECORD_RECEIPT_HANDLER, RecordReceiptCommandHandler],
     [RECORD_SALE_HANDLER, RecordSaleCommandHandler],
