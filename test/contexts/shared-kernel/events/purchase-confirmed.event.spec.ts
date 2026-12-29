@@ -1,3 +1,4 @@
+import { itemDetails } from "@/contexts/shared-kernel/domain/__builders__/item-details.builder";
 import { PurchaseConfirmedEvent } from "@/contexts/shared-kernel/events/purchase-confirmed.event";
 import { IntegrationEvent } from "@/packages/building-blocks/integration-event";
 
@@ -9,6 +10,7 @@ const PAYLOAD = {
     priceCents: 1000,
     recommendedPriceCents: 1050,
     wearFloat: 0.2531,
+    itemDetails: itemDetails(),
     reportedAt: null,
 };
 

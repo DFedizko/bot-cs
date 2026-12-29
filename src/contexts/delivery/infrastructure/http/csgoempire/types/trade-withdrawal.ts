@@ -2,9 +2,20 @@ import type { TradeStatus, TradeStatusMessage } from "./trade-status";
 import type { DecimalCoins } from "./decimal-coins";
 
 export interface TradeWithdrawalSticker {
-    wear: number | null;
     name: string;
-    image: string;
+    slot?: number;
+    stickerId?: number;
+    sticker_id?: number;
+    offsetX?: number;
+    offsetY?: number;
+    wear?: number | null;
+    image?: string;
+}
+
+export interface TradeWithdrawalKeychain {
+    name: string;
+    slot?: number;
+    keychainId?: number;
 }
 
 export interface TradeWithdrawalItem {
@@ -21,6 +32,7 @@ export interface TradeWithdrawalItem {
     fade_percentage?: number | null;
     preview_id?: string;
     stickers?: TradeWithdrawalSticker[];
+    keychains?: TradeWithdrawalKeychain[];
     type?: string;
     wear?: number;
     marketplace_privacy_protection_level?: "base" | "strict" | (string & {});

@@ -8,6 +8,7 @@ import { StopDeliveryTrackingCommand } from "../../application/stop-delivery-tra
 import { EndPurchaseCommand } from "../../application/end-purchase/end-purchase.command";
 import type { PurchaseOutcome } from "@/contexts/shared-kernel/events/purchase-outcome";
 import { CSG_PURCHASE_OUTCOMES, CSG_UNTRACKED_STATUSES } from "../gateways/csg-purchase-outcomes";
+import { CsgItemDetails } from "../gateways/csg-item-details";
 import type { TradeStatusMessage } from "../http/csgoempire/types/trade-status";
 import type { TradeWithdrawal } from "../http/csgoempire/types/trade-withdrawal";
 import { RecommendedPrice } from "@/contexts/shared-kernel/domain/recommended-price";
@@ -109,6 +110,7 @@ export class WithdrawalTrackingDispatcher {
                 priceCents: withdrawal.total_value,
                 recommendedPriceCents: this.recommendedCentsOf(withdrawal),
                 wearFloat: withdrawal.item.wear ?? null,
+                itemDetails: CsgItemDetails.of(withdrawal.item),
                 reportedAt: this.timeOf(withdrawal.created_at) ?? null,
             },
         });

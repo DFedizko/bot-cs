@@ -1,3 +1,4 @@
+import { itemDetails } from "@/contexts/shared-kernel/domain/__builders__/item-details.builder";
 import type { Event } from "@/packages/building-blocks/event";
 import { PurchaseConfirmedEvent } from "@/contexts/shared-kernel/events/purchase-confirmed.event";
 import { ItemReceivedEvent } from "@/contexts/shared-kernel/events/item-received.event";
@@ -47,6 +48,7 @@ export const tradeCycleFacts = (): Event<unknown>[] => [
             priceCents: PURCHASE_CENTS,
             recommendedPriceCents: REFERENCE_CENTS,
             wearFloat: WEAR_FLOAT,
+            itemDetails: itemDetails(),
             reportedAt: null,
         }),
         BOUGHT_AT,

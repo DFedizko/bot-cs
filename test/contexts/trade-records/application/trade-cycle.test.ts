@@ -1,3 +1,4 @@
+import { itemDetails } from "@/contexts/shared-kernel/domain/__builders__/item-details.builder";
 import { alertsOf } from "@/__builders__/alerts.builder";
 import {
     TRADE_RECORD_ALERT,
@@ -65,6 +66,7 @@ const confirmed = ({ purchaseId, depositId }: typeof BOT_PURCHASE) =>
         priceCents: PURCHASE_CENTS,
         recommendedPriceCents: null,
         wearFloat: null,
+        itemDetails: itemDetails(),
         reportedAt: BOUGHT_AT,
     });
 
@@ -82,6 +84,7 @@ const purchaseInCoins = () =>
         priceCents: PURCHASE_CENTS,
         recommendedPriceCents: RECOMMENDED_COINS,
         wearFloat: null,
+        itemDetails: itemDetails(),
         reportedAt: BOUGHT_AT,
     });
 

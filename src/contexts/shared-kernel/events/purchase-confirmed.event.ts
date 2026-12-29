@@ -1,4 +1,5 @@
 import { IntegrationEvent } from "@/packages/building-blocks/integration-event";
+import type { ItemDetails } from "../domain/item-details";
 
 export type PurchaseConfirmedPayload = {
     accountId: number;
@@ -8,6 +9,7 @@ export type PurchaseConfirmedPayload = {
     priceCents: number;
     recommendedPriceCents: number | null;
     wearFloat: number | null;
+    itemDetails: ItemDetails;
     reportedAt: number | null;
 };
 

@@ -1,3 +1,4 @@
+import { itemDetails } from "@/contexts/shared-kernel/domain/__builders__/item-details.builder";
 import type { Container } from "inversify";
 import { testContainer } from "@/__builders__/test-container.builder";
 import { ASYNC_EVENT_BUS } from "@/packages/external/di/packages.identifiers";
@@ -33,6 +34,7 @@ const startDeliveryCommand = (overrides: Partial<StartDeliveryProps> = {}) =>
             priceCents: PRICE_CENTS,
             recommendedPriceCents: RECOMMENDED_CENTS,
             wearFloat: WEAR_FLOAT,
+            itemDetails: itemDetails(),
             reportedAt: PURCHASED_AT,
         },
         ...overrides,
@@ -88,6 +90,7 @@ describe("StartDeliveryCommandHandler", () => {
                     priceCents: PRICE_CENTS,
                     recommendedPriceCents: RECOMMENDED_CENTS,
                     wearFloat: WEAR_FLOAT,
+                    itemDetails: itemDetails(),
                     reportedAt: PURCHASED_AT,
                 },
             }),
