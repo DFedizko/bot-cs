@@ -10,7 +10,7 @@ export type AuctionsViewModel = ReturnType<typeof useAuctionsViewModel>;
 export function useAuctionsViewModel(accountId: string) {
     const { page, clock } = useLivePage(accountId);
     const { data: watchedCount = null } = useWatchedCountQuery(useWatchedItemsService(), accountId);
-    const { activity, link, moments, playing, news } = page;
+    const { activity, link, moments, playing, news, newsCount } = page;
     const { auctions, trades } = useMemo(() => listShownSkins({ activity, moments }), [activity, moments]);
     const status = useMemo(() => toPageStatus({ activity, link }), [activity, link]);
     return {
@@ -19,6 +19,7 @@ export function useAuctionsViewModel(accountId: string) {
         auctions,
         trades,
         news,
+        newsCount,
         watchedCount,
         activity,
         playingId: playing?.entryId ?? null,

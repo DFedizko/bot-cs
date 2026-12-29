@@ -12,7 +12,7 @@ export async function followAuctionToWin(page: Page) {
     await runUntilShown(card.getByText("Outbid", { exact: true }).or(card.getByText("Counter bid", { exact: true })));
     await runUntilShown(card.getByText("182.70"));
     await runUntilShown(card.getByText("Won", { exact: true }));
-    await expect(page.getByRole("status")).toHaveText("Won AK-47 | Redline for 182.70");
+    await expect(page.getByRole("status")).toHaveText("Won StatTrak™ AK-47 | Redline for 182.70");
     const receiving = page.getByRole("list", { name: "Receiving and selling" });
     await runUntilShown(receiving.getByRole("article", SKIN).getByText("Waiting"));
 }

@@ -9,7 +9,7 @@ import { LostPanel } from "./lost-panel";
 import { QuietPanel } from "./quiet-panel";
 import { SectionHeading } from "./section-heading";
 
-type StageProps = Omit<AuctionsViewModel, "news">;
+type StageProps = Omit<AuctionsViewModel, "news" | "newsCount">;
 
 const TRADES = "Receiving and selling";
 const CONNECTING = "Connecting to live auctions";

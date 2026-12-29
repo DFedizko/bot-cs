@@ -39,6 +39,18 @@ describe("AuctionsPage connection", () => {
         expect(screen.getByRole("status")).toHaveTextContent("The page lost the bot");
     });
 
+    it("Should count the cards' age from the last time the bot was heard", async () => {
+        const { latestSource, visibility, advance } = await renderLeading();
+
+        act(() => visibility.show(false));
+        advance(HOUR);
+        act(() => visibility.show(true));
+        expect(screen.queryByRole("article", { name: VULCAN })).toBeNull();
+        act(() => latestSource().cut());
+
+        expect(screen.getByRole("heading", { name: "Last known, 1 h ago" })).toBeVisible();
+    });
+
     it("Should say the bot lost the marketplace, in other words", async () => {
         const { tell } = await renderLeading();
 

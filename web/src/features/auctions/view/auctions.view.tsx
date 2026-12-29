@@ -15,7 +15,7 @@ type TerminalPlace = "never-opened" | "open" | "closed";
 const NO_LINES: [] = [];
 const ESCAPE = "Escape";
 
-export function AuctionsView({ news, renderTopbar, ...live }: AuctionsViewProps) {
+export function AuctionsView({ news, newsCount, renderTopbar, ...live }: AuctionsViewProps) {
     const [place, setPlace] = useState<TerminalPlace>("never-opened");
     const { status, activity, auctions, playingId, watchedCount, clock } = live;
     const lines = activity?.lines ?? NO_LINES;
@@ -28,7 +28,7 @@ export function AuctionsView({ news, renderTopbar, ...live }: AuctionsViewProps)
         <>
             {renderTopbar(<ActivitySummary status={status} auctions={auctions} />)}
             <p role="status" className="sr-only">
-                {news}
+                {news && <span key={newsCount}>{news}</span>}
             </p>
             <section
                 aria-label="Auctions"

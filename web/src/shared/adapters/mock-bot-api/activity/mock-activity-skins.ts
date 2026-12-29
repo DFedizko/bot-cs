@@ -31,7 +31,7 @@ export const MOCK_ACTIVITY_SKINS = {
         recommendedPriceCents: 126_100,
         maxCents: 122_310,
         rule: { type: "value", value: 122_310 },
-        seller: null,
+        seller: { deliveryRate: null, deliveryMinutes: null },
         details: {
             ...NO_PATTERN,
             imageUrl: findImage("Doppler"),

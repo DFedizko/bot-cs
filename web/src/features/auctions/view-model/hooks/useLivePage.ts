@@ -37,16 +37,21 @@ export function useLivePage(accountId: string) {
             onMessage: (message) => {
                 const botTime = readBotTime(message);
                 if (botTime !== null) clock.sync(botTime);
+                clock.hear();
                 batch.add(message);
             },
             onOpen: () => dispatch({ type: "opened" }),
-            onLost: (attempt) => dispatch({ type: "lost", attempt, now: clock.now() }),
+            onLost: (attempt) => dispatch({ type: "lost", attempt, since: clock.heardAt() }),
         });
         return () => {
             stop();
             batch.clear();
         };
     }, [accountId, clock, isVisible, pageClock, stream, visit]);
+
+    useEffect(() => {
+        if (!isVisible) dispatch({ type: "hidden" });
+    }, [isVisible]);
 
     useEffect(() => {
         if (!isOpen) return;

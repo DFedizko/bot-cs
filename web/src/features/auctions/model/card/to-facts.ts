@@ -31,8 +31,8 @@ const toRecommended = (skin: SkinInProgress): Fact => {
 };
 
 const toDelivery = (seller: SellerRecord | null): Fact => {
-    if (!seller || seller.deliveryRate === null)
-        return { label: "Seller delivers", figure: NO_DELIVERIES, note: NO_NOTE };
+    if (!seller) return { label: "Seller delivers", figure: NOT_GIVEN, note: NO_NOTE };
+    if (seller.deliveryRate === null) return { label: "Seller delivers", figure: NO_DELIVERIES, note: NO_NOTE };
     const minutes = seller.deliveryMinutes;
     return {
         label: "Seller delivers",

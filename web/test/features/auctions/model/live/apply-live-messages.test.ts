@@ -101,6 +101,42 @@ describe("applyLiveMessages", () => {
         expect(answered.moments).toMatchObject([{ action: "counter_bid", isWaitingItsTurn: true }]);
     });
 
+    it("Should keep the bid that passed ours when our earlier answer arrives after it", () => {
+        const { moments, activity } = listen([
+            [decidedEntry("approved"), highestBidEntry("outbid", { highestBidCents: 18_630 })],
+            [bidPlacedEntry({ priceCents: 18_270, isCounterBid: true })],
+        ]);
+
+        expect(activity?.skins[0].step).toBe("outbid");
+        expect(moments).toMatchObject([{ action: "outbid", priceCents: 18_630 }]);
+    });
+
+    it("Should neither show nor announce late news the skin has left behind", () => {
+        const { moments, news } = listen([
+            [decidedEntry("approved"), auctionEndedEntry("won")],
+            [auctionEndedEntry("lost")],
+        ]);
+
+        expect(moments).toMatchObject([{ action: "won" }]);
+        expect(news).toBe("Won StatTrak™ AK-47 | Vulcan for 182.70");
+    });
+
+    it("Should announce a marketplace already lost when the page opens", () => {
+        const connection = { isConnected: false, since: NOW, attempt: 2 };
+
+        const { news } = applyLiveMessages(NEW_LIVE_PAGE, [stateMessage({ connection })], NOW);
+
+        expect(news).toBe("The bot lost the marketplace");
+    });
+
+    it("Should count each announcement, so the same words are read again", () => {
+        const refused = bidRefusedEntry();
+
+        const page = listen([[decidedEntry("approved"), refused], [{ ...refused, at: refused.at + 1 }]]);
+
+        expect(page).toMatchObject({ newsCount: 2, news: "Bid refused on StatTrak™ AK-47 | Vulcan: balance too low" });
+    });
+
     it("Should announce wins, losses, refusals and the marketplace's connection only", () => {
         const { news } = listen([
             [
@@ -114,7 +150,7 @@ describe("applyLiveMessages", () => {
         ]);
 
         expect(news).toBe(
-            "Bid refused on AK-47 | Vulcan: balance too low. Won AK-47 | Vulcan for 182.70. Lost AK-47 | Vulcan. The bot lost the marketplace",
+            "Bid refused on StatTrak™ AK-47 | Vulcan: balance too low. Won StatTrak™ AK-47 | Vulcan for 182.70. Lost StatTrak™ AK-47 | Vulcan. The bot lost the marketplace",
         );
     });
 

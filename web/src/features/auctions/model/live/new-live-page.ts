@@ -6,4 +6,5 @@ export const NEW_LIVE_PAGE: LivePage = {
     moments: [],
     playing: null,
     news: "",
+    newsCount: 0,
 };

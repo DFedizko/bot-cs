@@ -9,6 +9,7 @@ type ConnectionTools = { http: HttpClient; clock: PageClock; open: () => EventSo
 
 export class ActivityConnection {
     static readonly SILENCE_LIMIT_MS = 30_000;
+    static readonly SESSION_LIMIT_MS = 10_000;
     static readonly FIRST_RETRY_MS = 1_000;
     static readonly LONGEST_RETRY_MS = 15_000;
     private static readonly RETRY_GROWTH = 2;
@@ -78,8 +79,9 @@ export class ActivityConnection {
     }
 
     private async retryWhileSignedIn(): Promise<void> {
-        if (await this.hasSessionEnded()) return;
-        if (this.isStopped) return;
+        const hasEnded = await Promise.race([this.hasSessionEnded(), this.stopWaiting()]);
+        this.cancelRetry();
+        if (hasEnded || this.isStopped) return;
         this.cancelRetry = this.tools.clock.after(this.retryDelay(), () => this.start());
     }
 
@@ -90,6 +92,12 @@ export class ActivityConnection {
         } catch (error: unknown) {
             return error instanceof HttpError && error.status === HttpError.UNAUTHENTICATED;
         }
+    }
+
+    private stopWaiting(): Promise<boolean> {
+        return new Promise((resolve) => {
+            this.cancelRetry = this.tools.clock.after(ActivityConnection.SESSION_LIMIT_MS, () => resolve(false));
+        });
     }
 
     private retryDelay(): number {

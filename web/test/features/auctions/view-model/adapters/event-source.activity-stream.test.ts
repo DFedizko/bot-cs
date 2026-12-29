@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "bun:test";
 import { waitFor } from "@testing-library/react";
-import { HttpResponse, http } from "msw";
+import { HttpResponse, delay as waitWith, http } from "msw";
 import { TEST_BOT_API_URL } from "@/__builders__/test-bot-api-url";
 import { mswServer } from "@/__setup__/msw-server";
 import { seenEntry } from "@/features/auctions/__builders__/activity-entries.builder";
@@ -129,6 +129,17 @@ describe("EventSourceActivityStream", () => {
         expect(sources[0].readyState).toBe(FakeEventSource.CLOSED);
         expect(links).toEqual(["open", 1]);
         await waitForRetry(RETRY);
+    });
+
+    it("Should try again even when the session check never answers", async () => {
+        mswServer.use(http.get(SESSION_URL, () => waitWith("infinite")));
+        watch();
+
+        sources[0].refuse();
+        clock.advance(ActivityConnection.SESSION_LIMIT_MS);
+
+        await waitForRetry(RETRY);
+        expect(sources).toHaveLength(2);
     });
 
     it("Should close the stream and leave nothing waiting when stopped", () => {

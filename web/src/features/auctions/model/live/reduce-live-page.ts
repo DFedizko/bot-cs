@@ -8,7 +8,8 @@ import { settleMoments } from "./settle-moments";
 export type LivePageEvent =
     | { type: "messages"; messages: ReadonlyArray<ActivityMessage>; now: number }
     | { type: "opened" }
-    | { type: "lost"; attempt: number; now: number }
+    | { type: "lost"; attempt: number; since: number }
+    | { type: "hidden" }
     | { type: "settled"; now: number };
 
 export function reduceLivePage(page: LivePage, event: LivePageEvent): LivePage {
@@ -18,7 +19,9 @@ export function reduceLivePage(page: LivePage, event: LivePageEvent): LivePage {
         case "opened":
             return openLink(page);
         case "lost":
-            return loseLink(page, event.attempt, event.now);
+            return loseLink(page, event.attempt, event.since);
+        case "hidden":
+            return { ...page, link: { status: "connecting" } };
         case "settled":
             return settleMoments(page, event.now);
     }

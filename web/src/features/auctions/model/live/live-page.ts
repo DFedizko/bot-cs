@@ -13,4 +13,5 @@ export type LivePage = {
     moments: ReadonlyArray<Moment>;
     playing: PlayingMotion | null;
     news: string;
+    newsCount: number;
 };

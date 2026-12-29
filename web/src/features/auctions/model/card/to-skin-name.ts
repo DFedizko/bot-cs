@@ -2,6 +2,7 @@ import { WEARS } from "@/shared/model/wear/wears";
 
 export type SkinName = {
     fullName: string;
+    spokenName: string;
     weapon: string | null;
     skin: string;
     phase: string | null;
@@ -26,6 +27,7 @@ export function toSkinName(itemName: string | null): SkinName {
     const fullName = name.replace(STATTRAK, "").replace(SOUVENIR, "");
     return {
         fullName,
+        spokenName: phase ? `${name} ${phase}` : name,
         ...splitName(fullName),
         phase,
         isStatTrak: name.includes(STATTRAK),

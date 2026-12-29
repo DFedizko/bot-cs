@@ -128,7 +128,9 @@ describe("AuctionsPage", () => {
 
         tell(bidRefusedEntry());
 
-        expect(screen.getByRole("status")).toHaveTextContent("Bid refused on AK-47 | Vulcan: balance too low");
+        expect(screen.getByRole("status")).toHaveTextContent(
+            "Bid refused on StatTrak™ AK-47 | Vulcan: balance too low",
+        );
         expect(screen.getByRole("log")).toHaveAttribute("aria-live", "off");
     });
 
@@ -163,8 +165,9 @@ describe("AuctionsPage", () => {
         tell(decidedEntry("approved", { details: null, seller: null, recommendedPriceCents: null, endsAt: null }));
 
         const card = cardOf(VULCAN);
-        const words = ["Rarity not given", "Wear not given", "No float given", "Not given", "No deliveries yet"];
+        const words = ["Rarity not given", "Wear not given", "No float given"];
         words.forEach((word) => expect(card.getByText(word)).toBeVisible());
+        expect(card.getAllByText("Not given")).toHaveLength(2);
         expect(card.getByText("end not given")).toBeVisible();
         expect(card.queryByRole("list", { name: "Stickers" })).toBeNull();
         expect(card.queryByText("Fade")).toBeNull();

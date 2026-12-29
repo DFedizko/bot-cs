@@ -52,7 +52,13 @@ describe("toFacts", () => {
     it("Should say in words what isn't known", () => {
         const words = wordsOf({ ...matched, recommendedPriceCents: null, seller: null });
 
-        expect(words).toEqual(["Not given", "0 0 ours", "Not yet", "No deliveries yet"]);
+        expect(words).toEqual(["Not given", "0 0 ours", "Not yet", "Not given"]);
+    });
+
+    it("Should say when the seller has delivered nothing yet", () => {
+        const words = wordsOf({ ...matched, seller: { deliveryRate: null, deliveryMinutes: null } });
+
+        expect(words.at(-1)).toBe("No deliveries yet");
     });
 });
 
