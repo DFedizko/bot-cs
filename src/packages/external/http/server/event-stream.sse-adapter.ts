@@ -24,13 +24,19 @@ export class EventStreamSseAdapter implements EventStream {
     }
 
     open(messages: AsyncIterable<StreamMessage>): HttpResponse {
-        if (this.pages.size >= EventStreamSseAdapter.MAX_OPEN_PAGES) throw new TooManyStreamsError();
-        const page: SsePage = new SsePage(messages[Symbol.asyncIterator](), {
+        const source = messages[Symbol.asyncIterator]();
+        if (this.pages.size >= EventStreamSseAdapter.MAX_OPEN_PAGES) this.refuse(source);
+        const page: SsePage = new SsePage(source, {
             clock: this.clock,
             timer: this.timer,
             onClose: () => this.pages.delete(page),
         });
         this.pages.add(page);
         return { stream: page, headers: EventStreamSseAdapter.HEADERS };
+    }
+
+    private refuse(source: AsyncIterator<StreamMessage>): never {
+        void source.return?.();
+        throw new TooManyStreamsError();
     }
 }

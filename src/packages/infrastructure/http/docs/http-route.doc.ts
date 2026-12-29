@@ -11,6 +11,7 @@ export type HttpExampleDoc = {
 export type HttpResponseDoc = {
     status: HttpStatus;
     description: string;
+    contentType?: string;
     body?: Validator<unknown>;
     examples?: Record<string, HttpExampleDoc>;
 };

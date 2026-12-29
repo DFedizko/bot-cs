@@ -104,20 +104,22 @@ export class ApiDocumentZodOpenApiAdapter implements ApiDocument {
         description,
         examples,
         body,
+        contentType = JSON_TYPE,
     }: HttpResponseDoc): [string, ZodOpenApiResponseObject] {
         if (status < FIRST_ERROR_STATUS)
-            return [String(status), { description, ...this.createSuccessContent(examples, body) }];
+            return [String(status), { description, ...this.createSuccessContent({ examples, body, contentType }) }];
         const content = { [JSON_TYPE]: { schema: httpErrorBodySchema, ...(examples && { examples }) } };
         return [String(status), { description, content }];
     }
 
-    private createSuccessContent(
-        examples: HttpResponseDoc["examples"],
-        body: HttpResponseDoc["body"],
-    ): Pick<ZodOpenApiResponseObject, "content"> {
+    private createSuccessContent({
+        examples,
+        body,
+        contentType = JSON_TYPE,
+    }: Pick<HttpResponseDoc, "examples" | "body" | "contentType">): Pick<ZodOpenApiResponseObject, "content"> {
         const schema = body instanceof ValidatorZodAdapter ? body.schema : undefined;
         if (!examples && !schema) return {};
-        return { content: { [JSON_TYPE]: { ...(schema && { schema }), ...(examples && { examples }) } } };
+        return { content: { [contentType]: { ...(schema && { schema }), ...(examples && { examples }) } } };
     }
 
     private createOperationId(method: string, path: string): string {

@@ -89,6 +89,14 @@ describe("EventStreamSseAdapter", () => {
         expect(() => openMany(1)).toThrow(TooManyStreamsError);
     });
 
+    it("Should close the messages of a refused page", () => {
+        openMany(MAX_OPEN);
+        const refused = new LiveSourceStub<StreamMessage>();
+
+        expect(() => eventStream.open(refused)).toThrow(TooManyStreamsError);
+        expect(refused.closed).toBe(true);
+    });
+
     it("Should give the place of a page that left to another one", async () => {
         const [first] = openMany(MAX_OPEN);
 
