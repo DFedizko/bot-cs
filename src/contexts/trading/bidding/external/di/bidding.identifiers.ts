@@ -12,6 +12,9 @@ import type { EventListener } from "@/packages/application/event-listener";
 import type { AccountRepository } from "../../application/account.repository";
 import type { AuctionParticipationRepository } from "../../application/auction-participation.repository";
 import type { WantedItemRepository } from "../../application/wanted-item.repository";
+import type { BiddingPauseRepository } from "../../application/bidding-pause.repository";
+import type { BiddingPauseDao } from "../../infrastructure/daos/bidding-pause.dao";
+import type { BiddingPauseRepositoryCached } from "../../infrastructure/repositories/bidding-pause.repository.cached";
 import type { WantedItemDao } from "../../infrastructure/daos/wanted-item.dao";
 import type { WantedItemRepositoryCached } from "../../infrastructure/repositories/wanted-item.repository.cached";
 import type { AccountStoreInMemory } from "../../infrastructure/stores/account.store.in-memory";
@@ -33,6 +36,8 @@ import type { WithdrawalGateway } from "../../application/withdraw-item/withdraw
 import type { AccountSnapshotGateway } from "../../application/synchronize-account/account-snapshot.gateway";
 import type { DepositCreditedEvent } from "@/contexts/shared-kernel/events/deposit-credited.event";
 import type { ActiveTradesGateway } from "../../application/synchronize-account/active-trades.gateway";
+import type { AnnouncePauseCommand } from "../../application/announce-pause/announce-pause.command";
+import type { ToggleBiddingCommand } from "../../application/toggle-bidding/toggle-bidding.command";
 import type { AddWantedItemCommand } from "../../application/add-wanted-item/add-wanted-item.command";
 import type { EditWantedItemCommand } from "../../application/edit-wanted-item/edit-wanted-item.command";
 import type { EvaluateItemCommand } from "../../application/evaluate-item/evaluate-item.command";
@@ -110,6 +115,9 @@ export const AUCTION_PARTICIPATION_REPO = identifier<AuctionParticipationReposit
 export const PARTICIPATION_DAO = identifier<AuctionParticipationDao>("AuctionParticipationDao");
 export const PARTICIPATION_REPO_DAO_IMPL = identifier<AuctionParticipationRepository>("ParticipationRepositoryDaoImpl");
 export const PARTICIPATION_CACHE = identifier<AuctionParticipationRepositoryCached>("ParticipationRepositoryCached");
+export const BIDDING_PAUSE_DAO = identifier<BiddingPauseDao>("BiddingPauseDao");
+export const BIDDING_PAUSE_CACHE = identifier<BiddingPauseRepositoryCached>("BiddingPauseRepositoryCached");
+export const BIDDING_PAUSE_REPOSITORY = identifier<BiddingPauseRepository>("BiddingPauseRepository");
 export const NEW_ITEM_CONTROLLER = identifier<NewItemWsController>("NewItemWsController");
 export const AUCTION_UPDATE_CONTROLLER = identifier<AuctionUpdateWsController>("AuctionUpdateWsController");
 export const ADD_WANTED_ITEM_CONTROLLER = identifier<AddWantedItemHttpController>("AddWantedItemHttpController");
@@ -140,6 +148,8 @@ export const REMOVE_WANTED_ITEM_HANDLER =
     identifier<CommandHandler<RemoveWantedItemCommand>>("RemoveWantedItemHandler");
 export const TOGGLE_WANTED_ITEM_HANDLER =
     identifier<CommandHandler<ToggleWantedItemCommand>>("ToggleWantedItemHandler");
+export const TOGGLE_BIDDING_HANDLER = identifier<CommandHandler<ToggleBiddingCommand>>("ToggleBiddingHandler");
+export const ANNOUNCE_PAUSE_HANDLER = identifier<CommandHandler<AnnouncePauseCommand>>("AnnouncePauseHandler");
 export const EVALUATION_TALLY = identifier<EvaluationTallyLoggingAdapter>("EvaluationTally");
 export const EVALUATION_NEWS = identifier<EvaluationNews>("EvaluationNews");
 export const AUCTION_JOURNAL = identifier<AuctionJournal>("AuctionJournal");
