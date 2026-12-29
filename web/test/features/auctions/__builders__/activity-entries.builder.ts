@@ -39,7 +39,7 @@ export const decidedEntry = (kind: Kind<DecidedEntry>, overrides: Partial<Decide
         fadePercentage: null,
         bluePercentage: null,
     },
-    seller: { deliveryRate: 98.7, deliveryMinutes: 4 },
+    seller: { deliveryRate: 0.987, deliveryMinutes: 4 },
     ...overrides,
 });
 
