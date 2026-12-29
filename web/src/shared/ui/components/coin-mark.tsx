@@ -1,16 +1,9 @@
-import { Coins } from "lucide-react";
 import type { ComponentProps } from "react";
 import { cn } from "@/shared/lib/cn";
+import coin from "@/shared/ui/assets/csgoempire-coin.png";
 
-const COIN_STROKE = 2;
+type CoinMarkProps = Omit<ComponentProps<"img">, "src" | "alt">;
 
-export function CoinMark({ className, ...props }: ComponentProps<typeof Coins>) {
-    return (
-        <Coins
-            aria-hidden
-            className={cn("size-3 shrink-0 text-rarity-contraband", className)}
-            strokeWidth={COIN_STROKE}
-            {...props}
-        />
-    );
+export function CoinMark({ className, ...props }: CoinMarkProps) {
+    return <img src={coin} alt="" aria-hidden className={cn("size-3 shrink-0", className)} {...props} />;
 }

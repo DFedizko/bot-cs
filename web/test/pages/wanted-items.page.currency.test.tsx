@@ -18,6 +18,7 @@ const ASIIMOV_ITEM = mockWantedItemBuilder({ name: ASIIMOV, maxFor: { type: "val
 const CURRENCY = { name: /Currency/ };
 const ADD_BUTTON = { name: "Add wanted item" };
 const MAX_VALUE = { name: /^Max value/ };
+const COIN_FILE = "csgoempire-coin";
 
 const renderPage = async () => {
     mswServer.use(...mockBotApiMock({ wantedItems: { [ACCOUNT_ID]: [ASIIMOV_ITEM] } }));
@@ -29,6 +30,11 @@ const chooseCurrency = async (user: UserEvent, name: string) => {
     await user.click(screen.getByRole("combobox", CURRENCY));
     await user.click(await screen.findByRole("option", { name }));
 };
+
+const findCoins = (element: HTMLElement) =>
+    within(element)
+        .queryAllByRole("presentation", { hidden: true })
+        .filter((image) => image.getAttribute("src")?.includes(COIN_FILE));
 
 const listedCurrencies = (gets: Array<{ path: string; query: string }>) =>
     gets
@@ -53,6 +59,26 @@ describe("WantedItemsPage currency", () => {
 
         expect(screen.getByRole("combobox", CURRENCY)).toHaveTextContent("COIN");
         expect(card).toHaveTextContent("194.00");
+    });
+
+    it("Should show CSGOEmpire's coin beside every amount in coins", async () => {
+        const card = await renderPage();
+
+        const accountChip = screen.getByRole("button", { name: /Switch account/ });
+
+        expect(findCoins(card)).toHaveLength(1);
+        expect(findCoins(accountChip)).toHaveLength(1);
+        expect(accountChip).toHaveTextContent("12,480.36");
+    });
+
+    it("Should show no coin beside an amount in another currency", async () => {
+        const user = userEvent.setup();
+        await renderPage();
+
+        await chooseCurrency(user, "US dollars ($)");
+
+        await waitFor(() => expect(screen.getByRole("article", { name: ASIIMOV })).toHaveTextContent("$119.17"));
+        expect(findCoins(screen.getByRole("article", { name: ASIIMOV }))).toHaveLength(0);
     });
 
     it("Should show every amount in the chosen currency", async () => {
