@@ -17,7 +17,7 @@ export function TradeTimeLeft({ lock, className }: TradeTimeLeftProps) {
             >
                 {lock.timeLeft}
             </TooltipTrigger>
-            <TooltipContent>Ends {lock.endsOn}</TooltipContent>
+            <TooltipContent side="bottom">Ends {lock.endsOn}</TooltipContent>
         </Tooltip>
     );
 }

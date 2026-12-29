@@ -6,6 +6,7 @@ import { COMPUTER_WIDTH, PHONE_WIDTH, setScreenWidth } from "@/__builders__/set-
 import { createFakeClock, FAKE_CLOCK_NOW } from "@/__fakes__/create-fake-clock";
 import { mockBotApiMock } from "@/__mocks__/mock-bot-api.mock";
 import { mswServer } from "@/__setup__/msw-server";
+import { listTradeRecordsFailureMock } from "@/features/trades/__mocks__/list-trade-records-failure.mock";
 import { createMockTradeRecord } from "@/shared/adapters/mock-bot-api/create-mock-trade-record";
 import type { MockTradeRecord } from "@/shared/adapters/mock-bot-api/mock-trade-record";
 import { TRADES_PATH } from "./__builders__/render-trades";
@@ -19,6 +20,7 @@ const LIST_PATH = "/trade-records";
 const FIRST_LOAD = 1;
 const ALL_CHECKS = 3;
 const LAST = -1;
+const ANSWER_MS = 100;
 
 const endsIn = (ms: number) => new Date(FAKE_CLOCK_NOW + ms).toISOString();
 const lockedTrade = (tradeLockEndsAt: string | null): MockTradeRecord =>
@@ -114,6 +116,18 @@ describe("TradesPage trade lock", () => {
         await waitFor(() => expect(loads).toHaveLength(FIRST_LOAD + ALL_CHECKS));
         expect(screen.getByText("Trade locked")).toBeInTheDocument();
         expect(screen.queryByText(/left/)).not.toBeInTheDocument();
+    });
+
+    it("Should keep the trades on screen when loading them at the lock's end fails", async () => {
+        const { loads, pass } = await renderLocked(endsIn(MINUTE));
+        mswServer.use(listTradeRecordsFailureMock());
+
+        await pass(MINUTE + 10 * SECOND);
+
+        await waitFor(() => expect(loads).toHaveLength(FIRST_LOAD + 1));
+        await act(() => new Promise((resolve) => setTimeout(resolve, ANSWER_MS)));
+        expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+        expect(screen.getByText("Trade locked")).toBeInTheDocument();
     });
 
     it("Should show the time left on the phone's card too", async () => {
