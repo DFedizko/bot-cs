@@ -25,7 +25,14 @@ import { TradeRecordNotesWrittenEvent } from "./events/trade-record-notes-writte
 
 type Evolve<TEvent extends TradeRecordEvent> = (state: TradeRecordState, event: TEvent, at: number) => TradeRecordState;
 
-const NO_SALE = { saleCents: null, saleReferenceCents: null, soldAt: null, deliveredAt: null };
+const NO_SALE = {
+    saleCents: null,
+    saleReferenceCents: null,
+    soldAt: null,
+    deliveredAt: null,
+    reversibleAt: null,
+    reversalWindowEndsAt: null,
+};
 
 const NOT_DESCRIBED: ItemDetails = {
     fadePercentage: null,
@@ -145,8 +152,6 @@ export class TradeRecordEvolution {
             tradeLockEndsAt: null,
             unlockedAt: null,
             listedAt: null,
-            reversibleAt: null,
-            reversalWindowEndsAt: null,
             creditedAt: null,
             endedAt: null,
             notes: null,

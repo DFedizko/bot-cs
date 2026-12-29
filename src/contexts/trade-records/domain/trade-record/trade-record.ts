@@ -4,6 +4,7 @@ import type { ItemDetails } from "@/contexts/shared-kernel/domain/item-details";
 import { CoinCents } from "./coin-cents";
 import { TradeRecordId } from "./trade-record-id";
 import { HasSpecialDetails } from "./has-special-details";
+import { TradeRecordListing, type ListingProps } from "./trade-record-listing";
 import { TradeRecordOpening, type ItemProps, type PurchaseProps } from "./trade-record-opening";
 import { TradeRecordOrigin } from "./trade-record-origin";
 import type { TradeRecordState } from "./trade-record-state";
@@ -32,17 +33,11 @@ import { TradeRecordDisputedEvent } from "./events/trade-record-disputed.event";
 import { TradeRecordCostSetEvent } from "./events/trade-record-cost-set.event";
 import { TradeRecordNotesWrittenEvent } from "./events/trade-record-notes-written.event";
 
-export type ListingProps = {
-    depositId: number;
-    assetId: string;
-    listedCents: number;
-    listedReferenceCents: number | null;
-};
-
 export type TradeRecordPrimitives = TradeRecordState & { id: string; version: number };
 
 export class TradeRecord extends EventSourcedAggregateRoot<TradeRecordId, TradeRecordEvent> {
     static readonly UNLOCKED_BY_LISTING = "unlocked";
+    static readonly ENDED_BY_LISTING = "ended_by_new_listing";
     static readonly DISPUTED_BY_DELIVERY = "disputed";
     private state!: TradeRecordState;
     private readonly factKeys = new Set<string>();
@@ -124,12 +119,13 @@ export class TradeRecord extends EventSourcedAggregateRoot<TradeRecordId, TradeR
 
     list(fact: Fact, reported: ListingProps): void {
         if (this.hasRecorded(fact)) return;
-        CoinCents.require("listed price", reported.listedCents);
-        const listing = { ...reported, listedReferenceCents: CoinCents.knownOrNull(reported.listedReferenceCents) };
+        const listing = TradeRecordListing.of(reported);
         if (this.isListedOn(listing.depositId)) return this.relist(fact, listing);
         if (this.hasMovedOnFrom(listing.depositId)) return;
         if (this.state.status === TradeRecordStatus.TRADE_LOCKED)
             this.unlock(fact.derive(TradeRecord.UNLOCKED_BY_LISTING));
+        if (this.isReversibleUndelivered())
+            this.cancelListing(fact.derive(TradeRecord.ENDED_BY_LISTING), TradeRecord.ENDED_BY_LISTING);
         this.transition(fact, TradeRecordStatus.LISTED, () => {
             return new TradeRecordListedEvent(this.id, { factKey: fact.getKey(), ...listing }, fact.getAt().getValue());
         });
@@ -280,6 +276,10 @@ export class TradeRecord extends EventSourcedAggregateRoot<TradeRecordId, TradeR
 
     private isLostToTheBuyer(): boolean {
         return this.state.status === TradeRecordStatus.DISPUTED && this.wasDelivered();
+    }
+
+    private isReversibleUndelivered(): boolean {
+        return this.state.status === TradeRecordStatus.REVERSIBLE && !this.wasDelivered();
     }
 
     private wasDelivered(): boolean {
