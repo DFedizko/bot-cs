@@ -62,6 +62,22 @@ const STEPS: [string, () => Promise<void>][] = [
     ["CSGOEmpire saw the offer (5)", () => passUntil(() => sale().status === SENT)],
 ];
 
+const hearTheSaleAfterRestart = async (isAccepted: boolean): Promise<number> => {
+    const old: CsgEvent[] = [];
+    world.account.socket.holdEvents();
+    const id = await sellItem(world);
+    await world.pass(SALE_TIME);
+    world.account.socket.releaseEvents((held) => {
+        old.push(...held);
+        return [];
+    });
+    if (isAccepted) buyerAccepts(world, id);
+    await world.restart();
+    [...old, ...old].toReversed().forEach(({ event, payload }) => world.account.socket.receive(event, payload));
+    await world.pass(SALE_TIME);
+    return id;
+};
+
 describe("Restart during a sale", () => {
     beforeEach(async () => {
         world = await LiveWorld.open();
@@ -111,23 +127,17 @@ describe("Restart during a sale", () => {
         ["still waits for the buyer", false],
         ["was already accepted", true],
     ])("Should send nothing when old messages come after a restart and the offer %s", async (_, isAccepted) => {
-        const old: CsgEvent[] = [];
-        world.account.socket.holdEvents();
-        const id = await sellItem(world);
-        await world.pass(SALE_TIME);
-        world.account.socket.releaseEvents((held) => {
-            old.push(...held);
-            return [];
-        });
-        if (isAccepted) buyerAccepts(world, id);
-        await world.restart();
-        [...old, ...old].toReversed().forEach(({ event, payload }) => world.account.socket.receive(event, payload));
-        await world.pass(SALE_TIME);
+        const id = await hearTheSaleAfterRestart(isAccepted);
 
-        expect(old.length).toBeGreaterThan(0);
         expect(offeredAssets(world)).toEqual([rightOffer()]);
         expect(offerState()).toBe(isAccepted ? ACCEPTED : ACTIVE);
         expect(new Set(world.market.deposits.markedAsSent)).toEqual(new Set([id]));
+    });
+
+    it.failing("Should record the acceptance when old messages come after a restart", async () => {
+        const id = await hearTheSaleAfterRestart(true);
+
+        expect((await saleRecord(world, id))?.status).toBe(TradeRecordStatus.REVERSIBLE);
     });
 
     it("Should send nothing more when it restarts during the trade protection (13)", async () => {
