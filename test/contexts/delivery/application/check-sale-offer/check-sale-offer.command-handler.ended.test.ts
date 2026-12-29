@@ -193,6 +193,29 @@ describe("CheckSaleOfferCommandHandler when the trade ends", () => {
             expect([await offerState(), tradesSpy.mock.calls.length]).toEqual([STEAM_OFFER_STATE.CANCELED, 0]);
         });
 
+        it("Should cancel at once when the end arrives during a check the marketplace refuses", async () => {
+            givenFollowedSale(container);
+            givenCsgLimit().mockImplementationOnce(() => {
+                container.get(SALE_OFFER_WATCH).reportPhase(DEPOSIT_ID, SaleTradePhase.TIMED_OUT);
+                void checkSaleOffer(container);
+                return Promise.reject(rateLimited());
+            });
+
+            await checkSaleOffer(container).catch(() => undefined);
+
+            expect(await offerState()).toBe(STEAM_OFFER_STATE.CANCELED);
+        });
+
+        it("Should stop following a completed sale without asking the marketplace", async () => {
+            givenFollowedSale(container);
+            const tradesSpy = givenCsgLimit();
+            container.get(SALE_OFFER_WATCH).reportPhase(DEPOSIT_ID, SaleTradePhase.COMPLETED);
+
+            await checkSaleOffer(container);
+
+            expect([isWatched(container), tradesSpy.mock.calls.length]).toEqual([false, 0]);
+        });
+
         it("Should announce as accepted, with an alert, an offer the buyer already accepted", async () => {
             givenFollowedSale(container, { offerState: STEAM_OFFER_STATE.ACCEPTED });
             givenCsgLimit();

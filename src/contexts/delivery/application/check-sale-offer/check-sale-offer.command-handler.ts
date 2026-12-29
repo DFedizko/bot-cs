@@ -80,8 +80,8 @@ export class CheckSaleOfferCommandHandler implements CommandHandler<CheckSaleOff
             await this.check(command.toIdentity());
         } finally {
             this.inProgress.delete(depositId);
+            await this.runQueued(depositId);
         }
-        await this.runQueued(depositId);
     }
 
     private async check(watched: WatchedSaleOffer): Promise<void> {
