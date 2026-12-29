@@ -117,11 +117,12 @@ export class AccountActivity {
         abandoned.forEach(([itemId]) => this.cards.delete(itemId));
     }
 
-    toPrimitives(): AccountActivityPrimitives {
+    toPrimitives(now: number): AccountActivityPrimitives {
+        const current = [...this.cards.values()].filter((card) => !card.isAbandoned(now));
         return {
             connection: this.connection,
             bidding: this.bidding,
-            skins: [...this.cards.values()].map((card) => card.toPrimitives()),
+            skins: current.map((card) => card.toPrimitives()),
             finished: this.finished.toPrimitives(),
             outcomes: this.outcomes.toPrimitives(),
             checked: this.checkedItems.toPrimitives(),

@@ -1,5 +1,7 @@
 import type { Container } from "inversify";
 import { testContainer } from "@/__builders__/test-container.builder";
+import { CLOCK } from "@/packages/external/di/packages.identifiers";
+import { ClockFakeAdapter } from "@/packages/external/clock/clock.fake-adapter";
 import { activityAfter } from "../__builders__/activity.builder";
 import {
     COUNTER_BID,
@@ -17,6 +19,7 @@ let container: Container;
 describe("FollowAuctionCommandHandler", () => {
     beforeEach(() => {
         container = testContainer();
+        container.rebind(CLOCK).toConstantValue(new ClockFakeAdapter());
     });
 
     it("Should keep the highest bid when an older one arrives late", async () => {

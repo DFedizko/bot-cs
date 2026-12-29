@@ -5,10 +5,12 @@ import { CLOCK } from "@/packages/external/di/packages.identifiers";
 import {
     COUNTER_BID,
     decided,
+    ENDS_AT,
     ended,
     followed,
     HOUR,
     ITEM_ID,
+    MINUTE,
     OPENING_PRICE,
     paused,
     placed,
@@ -21,6 +23,7 @@ import { happen, snapshot } from "../__builders__/activity.builder";
 import { firstMessage, presentState, watch } from "../__builders__/watching.builder";
 
 const YESTERDAY = START_OF_TEST_MS - 24 * HOUR;
+const UNTOLD_END_MS = 11 * MINUTE;
 const SEEN_ITEMS = 142;
 const RESPONSE_MS = 140;
 const ANOTHER_PROCESS = "another-process-1";
@@ -166,6 +169,15 @@ describe("WatchActivityQueryHandler", () => {
             const { bidding, quiet } = await presentState(container);
 
             expect([bidding, quiet.checkedSince]).toEqual([{ paused: true, since: null }, START_OF_TEST_MS]);
+        });
+
+        it("Should leave out an auction whose end was never told, though no new item is checked", async () => {
+            await happen(container, decided(), paused());
+            clock.advance(ENDS_AT - START_OF_TEST_MS + UNTOLD_END_MS);
+
+            const { skins } = await presentState(container);
+
+            expect(skins).toEqual([]);
         });
 
         it("Should count the checked items of the last hour again once it is resumed", async () => {

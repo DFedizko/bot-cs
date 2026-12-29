@@ -1,10 +1,11 @@
 import type { Container } from "inversify";
 import { testContainer } from "@/__builders__/test-container.builder";
+import { ClockFakeAdapter } from "@/packages/external/clock/clock.fake-adapter";
 import { ACTIVITY_FEED, WATCH_ACTIVITY_CONTROLLER } from "@/contexts/activity/external/di/activity.identifiers";
 import { activityMessageSchema } from "@/contexts/activity/external/validation/watch-activity.response-schema";
 import { AuthenticatorFakeAdapter } from "@/packages/external/auth/authenticator.fake-adapter";
 import { AUTHENTICATOR } from "@/packages/external/auth/auth.identifiers";
-import { HTTP_SERVER } from "@/packages/external/di/packages.identifiers";
+import { CLOCK, HTTP_SERVER } from "@/packages/external/di/packages.identifiers";
 import { listenOnAnyPort } from "@/packages/external/http/__builders__/any-port.builder";
 import { HttpStatus } from "@/packages/infrastructure/http/http-status";
 import {
@@ -56,6 +57,7 @@ const happenOneOfEachKind = (): Promise<void> =>
 describe("WatchActivityHttpController", () => {
     beforeEach(() => {
         container = testContainer();
+        container.rebind(CLOCK).toConstantValue(new ClockFakeAdapter());
     });
 
     afterEach(async () => {

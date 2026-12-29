@@ -1,6 +1,7 @@
 import type { Container } from "inversify";
 import { testContainer } from "@/__builders__/test-container.builder";
-import { START_OF_TEST_MS } from "@/packages/external/clock/clock.fake-adapter";
+import { CLOCK } from "@/packages/external/di/packages.identifiers";
+import { ClockFakeAdapter, START_OF_TEST_MS } from "@/packages/external/clock/clock.fake-adapter";
 import { activityAfter, toldEntries, happen } from "../__builders__/activity.builder";
 import {
     AVAILABLE,
@@ -20,6 +21,7 @@ let container: Container;
 describe("RecordDecisionCommandHandler", () => {
     beforeEach(() => {
         container = testContainer();
+        container.rebind(CLOCK).toConstantValue(new ClockFakeAdapter());
     });
 
     it("Should open a card with what is known of an approved item", async () => {
