@@ -7,7 +7,7 @@ export namespace PlaceBid {
     export interface Response {
         success: true;
         auction_data: PlaceBidAuctionData;
-        invoice: PlaceBidInvoice;
+        invoice?: PlaceBidInvoice;
     }
     export type ErrorResponse = Record<string, never> | PlaceBidAlreadyPlaced | PlaceBidLockTimeout;
 }
