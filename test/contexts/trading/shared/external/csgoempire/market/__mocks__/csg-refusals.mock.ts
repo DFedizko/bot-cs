@@ -15,13 +15,15 @@ export type AuctionData = {
     auction_ends_at: number | null;
 };
 
+export type LateBidEnding = 1 | 2;
+
 export const undocumentedRefusal = () => ({});
 
 export const documentedRateLimit = () => "";
 
-export const bidAlreadyPlaced = (nextBid: number): PlaceBidAlreadyPlaced => ({
+export const bidAlreadyPlaced = (nextBid: number, ending: LateBidEnding = 2): PlaceBidAlreadyPlaced => ({
     success: false,
-    message: "This item has already been bid on for a higher amount (2).",
+    message: `This item has already been bid on for a higher amount (${ending}).`,
     message_localized: { key: "auction.offer_already_placed" },
     data: { error_key: "bid_already_placed", next_bid: nextBid },
 });

@@ -17,6 +17,7 @@ import {
     buyingRestricted,
     itemUnavailable,
     type AuctionData,
+    type LateBidEnding,
 } from "./__mocks__/csg-refusals.mock";
 
 export type Lot = {
@@ -43,6 +44,7 @@ const PURCHASE_APPEARS_MS = 132_000;
 
 export class CsgAuctionsFake {
     purchaseAppearsMs = PURCHASE_APPEARS_MS;
+    lateBidEnding: LateBidEnding = 2;
     private readonly lots = new Map<number, OpenLot>();
     private readonly bidders = new Map<number, Set<CsgAccountFake>>();
 
@@ -60,6 +62,11 @@ export class CsgAuctionsFake {
 
     rivalBids(depositId: number, cents = this.nextBidOn(this.lotOf(depositId))): void {
         this.applyBid(this.lotOf(depositId), null, cents);
+    }
+
+    rivalBuys(depositId: number): void {
+        this.lots.delete(depositId);
+        this.announce("deleted_item", [depositId]);
     }
 
     bidOf(depositId: number): { cents: number | null; bidderId: number | null } {
@@ -80,7 +87,7 @@ export class CsgAuctionsFake {
         if (!this.isLive(lot)) throw csgRefusal(GONE, auctionFinished());
         const nextBid = this.nextBidOn(lot);
         if (lot.highestBid !== null && cents < nextBid)
-            throw csgRefusal(HttpStatus.BAD_REQUEST, bidAlreadyPlaced(nextBid));
+            throw csgRefusal(HttpStatus.BAD_REQUEST, bidAlreadyPlaced(nextBid, this.lateBidEnding));
         if (cents !== nextBid) throw csgRefusal(HttpStatus.BAD_REQUEST);
         this.bidders.get(depositId)?.add(account);
         this.applyBid(lot, account, cents);
@@ -93,8 +100,7 @@ export class CsgAuctionsFake {
         if (!lot) throw csgRefusal(GONE, itemUnavailable());
         if (this.isLive(lot)) throw csgRefusal(HttpStatus.BAD_REQUEST);
         account.balance -= cents;
-        this.lots.delete(depositId);
-        this.announce("deleted_item", [depositId]);
+        this.rivalBuys(depositId);
         return { success: true, data: this.sell(account, lot, cents) };
     }
 

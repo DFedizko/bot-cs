@@ -17,9 +17,13 @@ const list = async (cents = ITEM_VALUE): Promise<number> => {
 const dataOf = (event: unknown) => (event as [DepositTradeStatusUpdate])[0].data;
 const statuses = () => received.map((event) => dataOf(event).status);
 const send = async (id: number) => {
-    jest.advanceTimersByTime(4_000);
+    jest.advanceTimersByTime(3_000);
     await world.http.post(`/trading/deposit/${id}/sent`);
-    jest.advanceTimersByTime(52_000);
+    jest.advanceTimersByTime(7_000);
+};
+const activeDeposits = async () => {
+    const { data } = await world.http.get<{ data: { deposits: ActiveDeposit[] } }>("/trading/user/trades");
+    return data.deposits;
 };
 const actOn = (id: number, action: string) => refusalOf(world.http.post(`/trading/deposit/${id}/${action}`));
 
@@ -69,12 +73,45 @@ describe("CSGOEmpire deposits", () => {
         });
     });
 
+    describe("Listings, seen in production", () => {
+        it("Should call a listing Processing in the active trades and nothing in the live message", async () => {
+            await list();
+
+            expect(dataOf(received.at(-1))).not.toHaveProperty("status_message");
+            expect(await activeDeposits()).toMatchObject([{ status: 2, status_message: "Processing" }]);
+        });
+
+        it("Should say that the seller cancelled the listing", async () => {
+            const id = await list();
+            await actOn(id, "cancel");
+
+            expect(dataOf(received.at(-1))).toMatchObject({ status: 8, status_message: "Trade canceled by depositor" });
+        });
+
+        it("Should give a new deposit id to an item that is listed again", async () => {
+            const cancelled = await list();
+            await actOn(cancelled, "cancel");
+            const listed = await list();
+
+            expect(listed).not.toBe(cancelled);
+            expect((await activeDeposits()).map(({ id }) => id)).toEqual([listed]);
+        });
+
+        it("Should repeat the held money with nothing new in later reads", async () => {
+            const id = await list();
+            world.market.deposits.buyerBuys(id, world.buyer);
+            await send(id);
+            world.market.deposits.buyerReceives(id);
+            const first = await activeDeposits();
+            jest.advanceTimersByTime(DAY_MS);
+
+            expect(first).toMatchObject([{ id, status: 13 }]);
+            expect(await activeDeposits()).toEqual(first);
+        });
+    });
+
     describe("Recommended price, seen on real deposits", () => {
         const RISEN_CENTS = ITEM_VALUE + 250;
-        const activeDeposits = async () => {
-            const { data } = await world.http.get<{ data: { deposits: ActiveDeposit[] } }>("/trading/user/trades");
-            return data.deposits;
-        };
 
         it("Should follow the market on the deposit, in coin cents, in the next message", async () => {
             const id = await list();
@@ -179,9 +216,7 @@ describe("CSGOEmpire deposits", () => {
             const id = await list(2_000);
             await world.http.patch(`/trading/deposit/${id}`, { body: { coin_value: 1_900 } });
 
-            const { data } = await world.http.get<{ data: { deposits: ActiveDeposit[] } }>("/trading/user/trades");
-
-            expect(data.deposits).toMatchObject([{ id, total_value: 1_900, status: 2 }]);
+            expect(await activeDeposits()).toMatchObject([{ id, total_value: 1_900, status: 2 }]);
         });
 
         it("Should send deposit_failed for an item that is already deposited", async () => {
