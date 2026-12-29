@@ -8,6 +8,7 @@ describe("SaleCancellationReason", () => {
             "trade_cancelled_on_csg",
             "trade_timed_out_on_csg",
             "trade_no_longer_listed",
+            "buyer_did_not_accept",
             "cancelled_by_unknown_party",
         ]);
     });

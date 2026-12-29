@@ -64,7 +64,7 @@ export class SaleOffersStartupController {
         const offer = this.offerToFollow(offers.filter((candidate) => candidate.givesAsset(trade.assetId)));
         if (!offer) return;
         const identity = { accountId, depositId: trade.depositId, tradeOfferId: offer.getId() };
-        await this.commandBus.dispatch(new FollowSaleOfferCommand(identity));
+        await this.commandBus.dispatch(new FollowSaleOfferCommand(identity, trade));
         await this.commandBus.dispatch(new CheckSaleOfferCommand(identity));
     }
 

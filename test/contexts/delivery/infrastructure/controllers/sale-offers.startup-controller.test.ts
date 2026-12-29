@@ -13,14 +13,15 @@ import { STEAM_OFFER_STATE, type SteamTradeOffer } from "@/contexts/delivery/inf
 import type { GetActiveTradesDeposit } from "@/contexts/delivery/infrastructure/http/csgoempire/get-active-trades";
 import { SaleOfferAcceptedEvent } from "@/contexts/shared-kernel/events/sale-offer-accepted.event";
 import { SaleOfferSentEvent } from "@/contexts/shared-kernel/events/sale-offer-sent.event";
+import { rateLimited } from "@/contexts/trading/shared/external/csgoempire/market/__mocks__/csg-failures.mock";
 import { ACCOUNT_ID } from "@/contexts/delivery/domain/__builders__/delivery.builder";
 import { DEPOSIT_ID } from "@/contexts/delivery/domain/__builders__/sale.builder";
-import { tradeDeposit } from "../../external/http/csgoempire/__mocks__/trade-deposit.mock";
+import { DEPOSIT_EXPIRES_AT_SECONDS, tradeDeposit } from "../../external/http/csgoempire/__mocks__/trade-deposit.mock";
 import { publishedNames, sentOffers, steamSession } from "../../application/__builders__/delivery-scenario.builder";
 import { givenSale } from "../../application/send-sale-offer/__builders__/selling-scenario.builder";
 import { ourSaleOffer, depositIn } from "../../application/check-sale-offer/__builders__/followed-sale.builder";
 import { OTHER_DEPOSIT_ID, SALE_OFFER_ID } from "../../application/__mocks__/sale-offer.mock";
-import { fakeScheduler } from "../../__builders__/tracking.builder";
+import { fakeScheduler, moveClockTo } from "../../__builders__/tracking.builder";
 import { SaleOfferWatchSchedulerAdapter } from "@/contexts/delivery/infrastructure/tracking/sale-offer-watch.scheduler-adapter";
 
 const SENT: TradeStatus = 5;
@@ -76,6 +77,19 @@ describe("SaleOffersStartupController", () => {
 
     it("Should cancel at once an offer whose trade the marketplace cancelled while we were down", async () => {
         await restartWith([depositIn(CANCELED)], [ourSaleOffer()]);
+
+        await resume();
+
+        expect(await ourOfferState()).toBe(STEAM_OFFER_STATE.CANCELED);
+    });
+
+    it("Should cancel an offer the buyer never accepted, even when the marketplace limits us right after", async () => {
+        await restartWith([depositIn(COMPLETED_BUT_REVERSIBLE)], [ourSaleOffer()]);
+        moveClockTo(container, DEPOSIT_EXPIRES_AT_SECONDS * 1000);
+        const { data } = await container.get(CSG_DELIVERY_HTTP).getActiveTrades();
+        jest.spyOn(container.get(CSG_DELIVERY_HTTP), "getActiveTrades")
+            .mockRejectedValue(rateLimited())
+            .mockResolvedValueOnce({ success: true, data });
 
         await resume();
 
@@ -185,7 +199,10 @@ describe("SaleOffersStartupController", () => {
 
             await fakeScheduler(container).tick();
 
-            expect(fakeScheduler(container).activeIntervals()).toEqual([SaleOfferWatchSchedulerAdapter.INTERVAL_MS]);
+            expect(fakeScheduler(container).activeIntervals()).toEqual([
+                SaleOfferWatchSchedulerAdapter.INTERVAL_MS,
+                SaleOfferWatchSchedulerAdapter.DEADLINE_INTERVAL_MS,
+            ]);
         });
     });
 

@@ -16,7 +16,6 @@ import { checkSaleOffer, depositIn, givenFollowedSale, isWatched } from "./__bui
 const SENT: TradeStatus = 5;
 const CANCELED: TradeStatus = 8;
 const TIMED_OUT: TradeStatus = 9;
-const COMPLETED_BUT_REVERSIBLE: TradeStatus = 13;
 const CANCELLATIONS: [string, TradeStatus, SaleCancellationReason][] = [
     ["cancelled", CANCELED, SaleCancellationReason.TRADE_CANCELLED_ON_CSG],
     ["timed out", TIMED_OUT, SaleCancellationReason.TRADE_TIMED_OUT_ON_CSG],
@@ -155,14 +154,6 @@ describe("CheckSaleOfferCommandHandler", () => {
         await checkSaleOffer(container).catch(() => undefined);
 
         expect(alertsOf(container, SALE_ALERT).map(({ event }) => event)).toEqual([SALE_LOG_EVENTS.CANCEL_FAILED]);
-    });
-
-    it("Should stop following an open offer once the marketplace completed the trade", async () => {
-        givenFollowedSale(container, { deposits: [depositIn(COMPLETED_BUT_REVERSIBLE)] });
-
-        await checkSaleOffer(container);
-
-        expect(isWatched(container)).toBe(false);
     });
 
     it("Should leave an open offer alone while the buyer may still accept it", async () => {

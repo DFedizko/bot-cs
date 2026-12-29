@@ -17,6 +17,11 @@ export class SchedulerFakeAdapter implements Scheduler {
         await Promise.all(this.activeTasks().flatMap((task) => Array.from({ length: concurrentRuns }, task.run)));
     }
 
+    async tickEvery(intervalMs: number): Promise<void> {
+        const due = this.activeTasks().filter((task) => task.intervalMs === intervalMs);
+        await Promise.all(due.map((task) => task.run()));
+    }
+
     captureTick(): () => Promise<void> {
         const tasks = this.activeTasks();
         return async () => {

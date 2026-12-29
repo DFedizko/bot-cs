@@ -17,7 +17,6 @@ import {
     openOffers,
     ownItem,
     SALE_TIME,
-    saleRecord,
     sellItem,
     sentOffers,
 } from "./__builders__/selling.builder";
@@ -83,11 +82,10 @@ describe("Sale the buyer never accepts before its deadline", () => {
 
     afterEach(() => world.close());
 
-    it("Should be reversible with no delivery until support cancels it", async () => {
-        expect(await saleRecord(world, unaccepted)).toMatchObject({
-            status: TradeRecordStatus.REVERSIBLE,
-            deliveredAt: null,
-        });
+    it("Should show no sale and no profit as soon as the bot cancels the offer", async () => {
+        expect(openOffers(world)).toEqual([]);
+        expect(await rows()).toMatchObject([{ ...NO_SALE, status: TradeRecordStatus.TRADABLE, profitCents: null }]);
+        expect(await failedFacts()).toEqual([]);
     });
 
     it("Should show no sale and no profit once support cancels it", async () => {

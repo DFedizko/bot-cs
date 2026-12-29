@@ -121,6 +121,16 @@ describe("CSGOEmpire deposits", () => {
             expect(await actOn(id, "sent")).toEqual(csgRefusal(HttpStatus.BAD_REQUEST));
         });
 
+        it("Should penalize the buyer by itself, after the deadline of a sent sale, when asked to", async () => {
+            world.market.deposits.unacceptedEnding = "penalized";
+            const id = await list();
+            world.market.deposits.buyerBuys(id, world.buyer);
+            await send(id);
+            jest.advanceTimersByTime(DAY_MS);
+
+            expect(statuses()).toEqual([2, 4, 3, undefined, 5, 13]);
+        });
+
         it("Should cancel a sale and reverse a completed one", async () => {
             const id = await list();
             world.market.deposits.buyerBuys(id, world.buyer);

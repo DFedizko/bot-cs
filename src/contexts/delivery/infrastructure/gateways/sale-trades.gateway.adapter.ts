@@ -37,7 +37,7 @@ export class SaleTradesGatewayAdapter implements SaleTradesGateway {
     }
 
     private toIsoDate(epochSeconds: number | undefined): string | undefined {
-        return epochSeconds === undefined ? undefined : new Date(epochSeconds * MS_IN_SECOND).toISOString();
+        return epochSeconds ? new Date(epochSeconds * MS_IN_SECOND).toISOString() : undefined;
     }
 
     private phaseOf({ status, metadata }: GetActiveTradesDeposit): SaleTradePhase {

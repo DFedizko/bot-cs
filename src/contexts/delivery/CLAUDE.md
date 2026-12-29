@@ -11,7 +11,7 @@ The **delivery** bounded context owns the Steam side of every trade: **receiving
 - Tell the marketplace the item was received, or dispute the trade when the right offer never arrives.
 - Keep one Steam session per account, logged in with that account's credentials.
 - For a sold item (`ItemSold`): send the buyer one trade offer carrying exactly that item, confirm it with the mobile authenticator, and announce it (`SaleOfferSent`).
-- Follow each sale offer: accepted → `SaleOfferAccepted`; declined by the buyer → re-send safely; cancelled by someone we don't know → security alert and stop; the marketplace cancelled or timed out the trade → cancel the Steam offer and announce it (`SaleOfferCancelled`).
+- Follow each sale offer: accepted → `SaleOfferAccepted`; declined by the buyer → re-send safely; cancelled by someone we don't know → security alert and stop; the marketplace cancelled or timed out the trade, or completed it and the deadline passed without the buyer accepting → cancel the Steam offer and announce it (`SaleOfferCancelled`).
 - Renew the marketplace's trade-tracking token every day (CSGOEmpire pays sellers only while it can track their trades).
 
 Out of scope: evaluating items, bidding, balances and reservations (`trading/bidding`), and listing, pricing, cancelling or marking deposits as sent (`trading/deposit`).
@@ -50,6 +50,8 @@ These apply to every change that touches trades:
 - Never act after the marketplace's deadline (the trade's `metadata.expires_at`, never a hard-coded time) or when its trade no longer waits for us: re-read the trade from the marketplace before each send or re-send.
 - Re-send only to the same verified partner, at most a named small number of times, with backoff, before the deadline. Never re-send after an unexpected cancellation (possible API-key scam): log a security alert and stop.
 - When the marketplace cancels or times out the trade while our Steam offer is still open, cancel the Steam offer at once, or the buyer gets the item for free.
+- When the marketplace completes the trade while our Steam offer is still open, the buyer hasn't accepted: cancel the Steam offer as soon as the deadline has passed, and raise one `[sale-alert]` asking the owner to have support cancel the sale. Before the deadline, or while it is unknown, keep following.
+- Never cancel by our own clock alone: while the marketplace keeps the trade open after the deadline, keep checking until it answers.
 - When the trade is missing from the marketplace's list, cancel the open offer only after **two misses at least 3 minutes apart** (`MIN_MISS_GAP_MS`). A live status update showing the trade active delays the cancel by 3 minutes from its arrival, never longer.
 - When the buyer declines and the marketplace isn't back at `Sending`, raise one `[sale-alert]` per offer, naming the deposit and its deadline.
 - Never reverse a trade. Never log the trade-tracking token.

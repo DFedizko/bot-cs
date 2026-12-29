@@ -9,6 +9,7 @@ import type { DepositStatusUpdate, SaleTradeStatusEvent } from "../ws/csgoempire
 
 const TRADE_STATUS = "trade_status";
 const DEPOSIT = "deposit";
+const MS_IN_SECOND = 1000;
 
 export class SaleTradeStatusWsController {
     constructor(
@@ -38,6 +39,8 @@ export class SaleTradeStatusWsController {
         if (!offer) return [];
         const phase = this.phaseOf(data.status);
         if (phase) this.watch.reportPhase(offer.depositId, phase);
+        const expiresAt = data.metadata?.expires_at;
+        if (expiresAt) this.watch.reportDeadline(offer.depositId, expiresAt * MS_IN_SECOND);
         return [new CheckSaleOfferCommand(offer)];
     }
 
