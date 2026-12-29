@@ -25,6 +25,7 @@ const LARGE_IMAGE = 512;
 
 export function SkinTile(props: SkinTileProps) {
     const { details, name, moment, isPlaying = false, isFaded = false, isLarge = false, className } = props;
+    const playing = isPlaying ? moment : null;
     const pattern = toPattern(details);
     const hasTags = name.isStatTrak || name.isSouvenir;
     const imageUrl = details?.imageUrl ?? null;
@@ -40,25 +41,18 @@ export function SkinTile(props: SkinTileProps) {
                     "absolute inset-2 m-auto max-h-full max-w-full object-contain",
                     isLarge ? "size-11/12" : "h-16 w-24",
                     !isLarge && hasTags && "top-6 h-12",
-                    (isFaded || moment) && "opacity-40",
+                    (isFaded || playing) && "opacity-40",
                 )}
             />
-            {imageUrl === null && !moment && <span className="text-note text-muted">{NO_PICTURE}</span>}
-            {moment && (
-                <ActionMotion
-                    key={moment.entryId}
-                    action={moment.action}
-                    still={!isPlaying}
-                    className="relative w-20"
-                />
-            )}
-            {!moment && (
+            {imageUrl === null && !playing && <span className="text-note text-muted">{NO_PICTURE}</span>}
+            {playing && <ActionMotion key={playing.entryId} action={playing.action} className="relative w-20" />}
+            {!playing && (
                 <span className="absolute top-1 left-1 flex flex-wrap gap-1">
                     {name.isStatTrak && <ItemTag kind="stattrak">StatTrak™</ItemTag>}
                     {name.isSouvenir && <ItemTag kind="souvenir">Souvenir</ItemTag>}
                 </span>
             )}
-            {pattern && !moment && (
+            {pattern && !playing && (
                 <span className={cn("absolute", isLarge ? "bottom-2 left-2" : "bottom-1 left-1")}>
                     <PatternTag pattern={pattern} />
                 </span>

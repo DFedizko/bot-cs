@@ -11,6 +11,7 @@ import {
 import { MINUTE, NOW, SECOND } from "@/features/auctions/__builders__/auction-times";
 import { FakeEventSource } from "@/features/auctions/__fakes__/fake-event-source";
 import { MOMENT_MS } from "@/features/auctions/model/live/moment-ms";
+import { MOTION_DURATIONS } from "@/features/auctions/model/live/motion-durations";
 import { cardNames, cardOf, renderAuctions } from "./__builders__/render-auctions";
 
 const VULCAN = "AK-47 | Vulcan";
@@ -29,6 +30,16 @@ const matchMany = (count: number) =>
 
 const lose = (position: number) =>
     auctionEndedEntry("lost", { itemId: String(position), itemName: `AWP | Sample ${position} (Field-Tested)` });
+
+const readTile = (name: string) => {
+    const card = screen.getByRole("article", { name });
+    return {
+        hasDrawing: card.querySelector("[data-motion]") !== null,
+        isFaded: card.querySelector("img.opacity-40") !== null,
+        hasTag: within(card).queryByText("StatTrak™") !== null,
+        hasPattern: within(card).queryByText("43%") !== null,
+    };
+};
 
 const hasLargeCard = () => screen.queryByText("Why we bid") !== null;
 
@@ -172,6 +183,37 @@ describe("AuctionsPage", () => {
 
         expect(cardOf(VULCAN).getAllByText("Bid refused").length).toBeGreaterThan(0);
         expect(lastStep()?.querySelector(".ladder-climb")).toBeNull();
+    });
+
+    it("Should cover a small card's picture only while its motion plays", async () => {
+        const { present, tell, advance } = await renderAuctions();
+        present();
+        tell(...matchMany(1), {
+            ...matched,
+            details: { ...matched.details, bluePercentage: 43 } as typeof matched.details,
+        });
+        advance(MOMENT_MS);
+
+        tell(highestBidEntry("outbid", { at: NOW + MOMENT_MS }));
+        const during = readTile(VULCAN);
+        advance(MOTION_DURATIONS.outbid);
+
+        expect(during).toEqual({ hasDrawing: true, isFaded: true, hasTag: false, hasPattern: false });
+        expect(readTile(VULCAN)).toEqual({ hasDrawing: false, isFaded: false, hasTag: true, hasPattern: true });
+        expect(cardOf(VULCAN).getByText("Outbid")).toBeVisible();
+    });
+
+    it("Should keep the picture of a small card whose motion doesn't play", async () => {
+        const { present, tell } = await renderAuctions();
+        present();
+
+        tell(
+            matched,
+            ...matchMany(3),
+            auctionEndedEntry("won", { itemId: "3", itemName: "AWP | Sample 3 (Field-Tested)" }),
+        );
+
+        expect(readTile(VULCAN)).toMatchObject({ hasDrawing: false, isFaded: false, hasTag: true });
     });
 
     it("Should say in words every detail the bot doesn't know", async () => {
