@@ -1,5 +1,5 @@
 import { EventSourcedAggregateRoot } from "@/packages/building-blocks/event-sourced-aggregate-root";
-import type { Fact } from "@/packages/building-blocks/fact";
+import { Fact } from "@/packages/building-blocks/fact";
 import type { ItemDetails } from "@/contexts/shared-kernel/domain/item-details";
 import { CoinCents } from "./coin-cents";
 import { TradeRecordId } from "./trade-record-id";
@@ -19,6 +19,7 @@ import { TradeRecordAboveReferenceReportedEvent } from "./events/trade-record-ab
 import { TradeRecordItemDescribedEvent } from "./events/trade-record-item-described.event";
 import { TradeRecordReceivingStartedEvent } from "./events/trade-record-receiving-started.event";
 import { TradeRecordReceivedEvent } from "./events/trade-record-received.event";
+import { TradeRecordLockEndReportedEvent } from "./events/trade-record-lock-end-reported.event";
 import { TradeRecordUnlockedEvent } from "./events/trade-record-unlocked.event";
 import { TradeRecordListedEvent } from "./events/trade-record-listed.event";
 import { TradeRecordRelistedEvent } from "./events/trade-record-relisted.event";
@@ -117,10 +118,15 @@ export class TradeRecord extends EventSourcedAggregateRoot<TradeRecordId, TradeR
         });
     }
 
+    reportTradeLockEnd(fact: Fact, tradeLockEndsAt: number): void {
+        if (this.hasRecorded(fact) || !this.isTradeLocked()) return;
+        const reported = { factKey: fact.getKey(), tradeLockEndsAt };
+        this.recordThat(new TradeRecordLockEndReportedEvent(this.id, reported, fact.getAt().getValue()));
+    }
+
     unlock(fact: Fact): void {
-        this.transition(fact, TradeRecordStatus.TRADABLE, () => {
-            return new TradeRecordUnlockedEvent(this.id, { factKey: fact.getKey() }, fact.getAt().getValue());
-        });
+        if (!this.isTradeLocked()) return;
+        this.recordThat(new TradeRecordUnlockedEvent(this.id, { factKey: fact.getKey() }, fact.getAt().getValue()));
     }
 
     list(fact: Fact, reported: ListingProps): void {
@@ -129,8 +135,7 @@ export class TradeRecord extends EventSourcedAggregateRoot<TradeRecordId, TradeR
         const listing = { ...reported, listedReferenceCents: CoinCents.knownOrNull(reported.listedReferenceCents) };
         if (this.isListedOn(listing.depositId)) return this.relist(fact, listing);
         if (this.hasMovedOnFrom(listing.depositId)) return;
-        if (this.state.status === TradeRecordStatus.TRADE_LOCKED)
-            this.unlock(fact.derive(TradeRecord.UNLOCKED_BY_LISTING));
+        this.unlock(this.unlockBefore(fact));
         if (ReplacedSale.isReplacedBy(fact, this.state))
             this.cancelListing(ReplacedSale.endingAt(fact, this.state), ReplacedSale.ENDED);
         this.transition(fact, TradeRecordStatus.LISTED, () => {
@@ -249,6 +254,16 @@ export class TradeRecord extends EventSourcedAggregateRoot<TradeRecordId, TradeR
         if (!NEXT_STATUSES[this.state.status].includes(next))
             throw new InvalidTradeRecordTransitionError(this.state.status, next, fact.getKey());
         this.recordThat(decide());
+    }
+
+    private isTradeLocked(): boolean {
+        return this.state.status === TradeRecordStatus.TRADE_LOCKED;
+    }
+
+    private unlockBefore(listing: Fact): Fact {
+        const listedAt = listing.getAt().getValue();
+        const at = Math.min(this.state.tradeLockEndsAt ?? listedAt, listedAt);
+        return Fact.of({ key: listing.derive(TradeRecord.UNLOCKED_BY_LISTING).getKey(), at });
     }
 
     private isListedOn(depositId: number): boolean {
