@@ -1,6 +1,6 @@
 // Statuses 2, 4, 3, none, 5 and 13: shapes and timings of a real deposit. The other statuses follow
 // https://docs.csgoempire.com/reference/get-active-trades.md, checked 2026-12-25; no real message shows their fields.
-// A sent offer nobody accepts: 13 soon after the deadline, then 8 from support, as a real sale did in 2026-12.
+// A sale the buyer never accepted, 13 at its deadline and 8 once support cancels it: production, 2026-12-29.
 import type { DepositTradeStatusData } from "@/contexts/trading/deposit/infrastructure/ws/csgoempire/deposit-trade-status";
 import type { ActiveDeposit } from "@/contexts/trading/deposit/infrastructure/http/csgoempire/get-active-trades";
 import type { InventoryItem } from "@/contexts/trading/deposit/infrastructure/http/csgoempire/get-inventory";

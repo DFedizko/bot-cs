@@ -103,6 +103,11 @@ export class CsgDepositsFake {
         this.report(sale, sale.end(8, "Canceled"));
     }
 
+    buyerMissesDeadline(id: number): void {
+        const sale = this.saleOf(id);
+        this.report(sale, sale.penalizeBuyer());
+    }
+
     supportCancels(id: number): void {
         const sale = this.saleOf(id);
         this.report(sale, sale.end(8, "Cancelled by admin.  Reason: Buyer did not accept in time."));
@@ -163,7 +168,9 @@ export class CsgDepositsFake {
     }
 
     private penalizeAfter(sale: CsgSaleFake): void {
-        const penalize = () => this.reportFrom(sale, SENT, () => sale.penalizeBuyer());
+        const penalize = () => {
+            if (sale.status === SENT) this.buyerMissesDeadline(sale.id);
+        };
         setTimeout(penalize, sale.deadline - Date.now() + CsgDepositsFake.PENALTY_DELAY_MS);
     }
 

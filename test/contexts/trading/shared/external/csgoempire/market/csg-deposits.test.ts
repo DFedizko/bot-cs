@@ -121,22 +121,14 @@ describe("CSGOEmpire deposits", () => {
             expect(await actOn(id, "sent")).toEqual(csgRefusal(HttpStatus.BAD_REQUEST));
         });
 
-        it("Should complete a sent sale nobody accepted after its deadline, until support cancels it", async () => {
+        it("Should penalize the buyer by itself, after the deadline of a sent sale, when asked to", async () => {
             world.market.deposits.unacceptedEnding = "penalized";
             const id = await list();
             world.market.deposits.buyerBuys(id, world.buyer);
             await send(id);
             jest.advanceTimersByTime(DAY_MS);
-            const penalized = dataOf(received.at(-1));
-            world.market.deposits.supportCancels(id);
 
-            expect(penalized).toMatchObject({
-                status: 13,
-                status_message: "The receiver was penalized on success trade.",
-                metadata: { verified_as_accepted_by_automation: false },
-            });
-            expect(statuses()).toEqual([2, 4, 3, undefined, 5, 13, 8]);
-            expect(world.account.balance).toBe(10_000);
+            expect(statuses()).toEqual([2, 4, 3, undefined, 5, 13]);
         });
 
         it("Should cancel a sale and reverse a completed one", async () => {
@@ -146,6 +138,23 @@ describe("CSGOEmpire deposits", () => {
             world.market.deposits.reverse(id);
 
             expect(statuses().slice(-2)).toEqual([8, 14]);
+        });
+    });
+
+    describe("A sale the buyer never accepts, seen in production", () => {
+        it("Should become reversible unverified, then cancelled by support, and never paid", async () => {
+            const id = await list();
+            world.market.deposits.buyerBuys(id, world.buyer);
+            await send(id);
+            world.market.deposits.buyerMissesDeadline(id);
+            world.market.deposits.supportCancels(id);
+            jest.advanceTimersByTime(8 * DAY_MS);
+
+            expect(received.slice(-2).map(dataOf)).toMatchObject([
+                { status: 13, metadata: { verified_as_accepted_by_automation: false } },
+                { status: 8, status_message: "Cancelled by admin.  Reason: Buyer did not accept in time." },
+            ]);
+            expect(world.account.balance).toBe(10_000);
         });
     });
 
