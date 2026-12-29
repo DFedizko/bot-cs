@@ -7,6 +7,7 @@ import {
     fact,
     LISTED_AT,
     LISTED_CENTS,
+    LISTED_REFERENCE_CENTS,
     MARKET_HASH_NAME,
     PURCHASE_CENTS,
     PURCHASE_ID,
@@ -15,6 +16,7 @@ import {
     REVERSAL_WINDOW_ENDS_AT,
     REVERSIBLE_AT,
     SALE_CENTS,
+    SALE_REFERENCE_CENTS,
     SOLD_AT,
     TRADE_LOCK_ENDS_AT,
     WEAR_FLOAT,
@@ -45,13 +47,14 @@ export const listedRecord = (): TradeRecord => {
         depositId: DEPOSIT_ID,
         assetId: ASSET_ID,
         listedCents: LISTED_CENTS,
+        listedReferenceCents: LISTED_REFERENCE_CENTS,
     });
     return record;
 };
 
 export const soldRecord = (soldAt = SOLD_AT): TradeRecord => {
     const record = listedRecord();
-    record.sell(fact(`deposit:${DEPOSIT_ID}:sold`, soldAt), SALE_CENTS);
+    record.sell(fact(`deposit:${DEPOSIT_ID}:sold`, soldAt), SALE_CENTS, SALE_REFERENCE_CENTS);
     return record;
 };
 

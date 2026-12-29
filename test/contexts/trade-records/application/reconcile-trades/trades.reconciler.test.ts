@@ -187,6 +187,7 @@ describe("TradesReconciler", () => {
             expect(row).toMatchObject({
                 status: TradeRecordStatus.CREDITED,
                 saleCents: MP7_EXPECTED_PRICE,
+                saleReferenceCents: null,
                 deliveredAt: MP7_REVERSIBLE_AT,
                 reversalWindowEndsAt: MP7_REVERSAL_WINDOW_ENDS_AT,
                 creditedCents: MP7_EXPECTED_PRICE,

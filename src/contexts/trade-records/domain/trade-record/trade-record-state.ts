@@ -14,7 +14,9 @@ export type TradeRecordState = {
     purchaseReferenceCents: number | null;
     aboveReferenceBps: number | null;
     listedCents: number | null;
+    listedReferenceCents: number | null;
     saleCents: number | null;
+    saleReferenceCents: number | null;
     creditedCents: number | null;
     boughtAt: number | null;
     receivedAt: number | null;

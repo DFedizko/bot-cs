@@ -23,4 +23,14 @@ describe("Trade record events stored as version 1", () => {
         expect(opened.purchaseReferenceCents).toBe(REFERENCE_CENTS);
         expect(opened).not.toHaveProperty("recommendedCents");
     });
+
+    it.each([
+        ["trade_record.listed", "listedReferenceCents"],
+        ["trade_record.relisted", "listedReferenceCents"],
+        ["trade_record.sold", "saleReferenceCents"],
+    ])("Should read %s, stored before its reference price existed, with the price unknown", (type, field) => {
+        const { [type]: payload } = payloadsByType();
+
+        expect(payload[field]).toBeNull();
+    });
 });

@@ -15,7 +15,9 @@ export type TradeRecordRow = {
     purchaseReferenceCents: number | null;
     purchaseAboveReferenceBps: number | null;
     listedCents: number | null;
+    listedReferenceCents: number | null;
     saleCents: number | null;
+    saleReferenceCents: number | null;
     creditedCents: number | null;
     boughtAt: number | null;
     receivedAt: number | null;

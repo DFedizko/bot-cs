@@ -14,6 +14,7 @@ import {
     fact,
     LISTED_AT,
     LISTED_CENTS,
+    LISTED_REFERENCE_CENTS,
     MARKET_HASH_NAME,
     PURCHASE_ID,
 } from "../../domain/trade-record/__builders__/trade-record-history.builder";
@@ -35,6 +36,7 @@ const recordListing = (overrides: Partial<ConstructorParameters<typeof RecordLis
         assetId: ASSET_ID,
         marketHashName: MARKET_HASH_NAME,
         listedCents: LISTED_CENTS,
+        listedReferenceCents: LISTED_REFERENCE_CENTS,
         at: LISTED_AT,
         ...overrides,
     });
@@ -58,6 +60,7 @@ describe("RecordListingCommandHandler", () => {
             depositId: DEPOSIT_ID,
             assetId: ASSET_ID,
             listedCents: LISTED_CENTS,
+            listedReferenceCents: LISTED_REFERENCE_CENTS,
         });
     });
 

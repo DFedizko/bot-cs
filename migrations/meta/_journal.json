@@ -64,6 +64,13 @@
             "when": 1798557260617,
             "tag": "0008_rename_reference_prices",
             "breakpoints": true
+        },
+        {
+            "idx": 9,
+            "version": "6",
+            "when": 1798557790145,
+            "tag": "0009_add_listed_and_sale_reference_prices",
+            "breakpoints": true
         }
     ]
 }

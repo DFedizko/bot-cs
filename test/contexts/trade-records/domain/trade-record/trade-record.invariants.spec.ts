@@ -12,6 +12,7 @@ import {
     HISTORY,
     LATER,
     LISTED_CENTS,
+    LISTED_REFERENCE_CENTS,
     PURCHASE_ID,
     recordedBy,
     SALE_CENTS,
@@ -19,12 +20,21 @@ import {
 
 type OutOfOrder = { fact: string; history: () => TradeRecordEvent[]; act: (record: TradeRecord) => void };
 
-const LISTING = { depositId: DEPOSIT_ID, assetId: ASSET_ID, listedCents: LISTED_CENTS };
+const LISTING = {
+    depositId: DEPOSIT_ID,
+    assetId: ASSET_ID,
+    listedCents: LISTED_CENTS,
+    listedReferenceCents: LISTED_REFERENCE_CENTS,
+};
 const COST_CENTS = 900;
 const OTHER_DEPOSIT_ID = DEPOSIT_ID + 1;
 
 const OUT_OF_ORDER: OutOfOrder[] = [
-    { fact: "a sale of an item not listed yet", history: HISTORY.tradable, act: (r) => r.sell(fact("s"), SALE_CENTS) },
+    {
+        fact: "a sale of an item not listed yet",
+        history: HISTORY.tradable,
+        act: (r) => r.sell(fact("s"), SALE_CENTS, null),
+    },
     { fact: "a credit of an item not sold yet", history: HISTORY.listed, act: (r) => r.credit(fact("c"), 1) },
     {
         fact: "a listing of an item still on its way",
@@ -197,7 +207,7 @@ describe("TradeRecord amounts not reported", () => {
     it("Should take the listed price as the sale price when the sale reports none", () => {
         const record = given(HISTORY.listed());
 
-        record.sell(fact("sold"), null);
+        record.sell(fact("sold"), null, null);
 
         expect(record.toPrimitives().saleCents).toBe(LISTED_CENTS);
     });

@@ -14,6 +14,7 @@ export class OnItemDepositedRecord extends DeferredCommandListener<ItemDeposited
             assetId: payload.assetId,
             marketHashName: payload.marketHashName,
             listedCents: payload.priceCents,
+            listedReferenceCents: payload.recommendedCents,
             at,
         });
     }

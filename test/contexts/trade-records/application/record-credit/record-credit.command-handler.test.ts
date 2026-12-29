@@ -20,7 +20,7 @@ describe("RecordCreditCommandHandler", () => {
     beforeEach(() => {
         container = testContainer();
         const record = listedRecord();
-        record.sell(fact("sold"), null);
+        record.sell(fact("sold"), null, null);
         record.startReversalWindow(fact("reversible"), null);
         return saved(container, record);
     });

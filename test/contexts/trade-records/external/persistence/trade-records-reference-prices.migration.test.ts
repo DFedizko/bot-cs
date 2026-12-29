@@ -31,6 +31,8 @@ describe("trade_records reference prices migration", () => {
                 purchaseCents: PURCHASE_CENTS,
                 purchaseReferenceCents: REFERENCE_CENTS,
                 purchaseAboveReferenceBps: ABOVE_REFERENCE_BPS,
+                listedReferenceCents: null,
+                saleReferenceCents: null,
             }),
         ]);
     });

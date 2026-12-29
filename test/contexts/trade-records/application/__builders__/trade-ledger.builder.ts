@@ -5,8 +5,10 @@ import {
     CREDITED_AT,
     fact,
     LISTED_AT,
+    LISTED_REFERENCE_CENTS,
     REVERSAL_WINDOW_ENDS_AT,
     REVERSIBLE_AT,
+    SALE_REFERENCE_CENTS,
     SOLD_AT,
 } from "../../domain/trade-record/__builders__/trade-record-history.builder";
 import { purchase, receivedRecord } from "../../domain/trade-record/__builders__/trade-record.builder";
@@ -27,8 +29,9 @@ export const creditedTrade = ({ purchaseId, creditedCents, ...overrides }: Ledge
         depositId: purchaseId,
         assetId: String(purchaseId),
         listedCents: creditedCents,
+        listedReferenceCents: LISTED_REFERENCE_CENTS,
     });
-    record.sell(step("sold", SOLD_AT), creditedCents);
+    record.sell(step("sold", SOLD_AT), creditedCents, SALE_REFERENCE_CENTS);
     record.startReversalWindow(step("reversible", REVERSIBLE_AT), REVERSAL_WINDOW_ENDS_AT);
     record.credit(step("credited", CREDITED_AT), creditedCents);
     return record;

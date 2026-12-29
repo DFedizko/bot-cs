@@ -15,7 +15,9 @@ export type TradeRecordReading = {
     purchaseReferenceCents: number | null;
     aboveReferenceBps: number | null;
     listedCents: number | null;
+    listedReferenceCents: number | null;
     saleCents: number | null;
+    saleReferenceCents: number | null;
     creditedCents: number | null;
     profitCents: number | null;
     returnBps: number | null;

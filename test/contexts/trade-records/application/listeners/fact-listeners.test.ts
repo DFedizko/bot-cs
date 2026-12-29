@@ -34,6 +34,7 @@ const NAME = "AK-47 | Redline (Field-Tested)";
 const AT = Date.parse("2026-12-09T12:00:00.000Z");
 const OFFER_ID = "7712345678";
 const CENTS = 1200;
+const RECOMMENDED_CENTS = 1130;
 const REPORTED_AT = Date.parse("2026-12-09T11:59:00.000Z");
 const ENDS_AT = Date.parse("2026-12-16T12:00:00.000Z");
 
@@ -76,6 +77,7 @@ const CASES: [string, Event<unknown>, Command][] = [
             assetId: ASSET_ID,
             marketHashName: NAME,
             priceCents: CENTS,
+            recommendedCents: RECOMMENDED_CENTS,
             reportedAt: null,
         }),
         new RecordListingCommand({
@@ -84,6 +86,7 @@ const CASES: [string, Event<unknown>, Command][] = [
             assetId: ASSET_ID,
             marketHashName: NAME,
             listedCents: CENTS,
+            listedReferenceCents: RECOMMENDED_CENTS,
             at: AT,
         }),
     ],
@@ -99,9 +102,15 @@ const CASES: [string, Event<unknown>, Command][] = [
             tradeUrl: "https://steamcommunity.com/tradeoffer/new/?partner=4000000001&token=t",
             deadline: "2026-12-09T13:00:00.000Z",
             coinValue: CENTS,
+            recommendedCents: RECOMMENDED_CENTS,
             reportedAt: null,
         }),
-        new RecordSaleCommand({ depositId: DEPOSIT_ID, saleCents: CENTS, at: AT }),
+        new RecordSaleCommand({
+            depositId: DEPOSIT_ID,
+            saleCents: CENTS,
+            saleReferenceCents: RECOMMENDED_CENTS,
+            at: AT,
+        }),
     ],
     [
         "an accepted sale offer",
@@ -174,9 +183,15 @@ const REPORTED_CASES: [string, Event<unknown>, Command][] = [
             tradeUrl: "https://steamcommunity.com/tradeoffer/new/?partner=4000000001&token=t",
             deadline: "2026-12-09T13:00:00.000Z",
             coinValue: CENTS,
+            recommendedCents: RECOMMENDED_CENTS,
             reportedAt: REPORTED_AT,
         }),
-        new RecordSaleCommand({ depositId: DEPOSIT_ID, saleCents: CENTS, at: REPORTED_AT }),
+        new RecordSaleCommand({
+            depositId: DEPOSIT_ID,
+            saleCents: CENTS,
+            saleReferenceCents: RECOMMENDED_CENTS,
+            at: REPORTED_AT,
+        }),
     ],
     [
         "an accepted sale offer",

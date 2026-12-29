@@ -22,7 +22,12 @@ const REASON = "No trade record has deposit id 900000001 yet";
 const saleFailure = (): DeferredCommandFailure => ({
     deferred: {
         eventName: ItemSoldEvent.EVENT_NAME,
-        command: new RecordSaleCommand({ depositId: 900000001, saleCents: 1200, at: FIRST_FAILED_AT }),
+        command: new RecordSaleCommand({
+            depositId: 900000001,
+            saleCents: 1200,
+            saleReferenceCents: null,
+            at: FIRST_FAILED_AT,
+        }),
     },
     reason: REASON,
     attempts: ATTEMPTS,

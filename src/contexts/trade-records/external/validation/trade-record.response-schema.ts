@@ -77,7 +77,15 @@ export const tradeRecordSchemaIn = (unit: string) => {
                     examples: [EXAMPLE.aboveReferenceBps],
                 }),
             listedCents: cents("The listing price", EXAMPLE.listedCents),
+            listedReferenceCents: cents(
+                "The reference price (CSGOEmpire's recommended price) when the item got its listing price, null when unknown or not listed yet",
+                EXAMPLE.listedReferenceCents,
+            ),
             saleCents: cents("The price it sold for", EXAMPLE.saleCents),
+            saleReferenceCents: cents(
+                "The reference price (CSGOEmpire's recommended price) when sold, null when unknown or not sold yet",
+                EXAMPLE.saleReferenceCents,
+            ),
             creditedCents: cents("What CSGOEmpire paid", EXAMPLE.creditedCents),
             profitCents: cents(`The profit, ${NULL_UNTIL} credited`, EXAMPLE.profitCents),
             returnBps: z

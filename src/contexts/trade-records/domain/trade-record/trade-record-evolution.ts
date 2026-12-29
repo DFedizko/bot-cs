@@ -23,7 +23,7 @@ import { TradeRecordNotesWrittenEvent } from "./events/trade-record-notes-writte
 
 type Evolve<TEvent extends TradeRecordEvent> = (state: TradeRecordState, event: TEvent, at: number) => TradeRecordState;
 
-const NO_SALE = { saleCents: null, soldAt: null, deliveredAt: null };
+const NO_SALE = { saleCents: null, saleReferenceCents: null, soldAt: null, deliveredAt: null };
 
 export class TradeRecordEvolution {
     private static readonly STEPS: Record<string, Evolve<never>> = {
@@ -50,11 +50,13 @@ export class TradeRecordEvolution {
             depositId: payload.depositId,
             assetId: payload.assetId,
             listedCents: payload.listedCents,
+            listedReferenceCents: payload.listedReferenceCents,
             listedAt: at,
         }),
         [TradeRecordRelistedEvent.EVENT_NAME]: (state, { payload }: TradeRecordRelistedEvent) => ({
             ...state,
             listedCents: payload.listedCents,
+            listedReferenceCents: payload.listedReferenceCents,
         }),
         [TradeRecordListingCancelledEvent.EVENT_NAME]: (state) => ({
             ...state,
@@ -65,6 +67,7 @@ export class TradeRecordEvolution {
             ...state,
             status: TradeRecordStatus.SOLD,
             saleCents: payload.saleCents,
+            saleReferenceCents: payload.saleReferenceCents,
             soldAt: at,
         }),
         [TradeRecordDeliveredEvent.EVENT_NAME]: (state, _event, at) => ({ ...state, deliveredAt: at }),
@@ -115,6 +118,7 @@ export class TradeRecordEvolution {
             purchaseReferenceCents: payload.purchaseReferenceCents,
             aboveReferenceBps: null,
             listedCents: null,
+            listedReferenceCents: null,
             ...NO_SALE,
             creditedCents: null,
             boughtAt: seenBought ? at : null,

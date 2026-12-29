@@ -57,6 +57,7 @@ export const mp7Listed = (): TradeRecord => {
         depositId: MP7_DEPOSIT_ID,
         assetId: String(MP7_ASSET_ID),
         listedCents: MP7_EXPECTED_PRICE,
+        listedReferenceCents: null,
     });
     return record;
 };
