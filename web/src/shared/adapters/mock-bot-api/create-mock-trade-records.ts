@@ -14,7 +14,7 @@ const DAY = 86_400_000;
 const BASE_COST = 5000;
 const COST_STEP = 100;
 const SALE_SWINGS = [400, -200, 900, 150];
-const ABOVE_RECOMMENDED_BPS = [-600, -450, -312, 120];
+const ABOVE_REFERENCE_BPS = [-600, -450, -312, 120];
 const FLOATS = [0.153, 0.27, 0.381, 0.0712];
 const CYCLE_DAYS = [8, 10, 13, 9, 11];
 const BASIS_POINTS = 10_000;
@@ -36,7 +36,7 @@ const toFiller = (_: unknown, position: number): MockTradeRecord => {
         status: "credited",
         wearFloat: FLOATS[position % FLOATS.length],
         purchaseCents: cost,
-        aboveRecommendedBps: ABOVE_RECOMMENDED_BPS[position % ABOVE_RECOMMENDED_BPS.length],
+        aboveReferenceBps: ABOVE_REFERENCE_BPS[position % ABOVE_REFERENCE_BPS.length],
         listedCents: sale,
         saleCents: sale,
         creditedCents: sale,

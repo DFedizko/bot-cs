@@ -11,13 +11,22 @@ const MANUAL_ID = 1003;
 const CREDITED_CENTS = 1500;
 const EUR_AMOUNTS = {
     purchaseCents: 562,
-    recommendedCents: 590,
+    purchaseReferenceCents: 590,
     listedCents: 843,
+    listedReferenceCents: 607,
+    saleReferenceCents: 635,
     saleCents: 843,
     creditedCents: 843,
     profitCents: 281,
 };
-const UNKNOWN_AMOUNTS = { listedCents: null, saleCents: null, creditedCents: null, profitCents: null };
+const UNKNOWN_AMOUNTS = {
+    listedCents: null,
+    listedReferenceCents: null,
+    saleReferenceCents: null,
+    saleCents: null,
+    creditedCents: null,
+    profitCents: null,
+};
 
 const ledger = () =>
     savedLedger(container, [

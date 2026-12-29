@@ -16,13 +16,20 @@ const ACCOUNT_AND_ITEM = {
     purchaseId: 90000005,
     depositId: 900000007,
     marketHashName: "AWP | Asiimov (Field-Tested)",
-    recommendedCents: 540,
     wearFloat: 0.2,
 };
 const VALUE_CENTS = 499;
+const RECOMMENDED_CENTS = 540;
 
 const ended = (outcome: PurchaseOutcome, boughtAt: number | null = BOUGHT_AT) =>
-    new PurchaseEndedEvent({ ...ACCOUNT_AND_ITEM, valueCents: VALUE_CENTS, outcome, boughtAt, endedAt: ENDED_AT });
+    new PurchaseEndedEvent({
+        ...ACCOUNT_AND_ITEM,
+        valueCents: VALUE_CENTS,
+        recommendedCents: RECOMMENDED_CENTS,
+        outcome,
+        boughtAt,
+        endedAt: ENDED_AT,
+    });
 
 const receive = async (event: PurchaseEndedEvent) => {
     const dispatchSpy = jest.spyOn(container.get(COMMAND_BUS), "dispatch").mockResolvedValue();
@@ -32,7 +39,10 @@ const receive = async (event: PurchaseEndedEvent) => {
 };
 
 const cancellationBoughtAt = (at: number) =>
-    new RecordPurchaseCancellationCommand({ ...ACCOUNT_AND_ITEM, purchaseCents: VALUE_CENTS, at }, ENDED_AT);
+    new RecordPurchaseCancellationCommand(
+        { ...ACCOUNT_AND_ITEM, purchaseCents: VALUE_CENTS, purchaseReferenceCents: RECOMMENDED_CENTS, at },
+        ENDED_AT,
+    );
 
 let container: Container;
 

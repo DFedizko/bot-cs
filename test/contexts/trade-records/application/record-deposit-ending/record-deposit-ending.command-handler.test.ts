@@ -14,7 +14,7 @@ describe("RecordDepositEndingCommandHandler", () => {
     beforeEach(() => {
         container = testContainer();
         const record = listedRecord();
-        record.sell(fact("sold"), null);
+        record.sell(fact("sold"), null, null);
         return saved(container, record);
     });
 

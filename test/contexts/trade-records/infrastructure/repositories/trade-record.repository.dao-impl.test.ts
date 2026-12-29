@@ -140,8 +140,8 @@ describe("TradeRecordRepositoryDaoImpl", () => {
 
         it("Should refuse the second save with a conflict", async () => {
             const [first, second] = await loadTwice();
-            first?.sell(fact("sold by the first"), SALE_CENTS);
-            second?.sell(fact("sold by the second"), SALE_CENTS);
+            first?.sell(fact("sold by the first"), SALE_CENTS, null);
+            second?.sell(fact("sold by the second"), SALE_CENTS, null);
             await repository().save(first!);
 
             await expect(repository().save(second!)).rejects.toThrow(ConcurrencyConflictError);
@@ -149,7 +149,7 @@ describe("TradeRecordRepositoryDaoImpl", () => {
 
         it("Should keep the projection of the first save", async () => {
             const [first, second] = await loadTwice();
-            first?.sell(fact("sold by the first"), SALE_CENTS);
+            first?.sell(fact("sold by the first"), SALE_CENTS, null);
             second?.cancelListing(fact("cancelled by the second"), "cancelled");
             await repository().save(first!);
 

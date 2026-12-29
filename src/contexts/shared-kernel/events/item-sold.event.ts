@@ -10,6 +10,7 @@ export type ItemSoldPayload = {
     tradeUrl: string;
     deadline: string;
     coinValue?: number;
+    recommendedCents: number | null;
     reportedAt: number | null;
 };
 

@@ -2,7 +2,7 @@ import type { Command } from "@/packages/building-blocks/command";
 import { ARRIVING_STATUSES, HELD_STATUSES } from "../../domain/trade-record/trade-record-status";
 import type { TradeRecord } from "../../domain/trade-record/trade-record";
 import { RecordPurchaseCommand, type RecordPurchaseProps } from "../record-purchase/record-purchase.command";
-import { RecordAboveRecommendedCommand } from "../record-above-recommended/record-above-recommended.command";
+import { RecordAboveReferenceCommand } from "../record-above-reference/record-above-reference.command";
 import { RecordPurchaseCancellationCommand } from "../record-purchase-cancellation/record-purchase-cancellation.command";
 import { RecordPurchaseReversalCommand } from "../record-purchase-reversal/record-purchase-reversal.command";
 import { RecordReceiptCommand } from "../record-receipt/record-receipt.command";
@@ -27,7 +27,7 @@ export class MissingPurchaseFacts {
         const record = await this.records.findByPurchaseId(purchaseId);
         if (!record && (await this.failedPurchases.holds(purchaseId))) return [];
         if (this.awaitsReceipt(record)) return this.lookUp(accountId, invoice);
-        return this.aboveRecommendedOf(record, purchaseId, invoice);
+        return this.aboveReferenceOf(record, purchaseId, invoice);
     }
 
     async ofRefund(accountId: number, refund: PurchaseRefund): Promise<Command[]> {
@@ -71,7 +71,7 @@ export class MissingPurchaseFacts {
         if (!record && (await this.failedPurchases.holds(purchase.purchaseId))) return [];
         return [
             ...(record ? [] : [this.purchaseOf(accountId, purchase, invoice)]),
-            ...this.aboveRecommendedOf(record, purchase.purchaseId, invoice),
+            ...this.aboveReferenceOf(record, purchase.purchaseId, invoice),
             ...(this.awaitsReceipt(record) ? this.receiptOf(purchase) : []),
         ];
     }
@@ -93,23 +93,23 @@ export class MissingPurchaseFacts {
             depositId: purchase.depositId,
             marketHashName: purchase.marketHashName,
             purchaseCents: purchase.purchaseCents,
-            recommendedCents: purchase.recommendedCents,
+            purchaseReferenceCents: purchase.purchaseReferenceCents,
             wearFloat: purchase.wearFloat,
             at,
         };
     }
 
-    private aboveRecommendedOf(
+    private aboveReferenceOf(
         record: TradeRecord | undefined,
         purchaseId: number,
-        { aboveRecommendedBps, boughtAt }: PurchaseInvoice,
+        { aboveReferenceBps, boughtAt }: PurchaseInvoice,
     ): Command[] {
-        if (aboveRecommendedBps === null || this.knowsAboveRecommended(record)) return [];
-        return [new RecordAboveRecommendedCommand({ purchaseId, aboveRecommendedBps, at: boughtAt })];
+        if (aboveReferenceBps === null || this.knowsAboveReference(record)) return [];
+        return [new RecordAboveReferenceCommand({ purchaseId, aboveReferenceBps, at: boughtAt })];
     }
 
-    private knowsAboveRecommended(record: TradeRecord | undefined): boolean {
-        return record !== undefined && record.toPrimitives().aboveRecommendedBps !== null;
+    private knowsAboveReference(record: TradeRecord | undefined): boolean {
+        return record !== undefined && record.toPrimitives().aboveReferenceBps !== null;
     }
 
     private awaitsReceipt(record: TradeRecord | undefined): boolean {

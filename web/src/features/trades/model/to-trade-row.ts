@@ -23,7 +23,7 @@ const toPercent = (value: number, perPercent: number): TonedText => ({
     tone: toValueTone(value),
 });
 
-const toAboveRecommended = (bps: number) => formatSignedPercent(bps / BASIS_POINTS_PER_PERCENT);
+const toAboveReference = (bps: number) => formatSignedPercent(bps / BASIS_POINTS_PER_PERCENT);
 
 const toMoney = (currency: Currency) => (minorUnits: number) => formatMoney(minorUnits, currency);
 
@@ -40,7 +40,7 @@ export function toTradeRow(record: TradeRecord): TradeRow {
         origin: TRADE_ORIGIN_LABELS[record.origin],
         wearFloat: known(record.wearFloat, String),
         cost: known(record.costCents, toMoney(currency)),
-        aboveRecommended: known(record.aboveRecommendedBps, toAboveRecommended),
+        aboveReference: known(record.aboveReferenceBps, toAboveReference),
         sale: known(record.saleCents, toMoney(currency)),
         profit: known(record.profitCents, (cents) => ({
             value: formatSignedMoney(cents, currency),

@@ -14,7 +14,7 @@ export class OnPurchaseConfirmedRecord extends DeferredCommandListener<PurchaseC
             depositId: payload.depositId,
             marketHashName: payload.marketHashName,
             purchaseCents: payload.priceCents,
-            recommendedCents: payload.recommendedPriceCents,
+            purchaseReferenceCents: payload.recommendedPriceCents,
             wearFloat: payload.wearFloat,
             at,
         });

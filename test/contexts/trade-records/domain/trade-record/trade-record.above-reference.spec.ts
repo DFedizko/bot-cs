@@ -5,15 +5,15 @@ const SIX_PERCENT_BELOW_BPS = -600;
 const PERCENT_NOT_BPS = -3.73;
 const FACT_KEY = "above_recommended";
 
-describe("TradeRecord above recommended at purchase", () => {
+describe("TradeRecord above reference at purchase", () => {
     it("Should not know it until CSGOEmpire reports it", () => {
-        expect(given(HISTORY.tradeLocked()).toPrimitives().aboveRecommendedBps).toBeNull();
+        expect(given(HISTORY.tradeLocked()).toPrimitives().aboveReferenceBps).toBeNull();
     });
 
-    it("Should record how far below the recommended price the item was bought", () => {
+    it("Should record how far below the reference price the item was bought", () => {
         const record = given(HISTORY.tradeLocked());
 
-        record.reportAboveRecommended(fact(FACT_KEY, BOUGHT_AT), SIX_PERCENT_BELOW_BPS);
+        record.reportAboveReference(fact(FACT_KEY, BOUGHT_AT), SIX_PERCENT_BELOW_BPS);
 
         expect(recordedBy(record)).toEqual([
             {
@@ -30,17 +30,17 @@ describe("TradeRecord above recommended at purchase", () => {
             const record = given(history());
             const before = record.toPrimitives();
 
-            record.reportAboveRecommended(fact(FACT_KEY), SIX_PERCENT_BELOW_BPS);
+            record.reportAboveReference(fact(FACT_KEY), SIX_PERCENT_BELOW_BPS);
 
-            expect(record.toPrimitives()).toEqual({ ...before, aboveRecommendedBps: SIX_PERCENT_BELOW_BPS });
+            expect(record.toPrimitives()).toEqual({ ...before, aboveReferenceBps: SIX_PERCENT_BELOW_BPS });
         },
     );
 
     it("Should record the same report only once", () => {
         const record = given(HISTORY.tradeLocked());
-        record.reportAboveRecommended(fact(FACT_KEY), SIX_PERCENT_BELOW_BPS);
+        record.reportAboveReference(fact(FACT_KEY), SIX_PERCENT_BELOW_BPS);
 
-        record.reportAboveRecommended(fact(FACT_KEY), SIX_PERCENT_BELOW_BPS);
+        record.reportAboveReference(fact(FACT_KEY), SIX_PERCENT_BELOW_BPS);
 
         expect(recordedBy(record)).toHaveLength(1);
     });
@@ -48,8 +48,6 @@ describe("TradeRecord above recommended at purchase", () => {
     it("Should refuse a percentage that isn't in whole basis points", () => {
         const record = given(HISTORY.tradeLocked());
 
-        expect(() => record.reportAboveRecommended(fact(FACT_KEY), PERCENT_NOT_BPS)).toThrow(
-            FractionalBasisPointsError,
-        );
+        expect(() => record.reportAboveReference(fact(FACT_KEY), PERCENT_NOT_BPS)).toThrow(FractionalBasisPointsError);
     });
 });

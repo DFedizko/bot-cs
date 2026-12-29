@@ -8,7 +8,12 @@ export class OnItemSoldRecord extends DeferredCommandListener<ItemSoldEvent> {
     }
 
     protected toCommand({ payload }: ItemSoldEvent, at: number): RecordSaleCommand {
-        return new RecordSaleCommand({ depositId: payload.depositId, saleCents: payload.coinValue ?? null, at });
+        return new RecordSaleCommand({
+            depositId: payload.depositId,
+            saleCents: payload.coinValue ?? null,
+            saleReferenceCents: payload.recommendedCents,
+            at,
+        });
     }
 
     protected happenedAtOf({ payload }: ItemSoldEvent): number | null {

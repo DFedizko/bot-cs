@@ -15,7 +15,7 @@ describe("RecordDeliveryCommandHandler", () => {
 
     it("Should record when the buyer accepted the offer of the sold item", async () => {
         const record = listedRecord();
-        record.sell(fact("sold"), null);
+        record.sell(fact("sold"), null, null);
         await saved(container, record);
 
         await container

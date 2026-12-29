@@ -44,8 +44,8 @@ export function TradeCard({ row }: TradeCardProps) {
                 <TradeField label={TRADES_SORT_LABELS.soldAt}>
                     <TradeText text={row.soldOn} />
                 </TradeField>
-                <TradeField label={TRADES_SORT_LABELS.aboveRecommended}>
-                    <TradeText text={row.aboveRecommended} />
+                <TradeField label={TRADES_SORT_LABELS.aboveReference}>
+                    <TradeText text={row.aboveReference} />
                 </TradeField>
                 <TradeField label="Float">
                     <TradeText text={row.wearFloat} />

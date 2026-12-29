@@ -7,6 +7,7 @@ const PAYLOAD = {
     assetId: "90000000101",
     marketHashName: "AK-47 | Redline (Field-Tested)",
     priceCents: 1200,
+    recommendedCents: 1180,
     reportedAt: null,
 };
 

@@ -21,10 +21,10 @@ export class RecordListingCommandHandler implements CommandHandler<RecordListing
     }
 
     async handle(command: RecordListingCommand): Promise<void> {
-        const { depositId, assetId, listedCents, at } = command;
+        const { depositId, assetId, listedCents, listedReferenceCents, at } = command;
         const fact = FactKeys.ofDeposit(depositId, `${RecordListingCommandHandler.LISTED}:${at}`, at);
         const record = await this.findOrDiscover(command);
-        record.list(fact, { depositId, assetId, listedCents });
+        record.list(fact, { depositId, assetId, listedCents, listedReferenceCents });
         await this.repository.save(record);
     }
 

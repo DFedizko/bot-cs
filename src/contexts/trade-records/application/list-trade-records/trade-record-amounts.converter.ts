@@ -10,9 +10,11 @@ export class TradeRecordAmountsConverter {
         return {
             ...item,
             purchaseCents: convert(item.purchaseCents),
-            recommendedCents: convert(item.recommendedCents),
+            purchaseReferenceCents: convert(item.purchaseReferenceCents),
             listedCents: convert(item.listedCents),
+            listedReferenceCents: convert(item.listedReferenceCents),
             saleCents: convert(item.saleCents),
+            saleReferenceCents: convert(item.saleReferenceCents),
             creditedCents: convert(item.creditedCents),
             profitCents: convert(item.profitCents),
         };

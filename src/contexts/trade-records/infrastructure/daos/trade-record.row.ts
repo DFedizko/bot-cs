@@ -12,10 +12,12 @@ export type TradeRecordRow = {
     assetId: string | null;
     depositId: number | null;
     purchaseCents: number | null;
-    purchaseRecommendedCents: number | null;
-    purchaseAboveRecommendedBps: number | null;
+    purchaseReferenceCents: number | null;
+    purchaseAboveReferenceBps: number | null;
     listedCents: number | null;
+    listedReferenceCents: number | null;
     saleCents: number | null;
+    saleReferenceCents: number | null;
     creditedCents: number | null;
     boughtAt: number | null;
     receivedAt: number | null;

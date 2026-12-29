@@ -20,10 +20,10 @@ export function TradesTable({ rows, sortDirectionOf, sortBy }: TradesTableProps)
                     <TableHead className={NUMBER_HEAD}>Float</TableHead>
                     <TableHead className="text-muted">Origin</TableHead>
                     <TradesSortHead
-                        direction={sortDirectionOf("aboveRecommended")}
-                        onSort={() => sortBy("aboveRecommended")}
+                        direction={sortDirectionOf("aboveReference")}
+                        onSort={() => sortBy("aboveReference")}
                     >
-                        {TRADES_SORT_LABELS.aboveRecommended}
+                        {TRADES_SORT_LABELS.aboveReference}
                     </TradesSortHead>
                     <TableHead className={NUMBER_HEAD}>Cost</TableHead>
                     <TableHead className={NUMBER_HEAD}>Sale</TableHead>

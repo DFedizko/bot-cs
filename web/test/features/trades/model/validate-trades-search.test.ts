@@ -29,6 +29,12 @@ describe("validateTradesSearch", () => {
         });
     });
 
+    it("Should fall back to the default sort when an old link sorts by the former name of % off", () => {
+        const search = validateTradesSearch({ sort: "aboveRecommended", order: "asc" });
+
+        expect(search).toEqual({ ...DEFAULT_TRADES_SEARCH, order: "asc" });
+    });
+
     it("Should replace values it doesn't know with the defaults", () => {
         const search = validateTradesSearch({
             status: "lost",

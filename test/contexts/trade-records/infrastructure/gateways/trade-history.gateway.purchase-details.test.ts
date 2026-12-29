@@ -37,14 +37,14 @@ describe("TradeHistoryGatewayCsgAdapter purchase details", () => {
         async ({ percent, bps }) => {
             const [purchase] = await purchasesReporting(percent);
 
-            expect(purchase.aboveRecommendedBps).toBe(bps);
+            expect(purchase.aboveReferenceBps).toBe(bps);
         },
     );
 
     it.each(NOT_REPORTED)("Should leave the percentage unknown when CSGOEmpire reports %p", async (percent) => {
         const [purchase] = await purchasesReporting(percent);
 
-        expect(purchase.aboveRecommendedBps).toBeNull();
+        expect(purchase.aboveReferenceBps).toBeNull();
     });
 
     it.each(NO_FLOAT)("Should read a case, sent with the float %j, as an item without a float", async (float) => {

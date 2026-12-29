@@ -29,7 +29,7 @@ describe("TradesPage", () => {
         );
     });
 
-    it("Should show a purchase above recommended and a losing trade's profit and returns with their signs", async () => {
+    it("Should show a purchase above the reference price and a losing trade's profit and returns with their signs", async () => {
         await renderTrades();
 
         expect(rowWith(REDLINE)).toHaveTextContent(/Manual.*\+2\.15%.*31\.00.*29\.50.*-1\.50.*-4\.84%.*12d.*-0\.41%/);

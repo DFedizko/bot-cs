@@ -2,6 +2,7 @@ import { CS_APP_ID } from "@/contexts/shared-kernel/domain/cs-app-id";
 import type { ActiveDepositDTO, ActiveDepositsGateway } from "../../application/active-deposits.gateway";
 import type { CsgDepositHttp } from "../http/csgoempire/csg-deposit.http";
 import type { ActiveDeposit } from "../http/csgoempire/get-active-trades";
+import { CsgRecommendedPrice } from "../csg-recommended-price";
 import { CsgTime } from "../csg-time";
 import { CsgErrorClassifier } from "./csg-error.classifier";
 
@@ -24,6 +25,7 @@ export class ActiveDepositsGatewayCsgAdapter implements ActiveDepositsGateway {
             appId: deposit.item.app_id ?? CS_APP_ID,
             marketHashName: deposit.item.market_name,
             coinValue: deposit.total_value,
+            recommendedCents: CsgRecommendedPrice.centsOf(deposit.suggested_price),
             status: deposit.status,
             statusMessage: deposit.status_message,
             tradeOfferId: deposit.tradeoffer_id,

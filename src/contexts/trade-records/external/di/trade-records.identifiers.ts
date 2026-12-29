@@ -6,7 +6,7 @@ import { identifier } from "@/packages/external/di/identifier";
 import type { CommandHandler } from "@/packages/building-blocks/command-handler";
 import type { RecordPurchaseCommand } from "../../application/record-purchase/record-purchase.command";
 import type { RecordPurchaseReversalCommand } from "../../application/record-purchase-reversal/record-purchase-reversal.command";
-import type { RecordAboveRecommendedCommand } from "../../application/record-above-recommended/record-above-recommended.command";
+import type { RecordAboveReferenceCommand } from "../../application/record-above-reference/record-above-reference.command";
 import type { RecordReceiptCommand } from "../../application/record-receipt/record-receipt.command";
 import type { RecordListingCommand } from "../../application/record-listing/record-listing.command";
 import type { RecordSaleCommand } from "../../application/record-sale/record-sale.command";
@@ -66,9 +66,8 @@ export const AWAITED_CREDITS_DAO = identifier<AwaitedCreditsDao>("AwaitedCredits
 export const LATE_CREDITS_WATCHER = identifier<LateCreditsWatcher>("LateCreditsWatcher");
 export const TRADE_RECORD_FAILURES = identifier<DeferredCommandFailures>("TradeRecordFailures");
 export const RECORD_PURCHASE_HANDLER = identifier<CommandHandler<RecordPurchaseCommand>>("RecordPurchaseHandler");
-export const ABOVE_RECOMMENDED_HANDLER = identifier<CommandHandler<RecordAboveRecommendedCommand>>(
-    "RecordAboveRecommendedHandler",
-);
+export const ABOVE_REFERENCE_HANDLER =
+    identifier<CommandHandler<RecordAboveReferenceCommand>>("RecordAboveReferenceHandler");
 export const PURCHASE_RECORD_OPENER = identifier<PurchaseRecordOpener>("PurchaseRecordOpener");
 export const PURCHASE_CANCEL_HANDLER = identifier<CommandHandler<RecordPurchaseCancellationCommand>>(
     "RecordPurchaseCancellationHandler",

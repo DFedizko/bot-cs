@@ -17,7 +17,7 @@ export class RecordSaleCommandHandler implements CommandHandler<RecordSaleComman
     async handle(command: RecordSaleCommand): Promise<void> {
         const fact = FactKeys.ofDeposit(command.depositId, RecordSaleCommandHandler.STEP, command.at);
         const record = await this.repository.getByDepositId(command.depositId);
-        record.sell(fact, command.saleCents);
+        record.sell(fact, command.saleCents, command.saleReferenceCents);
         await this.repository.save(record);
     }
 }
