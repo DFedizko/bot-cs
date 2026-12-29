@@ -29,7 +29,7 @@ export function AccountSwitcherView({ status, current, accounts }: AccountSwitch
                             <SidebarMenuButton
                                 size="lg"
                                 aria-label={`Switch account, ${current.name}`}
-                                className="h-12 gap-3 px-2 group-data-[collapsible=icon]:size-10! group-data-[collapsible=icon]:p-1! hover:bg-surface"
+                                className="h-12 gap-3 px-2 group-data-[collapsible=icon]:size-10! group-data-[collapsible=icon]:p-1! hover:bg-surface [&_img]:size-4"
                             />
                         }
                     >

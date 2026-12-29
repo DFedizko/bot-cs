@@ -1,0 +1,9 @@
+[data-motion="still"] * {
+    animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    [data-motion] * {
+        animation: none;
+    }
+}

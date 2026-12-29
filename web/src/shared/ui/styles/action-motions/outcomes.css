@@ -1,0 +1,66 @@
+@utility action-knife {
+    filter: brightness(0) invert(0.91);
+}
+
+@utility action-knife-window {
+    --from-x: -62px;
+    animation: action-move 0.6s cubic-bezier(0.5, 0, 0.2, 1) both;
+}
+
+@utility action-knife-reveal {
+    --from-x: 62px;
+    animation: action-move 0.6s cubic-bezier(0.5, 0, 0.2, 1) both;
+}
+
+@utility action-contour-near {
+    --from-scale: 0.78;
+    transform-origin: 60px 48px;
+    animation: action-pop 0.7s var(--ease-settle) 0.45s both;
+}
+
+@utility action-contour-middle {
+    --from-scale: 0.78;
+    transform-origin: 60px 48px;
+    animation: action-pop 0.7s var(--ease-settle) 0.65s both;
+}
+
+@utility action-contour-far {
+    --from-scale: 0.78;
+    transform-origin: 60px 48px;
+    animation: action-pop 0.75s var(--ease-settle) 0.85s both;
+}
+
+@keyframes action-target-drift {
+    from {
+        transform: translateX(-54px);
+        opacity: 1;
+    }
+}
+
+@utility action-target-drift {
+    animation: action-target-drift 0.7s var(--ease-travel) both;
+}
+
+@utility action-price-pass {
+    --from-y: 36px;
+    animation: action-move 0.28s cubic-bezier(0.3, 0, 0.2, 1) both;
+}
+
+@utility action-ring-aside {
+    --from-x: 62px;
+    animation: action-move 0.4s cubic-bezier(0.45, 0, 0.35, 1) 0.24s both;
+}
+
+@utility action-rule-check {
+    animation: action-fade 0.176s ease 0.624s both;
+}
+
+@utility action-skin-in {
+    --from-x: 56px;
+    animation: action-slide 0.5s cubic-bezier(0.3, 0, 0.1, 1) both;
+}
+
+@utility action-coin-out {
+    --from-x: -66px;
+    animation: action-slide 0.5s cubic-bezier(0.3, 0, 0.1, 1) both;
+}
