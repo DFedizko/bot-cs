@@ -1,3 +1,4 @@
+import { itemDetails } from "@/contexts/shared-kernel/domain/__builders__/item-details.builder";
 import { alertsOf } from "@/__builders__/alerts.builder";
 import {
     TRADE_RECORD_ALERT,
@@ -181,6 +182,7 @@ describe("TradeHistoryGatewayCsgAdapter", () => {
                 depositId: MP7_ITEM_ID_WHEN_BOUGHT,
                 marketHashName: MP7_NAME,
                 wearFloat: MP7_WEAR,
+                itemDetails: itemDetails(),
                 purchaseCents: MP7_PURCHASE_CENTS,
                 purchaseReferenceCents: MP7_REFERENCE_CENTS,
                 boughtAt: Date.parse(MP7_TRADE_CREATED_AT),

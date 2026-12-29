@@ -1,4 +1,5 @@
-import { TradeRecord, type PurchaseProps } from "@/contexts/trade-records/domain/trade-record/trade-record";
+import { TradeRecord } from "@/contexts/trade-records/domain/trade-record/trade-record";
+import type { PurchaseProps } from "@/contexts/trade-records/domain/trade-record/trade-record-opening";
 import {
     ACCOUNT_ID,
     ASSET_ID,
@@ -16,6 +17,7 @@ import {
     REVERSAL_WINDOW_ENDS_AT,
     REVERSIBLE_AT,
     SALE_CENTS,
+    SENT_AT,
     SALE_REFERENCE_CENTS,
     SOLD_AT,
     TRADE_LOCK_ENDS_AT,
@@ -34,6 +36,12 @@ export const purchase = (overrides: Partial<PurchaseProps> = {}): PurchaseProps 
 
 export const boughtRecord = (overrides: Partial<PurchaseProps> = {}, boughtAt = BOUGHT_AT): TradeRecord =>
     TradeRecord.open(purchase(overrides), fact(`purchase:${overrides.purchaseId ?? PURCHASE_ID}:opened`, boughtAt));
+
+export const receivingRecord = (): TradeRecord => {
+    const record = boughtRecord();
+    record.startReceiving(fact(`purchase:${PURCHASE_ID}:receiving`, SENT_AT));
+    return record;
+};
 
 export const receivedRecord = (overrides: Partial<PurchaseProps> = {}, boughtAt = BOUGHT_AT): TradeRecord => {
     const record = boughtRecord(overrides, boughtAt);

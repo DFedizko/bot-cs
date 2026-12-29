@@ -1,3 +1,4 @@
+import { itemDetails } from "@/contexts/shared-kernel/domain/__builders__/item-details.builder";
 import { alertsOf } from "@/__builders__/alerts.builder";
 import { logged } from "@/__builders__/logged.builder";
 import {
@@ -73,6 +74,7 @@ const failedBotPurchase = () => ({
             purchaseCents: MP7_PURCHASE_CENTS,
             purchaseReferenceCents: null,
             wearFloat: null,
+            itemDetails: itemDetails(),
             at: MP7_BOUGHT_AT,
         }),
     ),

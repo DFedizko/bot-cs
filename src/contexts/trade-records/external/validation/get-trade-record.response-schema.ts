@@ -1,6 +1,7 @@
 import z from "zod";
 import {
     CREDITED_STEP_EXAMPLE,
+    DESCRIBED_STEP_EXAMPLE,
     OPENED_STEP_EXAMPLE,
     TRADE_RECORD_EXAMPLE,
 } from "../../infrastructure/docs/trade-record.example";
@@ -39,4 +40,11 @@ export const getTradeRecordResponseSchema = z
         record: tradeRecordSchema,
         timeline: z.array(stepSchema).meta({ description: "The record's story, in the order the bot recorded it" }),
     })
-    .meta({ examples: [{ record: TRADE_RECORD_EXAMPLE, timeline: [OPENED_STEP_EXAMPLE, CREDITED_STEP_EXAMPLE] }] });
+    .meta({
+        examples: [
+            {
+                record: TRADE_RECORD_EXAMPLE,
+                timeline: [OPENED_STEP_EXAMPLE, DESCRIBED_STEP_EXAMPLE, CREDITED_STEP_EXAMPLE],
+            },
+        ],
+    });

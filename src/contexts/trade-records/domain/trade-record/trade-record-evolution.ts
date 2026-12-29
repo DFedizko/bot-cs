@@ -1,3 +1,4 @@
+import type { ItemDetails } from "@/contexts/shared-kernel/domain/item-details";
 import { TradeRecordOrigin } from "./trade-record-origin";
 import type { TradeRecordState } from "./trade-record-state";
 import { TradeRecordStatus } from "./trade-record-status";
@@ -5,6 +6,7 @@ import { UnknownTradeRecordEventError } from "./errors/unknown-trade-record-even
 import type { TradeRecordEvent } from "./events/trade-record.event";
 import type { TradeRecordOpenedEvent } from "./events/trade-record-opened.event";
 import { TradeRecordAboveReferenceReportedEvent } from "./events/trade-record-above-reference-reported.event";
+import { TradeRecordItemDescribedEvent } from "./events/trade-record-item-described.event";
 import { TradeRecordReceivingStartedEvent } from "./events/trade-record-receiving-started.event";
 import { TradeRecordReceivedEvent } from "./events/trade-record-received.event";
 import { TradeRecordUnlockedEvent } from "./events/trade-record-unlocked.event";
@@ -25,12 +27,28 @@ type Evolve<TEvent extends TradeRecordEvent> = (state: TradeRecordState, event: 
 
 const NO_SALE = { saleCents: null, saleReferenceCents: null, soldAt: null, deliveredAt: null };
 
+const NOT_DESCRIBED: ItemDetails = {
+    fadePercentage: null,
+    bluePercentage: null,
+    stickers: null,
+    charms: null,
+    phase: null,
+};
+
 export class TradeRecordEvolution {
     private static readonly STEPS: Record<string, Evolve<never>> = {
         [TradeRecordAboveReferenceReportedEvent.EVENT_NAME]: (
             state,
             { payload }: TradeRecordAboveReferenceReportedEvent,
         ) => ({ ...state, aboveReferenceBps: payload.aboveRecommendedBps }),
+        [TradeRecordItemDescribedEvent.EVENT_NAME]: (state, { payload }: TradeRecordItemDescribedEvent) => ({
+            ...state,
+            fadePercentage: payload.fadePercentage,
+            bluePercentage: payload.bluePercentage,
+            stickers: payload.stickers,
+            charms: payload.charms,
+            phase: payload.phase,
+        }),
         [TradeRecordReceivingStartedEvent.EVENT_NAME]: (state) => ({ ...state, status: TradeRecordStatus.RECEIVING }),
         [TradeRecordReceivedEvent.EVENT_NAME]: (state, event: TradeRecordReceivedEvent, at) => ({
             ...state,
@@ -109,6 +127,7 @@ export class TradeRecordEvolution {
             accountId: payload.accountId,
             marketHashName: payload.marketHashName,
             wearFloat: payload.wearFloat,
+            ...NOT_DESCRIBED,
             origin: payload.origin,
             status: seenBought ? TradeRecordStatus.BOUGHT : TradeRecordStatus.TRADABLE,
             purchaseId: payload.purchaseId,

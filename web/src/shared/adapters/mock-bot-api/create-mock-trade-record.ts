@@ -7,6 +7,11 @@ const MOCK_ACCOUNT_ID = 9000003;
 export const createMockTradeRecord = (seed: MockTradeRecordSeed): MockTradeRecord => ({
     accountId: MOCK_ACCOUNT_ID,
     wearFloat: null,
+    fadePercentage: null,
+    bluePercentage: null,
+    phase: null,
+    stickers: null,
+    charms: null,
     origin: "bot",
     status: "bought",
     purchaseId: null,

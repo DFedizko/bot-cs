@@ -1,10 +1,12 @@
 import { Command } from "@/packages/building-blocks/command";
+import type { ItemDetails } from "@/contexts/shared-kernel/domain/item-details";
 
 export type ConfirmedPurchase = {
     depositId: number;
     priceCents: number;
     recommendedPriceCents: number | null;
     wearFloat: number | null;
+    itemDetails: ItemDetails;
     reportedAt: number | null;
 };
 

@@ -1,5 +1,6 @@
 import { DepositEnding } from "@/contexts/shared-kernel/events/deposit-ending";
 import { TRADE_RECORD_ALERT, TRADE_RECORD_LOG_EVENTS } from "../../application/trade-record.log-events";
+import { CsgItemDetails } from "./csg-item-details";
 import { CsgInvoiceStatuses, type InvoiceTransaction } from "./csg-invoice-statuses";
 import {
     InvoiceKind,
@@ -121,6 +122,7 @@ export class TradeHistoryGatewayCsgAdapter implements TradeHistoryGateway {
             depositId,
             marketHashName: trade.item.market_name,
             wearFloat: trade.item.wear ?? null,
+            itemDetails: CsgItemDetails.of(trade.item),
             purchaseCents: trade.total_value,
             purchaseReferenceCents: RecommendedPrice.centsFromCoins(trade.item.suggested_price, trade.total_value),
             boughtAt: this.timeOf(trade.created_at),

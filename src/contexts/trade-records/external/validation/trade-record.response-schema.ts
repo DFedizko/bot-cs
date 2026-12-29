@@ -2,6 +2,7 @@ import z from "zod";
 import { TradeRecordOrigin } from "../../domain/trade-record/trade-record-origin";
 import { TradeRecordStatus } from "../../domain/trade-record/trade-record-status";
 import { TRADE_RECORD_EXAMPLE as EXAMPLE } from "../../infrastructure/docs/trade-record.example";
+import { itemDetailsFields } from "./item-details.fields";
 
 const NULL_UNTIL = "null until";
 
@@ -40,6 +41,7 @@ export const tradeRecordSchemaIn = (unit: string) => {
                         "The item's float as CSGOEmpire gives it, null when unknown or when the item has none, such as a case, a sticker or an agent",
                     examples: [EXAMPLE.wearFloat],
                 }),
+            ...itemDetailsFields,
             origin: z.enum(TradeRecordOrigin).meta({
                 description:
                     "bot (the bot bought it), manual (found in the CSGOEmpire history) or unknown (first seen when listed)",

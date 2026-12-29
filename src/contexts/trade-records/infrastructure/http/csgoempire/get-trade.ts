@@ -35,6 +35,27 @@ export interface TradeItem {
     suggested_price: number;
     wear?: number | null;
     type?: string;
+    fade_percentage?: string | number | null;
+    blue_percentage?: string | number | null;
+    stickers?: TradeItemSticker[];
+    keychains?: TradeItemKeychain[];
+}
+
+export interface TradeItemSticker {
+    name: string;
+    slot?: number;
+    stickerId?: number;
+    sticker_id?: number;
+    offsetX?: number;
+    offsetY?: number;
+    wear?: number | null;
+    image?: string;
+}
+
+export interface TradeItemKeychain {
+    name: string;
+    slot?: number;
+    keychainId?: number;
 }
 
 export interface TradeMetadata {

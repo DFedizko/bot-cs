@@ -18,8 +18,8 @@ export const ownItem = (world: LiveWorld): void => {
     showInInventory(world, SOLD_ASSET);
 };
 
-export const showInInventory = (world: LiveWorld, assetId: string, valueCents = LOT_PRICE): void =>
-    world.account.own({ itemId: ITEM_ID, assetId, marketName: skinLot().marketName, valueCents });
+export const showInInventory = (world: LiveWorld, assetId: string, valueCents = LOT_PRICE, lot = skinLot()): void =>
+    world.account.own({ itemId: ITEM_ID, assetId, marketName: lot.marketName, valueCents });
 
 export const listItem = async (world: LiveWorld, coinValue = LISTING_PRICE): Promise<number> => {
     await world.dispatch(new DepositItemsCommand(ACCOUNT_ID, [{ itemId: ITEM_ID, coinValue }]));

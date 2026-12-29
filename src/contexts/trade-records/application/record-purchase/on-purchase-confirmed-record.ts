@@ -16,6 +16,7 @@ export class OnPurchaseConfirmedRecord extends DeferredCommandListener<PurchaseC
             purchaseCents: payload.priceCents,
             purchaseReferenceCents: payload.recommendedPriceCents,
             wearFloat: payload.wearFloat,
+            itemDetails: payload.itemDetails,
             at,
         });
     }
