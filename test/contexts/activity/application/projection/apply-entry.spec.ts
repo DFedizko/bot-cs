@@ -159,6 +159,32 @@ describe("applyEntry", () => {
         expect(state.skins).toEqual([]);
     });
 
+    it("Should stay at the hold when the accepted offer is told late", () => {
+        const state = after(trade("listed"), trade("held"), trade("sale_accepted", { at: LATER }));
+
+        expect(state.skins).toMatchObject([{ step: "held" }]);
+    });
+
+    it("Should learn what a direct purchase looks like when the decision is told after it", () => {
+        const state = after(
+            trade("bought", { at: LATER, itemName: null }),
+            decided({ isAuction: false, endsAt: null }),
+        );
+
+        expect(state.skins).toMatchObject([
+            { stage: "receiving", step: "bought", maxCents: 1_300, firstSeenAt: START_OF_TEST_MS },
+        ]);
+    });
+
+    it.each([
+        ["leading", highest("leading", 1_000)],
+        ["outbid", highest("outbid", 1_010)],
+    ] as const)("Should keep saying %s when the answer to our bid comes after it", (step, known) => {
+        const state = after(decided(), known, placed(1_000, { at: LATER }));
+
+        expect(state.skins).toMatchObject([{ step }]);
+    });
+
     it("Should count an item once, whatever tells that it was won", () => {
         const state = after(decided(), ended("won"), trade("awaiting_offer"), trade("received"));
 

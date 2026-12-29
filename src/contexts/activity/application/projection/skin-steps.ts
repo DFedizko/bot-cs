@@ -27,8 +27,8 @@ const STAGE_KINDS: Readonly<Record<SkinStage, readonly ActivityKind[]>> = {
     selling: [
         "listed",
         "buyer_found",
-        "sale_offer_sent",
         "sale_offer_cancelled",
+        "sale_offer_sent",
         "sale_accepted",
         "held",
         "listing_cancelled",
@@ -37,6 +37,7 @@ const STAGE_KINDS: Readonly<Record<SkinStage, readonly ActivityKind[]>> = {
         "credited",
     ],
 };
+const STARTS_AGAIN: readonly ActivityKind[] = ["listed", "buyer_found", "sale_offer_cancelled"];
 const ENDINGS: readonly ActivityKind[] = [
     "lost",
     "left",
@@ -72,16 +73,17 @@ const isLate = (state: ActivityState, { itemId, kind, at }: SkinEntry): boolean 
 };
 
 const isNextStep = (skin: SkinInProgress, { kind, at }: SkinEntry): boolean => {
-    if (rankOf(kind) !== STAGES.indexOf(skin.stage)) return true;
+    const [rank, skinRank] = [rankOf(kind), STAGES.indexOf(skin.stage)];
+    if (rank !== skinRank) return rank > skinRank;
     const isFurther = orderOf(kind) >= orderOf(skin.step);
     if (skin.stage === "bidding") return at >= skin.stepAt;
-    return isFurther || (skin.stage === "selling" && at > skin.stepAt);
+    return isFurther || (STARTS_AGAIN.includes(kind) && at > skin.stepAt);
 };
 
 const skinFor = (state: ActivityState, entry: SkinEntry): SkinInProgress => {
     const { itemId, itemName, kind, at } = entry;
     const skin = findSkin(state, itemId) ?? blankSkin({ itemId, itemName, stage: stageOf(kind), step: kind }, at);
-    const named = { ...skin, itemName: skin.itemName ?? itemName };
+    const named = { ...skin, itemName: skin.itemName ?? itemName, firstSeenAt: Math.min(skin.firstSeenAt, at) };
     return isNextStep(skin, entry) ? { ...named, stage: stageOf(kind), step: kind, stepAt: at } : named;
 };
 
@@ -90,7 +92,7 @@ export const updateSkin = (
     entry: SkinEntry,
     change: (skin: SkinInProgress) => Partial<SkinInProgress>,
 ): ActivityState => {
-    if (isLate(state, entry)) return state;
+    if (!findSkin(state, entry.itemId) && isLate(state, entry)) return state;
     const skin = skinFor(state, entry);
     const others = state.skins.filter(({ itemId }) => itemId !== entry.itemId);
     const position = findSkin(state, entry.itemId)

@@ -1,4 +1,5 @@
 import type {
+    ActivityKind,
     AuctionEndedEntry,
     BidPlacedEntry,
     BidRefusedEntry,
@@ -18,6 +19,11 @@ const withBid = (skin: SkinInProgress, bid: LadderBid, reportedTotal: number | n
     highestBid: skin.highestBid && skin.highestBid.priceCents >= bid.priceCents ? skin.highestBid : bid,
 });
 
+const stepAfterBid = ({ highestBid, step }: SkinInProgress, priceCents: number): ActivityKind => {
+    if (step !== "bid_placed" || !highestBid || highestBid.priceCents < priceCents) return step;
+    return highestBid.by === "us" ? "leading" : "outbid";
+};
+
 const latestEnd = ({ endsAt }: SkinInProgress, reported: number | null): number | null =>
     reported === null ? endsAt : Math.max(reported, endsAt ?? 0);
 
@@ -33,6 +39,7 @@ export const applyDecided = (state: ActivityState, entry: DecidedEntry): Activit
 export const applyBidPlaced = (state: ActivityState, entry: BidPlacedEntry): ActivityState =>
     updateSkin(state, entry, (skin) => ({
         ...withBid(skin, { priceCents: entry.priceCents, by: "us", at: entry.at }, null),
+        step: stepAfterBid(skin, entry.priceCents),
         endsAt: latestEnd(skin, entry.endsAt),
         respondedInMs: entry.respondedInMs ?? skin.respondedInMs,
         refusal: null,
