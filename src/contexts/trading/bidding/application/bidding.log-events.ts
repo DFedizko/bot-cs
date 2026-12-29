@@ -12,6 +12,7 @@ export const BIDDING_LOG_EVENTS = {
     BID_UNCONFIRMED: "bid.unconfirmed",
     BID_UNAFFORDABLE: "bid.unaffordable",
     BID_DRY_RUN: "bid.dry_run",
+    ANNOUNCEMENT_FAILED: "bidding.announcement_failed",
     AUCTION_JOINED: "auction.joined",
     AUCTION_OUTBID: "auction.outbid",
     AUCTION_COUNTER_BID: "auction.counter_bid",

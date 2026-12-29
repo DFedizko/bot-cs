@@ -17,6 +17,7 @@ import { LoggerInMemory } from "@/packages/infrastructure/logger/logger.in-memor
 import type { Container } from "inversify";
 import { CSG_WS_CLIENT, SOCKET_METADATA_HTTP } from "@/contexts/trading/shared/external/di/trading-shared.identifiers";
 import {
+    ANNOUNCEMENT_TIMER,
     BIDDING_CLOCK,
     BIDDING_TIMER,
     CSGOEMPIRE_AUCTION_HTTP,
@@ -71,6 +72,7 @@ export const fakeExternals = (container: Container): Container => {
     const clock = new ClockFakeAdapter();
     container.rebind(LOGGER).toConstantValue(new LoggerInMemory(container.get(LOG_CONTEXT)));
     container.rebind(STOPWATCH).toConstantValue(new StopwatchFakeAdapter());
+    container.rebind(ANNOUNCEMENT_TIMER).toConstantValue(new HeldTimerFakeAdapter());
     container.rebind(BIDDING_TIMER).toConstantValue(new HeldTimerFakeAdapter());
     container.rebind(BIDDING_CLOCK).toConstantValue(new PackagesClockFakeAdapter());
     container.rebind(SOCKET_METADATA_HTTP).toConstantValue(new SocketMetadataHttpFakeAdapter());
