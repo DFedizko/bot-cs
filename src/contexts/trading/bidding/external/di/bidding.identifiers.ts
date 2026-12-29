@@ -38,6 +38,11 @@ import type { DepositCreditedEvent } from "@/contexts/shared-kernel/events/depos
 import type { ActiveTradesGateway } from "../../application/synchronize-account/active-trades.gateway";
 import type { AnnouncePauseCommand } from "../../application/announce-pause/announce-pause.command";
 import type { ToggleBiddingCommand } from "../../application/toggle-bidding/toggle-bidding.command";
+import type { AccountPauseDao } from "../../application/read-bidding-pause/account-pause.dao";
+import type { ReadBiddingPauseQuery } from "../../application/read-bidding-pause/read-bidding-pause.query";
+import type { ReadBiddingPauseResponse } from "../../application/read-bidding-pause/read-bidding-pause.response";
+import type { ReadBiddingPauseHttpController } from "../../infrastructure/controllers/read-bidding-pause.http-controller";
+import type { ToggleBiddingHttpController } from "../../infrastructure/controllers/toggle-bidding.http-controller";
 import type { AddWantedItemCommand } from "../../application/add-wanted-item/add-wanted-item.command";
 import type { EditWantedItemCommand } from "../../application/edit-wanted-item/edit-wanted-item.command";
 import type { EvaluateItemCommand } from "../../application/evaluate-item/evaluate-item.command";
@@ -118,6 +123,11 @@ export const PARTICIPATION_CACHE = identifier<AuctionParticipationRepositoryCach
 export const BIDDING_PAUSE_DAO = identifier<BiddingPauseDao>("BiddingPauseDao");
 export const BIDDING_PAUSE_CACHE = identifier<BiddingPauseRepositoryCached>("BiddingPauseRepositoryCached");
 export const BIDDING_PAUSE_REPOSITORY = identifier<BiddingPauseRepository>("BiddingPauseRepository");
+export const ACCOUNT_PAUSE_DAO = identifier<AccountPauseDao>("AccountPauseDao");
+export const TOGGLE_BIDDING_CONTROLLER = identifier<ToggleBiddingHttpController>("ToggleBiddingHttpController");
+export const READ_BIDDING_PAUSE_CONTROLLER = identifier<ReadBiddingPauseHttpController>(
+    "ReadBiddingPauseHttpController",
+);
 export const NEW_ITEM_CONTROLLER = identifier<NewItemWsController>("NewItemWsController");
 export const AUCTION_UPDATE_CONTROLLER = identifier<AuctionUpdateWsController>("AuctionUpdateWsController");
 export const ADD_WANTED_ITEM_CONTROLLER = identifier<AddWantedItemHttpController>("AddWantedItemHttpController");
@@ -150,6 +160,8 @@ export const TOGGLE_WANTED_ITEM_HANDLER =
     identifier<CommandHandler<ToggleWantedItemCommand>>("ToggleWantedItemHandler");
 export const TOGGLE_BIDDING_HANDLER = identifier<CommandHandler<ToggleBiddingCommand>>("ToggleBiddingHandler");
 export const ANNOUNCE_PAUSE_HANDLER = identifier<CommandHandler<AnnouncePauseCommand>>("AnnouncePauseHandler");
+export const READ_BIDDING_PAUSE_HANDLER =
+    identifier<QueryHandler<ReadBiddingPauseQuery, ReadBiddingPauseResponse>>("ReadBiddingPauseHandler");
 export const EVALUATION_TALLY = identifier<EvaluationTallyLoggingAdapter>("EvaluationTally");
 export const EVALUATION_NEWS = identifier<EvaluationNews>("EvaluationNews");
 export const AUCTION_JOURNAL = identifier<AuctionJournal>("AuctionJournal");
