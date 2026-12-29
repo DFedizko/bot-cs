@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from "bun:test";
+import type { QueryClient } from "@tanstack/react-query";
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderApp } from "@/__builders__/render-app";
@@ -20,7 +21,6 @@ const LIST_PATH = "/trade-records";
 const FIRST_LOAD = 1;
 const ALL_CHECKS = 3;
 const LAST = -1;
-const ANSWER_MS = 100;
 
 const endsIn = (ms: number) => new Date(FAKE_CLOCK_NOW + ms).toISOString();
 const lockedTrade = (tradeLockEndsAt: string | null): MockTradeRecord =>
@@ -38,13 +38,15 @@ const countLoads = () => {
     });
     return loads;
 };
+const failedQueries = (queryClient: QueryClient) =>
+    queryClient.getQueryCache().findAll({ predicate: ({ state }) => state.status === "error" });
 const renderLocked = async (tradeLockEndsAt: string | null) => {
     botAnswers(lockedTrade(tradeLockEndsAt));
     const clock = createFakeClock();
     const loads = countLoads();
-    renderApp(TRADES_PATH, { clock });
+    const { queryClient } = renderApp(TRADES_PATH, { clock });
     await screen.findByText("Trade locked");
-    return { clock, loads, pass: (ms: number) => act(async () => clock.advance(ms)) };
+    return { clock, loads, queryClient, pass: (ms: number) => act(async () => clock.advance(ms)) };
 };
 
 describe("TradesPage trade lock", () => {
@@ -119,13 +121,12 @@ describe("TradesPage trade lock", () => {
     });
 
     it("Should keep the trades on screen when loading them at the lock's end fails", async () => {
-        const { loads, pass } = await renderLocked(endsIn(MINUTE));
+        const { queryClient, pass } = await renderLocked(endsIn(MINUTE));
         mswServer.use(listTradeRecordsFailureMock());
 
         await pass(MINUTE + 10 * SECOND);
 
-        await waitFor(() => expect(loads).toHaveLength(FIRST_LOAD + 1));
-        await act(() => new Promise((resolve) => setTimeout(resolve, ANSWER_MS)));
+        await waitFor(() => expect(failedQueries(queryClient)).toHaveLength(1));
         expect(screen.queryByRole("alert")).not.toBeInTheDocument();
         expect(screen.getByText("Trade locked")).toBeInTheDocument();
     });
