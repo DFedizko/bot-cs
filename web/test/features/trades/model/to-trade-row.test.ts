@@ -43,7 +43,7 @@ describe("toTradeRow", () => {
     });
 
     it("Should give a Doppler its phase", () => {
-        expect(toTradeRow(tradeRecordBuilder({ phase: "Phase 2" })).phase).toBe("Phase 2");
+        expect(rowOf(tradeRecordBuilder({ phase: "Phase 2" })).phase).toBe("Phase 2");
     });
 
     it("Should give a losing trade negative tones", () => {
