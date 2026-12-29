@@ -46,7 +46,9 @@ export class SteamNetworkFake {
     }
 
     dropConnectionOf(steamId: string, error: Error): void {
-        this.libraries.get(steamId)?.client.emit("error", error);
+        const client = this.libraries.get(steamId)?.client;
+        client?.emit("error", error);
+        client?.logOff();
     }
 
     loseConnectionOf(steamId: string, durationMs: number): void {

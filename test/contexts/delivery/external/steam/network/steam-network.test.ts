@@ -89,6 +89,16 @@ describe("Fake Steam shared by several accounts", () => {
         expect(errors[0]).toMatchObject({ message: "NoConnection", eresult: 3 });
     });
 
+    it("Should leave the client logged out after a lost connection, as steam-user does", async () => {
+        const { client } = steam.librariesFor(US);
+        client.on("error", () => {});
+        client.logOn();
+        await new Promise((resolve) => client.once("webSession", resolve));
+        steam.dropConnectionOf(US, steamNoConnection());
+
+        expect(client.steamID).toBeNull();
+    });
+
     it("Should not find an offer or a confirmation it does not have", async () => {
         await expect(offerSeenBy(US, "1")).rejects.toEqual(steamOfferNotFound());
         await expect(confirm("1")).rejects.toEqual(steamNoConfirmation("1"));
