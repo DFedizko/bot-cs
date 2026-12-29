@@ -40,4 +40,6 @@ export const steamOfferNotFound = () => steamError("No matching offer found");
 export const steamNoConfirmation = (offerId: string) => steamError(`Could not find confirmation for object ${offerId}`);
 export const steamConfirmationRefused = () => steamError("Could not act on confirmation");
 export const steamNoConnection = () => steamError("NoConnection", { eresult: SteamUser.EResult.NoConnection });
+export const steamNoInternet = () =>
+    Object.assign(steamError("getaddrinfo ENOTFOUND steamcommunity.com"), { code: "ENOTFOUND" });
 export const steamSocketClosed = () => Object.assign(steamError("socket hang up"), { code: "ECONNRESET" });

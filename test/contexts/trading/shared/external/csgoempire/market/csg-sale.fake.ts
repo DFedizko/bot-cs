@@ -1,6 +1,7 @@
 // Statuses 2, 4, 3, none, 5 and 13: shapes and timings of a real deposit. The other statuses follow
 // https://docs.csgoempire.com/reference/get-active-trades.md, checked 2026-12-25; no real message shows their fields.
 // A sale the buyer never accepted, 13 at its deadline and 8 once support cancels it: production, 2026-12-29.
+// A listing has no status text in its live message and "Processing" in the active trades: production.
 import type { DepositTradeStatusData } from "@/contexts/trading/deposit/infrastructure/ws/csgoempire/deposit-trade-status";
 import type { ActiveDeposit } from "@/contexts/trading/deposit/infrastructure/http/csgoempire/get-active-trades";
 import type { InventoryItem } from "@/contexts/trading/deposit/infrastructure/http/csgoempire/get-inventory";
@@ -12,6 +13,7 @@ type Metadata = NonNullable<DepositTradeStatusData["metadata"]>;
 type Step = Pick<DepositTradeStatusData, "status" | "status_message"> & { metadata?: Metadata };
 
 const SENT = 5;
+const LISTED_TEXT = "Processing";
 const CENTS_PER_COIN = 100;
 const RECOMMENDED_CEILING = 1.06;
 export const AUCTION_MS = 180_000;
@@ -117,7 +119,8 @@ export class CsgSaleFake {
         const suggested_price = market_value / CENTS_PER_COIN;
         const seen = { id, market_name, market_value, suggested_price, asset_id: this.item.asset_id };
         const item = { ...example.item, ...seen };
-        const known = { status_message: this.statusMessage, metadata: structuredClone(this.metadata), item };
+        const status_message = this.statusMessage ?? LISTED_TEXT;
+        const known = { status_message, metadata: structuredClone(this.metadata), item };
         return { ...example, ...this.commonFields(), ...known, status: this.status } as ActiveDeposit;
     }
 

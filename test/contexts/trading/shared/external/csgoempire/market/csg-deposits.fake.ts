@@ -1,5 +1,5 @@
 // Docs: https://docs.csgoempire.com/reference/create-deposit.md, update-deposit-price.md, cancel-deposit.md,
-// sell-now.md and mark-as-sent.md, checked 2026-12-25. Timings between statuses: a real deposit.
+// sell-now.md and mark-as-sent.md, checked 2026-12-25. Timings between statuses and the text of a cancel: production.
 import type { CreateDeposit } from "@/contexts/trading/deposit/infrastructure/http/csgoempire/create-deposit";
 import type { SellDepositNow } from "@/contexts/trading/deposit/infrastructure/http/csgoempire/sell-deposit-now";
 import type { ActiveDeposit } from "@/contexts/trading/deposit/infrastructure/http/csgoempire/get-active-trades";
@@ -7,6 +7,7 @@ import { depositFailedFromDocs } from "@/contexts/trading/deposit/external/ws/cs
 import { sellNowSuccess } from "@/contexts/trading/deposit/external/http/csgoempire/__mocks__/deposit-writes.mock";
 import { HttpStatus } from "@/packages/infrastructure/http/http-status";
 import type { CsgAccountFake } from "./csg-account.fake";
+import { CANCELED_BY_SELLER } from "./__mocks__/csg-endings.mock";
 import { csgRefusal } from "./__mocks__/csg-failures.mock";
 import { AUCTION_MS, CsgSaleFake } from "./csg-sale.fake";
 import { secondsOf } from "./csg-time.fake";
@@ -16,8 +17,8 @@ type Step = Parameters<CsgSaleFake["apply"]>[0];
 const FIRST_DEPOSIT_ID = 81_000_001;
 const DEPOSIT_ID_GAP = 10;
 const TRACKING_MS = 3 * 60 * 60_000;
-const CONFIRMING_MS = 4_000;
-const OFFER_SEEN_MS = 52_000;
+const CONFIRMING_MS = 3_000;
+const OFFER_SEEN_MS = 7_000;
 const LISTED = 2;
 const SENDING = 3;
 const SENT = 5;
@@ -46,7 +47,7 @@ export class CsgDepositsFake {
     cancel(seller: CsgAccountFake, id: number): { success: true } {
         const sale = this.saleFor(seller, id);
         this.refuseUnless(sale.status === LISTED && sale.bids === 0);
-        this.report(sale, sale.end(8, "Canceled"));
+        this.report(sale, sale.end(8, CANCELED_BY_SELLER));
         return { success: true };
     }
 

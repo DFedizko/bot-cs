@@ -5,12 +5,14 @@ import { steamEconItem } from "../__mocks__/steam-trade-offer.mock";
 import { SteamNetworkFake } from "./steam-network.fake";
 import {
     steamNoConfirmation,
+    steamNoConnection,
     steamOfferNotActive,
     steamOfferNotFound,
     steamOfferUnavailable,
 } from "./__mocks__/steam-errors.mock";
 
 const US = "76561195000000042";
+const LOST_MS = 5 * 60_000;
 const IDENTITY_SECRET = "aWRlbnRpdHk=";
 
 let steam: SteamNetworkFake;
@@ -68,6 +70,33 @@ describe("Fake Steam shared by several accounts", () => {
         await expect(answerOf<void>((callback) => seen.decline(callback as () => void))).rejects.toEqual(
             steamOfferUnavailable(offer.id),
         );
+    });
+
+    it("Should refuse to log in with NoConnection until a lost connection is back", async () => {
+        jest.useFakeTimers();
+        const { client } = steam.librariesFor(US);
+        const errors: Error[] = [];
+        client.on("error", (error) => errors.push(error));
+        steam.loseConnectionOf(US, LOST_MS);
+        client.logOn();
+        await Promise.resolve();
+        jest.advanceTimersByTime(LOST_MS);
+        client.logOn();
+        await Promise.resolve();
+        jest.useRealTimers();
+
+        expect(errors).toEqual([steamNoConnection(), steamNoConnection()]);
+        expect(errors[0]).toMatchObject({ message: "NoConnection", eresult: 3 });
+    });
+
+    it("Should leave the client logged out after a lost connection, as steam-user does", async () => {
+        const { client } = steam.librariesFor(US);
+        client.on("error", () => {});
+        client.logOn();
+        await new Promise((resolve) => client.once("webSession", resolve));
+        steam.dropConnectionOf(US, steamNoConnection());
+
+        expect(client.steamID).toBeNull();
     });
 
     it("Should not find an offer or a confirmation it does not have", async () => {
