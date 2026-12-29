@@ -2,7 +2,9 @@ import { TRADE_RECORD_ALERT, TRADE_RECORD_LOG_EVENTS } from "../../application/t
 import type { Logger } from "@/packages/application/logger";
 import type { Timer } from "@/packages/infrastructure/deferred-command/timer";
 import type { LateCreditsWatcher } from "../../application/alert-late-credits/late-credits.watcher";
+import type { TradeLockEndsReconciler } from "../../application/reconcile-trades/trade-lock-ends.reconciler";
 import type { TradesReconciler } from "../../application/reconcile-trades/trades.reconciler";
+import type { TradeLockEndScheduler } from "./trade-lock-end.scheduler";
 
 type LogEvent = (typeof TRADE_RECORD_LOG_EVENTS)[keyof typeof TRADE_RECORD_LOG_EVENTS];
 
@@ -11,17 +13,30 @@ export class TradeReconciliationStartup {
 
     constructor(
         private readonly reconciler: Pick<TradesReconciler, "reconcile">,
+        private readonly lockEnds: Pick<TradeLockEndsReconciler, "reconcile">,
+        private readonly unlocks: Pick<TradeLockEndScheduler, "schedule">,
         private readonly lateCredits: Pick<LateCreditsWatcher, "check">,
         private readonly timer: Timer,
         private readonly logger: Logger,
     ) {}
 
     async start(accountId: number): Promise<void> {
+        await this.scheduleUnlocks(accountId);
         const historyRead = await this.reconcileSafely(accountId);
+        await this.lockEnds
+            .reconcile(accountId)
+            .catch((error: unknown) => this.alert(TRADE_RECORD_LOG_EVENTS.LOCK_ENDS_FAILED, accountId, error));
+        await this.scheduleUnlocks(accountId);
         await this.lateCredits
             .check(accountId, historyRead)
             .catch((error: unknown) => this.alert(TRADE_RECORD_LOG_EVENTS.CREDIT_CHECK_FAILED, accountId, error));
         this.timer.defer(() => void this.start(accountId), TradeReconciliationStartup.INTERVAL_MS);
+    }
+
+    private scheduleUnlocks(accountId: number): Promise<void> {
+        return this.unlocks
+            .schedule(accountId)
+            .catch((error: unknown) => this.alert(TRADE_RECORD_LOG_EVENTS.UNLOCK_CHECK_FAILED, accountId, error));
     }
 
     private async reconcileSafely(accountId: number): Promise<boolean> {

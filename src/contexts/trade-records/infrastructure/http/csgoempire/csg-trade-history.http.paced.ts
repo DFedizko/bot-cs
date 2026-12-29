@@ -1,5 +1,6 @@
 import type { Timer } from "@/packages/infrastructure/deferred-command/timer";
 import type { CsgTradeHistoryHttp } from "./csg-trade-history.http";
+import type { GetActiveTrades } from "./get-active-trades";
 import type { GetTrade } from "./get-trade";
 import type { GetTransactions } from "./get-transactions";
 
@@ -19,6 +20,10 @@ export class CsgTradeHistoryHttpPaced implements CsgTradeHistoryHttp {
 
     getTrade(request: GetTrade.Request): Promise<GetTrade.Response | GetTrade.NotFoundResponse> {
         return this.inTurn(CsgTradeHistoryHttpPaced.TRADE_PACE_MS, () => this.http.getTrade(request));
+    }
+
+    getActiveTrades(): Promise<GetActiveTrades.Response> {
+        return this.inTurn(CsgTradeHistoryHttpPaced.TRADE_PACE_MS, () => this.http.getActiveTrades());
     }
 
     private inTurn<T>(paceMs: number, call: () => Promise<T>): Promise<T> {

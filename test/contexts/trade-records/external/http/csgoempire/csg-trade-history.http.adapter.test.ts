@@ -2,7 +2,7 @@ import type { Container } from "inversify";
 import { testContainer } from "@/__builders__/test-container.builder";
 import { CSGOEMPIRE_HTTP_CLIENT } from "@/contexts/trading/shared/external/di/trading-shared.identifiers";
 import { CsgTradeHistoryHttpAdapter } from "@/contexts/trade-records/external/http/csgoempire/csg-trade-history.http.adapter";
-import { MP7_DEPOSIT_ID, mp7Deposit, tradeFound } from "./__mocks__/trades.mock";
+import { activeTradesFound, MP7_DEPOSIT_ID, mp7Deposit, tradeFound } from "./__mocks__/trades.mock";
 import { transactionsPage } from "./__mocks__/transactions.mock";
 
 const PAGE = 3;
@@ -30,5 +30,14 @@ describe("CsgTradeHistoryHttpAdapter", () => {
         await new CsgTradeHistoryHttpAdapter(client).getTrade({ id: MP7_DEPOSIT_ID, type: "deposit" });
 
         expect(getSpy).toHaveBeenCalledWith(`/trading/user/trade/${MP7_DEPOSIT_ID}/deposit`);
+    });
+
+    it("Should get every active trade in one request from the documented path", async () => {
+        const client = container.get(CSGOEMPIRE_HTTP_CLIENT);
+        const getSpy = jest.spyOn(client, "get").mockResolvedValue(activeTradesFound([]));
+
+        await new CsgTradeHistoryHttpAdapter(client).getActiveTrades();
+
+        expect(getSpy.mock.calls).toEqual([["/trading/user/trades"]]);
     });
 });

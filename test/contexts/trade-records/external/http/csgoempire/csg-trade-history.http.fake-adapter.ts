@@ -1,6 +1,8 @@
-// Docs: https://docs.csgoempire.com/reference/transaction-history.md and get-trade.md, checked 2026-12-09;
-// shapes completed from real read-only responses.
+// Docs: https://docs.csgoempire.com/reference/transaction-history.md and get-trade.md, checked 2026-12-09, and
+// get-active-trades.md, checked 2026-12-29; shapes completed from real read-only responses. The active trades include
+// the received purchases still trade locked (status 13), checked on 2026-12-26.
 import type { CsgTradeHistoryHttp } from "@/contexts/trade-records/infrastructure/http/csgoempire/csg-trade-history.http";
+import type { GetActiveTrades } from "@/contexts/trade-records/infrastructure/http/csgoempire/get-active-trades";
 import type { GetTrade, Trade } from "@/contexts/trade-records/infrastructure/http/csgoempire/get-trade";
 import type {
     GetTransactions,
@@ -8,8 +10,10 @@ import type {
 } from "@/contexts/trade-records/infrastructure/http/csgoempire/get-transactions";
 import { HttpError } from "@/packages/infrastructure/http/errors/http.error";
 import { HttpStatus } from "@/packages/infrastructure/http/http-status";
-import { tradeFound, tradeNotFound } from "./__mocks__/trades.mock";
+import { activeTradesFound, tradeFound, tradeNotFound } from "./__mocks__/trades.mock";
 import { transactionsPage } from "./__mocks__/transactions.mock";
+
+const LOCKED_STATUS = 13;
 
 export type CsgTradeHistoryScenario = {
     transactions?: Transaction[];
@@ -71,6 +75,12 @@ export class CsgTradeHistoryHttpFakeAdapter implements CsgTradeHistoryHttp {
         const trades = type === "withdrawal" ? this.withdrawals : this.deposits;
         const trade = trades.get(id) ?? [...trades.values()].find((known) => known.id === id);
         return trade ? tradeFound(structuredClone(trade)) : tradeNotFound();
+    }
+
+    async getActiveTrades(): Promise<GetActiveTrades.Response> {
+        this.answer("active_trades");
+        const locked = [...this.withdrawals.values()].filter(({ status }) => status === LOCKED_STATUS);
+        return structuredClone(activeTradesFound(locked));
     }
 
     private answer(call: string): void {
