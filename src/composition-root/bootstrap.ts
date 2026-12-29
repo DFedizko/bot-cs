@@ -27,6 +27,7 @@ import { DATABASE_STARTUP } from "@/packages/external/database/database.identifi
 import {
     ACCOUNT_SYNC_STARTUP,
     AUCTION_UPDATE_CONTROLLER,
+    BIDDING_PAUSE_CACHE,
     DELETED_ITEM_CONTROLLER,
     EVALUATION_TALLY,
     NEW_ITEM_CONTROLLER,
@@ -51,6 +52,7 @@ import { CATALOG_LOADING_CONTROLLER } from "@/contexts/catalog/external/di/catal
 import { APP_LOG_EVENTS } from "./app.log-events";
 import { StartupAnnouncer } from "./startup-announcer";
 import { StartupUrls } from "./startup-urls";
+import { AnnouncePauseCommand } from "@/contexts/trading/bidding/application/announce-pause/announce-pause.command";
 import { SynchronizeAccountCommand } from "@/contexts/trading/bidding/application/synchronize-account/synchronize-account.command";
 
 export class Bootstrap {
@@ -65,6 +67,7 @@ export class Bootstrap {
         await this.startCatalogLoading();
         const commandBus = await this.container.getAsync(COMMAND_BUS);
         const { user } = await this.container.getAsync(SOCKET_METADATA);
+        await commandBus.dispatch(new AnnouncePauseCommand(user.id));
         await this.container.getAsync(MARKET_CONNECTION);
         await this.container.getAsync(INIT_CSG_SESSION);
         await commandBus.dispatch(new SynchronizeAccountCommand(user.id, user.steam_name, user.balance));
@@ -97,6 +100,7 @@ export class Bootstrap {
     private async prepareStorage(): Promise<void> {
         await (await this.container.getAsync(DATABASE_STARTUP)).prepare();
         await (await this.container.getAsync(WANTED_ITEM_CACHE)).load();
+        await (await this.container.getAsync(BIDDING_PAUSE_CACHE)).load();
         await (await this.container.getAsync(PARTICIPATION_CACHE)).load();
     }
 
