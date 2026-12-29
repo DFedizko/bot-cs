@@ -3,7 +3,12 @@ import type { CommandBus } from "@/packages/application/command-bus";
 import type { Logger } from "@/packages/application/logger";
 import { HttpError } from "@/packages/infrastructure/http/errors/http.error";
 import type { ReportedPhase, SaleOfferWatch, WatchedSaleOffer } from "../../application/sale-offer-watch";
-import { ENDED_TRADE_PHASES, type SaleTradePhase } from "../../domain/sale-offer-follow-up/sale-trade-phase";
+import { SaleOfferFollowUpPolicy } from "../../domain/sale-offer-follow-up/sale-offer-follow-up-policy";
+import {
+    ENDED_TRADE_PHASES,
+    SaleTradePhase,
+    UNSOLD_TRADE_PHASES,
+} from "../../domain/sale-offer-follow-up/sale-trade-phase";
 import { CheckSaleOfferCommand } from "../../application/check-sale-offer/check-sale-offer.command";
 import type { Clock } from "./clock";
 import type { ScheduledTask, Scheduler } from "./scheduler";
@@ -12,16 +17,19 @@ const RATE_LIMITED = /429|rate ?limit|too many requests/i;
 const BACKOFF_FACTOR = 2;
 const NO_RATE_LIMITS = 0;
 const NOT_PAUSED = 0;
-const MS_IN_MINUTE = 60_000;
+const MS_IN_SECOND = 1000;
+const MS_IN_MINUTE = 60 * MS_IN_SECOND;
 const MAX_BACKOFF_MINUTES = 10;
 
 export class SaleOfferWatchSchedulerAdapter implements SaleOfferWatch {
     static readonly INTERVAL_MS = MS_IN_MINUTE;
+    static readonly DEADLINE_INTERVAL_MS = 5 * MS_IN_SECOND;
+    static readonly DEADLINE_WINDOW_MS = 2 * MS_IN_MINUTE;
     static readonly MAX_BACKOFF_MS = MAX_BACKOFF_MINUTES * MS_IN_MINUTE;
     private readonly watched = new Map<number, WatchedSaleOffer>();
     private readonly reportedPhases = new Map<number, ReportedPhase>();
-    private task?: ScheduledTask;
-    private passing = false;
+    private readonly deadlines = new Map<number, number>();
+    private tasks: ScheduledTask[] = [];
     private rateLimits = NO_RATE_LIMITS;
     private pausedUntil = NOT_PAUSED;
     private pausedByCsg = false;
@@ -36,7 +44,7 @@ export class SaleOfferWatchSchedulerAdapter implements SaleOfferWatch {
     watch(offer: WatchedSaleOffer): boolean {
         if (this.find(offer.depositId)?.tradeOfferId === offer.tradeOfferId) return false;
         this.watched.set(offer.depositId, { ...offer });
-        this.task ??= this.scheduler.every(SaleOfferWatchSchedulerAdapter.INTERVAL_MS, () => this.pass());
+        if (this.tasks.length === 0) this.startPasses();
         return true;
     }
 
@@ -44,6 +52,7 @@ export class SaleOfferWatchSchedulerAdapter implements SaleOfferWatch {
         if (this.find(offer.depositId)?.tradeOfferId !== offer.tradeOfferId) return false;
         this.watched.delete(offer.depositId);
         this.reportedPhases.delete(offer.depositId);
+        this.deadlines.delete(offer.depositId);
         if (this.watched.size === 0) this.stopPasses();
         return true;
     }
@@ -54,13 +63,14 @@ export class SaleOfferWatchSchedulerAdapter implements SaleOfferWatch {
     }
 
     reportPhase(depositId: number, phase: SaleTradePhase): void {
-        if (!this.watched.has(depositId) || this.hasReportedEnd(depositId)) return;
+        if (!this.watched.has(depositId) || !this.canChangeTo(depositId, phase)) return;
         this.reportedPhases.set(depositId, { phase, reportedAt: this.clock.now() });
     }
 
-    private hasReportedEnd(depositId: number): boolean {
-        const reported = this.reportedPhases.get(depositId);
-        return reported !== undefined && ENDED_TRADE_PHASES.includes(reported.phase);
+    private canChangeTo(depositId: number, phase: SaleTradePhase): boolean {
+        const known = this.reportedPhases.get(depositId)?.phase;
+        if (known === SaleTradePhase.COMPLETED) return UNSOLD_TRADE_PHASES.includes(phase);
+        return known === undefined || !ENDED_TRADE_PHASES.includes(known);
     }
 
     reportedPhaseOf(depositId: number): ReportedPhase | undefined {
@@ -68,22 +78,48 @@ export class SaleOfferWatchSchedulerAdapter implements SaleOfferWatch {
         return reported && { ...reported };
     }
 
-    private stopPasses(): void {
-        this.task?.cancel();
-        this.task = undefined;
+    reportDeadline(depositId: number, deadlineMs: number): void {
+        if (this.watched.has(depositId)) this.deadlines.set(depositId, deadlineMs);
     }
 
-    private async pass(): Promise<void> {
-        if (this.passing) return;
-        this.passing = true;
-        try {
-            await [...this.watched.values()].reduce(
-                (previous, offer) => previous.then(() => this.check(offer)),
-                Promise.resolve(),
-            );
-        } finally {
-            this.passing = false;
-        }
+    hasDeadlinePassed(depositId: number): boolean | undefined {
+        const deadlineMs = this.deadlines.get(depositId);
+        return deadlineMs === undefined ? undefined : this.clock.now() >= deadlineMs;
+    }
+
+    private startPasses(): void {
+        const { INTERVAL_MS, DEADLINE_INTERVAL_MS } = SaleOfferWatchSchedulerAdapter;
+        this.tasks = [
+            this.passEvery(INTERVAL_MS, (offer) => !this.isJustPastDeadline(offer)),
+            this.passEvery(DEADLINE_INTERVAL_MS, (offer) => this.isJustPastDeadline(offer)),
+        ];
+    }
+
+    private passEvery(intervalMs: number, isIncluded: (offer: WatchedSaleOffer) => boolean): ScheduledTask {
+        let passing = false;
+        return this.scheduler.every(intervalMs, async () => {
+            if (passing) return;
+            passing = true;
+            try {
+                await this.pass([...this.watched.values()].filter(isIncluded));
+            } finally {
+                passing = false;
+            }
+        });
+    }
+
+    private isJustPastDeadline({ depositId }: WatchedSaleOffer): boolean {
+        const sinceDeadline = this.clock.now() - (this.deadlines.get(depositId) ?? Number.POSITIVE_INFINITY);
+        return sinceDeadline >= 0 && sinceDeadline < SaleOfferWatchSchedulerAdapter.DEADLINE_WINDOW_MS;
+    }
+
+    private stopPasses(): void {
+        this.tasks.forEach((task) => task.cancel());
+        this.tasks = [];
+    }
+
+    private pass(offers: WatchedSaleOffer[]): Promise<void> {
+        return offers.reduce((previous, offer) => previous.then(() => this.check(offer)), Promise.resolve());
     }
 
     private async check(offer: WatchedSaleOffer): Promise<void> {
@@ -100,8 +136,9 @@ export class SaleOfferWatchSchedulerAdapter implements SaleOfferWatch {
         return this.clock.now() < this.pausedUntil;
     }
 
-    private canCheckInPause(offer: WatchedSaleOffer): boolean {
-        return this.pausedByCsg && this.hasReportedEnd(offer.depositId);
+    private canCheckInPause({ depositId }: WatchedSaleOffer): boolean {
+        const phase = this.reportedPhases.get(depositId)?.phase;
+        return this.pausedByCsg && SaleOfferFollowUpPolicy.isSettled(phase, this.hasDeadlinePassed(depositId));
     }
 
     private onFailedCheck(offer: WatchedSaleOffer, error: unknown): void {

@@ -145,15 +145,6 @@ describe("CheckSaleOfferCommandHandler when the trade ends", () => {
     });
 
     describe("When the marketplace pushed that it ended the trade", () => {
-        it("Should stop following, without cancelling, on a pushed completion", async () => {
-            givenFollowedSale(container);
-            container.get(SALE_OFFER_WATCH).reportPhase(DEPOSIT_ID, SaleTradePhase.COMPLETED);
-
-            await checkSaleOffer(container);
-
-            expect([isWatched(container), await offerState()]).toEqual([false, STEAM_OFFER_STATE.ACTIVE]);
-        });
-
         it("Should cancel at once even while the trade list still shows it waiting", async () => {
             givenFollowedSale(container);
             container.get(SALE_OFFER_WATCH).reportPhase(DEPOSIT_ID, SaleTradePhase.TIMED_OUT);
@@ -204,16 +195,6 @@ describe("CheckSaleOfferCommandHandler when the trade ends", () => {
             await checkSaleOffer(container).catch(() => undefined);
 
             expect(await offerState()).toBe(STEAM_OFFER_STATE.CANCELED);
-        });
-
-        it("Should stop following a completed sale without asking the marketplace", async () => {
-            givenFollowedSale(container);
-            const tradesSpy = givenCsgLimit();
-            container.get(SALE_OFFER_WATCH).reportPhase(DEPOSIT_ID, SaleTradePhase.COMPLETED);
-
-            await checkSaleOffer(container);
-
-            expect([isWatched(container), tradesSpy.mock.calls.length]).toEqual([false, 0]);
         });
 
         it("Should announce as accepted, with an alert, an offer the buyer already accepted", async () => {

@@ -11,4 +11,6 @@ export interface SaleOfferWatch {
     find(depositId: number): WatchedSaleOffer | undefined;
     reportPhase(depositId: number, phase: SaleTradePhase): void;
     reportedPhaseOf(depositId: number): ReportedPhase | undefined;
+    reportDeadline(depositId: number, deadlineMs: number): void;
+    hasDeadlinePassed(depositId: number): boolean | undefined;
 }

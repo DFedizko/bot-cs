@@ -50,7 +50,7 @@ describe("SaleOfferWatchSchedulerAdapter", () => {
     it("Should check the watched offers about every minute", () => {
         container.get(SALE_OFFER_WATCH).watch(watchedSaleOffer());
 
-        expect(fakeScheduler(container).activeIntervals()).toEqual([SaleOfferWatchSchedulerAdapter.INTERVAL_MS]);
+        expect(fakeScheduler(container).activeIntervals()).toContain(SaleOfferWatchSchedulerAdapter.INTERVAL_MS);
     });
 
     it("Should check each watched offer on a pass", async () => {
@@ -62,13 +62,14 @@ describe("SaleOfferWatchSchedulerAdapter", () => {
         expect(dispatchSpy).toHaveBeenCalledWith(new CheckSaleOfferCommand(watchedSaleOffer()));
     });
 
-    it("Should schedule a single pass for several watched offers", () => {
+    it("Should schedule nothing more for a second watched offer", () => {
         const watch = container.get(SALE_OFFER_WATCH);
         watch.watch(watchedSaleOffer());
+        const scheduled = fakeScheduler(container).activeIntervals();
 
         watch.watch(watchedSaleOffer({ depositId: OTHER_DEPOSIT_ID }));
 
-        expect(fakeScheduler(container).activeIntervals()).toHaveLength(1);
+        expect(fakeScheduler(container).activeIntervals()).toEqual(scheduled);
     });
 
     it("Should stop the passes once the last offer is unwatched", () => {

@@ -9,6 +9,9 @@ const IN_TIME = false;
 const TOO_LATE = true;
 const SURELY_GONE = true;
 const MAYBE_LISTED = false;
+const PASSED = true;
+const NOT_PASSED = false;
+const UNKNOWN = undefined;
 const ALL_PHASES = [...Object.values(SaleTradePhase), undefined];
 const OPEN = [SentOfferStatus.NEEDS_CONFIRMATION, SentOfferStatus.ACTIVE];
 const UNEXPECTED_ENDS = [SentOfferStatus.CANCELLED, SentOfferStatus.CLOSED];
@@ -19,7 +22,6 @@ const CASES: Case[] = [
     ...OPEN.flatMap((status): Case[] => [
         ["open, trade cancelled", status, SaleTradePhase.CANCELLED, FollowUpStep.CANCEL_OFFER],
         ["open, trade timed out", status, SaleTradePhase.TIMED_OUT, FollowUpStep.CANCEL_OFFER],
-        ["open, trade completed", status, SaleTradePhase.COMPLETED, FollowUpStep.STOP],
         ["open, trade in progress", status, SaleTradePhase.IN_PROGRESS, FollowUpStep.WAIT],
         ["open, trade no longer listed", status, undefined, FollowUpStep.CANCEL_OFFER],
     ]),
@@ -48,13 +50,52 @@ const CASES: Case[] = [
     ["declined, trade no longer listed", SentOfferStatus.DECLINED, undefined, FollowUpStep.STOP],
 ];
 
+const COMPLETED_CASES: [SentOfferStatus, boolean | undefined, FollowUpStep][] = [
+    ...OPEN.flatMap((status): [SentOfferStatus, boolean | undefined, FollowUpStep][] => [
+        [status, PASSED, FollowUpStep.CANCEL_OFFER],
+        [status, NOT_PASSED, FollowUpStep.WAIT],
+        [status, UNKNOWN, FollowUpStep.WAIT],
+    ]),
+    [SentOfferStatus.ACCEPTED, PASSED, FollowUpStep.ANNOUNCE_ACCEPTED],
+    [SentOfferStatus.ACCEPTED, NOT_PASSED, FollowUpStep.ANNOUNCE_ACCEPTED],
+    [SentOfferStatus.ACCEPTED, UNKNOWN, FollowUpStep.ANNOUNCE_ACCEPTED],
+];
+
 describe("SaleOfferFollowUpPolicy", () => {
+    it.each(COMPLETED_CASES)(
+        "Should decide, when the trade is completed, the offer %s and the deadline passed is %s, to %s",
+        (offerStatus, deadlinePassed, step) => {
+            const next = SaleOfferFollowUpPolicy.decide({
+                offerStatus,
+                tradePhase: SaleTradePhase.COMPLETED,
+                tooLateToSend: TOO_LATE,
+                tradeSurelyGone: MAYBE_LISTED,
+                deadlinePassed,
+            });
+
+            expect(next).toBe(step);
+        },
+    );
+
+    it("Should not cancel by the deadline alone while the marketplace keeps the trade open", () => {
+        const next = SaleOfferFollowUpPolicy.decide({
+            offerStatus: SentOfferStatus.ACTIVE,
+            tradePhase: SaleTradePhase.IN_PROGRESS,
+            tooLateToSend: TOO_LATE,
+            tradeSurelyGone: MAYBE_LISTED,
+            deadlinePassed: PASSED,
+        });
+
+        expect(next).toBe(FollowUpStep.WAIT);
+    });
+
     it.each(CASES)("Should decide, when the offer is %s (%s, %s), to %s", (_case, status, phase, step) => {
         const next = SaleOfferFollowUpPolicy.decide({
             offerStatus: status,
             tradePhase: phase,
             tooLateToSend: IN_TIME,
             tradeSurelyGone: SURELY_GONE,
+            deadlinePassed: NOT_PASSED,
         });
 
         expect(next).toBe(step);
@@ -66,6 +107,7 @@ describe("SaleOfferFollowUpPolicy", () => {
             tradePhase: undefined,
             tooLateToSend: IN_TIME,
             tradeSurelyGone: MAYBE_LISTED,
+            deadlinePassed: NOT_PASSED,
         });
 
         expect(next).toBe(FollowUpStep.WAIT);
@@ -77,6 +119,7 @@ describe("SaleOfferFollowUpPolicy", () => {
             tradePhase: SaleTradePhase.AWAITING_OFFER,
             tooLateToSend: TOO_LATE,
             tradeSurelyGone: MAYBE_LISTED,
+            deadlinePassed: NOT_PASSED,
         });
 
         expect(next).toBe(FollowUpStep.TOO_LATE_TO_RESEND);
@@ -88,6 +131,7 @@ describe("SaleOfferFollowUpPolicy", () => {
             tradePhase: SaleTradePhase.CANCELLED,
             tooLateToSend: TOO_LATE,
             tradeSurelyGone: MAYBE_LISTED,
+            deadlinePassed: NOT_PASSED,
         });
 
         expect(next).toBe(FollowUpStep.CANCEL_OFFER);
@@ -99,8 +143,26 @@ describe("SaleOfferFollowUpPolicy", () => {
             tradePhase: SaleTradePhase.AWAITING_OFFER,
             tooLateToSend: TOO_LATE,
             tradeSurelyGone: MAYBE_LISTED,
+            deadlinePassed: NOT_PASSED,
         });
 
         expect(next).toBe(FollowUpStep.WAIT);
     });
+
+    it.each([
+        [SaleTradePhase.CANCELLED, UNKNOWN, true],
+        [SaleTradePhase.TIMED_OUT, UNKNOWN, true],
+        [SaleTradePhase.COMPLETED, PASSED, true],
+        [SaleTradePhase.COMPLETED, NOT_PASSED, false],
+        [SaleTradePhase.COMPLETED, UNKNOWN, false],
+        [SaleTradePhase.IN_PROGRESS, PASSED, false],
+        [undefined, PASSED, false],
+    ])(
+        "Should say, when the trade is %s and the deadline passed is %s, that it is settled: %s",
+        (phase, passed, is) => {
+            const settled = SaleOfferFollowUpPolicy.isSettled(phase, passed);
+
+            expect(settled).toBe(is);
+        },
+    );
 });

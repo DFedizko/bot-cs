@@ -7,7 +7,11 @@ import { SaleCancellationReason } from "@/contexts/shared-kernel/events/sale-can
 import { SentOffer } from "../../domain/sale-offer-verification/sent-offer";
 import { SaleOfferFollowUpPolicy } from "../../domain/sale-offer-follow-up/sale-offer-follow-up-policy";
 import { FollowUpStep } from "../../domain/sale-offer-follow-up/follow-up-step";
-import { ENDED_TRADE_PHASES, SaleTradePhase } from "../../domain/sale-offer-follow-up/sale-trade-phase";
+import {
+    ENDED_TRADE_PHASES,
+    SaleTradePhase,
+    UNSOLD_TRADE_PHASES,
+} from "../../domain/sale-offer-follow-up/sale-trade-phase";
 import { Sale } from "../../domain/sale-offer/sale";
 import type { SaleTradeDTO, SaleTradesGateway } from "../sale-trades.gateway";
 import type { SaleOffersGateway } from "../sale-offers.gateway";
@@ -29,12 +33,16 @@ const MS_IN_MINUTE = 60_000;
 const UNKNOWN_DEADLINE = "unknown";
 const NO_LONGER_LISTED = "no_longer_listed";
 const API_KEY_SCAM = "possible_api_key_scam";
+const ASK_SUPPORT_TO_CANCEL =
+    "The buyer didn't accept in time, so the bot cancelled the Steam offer. " +
+    "Ask CSGOEmpire's support to cancel the sale before you list the item again.";
 
 type StepAction = (check: SaleCheck) => Promise<void>;
 
-const CSG_CANCELLATIONS: Partial<Record<SaleTradePhase, SaleCancellationReason>> = {
+const CANCEL_REASONS: Partial<Record<SaleTradePhase, SaleCancellationReason>> = {
     [SaleTradePhase.CANCELLED]: SaleCancellationReason.TRADE_CANCELLED_ON_CSG,
     [SaleTradePhase.TIMED_OUT]: SaleCancellationReason.TRADE_TIMED_OUT_ON_CSG,
+    [SaleTradePhase.COMPLETED]: SaleCancellationReason.BUYER_DID_NOT_ACCEPT,
 };
 
 export class CheckSaleOfferCommandHandler implements CommandHandler<CheckSaleOfferCommand> {
@@ -87,20 +95,34 @@ export class CheckSaleOfferCommandHandler implements CommandHandler<CheckSaleOff
     private async check(watched: WatchedSaleOffer): Promise<void> {
         if (this.ports.watch.find(watched.depositId)?.tradeOfferId !== watched.tradeOfferId) return;
         const offer = SentOffer.create(await this.ports.offers.getSent(watched.accountId, watched.tradeOfferId));
-        const knownEnd = this.pushedEndOf(watched.depositId);
-        const trade = knownEnd ? undefined : await this.ports.trades.findSaleTrade(watched.depositId);
+        const trade = this.isEndKnownFor(offer, watched.depositId) ? undefined : await this.readTrade(watched);
         const pushed = this.ports.watch.reportedPhaseOf(watched.depositId);
-        const phase = this.pushedEndOf(watched.depositId) ?? trade?.phase;
+        const phase = this.knownEndOf(watched.depositId) ?? trade?.phase;
         const step = SaleOfferFollowUpPolicy.decide({
             offerStatus: offer.getStatus(),
             tradePhase: phase,
             tooLateToSend: this.isTooLateToSend(trade),
             tradeSurelyGone: this.isSurelyGone(watched.depositId, trade, pushed),
+            deadlinePassed: this.ports.watch.hasDeadlinePassed(watched.depositId),
         });
         await this.actions[step]({ watched, offer, trade, phase });
     }
 
-    private pushedEndOf(depositId: number): SaleTradePhase | undefined {
+    private isEndKnownFor(offer: SentOffer, depositId: number): boolean {
+        const end = this.knownEndOf(depositId);
+        if (!offer.isOpen()) return end !== undefined;
+        return SaleOfferFollowUpPolicy.isSettled(end, this.ports.watch.hasDeadlinePassed(depositId));
+    }
+
+    private async readTrade({ depositId }: WatchedSaleOffer): Promise<SaleTradeDTO | undefined> {
+        const trade = await this.ports.trades.findSaleTrade(depositId);
+        if (!trade) return undefined;
+        this.ports.watch.reportPhase(depositId, trade.phase);
+        if (trade.expiresAt !== undefined) this.ports.watch.reportDeadline(depositId, Date.parse(trade.expiresAt));
+        return trade;
+    }
+
+    private knownEndOf(depositId: number): SaleTradePhase | undefined {
         const pushed = this.ports.watch.reportedPhaseOf(depositId);
         return pushed && ENDED_TRADE_PHASES.includes(pushed.phase) ? pushed.phase : undefined;
     }
@@ -134,12 +156,12 @@ export class CheckSaleOfferCommandHandler implements CommandHandler<CheckSaleOff
         this.ports.watch.unwatch(watched);
         await this.eventBus.publish([new SaleOfferAcceptedEvent({ ...watched, reportedAt: offer.getUpdatedAt() })]);
         this.logger.info(SALE_LOG_EVENTS.OFFER_ACCEPTED, this.describe(watched));
-        if (phase && CSG_CANCELLATIONS[phase])
+        if (phase && UNSOLD_TRADE_PHASES.includes(phase))
             this.logger.error(SALE_LOG_EVENTS.ACCEPTED_AFTER_TRADE_ENDED, this.alert(watched, { phase }));
     }
 
     private async cancelOffer({ watched, phase }: SaleCheck): Promise<void> {
-        const reason = phase ? CSG_CANCELLATIONS[phase] : SaleCancellationReason.TRADE_NO_LONGER_LISTED;
+        const reason = phase ? CANCEL_REASONS[phase] : SaleCancellationReason.TRADE_NO_LONGER_LISTED;
         if (!reason) return;
         await this.ports.offers.cancel(watched.accountId, watched.tradeOfferId).catch((error: unknown) => {
             this.alertCancelFailed(watched, error);
@@ -158,6 +180,11 @@ export class CheckSaleOfferCommandHandler implements CommandHandler<CheckSaleOff
     }
 
     private reportCancel(watched: WatchedSaleOffer, reason: string, phase?: SaleTradePhase): void {
+        if (phase === SaleTradePhase.COMPLETED)
+            return this.logger.error(
+                SALE_LOG_EVENTS.OFFER_CANCELLED,
+                this.alert(watched, { reason, nextStep: ASK_SUPPORT_TO_CANCEL }),
+            );
         if (phase) return this.logger.info(SALE_LOG_EVENTS.OFFER_CANCELLED, { ...this.describe(watched), reason });
         this.logger.error(SALE_LOG_EVENTS.OFFER_CANCELLED, this.alert(watched, { reason }));
     }
