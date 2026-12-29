@@ -5,6 +5,8 @@ import {
     ACCOUNT_REPOSITORY,
     ACTIVE_TRADES_GATEWAY,
     ADD_WANTED_ITEM_HANDLER,
+    ANNOUNCE_PAUSE_HANDLER,
+    TOGGLE_BIDDING_HANDLER,
     AUCTION_PARTICIPATION_REPO,
     AUCTION_UPDATE_CONTROLLER,
     CSGOEMPIRE_AUCTION_HTTP,
@@ -59,6 +61,8 @@ import { EndParticipationsCommandHandler } from "@/contexts/trading/bidding/appl
 import { ResumeParticipationsCommandHandler } from "@/contexts/trading/bidding/application/resume-participations/resume-participations.command-handler";
 import { SweepParticipationsCommandHandler } from "@/contexts/trading/bidding/application/end-auction-participation/sweep-participations.command-handler";
 import { TrackAuctionUpdateCommandHandler } from "@/contexts/trading/bidding/application/track-auction-update/track-auction-update.command-handler";
+import { AnnouncePauseCommandHandler } from "@/contexts/trading/bidding/application/announce-pause/announce-pause.command-handler";
+import { ToggleBiddingCommandHandler } from "@/contexts/trading/bidding/application/toggle-bidding/toggle-bidding.command-handler";
 import { OnItemApprovedInAuctionPlaceBid } from "@/contexts/trading/bidding/application/place-bid/on-item-approved-in-auction-place-bid";
 import { OnItemApprovedOffAuctionWithdraw } from "@/contexts/trading/bidding/application/withdraw-item/on-item-approved-off-auction-withdraw";
 import { OnOutbidCounterBid } from "@/contexts/trading/bidding/application/place-bid/on-outbid-counter-bid";
@@ -79,6 +83,8 @@ const COMMAND_HANDLERS = [
     { identifier: SETTLE_RESERVATION_HANDLER, implementation: SettleReservationCommandHandler },
     { identifier: END_PARTICIPATIONS_HANDLER, implementation: EndParticipationsCommandHandler },
     { identifier: SWEEP_PARTICIPATIONS_HANDLER, implementation: SweepParticipationsCommandHandler },
+    { identifier: TOGGLE_BIDDING_HANDLER, implementation: ToggleBiddingCommandHandler },
+    { identifier: ANNOUNCE_PAUSE_HANDLER, implementation: AnnouncePauseCommandHandler },
     { identifier: TRACK_AUCTION_HANDLER, implementation: TrackAuctionUpdateCommandHandler },
     { identifier: RESUME_PARTICIPATIONS_HANDLER, implementation: ResumeParticipationsCommandHandler },
 ];

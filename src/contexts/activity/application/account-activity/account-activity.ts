@@ -8,6 +8,7 @@ import { SkinCard, type ItemIdentity, type SkinInProgress } from "./skin-card";
 import { SkinStep, type TradeStepName } from "./skin-step";
 
 export type Connection = { isConnected: boolean; since: number; attempt: number | null };
+export type BiddingState = { paused: boolean; since: number | null };
 export type TradeStep = ItemIdentity & {
     step: TradeStepName;
     at: number;
@@ -20,6 +21,7 @@ type Ending = Pick<FinishedSkin, "priceCents" | "profitCents">;
 
 export type AccountActivityPrimitives = {
     connection: Connection | null;
+    bidding: BiddingState;
     skins: readonly SkinInProgress[];
     finished: readonly FinishedSkin[];
     outcomes: readonly Outcome[];
@@ -42,6 +44,7 @@ export class AccountActivity {
     private readonly pastFacts = new KnownFacts(AccountActivity.MAX_PAST_FACTS);
     private readonly endedTrades = new KnownFacts(AccountActivity.MAX_ENDED_TRADES);
     private connection: Connection | null = null;
+    private bidding: BiddingState = { paused: false, since: null };
     private lastMatchAt: number | null = null;
 
     hasTold(factKey: string): boolean {
@@ -101,6 +104,10 @@ export class AccountActivity {
         this.connection = { isConnected, attempt, since: isSame ? (this.connection?.since ?? at) : at };
     }
 
+    changePause(bidding: BiddingState): void {
+        this.bidding = bidding;
+    }
+
     noteMatch(at: number): void {
         this.lastMatchAt = Math.max(at, this.lastMatchAt ?? at);
     }
@@ -110,10 +117,12 @@ export class AccountActivity {
         abandoned.forEach(([itemId]) => this.cards.delete(itemId));
     }
 
-    toPrimitives(): AccountActivityPrimitives {
+    toPrimitives(now: number): AccountActivityPrimitives {
+        const current = [...this.cards.values()].filter((card) => !card.isAbandoned(now));
         return {
             connection: this.connection,
-            skins: [...this.cards.values()].map((card) => card.toPrimitives()),
+            bidding: this.bidding,
+            skins: current.map((card) => card.toPrimitives()),
             finished: this.finished.toPrimitives(),
             outcomes: this.outcomes.toPrimitives(),
             checked: this.checkedItems.toPrimitives(),

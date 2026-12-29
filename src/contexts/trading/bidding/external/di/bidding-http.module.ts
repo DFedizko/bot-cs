@@ -52,6 +52,7 @@ import { addWantedItemDoc } from "../../infrastructure/docs/add-wanted-item.rout
 import { editWantedItemDoc } from "../../infrastructure/docs/edit-wanted-item.route-doc";
 import { removeWantedItemDoc } from "../../infrastructure/docs/remove-wanted-item.route-doc";
 import { toggleWantedItemDoc } from "../../infrastructure/docs/toggle-wanted-item.route-doc";
+import { bindBiddingPauseRoutes } from "./bidding-pause-http.bindings";
 import {
     ADD_WANTED_ITEM_CONTROLLER,
     ADD_WANTED_ITEM_VALIDATOR,
@@ -91,6 +92,7 @@ export class BiddingHttpModule extends ContainerModule {
         BiddingHttpModule.bindControllers(options);
         BiddingHttpModule.bindQueryRoutes(options);
         BiddingHttpModule.bindErrorMappings(options);
+        bindBiddingPauseRoutes(options);
     }
 
     private static bindValidators({ bind }: ContainerModuleLoadOptions): void {

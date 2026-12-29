@@ -17,10 +17,11 @@ import { maxForPercentage } from "@/contexts/trading/bidding/domain/wanted-item/
 import { buildWantedItem } from "@/contexts/trading/bidding/domain/wanted-item/__builders__/wanted-item.builder";
 import {
     ANNOUNCEMENT_TIMER,
+    BIDDING_CLOCK,
     EVALUATE_ITEM_HANDLER,
     WANTED_ITEM_REPOSITORY,
 } from "@/contexts/trading/bidding/external/di/bidding.identifiers";
-import { START_OF_TEST_MS } from "@/packages/external/clock/clock.fake-adapter";
+import { ClockFakeAdapter, START_OF_TEST_MS } from "@/packages/external/clock/clock.fake-adapter";
 
 const APPROVING_RULE = "-4.05";
 const REJECTING_RULE = "-4.06";
@@ -59,6 +60,19 @@ describe("EvaluationNewsAnnouncingAdapter", () => {
         expect(announced).toEqual([
             { accountId, count: PEAK_PER_MINUTE, latestName: `Item ${PEAK_PER_MINUTE}`, at: START_OF_TEST_MS },
         ]);
+    });
+
+    it("Should tell when it checked the last item, not when it tells the group", async () => {
+        const announced = collectAnnounced(container, ItemsSeenEvent.EVENT_NAME);
+        const clock = new ClockFakeAdapter();
+        container.rebind(BIDDING_CLOCK).toConstantValue(clock);
+        await evaluate();
+
+        clock.advance(ONE_SECOND_MS);
+        (container.get(ANNOUNCEMENT_TIMER) as HeldTimerFakeAdapter).runNext();
+        runAnnouncements(container);
+
+        expect(announced).toMatchObject([{ at: START_OF_TEST_MS }]);
     });
 
     it("Should count again from zero after each message", async () => {

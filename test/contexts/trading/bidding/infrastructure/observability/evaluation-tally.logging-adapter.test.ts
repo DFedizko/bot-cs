@@ -43,6 +43,17 @@ describe("EvaluationTallyLoggingAdapter", () => {
         });
     });
 
+    it("Should count the items ignored while paused apart from the evaluated ones", () => {
+        const tally = container.get(EVALUATION_TALLY);
+        tally.start();
+        tally.record("paused");
+        tally.record("paused");
+
+        timerOf(container).runNext();
+
+        expect(summaries(container)[0].fields).toMatchObject({ evaluated: 0, unwanted: 0, paused: 2 });
+    });
+
     it("Should rank the failure reasons by how often they happened, whatever their values", () => {
         const tally = container.get(EVALUATION_TALLY);
         tally.start();
