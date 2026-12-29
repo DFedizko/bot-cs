@@ -9,6 +9,7 @@ import {
     TRADE_RECORD_FAILURES,
     TRADE_RECORDS_PROJECTION_DAO,
 } from "@/contexts/trade-records/external/di/trade-records.identifiers";
+import { ActivityPage } from "./__builders__/activity-page.builder";
 import { DAY, HOUR, LiveWorld, MINUTE, SECOND } from "./__builders__/live-world.builder";
 import {
     LISTING_PRICE,
@@ -128,6 +129,15 @@ describe("Sale the buyer never accepts before its deadline", () => {
                 { ...NO_SALE, status: TradeRecordStatus.LISTED, depositId: listed, profitCents: null },
             ]);
             expect(await failedFacts()).toHaveLength(1);
+        });
+
+        it("Should show the new listing in progress and the old sale ended on the activity page", async () => {
+            const listed = await listItem(world, NEW_PRICE);
+            const page = await ActivityPage.open(world);
+
+            expect(page.state.skins).toMatchObject([{ itemId: String(listed), step: "listed" }]);
+            expect(page.state.finished).toMatchObject([{ itemId: String(unaccepted), result: "listing_cancelled" }]);
+            page.close();
         });
 
         it.failing("Should be listed again at startup when the item was listed while the bot was off", async () => {

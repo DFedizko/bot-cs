@@ -111,7 +111,7 @@ describe("TradeRecord of a sale that became reversible although the buyer never 
             expect(recordedBy(record)).toEqual([
                 {
                     name: "trade_record.listing_cancelled",
-                    payload: { factKey: `${LISTED_AGAIN_KEY}:ended_by_new_listing`, reason: "ended_by_new_listing" },
+                    payload: { factKey: `deposit:${DEPOSIT_ID}:ended_by_new_listing`, reason: "ended_by_new_listing" },
                     at: LATER,
                 },
                 { name: "trade_record.listed", payload: { factKey: LISTED_AGAIN_KEY, ...NEW_LISTING }, at: LATER },
@@ -146,6 +146,15 @@ describe("TradeRecord of a sale that became reversible although the buyer never 
             expect(() => listAgain(record)).toThrow(InvalidTradeRecordTransitionError);
             expect(record.pullDomainEvents()).toEqual([]);
         });
+    });
+
+    it("Should refuse the listing of another deposit dated before the sale, and keep the sale", () => {
+        const record = undelivered();
+
+        expect(() => record.list(fact("late listing report", LISTED_AT), NEW_LISTING)).toThrow(
+            InvalidTradeRecordTransitionError,
+        );
+        expect(record.pullDomainEvents()).toEqual([]);
     });
 
     it("Should record nothing when the old deposit's listing is reported again during its reversal window", () => {
