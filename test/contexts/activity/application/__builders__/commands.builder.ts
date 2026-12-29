@@ -2,6 +2,7 @@ import {
     ChangeConnectionCommand,
     type ChangeConnectionProps,
 } from "@/contexts/activity/application/change-connection/change-connection.command";
+import { ChangePauseCommand } from "@/contexts/activity/application/change-pause/change-pause.command";
 import {
     EndAuctionCommand,
     type EndAuctionProps,
@@ -143,3 +144,9 @@ export const connection = (
     isConnected: boolean,
     overrides: Partial<ChangeConnectionProps> = {},
 ): ChangeConnectionCommand => new ChangeConnectionCommand({ ...happened(), isConnected, attempt: null, ...overrides });
+
+export const paused = (since: number | null = START_OF_TEST_MS): ChangePauseCommand =>
+    new ChangePauseCommand({ ...happened(), paused: true, since });
+
+export const resumed = (at = LATER): ChangePauseCommand =>
+    new ChangePauseCommand({ ...happened(), at, paused: false, since: null });

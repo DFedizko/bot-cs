@@ -72,6 +72,10 @@ const connectionSchema = z
     })
     .meta({ description: "The bot found or lost the marketplace" });
 
+const pauseSchema = z
+    .object({ ...accountShape, kind: z.enum(["bidding_paused", "bidding_resumed"]) })
+    .meta({ description: "The user paused the bidding, or resumed it; a pause from before the start is told again" });
+
 const decidedSchema = z
     .object({
         ...itemShape,
@@ -163,6 +167,7 @@ const tradeSchema = z
 export const entrySchema = z.union([
     seenSchema,
     connectionSchema,
+    pauseSchema,
     decidedSchema,
     bidPlacedSchema,
     bidRefusedSchema,

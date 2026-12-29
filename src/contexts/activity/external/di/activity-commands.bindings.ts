@@ -4,6 +4,7 @@ import { COMMAND_HANDLER, LOGGER } from "@/packages/external/di/packages.identif
 import type { AccountActivities } from "../../application/account-activities";
 import type { ActivityLog } from "../../application/activity-log";
 import { ChangeConnectionCommandHandler } from "../../application/change-connection/change-connection.command-handler";
+import { ChangePauseCommandHandler } from "../../application/change-pause/change-pause.command-handler";
 import { EndAuctionCommandHandler } from "../../application/end-auction/end-auction.command-handler";
 import { FollowAuctionCommandHandler } from "../../application/follow-auction/follow-auction.command-handler";
 import { NoteCheckedItemsCommandHandler } from "../../application/note-checked-items/note-checked-items.command-handler";
@@ -17,6 +18,7 @@ import { ACCOUNT_ACTIVITIES, ACTIVITY_LOG, TRADE_HISTORY } from "./activity.iden
 
 const ACTIVITY_HANDLERS = [
     ChangeConnectionCommandHandler,
+    ChangePauseCommandHandler,
     EndAuctionCommandHandler,
     FollowAuctionCommandHandler,
     NoteCheckedItemsCommandHandler,

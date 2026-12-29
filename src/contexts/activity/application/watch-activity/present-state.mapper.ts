@@ -1,3 +1,4 @@
+import type { BiddingState } from "../account-activity/account-activity";
 import { CheckedItems, type CheckedMinute } from "../account-activity/checked-items";
 import type { Outcome, OutcomeResult } from "../account-activity/outcomes";
 import type { ActivitySnapshot } from "./activity-feed";
@@ -9,15 +10,16 @@ export class PresentStateMapper {
 
     static toPresentState(snapshot: ActivitySnapshot, now: number, timeZone: string): PresentState {
         const { startedAt, latest } = snapshot;
-        const { connection, skins, finished, outcomes, checked, lastMatchAt } = snapshot.activity;
+        const { connection, bidding, skins, finished, outcomes, checked, lastMatchAt } = snapshot.activity;
         return {
             now,
             startedAt,
             connection,
+            bidding,
             skins,
             finished,
             today: { ...PresentStateMapper.countToday(outcomes, now, timeZone), lostAndLeftSince: startedAt },
-            quiet: { lastMatchAt, ...PresentStateMapper.countLastHour(checked, startedAt, now) },
+            quiet: { lastMatchAt, ...PresentStateMapper.countChecked(bidding, checked, startedAt, now) },
             entries: latest.map(({ id, entry }) => ({ id, ...entry })),
         };
     }
@@ -31,6 +33,16 @@ export class PresentStateMapper {
         const today = outcomes.filter(({ at }) => days.format(at) === days.format(now));
         const count = (wanted: OutcomeResult) => today.filter(({ result }) => result === wanted).length;
         return { won: count("won"), lost: count("lost"), left: count("left"), sold: count("sold") };
+    }
+
+    private static countChecked(
+        { paused, since }: BiddingState,
+        checked: readonly CheckedMinute[],
+        startedAt: number,
+        now: number,
+    ): Omit<QuietScreen, "lastMatchAt"> {
+        if (paused) return { checkedItems: 0, checkedSince: since ?? startedAt };
+        return PresentStateMapper.countLastHour(checked, startedAt, now);
     }
 
     private static countLastHour(
