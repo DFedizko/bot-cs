@@ -158,6 +158,22 @@ describe("AuctionsPage", () => {
         expect(cardOf(VULCAN).getByRole("timer")).toHaveTextContent("0:29");
     });
 
+    it("Should climb the ladder for a new bid only, not for other news of the skin", async () => {
+        const { present, tell, advance } = await renderAuctions();
+        const lastStep = () => cardOf(VULCAN).getByRole("list", { name: "Latest bids" }).lastElementChild;
+        present();
+        tell(matched);
+        advance(10 * SECOND);
+
+        tell(bidPlacedEntry({ at: NOW + 10 * SECOND }));
+        expect(lastStep()?.querySelector(".ladder-climb")).not.toBeNull();
+        advance(10 * SECOND);
+        tell(bidRefusedEntry({ at: NOW + 20 * SECOND }));
+
+        expect(cardOf(VULCAN).getAllByText("Bid refused").length).toBeGreaterThan(0);
+        expect(lastStep()?.querySelector(".ladder-climb")).toBeNull();
+    });
+
     it("Should say in words every detail the bot doesn't know", async () => {
         const { present, tell } = await renderAuctions();
         present();

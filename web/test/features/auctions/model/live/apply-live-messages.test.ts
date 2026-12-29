@@ -14,6 +14,7 @@ import { MINUTE, NOW } from "@/features/auctions/__builders__/auction-times";
 import { foldActivity } from "@/features/auctions/__builders__/fold-activity";
 import type { ActivityEntry } from "@/features/auctions/model/activity/activity-entry";
 import { applyLiveMessages } from "@/features/auctions/model/live/apply-live-messages";
+import { loseLink } from "@/features/auctions/model/live/lose-link";
 import { MOTION_DURATIONS } from "@/features/auctions/model/live/motion-durations";
 import { NEW_LIVE_PAGE } from "@/features/auctions/model/live/new-live-page";
 import { settleMoments } from "@/features/auctions/model/live/settle-moments";
@@ -127,6 +128,14 @@ describe("applyLiveMessages", () => {
         const { news } = applyLiveMessages(NEW_LIVE_PAGE, [stateMessage({ connection })], NOW);
 
         expect(news).toBe("The bot lost the marketplace");
+    });
+
+    it("Should stay lost when the bot's state arrives after the link was cut", () => {
+        const cut = loseLink(NEW_LIVE_PAGE, 1, NOW);
+
+        const page = applyLiveMessages(cut, [stateMessage()], NOW);
+
+        expect(page.link.status).toBe("lost");
     });
 
     it("Should count each announcement, so the same words are read again", () => {

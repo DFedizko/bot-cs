@@ -25,6 +25,12 @@ describe("toPageStatus", () => {
         expect(lostMarketplace).toEqual({ kind: "lost", lost: "marketplace", since: NOW, attempt: 2 });
     });
 
+    it("Should still say the bot lost the marketplace while the tab comes back", () => {
+        const status = toPageStatus({ activity: offline, link: { status: "returning", since: NOW } });
+
+        expect(status).toMatchObject({ kind: "lost", lost: "marketplace" });
+    });
+
     it("Should be connecting until the bot is known to be connected", () => {
         const kinds = [null, activityWith(null), online].map((activity) => toPageStatus({ activity, link: open }).kind);
 
