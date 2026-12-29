@@ -1,3 +1,4 @@
+import { SALE_LOG_EVENTS } from "@/contexts/delivery/application/sale.log-events";
 import type { CsgEvent } from "@/contexts/trading/shared/external/csgoempire/market/csg-socket.fake";
 import { TradeRecordStatus } from "@/contexts/trade-records/domain/trade-record/trade-record-status";
 import { DAY, HOUR, LiveWorld, MINUTE, OUR_STEAM_ID, SECOND } from "./__builders__/live-world.builder";
@@ -7,6 +8,7 @@ import {
     LISTING_PRICE,
     listItem,
     offeredAssets,
+    openOffers,
     ownItem,
     rightOffer,
     SALE_TIME,
@@ -18,9 +20,12 @@ const RETRIES = 10 * MINUTE;
 
 type Arrange = (held: CsgEvent[]) => CsgEvent[];
 
-const ORDERS: [string, Arrange][] = [
+const ONCE_EACH: [string, Arrange][] = [
     ["the cancel first", (held) => held],
     ["the new listing first", (held) => held.toReversed()],
+];
+const ORDERS: [string, Arrange][] = [
+    ...ONCE_EACH,
     ["both twice, the new listing first", (held) => [...held, ...held].toReversed()],
 ];
 
@@ -68,7 +73,7 @@ describe("Item listed again right after a cancel", () => {
         expect(offeredAssets(world)).toEqual([]);
     });
 
-    it.each(ORDERS.slice(0, 2))("Should alert nothing when the messages bring %s", async (_, arrange) => {
+    it.each(ONCE_EACH)("Should alert nothing when the messages bring %s", async (_, arrange) => {
         await listAgainAtOnce(arrange);
 
         expect(world.alerts()).toEqual([]);
@@ -117,5 +122,32 @@ describe("Item listed again right after a cancel", () => {
 
         expect(offeredAssets(world)).toEqual([rightOffer()]);
         expect(world.market.deposits.markedAsSent).toEqual([listed]);
+    });
+
+    it.failing("Should record the sale of an item listed again while the connection was lost", async () => {
+        const listed = await sellWhatWasListedOffline();
+
+        expect((await saleRecord(world, listed))?.status).toBe(TradeRecordStatus.SOLD);
+    });
+
+    describe("When it sells again soon after a buyer cancelled", () => {
+        beforeEach(async () => {
+            const ended = await listItem(world);
+            world.market.deposits.buyerBuys(ended, world.buyer);
+            await world.pass(SALE_TIME);
+            world.market.deposits.buyerCancels(ended);
+            await world.pass(MINUTE);
+            const listed = await listItem(world, NEW_PRICE);
+            world.market.deposits.buyerBuys(listed, world.buyer);
+            await world.pass(SALE_TIME);
+        });
+
+        it("Should alert when it does not send the item", () => {
+            expect(world.alerts().map(({ event }) => event)).toContain(SALE_LOG_EVENTS.OFFER_NOT_SENT);
+        });
+
+        it.failing("Should send the item to the new sale", () => {
+            expect(openOffers(world)).toHaveLength(1);
+        });
     });
 });

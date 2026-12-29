@@ -56,6 +56,20 @@ describe("Connection to CSGOEmpire lost during a sale", () => {
         expect(await world.coins()).toEqual({ total: 10_000, reserved: 0 });
     });
 
+    it("Should sell once when every message of the sale comes at the end, twice and in the opposite order", async () => {
+        world.account.socket.holdEvents();
+        await world.pass(SALE_TIME);
+        buyerAccepts(world, id);
+        world.account.socket.releaseEvents((held) => [...held, ...held].toReversed());
+        await world.pass(20 * MINUTE);
+
+        expect(offeredAssets(world)).toEqual([rightOffer()]);
+        expect(world.market.deposits.markedAsSent).toEqual([id]);
+        expect((await saleRecord(world, id))?.status).toBe(TradeRecordStatus.REVERSIBLE);
+        expect(await world.coins()).toEqual({ total: 10_000, reserved: 0 });
+        expect(world.alerts()).toEqual([]);
+    });
+
     it("Should send once after a time without internet, when the sale is still open", async () => {
         world.account.socket.disconnect();
         world.market.failures.failFor(10 * MINUTE, ANY_CALL, networkDown());

@@ -9,6 +9,7 @@ import { DAY, HOUR, LiveWorld, MINUTE, OUR_STEAM_ID, SECOND } from "./__builders
 import {
     buyerAccepts,
     LISTING_PRICE,
+    listItem,
     offeredAssets,
     openOffers,
     ownItem,
@@ -49,6 +50,18 @@ describe("Sale while the Steam client has no connection", () => {
         const id = await sellItem(world);
         await world.pass(OUTAGE);
         expect(sentOffers(world)).toEqual([]);
+        await world.pass(SALE_TIME);
+
+        await expectSoldOnce(id);
+    });
+
+    it("Should send once when late, repeated and reversed messages come as Steam is back", async () => {
+        const id = await listItem(world);
+        world.steam.loseConnectionOf(OUR_STEAM_ID, OUTAGE);
+        world.account.socket.holdEvents();
+        world.market.deposits.buyerBuys(id, world.buyer);
+        await world.pass(OUTAGE);
+        world.account.socket.releaseEvents((held) => [...held, ...held].toReversed());
         await world.pass(SALE_TIME);
 
         await expectSoldOnce(id);
@@ -115,6 +128,21 @@ describe("Sale reversed during the trade protection", () => {
     });
 
     afterEach(() => world.close());
+
+    it("Should end as reversed when the reversal is told before the protection, twice each", async () => {
+        const id = await sellItem(world);
+        await world.pass(SALE_TIME);
+        world.account.socket.holdEvents();
+        buyerAccepts(world, id);
+        await world.pass(10 * SECOND);
+        world.market.deposits.reverse(id);
+        world.account.socket.releaseEvents((held) => [...held, ...held].toReversed());
+        await world.pass(20 * MINUTE);
+
+        expect((await saleRecord(world, id))?.status).toBe(TradeRecordStatus.REVERSED);
+        expect(await world.coins()).toEqual({ total: 10_000, reserved: 0 });
+        expect(offeredAssets(world)).toEqual([rightOffer()]);
+    });
 
     it("Should never count the coins of a reversed sale, however often it is told", async () => {
         const id = await sellItem(world);

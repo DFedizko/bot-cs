@@ -2,6 +2,7 @@ import { STEAM_OFFER_STATE } from "@/contexts/delivery/infrastructure/steam/stea
 import { TradeRecordStatus } from "@/contexts/trade-records/domain/trade-record/trade-record-status";
 import { serverError } from "@/contexts/trading/shared/external/csgoempire/market/__mocks__/csg-failures.mock";
 import { steamSocketClosed } from "@/contexts/delivery/external/steam/network/__mocks__/steam-errors.mock";
+import type { CsgEvent } from "@/contexts/trading/shared/external/csgoempire/market/csg-socket.fake";
 import { DAY, HOUR, LiveWorld, MINUTE, OUR_STEAM_ID, SECOND } from "./__builders__/live-world.builder";
 import {
     buyerAccepts,
@@ -19,15 +20,17 @@ const CONFIRMING = 4;
 const SENDING = 3;
 const SENT = 5;
 const REVERSIBLE = 13;
+const SHORT_STEP = 100;
+const STEPS_TO_SENT = 200;
 const { ACCEPTED, CREATED_NEEDS_CONFIRMATION, ACTIVE } = STEAM_OFFER_STATE;
 
 let world: LiveWorld;
 
 const sale = () => world.market.deposits.salesOf(world.account)[0];
-const passUntil = async (isThere: () => boolean, stepsLeft = 60): Promise<void> => {
+const passUntil = async (isThere: () => boolean, stepsLeft = STEPS_TO_SENT): Promise<void> => {
     if (isThere()) return;
     if (stepsLeft === 0) throw new Error("The sale never got there");
-    await world.pass(100, 100);
+    await world.pass(SHORT_STEP, SHORT_STEP);
     return passUntil(isThere, stepsLeft - 1);
 };
 const offerState = () => sentOffers(world).at(-1)?.state;
@@ -56,7 +59,7 @@ const STEPS: [string, () => Promise<void>][] = [
         },
     ],
     ["the offer was marked as sent", () => passUntil(() => world.market.deposits.markedAsSent.length > 0)],
-    ["CSGOEmpire saw the offer (5)", () => passUntil(() => sale().status === SENT, 200)],
+    ["CSGOEmpire saw the offer (5)", () => passUntil(() => sale().status === SENT)],
 ];
 
 describe("Restart during a sale", () => {
@@ -84,11 +87,11 @@ describe("Restart during a sale", () => {
         expect(await world.coins()).toEqual({ total: 10_000, reserved: 0 });
     });
 
-    it("Should get the coins once when it restarts at every step of one sale", async () => {
+    it("Should get the coins once when it restarts again and again during one sale", async () => {
         const id = await sellItem(world);
         await passUntil(() => sale().status === CONFIRMING);
         await world.restart();
-        await passUntil(() => sale().status === SENT, 200);
+        await passUntil(() => sale().status === SENT);
         await world.restart(10 * MINUTE);
         buyerAccepts(world, id);
         await world.restart();
@@ -102,6 +105,29 @@ describe("Restart during a sale", () => {
             creditedCents: LISTING_PRICE,
         });
         expect(await world.coins()).toEqual({ total: 10_000 + LISTING_PRICE, reserved: 0 });
+    });
+
+    it.each([
+        ["still waits for the buyer", false],
+        ["was already accepted", true],
+    ])("Should send nothing when old messages come after a restart and the offer %s", async (_, isAccepted) => {
+        const old: CsgEvent[] = [];
+        world.account.socket.holdEvents();
+        const id = await sellItem(world);
+        await world.pass(SALE_TIME);
+        world.account.socket.releaseEvents((held) => {
+            old.push(...held);
+            return [];
+        });
+        if (isAccepted) buyerAccepts(world, id);
+        await world.restart();
+        [...old, ...old].toReversed().forEach(({ event, payload }) => world.account.socket.receive(event, payload));
+        await world.pass(SALE_TIME);
+
+        expect(old.length).toBeGreaterThan(0);
+        expect(offeredAssets(world)).toEqual([rightOffer()]);
+        expect(offerState()).toBe(isAccepted ? ACCEPTED : ACTIVE);
+        expect(new Set(world.market.deposits.markedAsSent)).toEqual(new Set([id]));
     });
 
     it("Should send nothing more when it restarts during the trade protection (13)", async () => {
