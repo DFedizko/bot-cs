@@ -27,6 +27,9 @@ import { EventBusInMemoryAsync } from "../event-bus/event-bus.in-memory-async";
 import { EventBusInMemorySync } from "../event-bus/event-bus.in-memory-sync";
 import { HttpClientFactoryAdapter } from "../http/client/http-client.factory.adapter";
 import { HttpServerBunAdapter } from "../http/server/http-server.bun-adapter";
+import { EventStreamSseAdapter } from "../http/server/event-stream.sse-adapter";
+import { TimerTimeoutAdapter } from "../scheduling/timer.timeout-adapter";
+import type { Clock } from "@/packages/application/clock";
 import { ClockSystemAdapter } from "../clock/clock.system-adapter";
 import { StopwatchPerformanceAdapter } from "../clock/stopwatch.performance-adapter";
 import type { HttpErrorMapper, HttpErrorMapping } from "@/packages/infrastructure/http/http-error.mapper";
@@ -53,6 +56,7 @@ import {
     COMMAND_HANDLER,
     ENV,
     EVENT_BUS,
+    EVENT_STREAM,
     HEALTH_CONTROLLER,
     HTTP_CLIENT_FACTORY,
     HTTP_CONTROLLER,
@@ -163,10 +167,18 @@ export class PackagesModule extends ContainerModule {
             .inSingletonScope();
         bind(HTTP_SERVER)
             .toResolvedValue(
-                (server: HttpServer, authenticator: Authenticator) =>
-                    new HttpServerAuthenticationDecorator(server, authenticator, PackagesModule.trustedOrigins(env)),
-                [RECORDING_HTTP_SERVER, AUTHENTICATOR],
+                (server: HttpServer, authenticator: Authenticator, clock: Clock) =>
+                    new HttpServerAuthenticationDecorator(
+                        server,
+                        authenticator,
+                        PackagesModule.trustedOrigins(env),
+                        clock,
+                    ),
+                [RECORDING_HTTP_SERVER, AUTHENTICATOR, CLOCK],
             )
+            .inSingletonScope();
+        bind(EVENT_STREAM)
+            .toResolvedValue((clock: Clock) => new EventStreamSseAdapter(clock, new TimerTimeoutAdapter()), [CLOCK])
             .inSingletonScope();
         bind(HTTP_ROUTE_CATALOG).toService(RECORDING_HTTP_SERVER);
         bind(HEALTH_CONTROLLER)
