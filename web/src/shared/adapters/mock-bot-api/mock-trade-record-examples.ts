@@ -20,7 +20,8 @@ export const MOCK_TRADE_RECORD_EXAMPLES: ReadonlyArray<MockTradeRecord> = [
     }),
     createMockTradeRecord({
         id: "019ae0f4-0003-7000-8000-000000000003",
-        marketHashName: "★ Karambit | Doppler (Factory New)",
+        marketHashName: "★ Karambit | Doppler (Factory New) - Phase 2",
+        phase: "Phase 2",
         status: "listed",
         wearFloat: 0.021,
         purchaseCents: 61000,

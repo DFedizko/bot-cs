@@ -7,7 +7,7 @@ const TRADES_PATH = "/accounts/9000003/trades";
 const DASHBOARD_PATH = "/accounts/9000003/dashboard";
 const ITEM = "AWP | Asiimov (Factory New)";
 const VANILLA_KARAMBIT = "★ Karambit";
-const KARAMBIT_TRADE = "★ Karambit | Doppler (Factory New)";
+const KARAMBIT_TRADE = "★ Karambit | Doppler (Factory New) - Phase 2";
 const ADD = { name: "Add wanted item" };
 
 test.beforeEach(({ page }) => skipSkinPictures(page));

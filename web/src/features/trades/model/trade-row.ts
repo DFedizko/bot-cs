@@ -1,4 +1,5 @@
 import type { FormattedMoney } from "@/shared/model/currency/formatted-money";
+import type { DopplerPhase } from "@/shared/model/doppler-phase/doppler-phase";
 import type { RarityTone } from "@/shared/model/rarity/rarity-tone";
 import type { TonedText, TonedValue } from "./toned-value";
 
@@ -10,6 +11,7 @@ export type TradeRow = {
     tone: RarityTone | null;
     status: string;
     origin: string;
+    phase: DopplerPhase | null;
     wearFloat: string | null;
     aboveReference: string | null;
     cost: FormattedMoney | null;
