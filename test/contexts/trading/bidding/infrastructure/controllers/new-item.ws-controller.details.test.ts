@@ -18,10 +18,19 @@ const [WITHOUT_DETAILS, WITHOUT_STICKERS, WITH_STICKERS] = newItem as [
     NewItem[number],
 ];
 
+const FADE_AS_TEXT = "81.85491887340200";
+const FADE = 81.854918873402;
+const BLUE_AS_TEXT = "12.50000000000000";
+const BLUE = 12.5;
 const UNKNOWN_SELLER = { deliveryRate: null, deliveryMinutes: null };
 const STICKER_WITHOUT_IMAGE = { name: "A sticker", wear: null } as ItemSticker;
 const withoutField = (field: keyof NewItem[number]): NewItem[number] =>
     ({ ...WITH_STICKERS, [field]: undefined }) as NewItem[number];
+const withPercentages = (fade?: string, blue?: string): NewItem[number] => ({
+    ...WITH_STICKERS,
+    fade_percentage: fade,
+    blue_percentage: blue,
+});
 const withoutStickerImage = (): NewItem[number] => ({ ...WITH_STICKERS, stickers: [STICKER_WITHOUT_IMAGE] });
 
 let container: Container;
@@ -77,6 +86,33 @@ describe("NewItemWsController: details", () => {
         const [command] = evaluatedFrom(WITHOUT_STICKERS);
 
         expect(command?.details?.stickers).toEqual([]);
+    });
+
+    describe("When the marketplace sends the percentages as text", () => {
+        it("Should tell them as numbers", () => {
+            const [command] = evaluatedFrom(withPercentages(FADE_AS_TEXT, BLUE_AS_TEXT));
+
+            expect(command?.details).toMatchObject({ fadePercentage: FADE, bluePercentage: BLUE });
+        });
+
+        it("Should keep a real zero", () => {
+            const [command] = evaluatedFrom(withPercentages("0", "0.00"));
+
+            expect(command?.details).toMatchObject({ fadePercentage: 0, bluePercentage: 0 });
+        });
+
+        it.each([
+            ["missing", undefined],
+            ["empty", ""],
+            ["blank", "  "],
+            ["not a number", "unknown"],
+            ["only partly a number", "81.85%"],
+            ["endless", "Infinity"],
+        ])("Should tell a percentage that is %s as unknown", (_name, text) => {
+            const [command] = evaluatedFrom(withPercentages(text, text));
+
+            expect(command?.details).toMatchObject({ fadePercentage: null, bluePercentage: null });
+        });
     });
 
     it("Should tell the seller's recent deliveries", () => {

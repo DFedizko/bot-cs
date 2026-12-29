@@ -26,8 +26,8 @@ export type NewItem = {
     wear?: number | null;
     preview_id?: string | null;
     stickers?: ItemSticker[];
-    blue_percentage?: number | null;
-    fade_percentage?: number | null;
+    blue_percentage?: string | number | null;
+    fade_percentage?: string | number | null;
 }[];
 
 export type NewItemSocket = ["new_item", NewItem];

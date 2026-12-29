@@ -50,9 +50,15 @@ export class NewItemWsController {
             wearName: item.wear_name || null,
             wearFloat: item.wear ?? null,
             stickers: item.stickers?.map((sticker) => this.stickerOf(sticker)) ?? null,
-            fadePercentage: item.fade_percentage ?? null,
-            bluePercentage: item.blue_percentage ?? null,
+            fadePercentage: this.percentageOf(item.fade_percentage),
+            bluePercentage: this.percentageOf(item.blue_percentage),
         };
+    }
+
+    private percentageOf(value: string | number | null | undefined): number | null {
+        const text = String(value ?? "").trim();
+        const percentage = Number(text);
+        return text !== "" && Number.isFinite(percentage) ? percentage : null;
     }
 
     private stickerOf({ name, image, wear }: ItemSticker): StickerDetails {
