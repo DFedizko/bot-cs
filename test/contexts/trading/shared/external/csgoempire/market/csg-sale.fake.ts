@@ -1,5 +1,6 @@
 // Statuses 2, 4, 3, none, 5 and 13: shapes and timings of a real deposit. The other statuses follow
 // https://docs.csgoempire.com/reference/get-active-trades.md, checked 2026-12-25; no real message shows their fields.
+// A sent offer nobody accepts: 13 soon after the deadline, then 8 from support, as a real sale did in 2026-12.
 import type { DepositTradeStatusData } from "@/contexts/trading/deposit/infrastructure/ws/csgoempire/deposit-trade-status";
 import type { ActiveDeposit } from "@/contexts/trading/deposit/infrastructure/http/csgoempire/get-active-trades";
 import type { InventoryItem } from "@/contexts/trading/deposit/infrastructure/http/csgoempire/get-inventory";
@@ -85,6 +86,11 @@ export class CsgSaleFake {
             partial_payment: this.partialPayment(),
         };
         return { status: 13, status_message: "Completed But Reversible", metadata };
+    }
+
+    penalizeBuyer(): Step {
+        const metadata = { verified_as_accepted_by_automation: false };
+        return { status: 13, status_message: "The receiver was penalized on success trade.", metadata };
     }
 
     pay(): Step {

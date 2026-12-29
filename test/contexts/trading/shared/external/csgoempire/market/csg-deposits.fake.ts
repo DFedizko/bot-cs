@@ -25,7 +25,9 @@ const REVERSIBLE = 13;
 const ACTIVE_STATUSES = [LISTED, SENDING, 4, SENT, REVERSIBLE];
 
 export class CsgDepositsFake {
+    static readonly PENALTY_DELAY_MS = 20_000;
     readonly markedAsSent: number[] = [];
+    unacceptedEnding: "timed_out" | "penalized" = "timed_out";
     private readonly sales = new Map<number, CsgSaleFake>();
 
     list(seller: CsgAccountFake, { items }: CreateDeposit.Request): CreateDeposit.Response {
@@ -101,6 +103,11 @@ export class CsgDepositsFake {
         this.report(sale, sale.end(8, "Canceled"));
     }
 
+    supportCancels(id: number): void {
+        const sale = this.saleOf(id);
+        this.report(sale, sale.end(8, "Cancelled by admin.  Reason: Buyer did not accept in time."));
+    }
+
     reverse(id: number): void {
         const sale = this.saleOf(id);
         this.report(sale, sale.end(14, "TradeReversed"));
@@ -151,7 +158,13 @@ export class CsgDepositsFake {
     private seeOffer(sale: CsgSaleFake): void {
         if (sale.status !== SENDING) return;
         this.report(sale, sale.seeOffer());
-        this.expireFrom(sale, SENT);
+        if (this.unacceptedEnding === "penalized") this.penalizeAfter(sale);
+        else this.expireFrom(sale, SENT);
+    }
+
+    private penalizeAfter(sale: CsgSaleFake): void {
+        const penalize = () => this.reportFrom(sale, SENT, () => sale.penalizeBuyer());
+        setTimeout(penalize, sale.deadline - Date.now() + CsgDepositsFake.PENALTY_DELAY_MS);
     }
 
     private expireFrom(sale: CsgSaleFake, status: number): void {
