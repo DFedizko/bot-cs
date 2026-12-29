@@ -1,9 +1,10 @@
 import { EventSourcedAggregateRoot } from "@/packages/building-blocks/event-sourced-aggregate-root";
-import { Fact } from "@/packages/building-blocks/fact";
+import type { Fact } from "@/packages/building-blocks/fact";
 import type { ItemDetails } from "@/contexts/shared-kernel/domain/item-details";
 import { CoinCents } from "./coin-cents";
 import { TradeRecordId } from "./trade-record-id";
 import { ReplacedSale } from "./replaced-sale";
+import { TradeLock } from "./trade-lock";
 import { HasSpecialDetails } from "./has-special-details";
 import { TradeRecordOpening, type ItemProps, type PurchaseProps } from "./trade-record-opening";
 import { TradeRecordOrigin } from "./trade-record-origin";
@@ -19,8 +20,6 @@ import { TradeRecordAboveReferenceReportedEvent } from "./events/trade-record-ab
 import { TradeRecordItemDescribedEvent } from "./events/trade-record-item-described.event";
 import { TradeRecordReceivingStartedEvent } from "./events/trade-record-receiving-started.event";
 import { TradeRecordReceivedEvent } from "./events/trade-record-received.event";
-import { TradeRecordLockEndReportedEvent } from "./events/trade-record-lock-end-reported.event";
-import { TradeRecordUnlockedEvent } from "./events/trade-record-unlocked.event";
 import { TradeRecordListedEvent } from "./events/trade-record-listed.event";
 import { TradeRecordRelistedEvent } from "./events/trade-record-relisted.event";
 import { TradeRecordListingCancelledEvent } from "./events/trade-record-listing-cancelled.event";
@@ -44,7 +43,6 @@ export type ListingProps = {
 export type TradeRecordPrimitives = TradeRecordState & { id: string; version: number };
 
 export class TradeRecord extends EventSourcedAggregateRoot<TradeRecordId, TradeRecordEvent> {
-    static readonly UNLOCKED_BY_LISTING = "unlocked";
     static readonly DISPUTED_BY_DELIVERY = "disputed";
     private state!: TradeRecordState;
     private readonly factKeys = new Set<string>();
@@ -119,14 +117,12 @@ export class TradeRecord extends EventSourcedAggregateRoot<TradeRecordId, TradeR
     }
 
     reportTradeLockEnd(fact: Fact, tradeLockEndsAt: number): void {
-        if (this.hasRecorded(fact) || !this.isTradeLocked()) return;
-        const reported = { factKey: fact.getKey(), tradeLockEndsAt };
-        this.recordThat(new TradeRecordLockEndReportedEvent(this.id, reported, fact.getAt().getValue()));
+        if (this.hasRecorded(fact) || !TradeLock.isHolding(this.state)) return;
+        this.recordThat(TradeLock.reportEnd(this.id, fact, tradeLockEndsAt));
     }
 
     unlock(fact: Fact): void {
-        if (!this.isTradeLocked()) return;
-        this.recordThat(new TradeRecordUnlockedEvent(this.id, { factKey: fact.getKey() }, fact.getAt().getValue()));
+        if (TradeLock.isHolding(this.state)) this.recordThat(TradeLock.end(this.id, fact));
     }
 
     list(fact: Fact, reported: ListingProps): void {
@@ -135,7 +131,7 @@ export class TradeRecord extends EventSourcedAggregateRoot<TradeRecordId, TradeR
         const listing = { ...reported, listedReferenceCents: CoinCents.knownOrNull(reported.listedReferenceCents) };
         if (this.isListedOn(listing.depositId)) return this.relist(fact, listing);
         if (this.hasMovedOnFrom(listing.depositId)) return;
-        this.unlock(this.unlockBefore(fact));
+        this.unlock(TradeLock.endingAt(fact, this.state));
         if (ReplacedSale.isReplacedBy(fact, this.state))
             this.cancelListing(ReplacedSale.endingAt(fact, this.state), ReplacedSale.ENDED);
         this.transition(fact, TradeRecordStatus.LISTED, () => {
@@ -254,16 +250,6 @@ export class TradeRecord extends EventSourcedAggregateRoot<TradeRecordId, TradeR
         if (!NEXT_STATUSES[this.state.status].includes(next))
             throw new InvalidTradeRecordTransitionError(this.state.status, next, fact.getKey());
         this.recordThat(decide());
-    }
-
-    private isTradeLocked(): boolean {
-        return this.state.status === TradeRecordStatus.TRADE_LOCKED;
-    }
-
-    private unlockBefore(listing: Fact): Fact {
-        const listedAt = listing.getAt().getValue();
-        const at = Math.min(this.state.tradeLockEndsAt ?? listedAt, listedAt);
-        return Fact.of({ key: listing.derive(TradeRecord.UNLOCKED_BY_LISTING).getKey(), at });
     }
 
     private isListedOn(depositId: number): boolean {
