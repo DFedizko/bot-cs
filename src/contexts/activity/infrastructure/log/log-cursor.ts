@@ -1,4 +1,4 @@
-import type { LoggedEntry } from "../../application/activity-log";
+import type { LoggedEntry } from "../../application/watch-activity/activity-entry";
 
 type LogReading = { entry?: LoggedEntry; position: number; isTooOld: boolean };
 

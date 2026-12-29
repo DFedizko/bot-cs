@@ -1,98 +1,78 @@
 import type { Container } from "inversify";
 import { testContainer } from "@/__builders__/test-container.builder";
 import type { ActivityLog } from "@/contexts/activity/application/activity-log";
-import { ACTIVITY_LOG } from "@/contexts/activity/external/di/activity.identifiers";
-import type { ActivityFact } from "@/contexts/activity/application/activity-entry";
+import type { BidPlacedEntry } from "@/contexts/activity/application/watch-activity/activity-entry";
+import type { ActivityFeed } from "@/contexts/activity/application/watch-activity/activity-feed";
+import { ACTIVITY_FEED, ACTIVITY_LOG } from "@/contexts/activity/external/di/activity.identifiers";
 import { ActivityLogInMemory } from "@/contexts/activity/infrastructure/log/activity-log.in-memory";
+import { START_OF_TEST_MS } from "@/packages/external/clock/clock.fake-adapter";
 import {
     ACCOUNT_ID,
-    decided,
-    ended,
+    COUNTER_BID,
+    ENDS_AT,
     ITEM_ID,
     ITEM_NAME,
-    LATER,
     OPENING_PRICE,
-    placed,
-    RIVAL_BID,
-    trade,
-} from "../../application/__builders__/entries.builder";
+} from "../../application/__builders__/commands.builder";
 
-const MORE_THAN_FINISHED_KEEPS = 31;
 const OTHER_ACCOUNT = 303120;
-const PROFIT = 90;
-const PURCHASE = "purchase-7001";
 const { MAX_ENTRIES, LATEST_ENTRIES } = ActivityLogInMemory;
-
-const APPROVED: ActivityFact = { key: "approved", entry: decided() };
-const BID: ActivityFact = { key: "bid", entry: placed(OPENING_PRICE) };
-const WON: ActivityFact = { key: "won", entry: ended("won") };
-const OTHER_ACCOUNT_BID: ActivityFact = {
-    key: "another-account",
-    entry: placed(OPENING_PRICE, { accountId: OTHER_ACCOUNT }),
+const BID: BidPlacedEntry = {
+    kind: "bid_placed",
+    accountId: ACCOUNT_ID,
+    at: START_OF_TEST_MS,
+    itemId: ITEM_ID,
+    itemName: ITEM_NAME,
+    priceCents: OPENING_PRICE,
+    isCounterBid: false,
+    respondedInMs: null,
+    endsAt: ENDS_AT,
 };
-const BOUGHT: ActivityFact = { key: "purchase:7001:opened", entry: trade("bought", { itemId: PURCHASE }) };
-const CONFIRMED: ActivityFact = {
-    key: "purchase:7001:receiving",
-    alsoKnownAs: PURCHASE,
-    entry: trade("awaiting_offer"),
-};
-const RECEIVED: ActivityFact = {
-    key: "purchase:7001:received",
-    entry: trade("received", { itemId: PURCHASE, itemName: null, priceCents: null }),
-};
-
-const REVERSED: ActivityFact = { key: "deposit:4:reversed", entry: trade("sale_reversed") };
-const BUYER_FOUND: ActivityFact = { key: "deposit:4:sold", entry: trade("buyer_found") };
+const NEXT_BID: BidPlacedEntry = { ...BID, priceCents: COUNTER_BID };
+const OTHER_ACCOUNT_BID: BidPlacedEntry = { ...BID, accountId: OTHER_ACCOUNT };
 
 let container: Container;
 let log: ActivityLog;
+let feed: ActivityFeed;
 
-const idAt = (position: number): string => snapshot().id.replace(/\d+$/, String(position));
-const finishManyOthers = (): void =>
-    appendAll(
-        ...Array.from({ length: MORE_THAN_FINISHED_KEEPS }, (_, index) => ({
-            key: `lost-${index}`,
-            entry: ended("lost", { itemId: `lost-${index}`, at: LATER + index }),
-        })),
-    );
-const appendAll = (...facts: ActivityFact[]): void => facts.forEach((fact) => log.append(fact));
-const appendMany = (count: number): void =>
-    appendAll(...Array.from({ length: count }, (_, index) => ({ ...BID, key: `bid-${index}` })));
-const snapshot = () => log.snapshotOf(ACCOUNT_ID);
+const idAt = (position: number): string => feed.presentOf(ACCOUNT_ID).id.replace(/\d+$/, String(position));
+const appendAll = (...entries: BidPlacedEntry[]): void => entries.forEach((entry) => log.append(entry));
+const appendMany = (count: number): void => appendAll(...Array.from({ length: count }, () => BID));
 
 describe("ActivityLogInMemory", () => {
     beforeEach(() => {
         container = testContainer();
         log = container.get(ACTIVITY_LOG);
+        feed = container.get(ACTIVITY_FEED);
     });
 
     describe("Following", () => {
         it("Should tell what came after a position", async () => {
-            appendAll(APPROVED, BID);
+            appendAll(BID, NEXT_BID);
 
-            const { value } = await log.follow(ACCOUNT_ID, idAt(1)).next();
+            const { value } = await feed.follow(ACCOUNT_ID, idAt(1)).next();
 
-            expect(value).toEqual({ id: idAt(2), entry: BID.entry });
+            expect(value).toEqual({ id: idAt(2), entry: NEXT_BID });
         });
 
         it("Should wait for what comes next", async () => {
-            const next = log.follow(ACCOUNT_ID, idAt(0)).next();
+            const next = feed.follow(ACCOUNT_ID, idAt(0)).next();
 
-            log.append(WON);
+            log.append(BID);
 
-            expect((await next).value).toEqual({ id: idAt(1), entry: WON.entry });
+            expect((await next).value).toEqual({ id: idAt(1), entry: BID });
         });
 
         it("Should skip what happened to another account", async () => {
             appendAll(OTHER_ACCOUNT_BID, BID);
 
-            const { value } = await log.follow(ACCOUNT_ID, idAt(0)).next();
+            const { value } = await feed.follow(ACCOUNT_ID, idAt(0)).next();
 
-            expect(value.entry).toEqual(BID.entry);
+            expect(value.entry).toEqual(BID);
         });
 
         it("Should end for a page left too far behind", async () => {
-            const page = log.follow(ACCOUNT_ID, idAt(0));
+            const page = feed.follow(ACCOUNT_ID, idAt(0));
             appendMany(MAX_ENTRIES + 1);
 
             const { done } = await page.next();
@@ -101,7 +81,7 @@ describe("ActivityLogInMemory", () => {
         });
 
         it("Should end when the page leaves, even while it waits", async () => {
-            const page = log.follow(ACCOUNT_ID, idAt(0));
+            const page = feed.follow(ACCOUNT_ID, idAt(0));
             const waiting = page.next();
 
             await page.return?.();
@@ -117,7 +97,7 @@ describe("ActivityLogInMemory", () => {
             ["the oldest it can go on from", 1],
             ["the latest", MAX_ENTRIES + 1],
         ])("Should hold %s", (_name, position) => {
-            const isHeld = log.holds(idAt(position));
+            const isHeld = feed.holds(idAt(position));
 
             expect(isHeld).toBe(true);
         });
@@ -128,85 +108,15 @@ describe("ActivityLogInMemory", () => {
             ["one of another process", () => "another-process-500"],
             ["an id without a position", () => idAt(1).slice(0, -1)],
         ])("Should not hold %s", (_name, idOf) => {
-            const isHeld = log.holds(idOf());
+            const isHeld = feed.holds(idOf());
 
             expect(isHeld).toBe(false);
         });
 
         it("Should show only the latest entries", () => {
-            const { latest } = snapshot();
+            const { latest } = feed.presentOf(ACCOUNT_ID);
 
             expect(latest).toHaveLength(LATEST_ENTRIES);
-        });
-    });
-
-    describe("Telling each fact once", () => {
-        it("Should keep a fact that arrives twice once", () => {
-            appendAll(BID, BID);
-
-            expect(snapshot().latest).toHaveLength(1);
-        });
-
-        it("Should know a purchase by the item it was bought as", () => {
-            appendAll(APPROVED, CONFIRMED, RECEIVED);
-
-            const { state, latest } = snapshot();
-
-            expect(state.finished).toMatchObject([{ itemId: ITEM_ID, priceCents: RIVAL_BID }]);
-            expect(latest.at(-1)?.entry).toMatchObject({ itemId: ITEM_ID, itemName: ITEM_NAME });
-        });
-
-        it("Should show a trade once when history and the live events both tell it", () => {
-            appendAll(CONFIRMED, RECEIVED);
-
-            log.recall([RECEIVED]);
-
-            expect(snapshot().state.finished).toHaveLength(1);
-        });
-    });
-
-    describe("Recalling history", () => {
-        it("Should go on with a purchase first known from history", () => {
-            log.recall([BOUGHT]);
-
-            log.append(CONFIRMED);
-
-            expect(snapshot().state.skins).toMatchObject([{ itemId: PURCHASE, step: "awaiting_offer" }]);
-        });
-
-        it("Should learn the profit of a sale it saw live", () => {
-            const key = "deposit:4:credited";
-            log.append({ key, entry: trade("credited") });
-
-            log.recall([{ key, entry: trade("credited", { profitCents: PROFIT }) }]);
-
-            expect(snapshot().state.finished).toMatchObject([{ profitCents: PROFIT }]);
-        });
-
-        it.each([
-            ["purchase", [CONFIRMED, RECEIVED], [BOUGHT, RECEIVED]],
-            ["sale", [REVERSED], [BUYER_FOUND, REVERSED]],
-        ])("Should not bring back a %s that ended long ago", (_name, live, history) => {
-            appendAll(...live);
-            finishManyOthers();
-
-            log.recall(history);
-
-            expect(snapshot().state.skins).toEqual([]);
-        });
-
-        it("Should name a purchase that ended live before its history was read", () => {
-            log.append(RECEIVED);
-
-            log.recall([{ ...RECEIVED, entry: trade("received", { itemId: PURCHASE, priceCents: null }) }]);
-
-            expect(snapshot().state.finished).toMatchObject([{ itemName: ITEM_NAME }]);
-        });
-
-        it("Should not tell it as if it happened now", () => {
-            log.recall([RECEIVED]);
-
-            expect(snapshot()).toMatchObject({ id: idAt(0), latest: [] });
         });
     });
 });

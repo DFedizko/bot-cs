@@ -1,28 +1,24 @@
 import type { Container } from "inversify";
 import { testContainer } from "@/__builders__/test-container.builder";
-import { logged } from "@/__builders__/logged.builder";
-import { ACTIVITY_LOG_EVENTS } from "@/contexts/activity/application/activity.log-events";
-import { ACTIVITY_LOG, TRADE_HISTORY } from "@/contexts/activity/external/di/activity.identifiers";
 import { ClockFakeAdapter, START_OF_TEST_MS } from "@/packages/external/clock/clock.fake-adapter";
 import { CLOCK } from "@/packages/external/di/packages.identifiers";
 import {
-    ACCOUNT_ID,
     COUNTER_BID,
     decided,
     ended,
-    highest,
+    followed,
     HOUR,
+    ITEM_ID,
     OPENING_PRICE,
     placed,
     RIVAL_BID,
-    trade,
-} from "../__builders__/entries.builder";
-import { stateAfter } from "../__builders__/state.builder";
-import { firstMessage, happen, presentState, watch } from "../__builders__/watching.builder";
+    sale,
+} from "../__builders__/commands.builder";
+import { happen, snapshot } from "../__builders__/activity.builder";
+import { firstMessage, presentState, watch } from "../__builders__/watching.builder";
 
 const YESTERDAY = START_OF_TEST_MS - 24 * HOUR;
 const RESPONSE_MS = 140;
-const PROFIT = 90;
 const ANOTHER_PROCESS = "another-process-1";
 
 let container: Container;
@@ -37,7 +33,7 @@ describe("WatchActivityQueryHandler", () => {
 
     describe("Opening a page", () => {
         it("Should tell the present state first, with the bot's time", async () => {
-            happen(container, decided());
+            await happen(container, decided());
 
             const message = await firstMessage(container);
 
@@ -45,9 +41,9 @@ describe("WatchActivityQueryHandler", () => {
         });
 
         it("Should tell next what happened since the state, with no gap and no repeat", async () => {
-            happen(container, decided());
+            await happen(container, decided());
             const page = await watch(container);
-            happen(container, placed(OPENING_PRICE));
+            await happen(container, placed(OPENING_PRICE));
             await page.next();
 
             const next = await page.next();
@@ -55,25 +51,41 @@ describe("WatchActivityQueryHandler", () => {
             expect(next.value).toMatchObject({ name: "bid_placed", data: { priceCents: OPENING_PRICE } });
         });
 
-        it("Should show the same skins a page builds from the live entries", async () => {
-            const entries = [
+        it("Should show where an auction it is in stands", async () => {
+            await happen(
+                container,
                 decided(),
                 placed(OPENING_PRICE),
-                highest("outbid", RIVAL_BID),
+                followed("other", RIVAL_BID),
                 placed(COUNTER_BID, { respondedInMs: RESPONSE_MS }),
-            ];
-            happen(container, ...entries);
+            );
 
             const { skins } = await presentState(container);
 
-            expect(skins).toEqual(stateAfter(...entries).skins);
+            expect(skins).toMatchObject([
+                {
+                    itemId: ITEM_ID,
+                    highestBid: { priceCents: COUNTER_BID, by: "us" },
+                    ladder: { total: 3, ours: 2 },
+                    respondedInMs: RESPONSE_MS,
+                },
+            ]);
+        });
+
+        it("Should change nothing by being read", async () => {
+            await happen(container, decided());
+            const before = snapshot(container);
+
+            await presentState(container);
+
+            expect(snapshot(container)).toEqual(before);
         });
     });
 
     describe("Coming back after a cut", () => {
         it("Should go on after the last message the page got", async () => {
-            happen(container, decided(), placed(OPENING_PRICE));
-            const [approval] = container.get(ACTIVITY_LOG).snapshotOf(ACCOUNT_ID).latest;
+            await happen(container, decided(), placed(OPENING_PRICE));
+            const [approval] = snapshot(container).latest;
 
             const message = await firstMessage(container, approval?.id);
 
@@ -89,12 +101,12 @@ describe("WatchActivityQueryHandler", () => {
 
     describe("Counting", () => {
         it("Should count only what ended today, and since when it counts", async () => {
-            happen(
+            await happen(
                 container,
                 ended("lost", { itemId: "yesterday", at: YESTERDAY }),
                 ended("lost", { itemId: "lost" }),
                 ended("left", { itemId: "left" }),
-                trade("credited", { itemId: "sold" }),
+                sale("credited", { itemId: "sold" }),
             );
 
             const { today } = await presentState(container);
@@ -103,7 +115,7 @@ describe("WatchActivityQueryHandler", () => {
         });
 
         it("Should say it checks since the start when that was less than an hour ago", async () => {
-            happen(container, decided());
+            await happen(container, decided());
 
             const { quiet } = await presentState(container);
 
@@ -115,37 +127,12 @@ describe("WatchActivityQueryHandler", () => {
         });
 
         it("Should count only the items checked in the last hour", async () => {
-            happen(container, decided());
+            await happen(container, decided());
             clock.advance(2 * HOUR);
 
             const { quiet } = await presentState(container);
 
             expect(quiet).toMatchObject({ checkedItems: 0, checkedSince: START_OF_TEST_MS + HOUR });
-        });
-    });
-
-    describe("Remembering the trades from before a restart", () => {
-        it("Should fill the finished skins and the totals, but not the live entries", async () => {
-            const sale = { key: "deposit:4:credited", entry: trade("credited", { profitCents: PROFIT }) };
-            jest.spyOn(container.get(TRADE_HISTORY), "listLatest").mockResolvedValue([sale]);
-
-            const { finished, today, entries } = await presentState(container);
-
-            expect(finished).toMatchObject([{ result: "credited", profitCents: PROFIT }]);
-            expect(today.sold).toBe(1);
-            expect(entries).toEqual([]);
-        });
-
-        it("Should still show the live skins when the history can't be read", async () => {
-            jest.spyOn(container.get(TRADE_HISTORY), "listLatest").mockRejectedValue(
-                new Error("the database is locked"),
-            );
-            happen(container, decided());
-
-            const { skins } = await presentState(container);
-
-            expect(skins).toHaveLength(1);
-            expect(logged(container).entriesOf(ACTIVITY_LOG_EVENTS.HISTORY_UNAVAILABLE)).toHaveLength(1);
         });
     });
 

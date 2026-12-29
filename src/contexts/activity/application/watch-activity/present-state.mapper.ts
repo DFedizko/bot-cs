@@ -1,0 +1,46 @@
+import { CheckedItems, type CheckedMinute } from "../account-activity/checked-items";
+import type { Outcome, OutcomeResult } from "../account-activity/outcomes";
+import type { ActivitySnapshot } from "./activity-feed";
+import type { PresentState, QuietScreen, TodayTotals } from "./watch-activity.response";
+
+export class PresentStateMapper {
+    private static readonly HOUR_MS = 3_600_000;
+    private static readonly DAY_FORMAT = "en-CA";
+
+    static toPresentState(snapshot: ActivitySnapshot, now: number, timeZone: string): PresentState {
+        const { startedAt, latest } = snapshot;
+        const { connection, skins, finished, outcomes, checked, lastMatchAt } = snapshot.activity;
+        return {
+            now,
+            startedAt,
+            connection,
+            skins,
+            finished,
+            today: { ...PresentStateMapper.countToday(outcomes, now, timeZone), lostAndLeftSince: startedAt },
+            quiet: { lastMatchAt, ...PresentStateMapper.countLastHour(checked, startedAt, now) },
+            entries: latest.map(({ id, entry }) => ({ id, ...entry })),
+        };
+    }
+
+    private static countToday(
+        outcomes: readonly Outcome[],
+        now: number,
+        timeZone: string,
+    ): Omit<TodayTotals, "lostAndLeftSince"> {
+        const days = new Intl.DateTimeFormat(PresentStateMapper.DAY_FORMAT, { timeZone });
+        const today = outcomes.filter(({ at }) => days.format(at) === days.format(now));
+        const count = (wanted: OutcomeResult) => today.filter(({ result }) => result === wanted).length;
+        return { won: count("won"), lost: count("lost"), left: count("left"), sold: count("sold") };
+    }
+
+    private static countLastHour(
+        checked: readonly CheckedMinute[],
+        startedAt: number,
+        now: number,
+    ): Omit<QuietScreen, "lastMatchAt"> {
+        const hourAgo = now - PresentStateMapper.HOUR_MS;
+        const lastHour = checked.filter(({ minute }) => minute * CheckedItems.MINUTE_MS > hourAgo);
+        const checkedItems = lastHour.reduce((total, { count }) => total + count, 0);
+        return { checkedItems, checkedSince: Math.max(startedAt, hourAgo) };
+    }
+}

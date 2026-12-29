@@ -1,6 +1,6 @@
 import type { Container } from "inversify";
 import { testContainer } from "@/__builders__/test-container.builder";
-import { ACTIVITY_LOG, WATCH_ACTIVITY_CONTROLLER } from "@/contexts/activity/external/di/activity.identifiers";
+import { ACTIVITY_FEED, WATCH_ACTIVITY_CONTROLLER } from "@/contexts/activity/external/di/activity.identifiers";
 import { activityMessageSchema } from "@/contexts/activity/external/validation/watch-activity.response-schema";
 import { AuthenticatorFakeAdapter } from "@/packages/external/auth/authenticator.fake-adapter";
 import { AUTHENTICATOR } from "@/packages/external/auth/auth.identifiers";
@@ -10,15 +10,15 @@ import { HttpStatus } from "@/packages/infrastructure/http/http-status";
 import {
     ACCOUNT_ID,
     decided,
-    highest,
+    followed,
     ITEM_ID,
     OPENING_PRICE,
     placed,
     refused,
     RIVAL_BID,
-    trade,
-} from "../../application/__builders__/entries.builder";
-import { happen } from "../../application/__builders__/watching.builder";
+    purchase,
+} from "../../application/__builders__/commands.builder";
+import { happen } from "../../application/__builders__/activity.builder";
 
 const PATH = `/accounts/${ACCOUNT_ID}/activity?timeZone=America/Sao_Paulo`;
 const NO_SESSION = null;
@@ -43,14 +43,14 @@ const readEvent = async (response: Response) => {
         data: JSON.parse(fieldOf(event, "data: ") ?? "null"),
     };
 };
-const happenOneOfEachKind = (): void =>
+const happenOneOfEachKind = (): Promise<void> =>
     happen(
         container,
         decided(),
         refused(),
         placed(OPENING_PRICE),
-        highest("outbid", RIVAL_BID),
-        trade("bought", { itemId: "another-item" }),
+        followed("other", RIVAL_BID),
+        purchase("bought", { itemId: "another-item" }),
     );
 
 describe("WatchActivityHttpController", () => {
@@ -63,7 +63,7 @@ describe("WatchActivityHttpController", () => {
     });
 
     it("Should stream the present state first, as documented", async () => {
-        happenOneOfEachKind();
+        await happenOneOfEachKind();
 
         const response = await get();
         const event = await readEvent(response);
@@ -77,8 +77,8 @@ describe("WatchActivityHttpController", () => {
     });
 
     it("Should go on after the last event the browser got", async () => {
-        happenOneOfEachKind();
-        const { id } = container.get(ACTIVITY_LOG).snapshotOf(ACCOUNT_ID).latest.at(-3)!;
+        await happenOneOfEachKind();
+        const { id } = container.get(ACTIVITY_FEED).presentOf(ACCOUNT_ID).latest.at(-3)!;
 
         const event = await readEvent(await get(PATH, { "last-event-id": id }));
 
@@ -94,7 +94,7 @@ describe("WatchActivityHttpController", () => {
 
     it("Should answer 401 without a session, and nothing of the activity", async () => {
         container.rebind(AUTHENTICATOR).toConstantValue(new AuthenticatorFakeAdapter(NO_SESSION));
-        happenOneOfEachKind();
+        await happenOneOfEachKind();
 
         const response = await get();
 

@@ -1,6 +1,10 @@
 import z from "zod";
-import type { FinishedSkin, SkinInProgress } from "../../application/projection/activity-state";
-import type { ActivityMessage, PresentState } from "../../application/watch-activity/watch-activity.response";
+import type {
+    PresentState,
+    ShownFinishedSkin,
+    ShownSkin,
+} from "../../application/watch-activity/watch-activity.response";
+import type { ActivityMessage } from "../../infrastructure/controllers/activity-messages";
 import { BID_PLACED_EXAMPLE } from "../../infrastructure/docs/watch-activity.example";
 import {
     cents,
@@ -48,7 +52,7 @@ const skinSchema = z.object({
         .nullable(),
     priceCents: cents("The price we paid or sell for").nullable(),
     until: instant("When the trade lock or the hold of the money ends").nullable(),
-}) satisfies z.ZodType<SkinInProgress>;
+}) satisfies z.ZodType<ShownSkin>;
 
 const finishedSchema = z.object({
     itemId: z.string(),
@@ -58,7 +62,7 @@ const finishedSchema = z.object({
     priceCents: cents("The last price").nullable(),
     profitCents: cents("The profit of a sale, null when unknown").nullable(),
     endedAt: instant("When it ended"),
-}) satisfies z.ZodType<FinishedSkin>;
+}) satisfies z.ZodType<ShownFinishedSkin>;
 
 const stateSchema = z.object({
     now: instant("The bot's time"),

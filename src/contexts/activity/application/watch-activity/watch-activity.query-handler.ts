@@ -1,20 +1,14 @@
 import type { Clock } from "@/packages/application/clock";
-import type { Logger } from "@/packages/application/logger";
 import type { QueryHandler } from "@/packages/building-blocks/query-handler";
-import type { ActivityLog } from "../activity-log";
-import { ACTIVITY_LOG_EVENTS } from "../activity.log-events";
-import { ActivityMessages } from "./activity-messages";
-import { presentState } from "./present-state";
-import type { TradeHistory } from "./trade-history";
+import type { ActivityFeed } from "./activity-feed";
+import { PresentStateMapper } from "./present-state.mapper";
 import { WatchActivityQuery } from "./watch-activity.query";
 import type { WatchActivityResponse } from "./watch-activity.response";
 
 export class WatchActivityQueryHandler implements QueryHandler<WatchActivityQuery, WatchActivityResponse> {
     constructor(
-        private readonly log: ActivityLog,
-        private readonly history: TradeHistory,
+        private readonly feed: ActivityFeed,
         private readonly clock: Clock,
-        private readonly logger: Logger,
     ) {}
 
     subscribedTo(): string {
@@ -22,20 +16,10 @@ export class WatchActivityQueryHandler implements QueryHandler<WatchActivityQuer
     }
 
     async handle({ accountId, timeZone, lastId }: WatchActivityQuery): Promise<WatchActivityResponse> {
-        if (lastId !== undefined && this.log.holds(lastId))
-            return { messages: new ActivityMessages(this.log.follow(accountId, lastId)) };
-        await this.recallTrades(accountId);
-        const snapshot = this.log.snapshotOf(accountId);
-        const { id } = snapshot;
-        const data = presentState(snapshot, this.clock.now(), timeZone);
-        return { messages: new ActivityMessages(this.log.follow(accountId, id), { id, name: "state", data }) };
-    }
-
-    private async recallTrades(accountId: number): Promise<void> {
-        try {
-            this.log.recall(await this.history.listLatest(accountId));
-        } catch (error: unknown) {
-            this.logger.warn(ACTIVITY_LOG_EVENTS.HISTORY_UNAVAILABLE, { accountId }, error);
-        }
+        if (lastId !== undefined && this.feed.holds(lastId))
+            return { present: null, live: this.feed.follow(accountId, lastId) };
+        const snapshot = this.feed.presentOf(accountId);
+        const state = PresentStateMapper.toPresentState(snapshot, this.clock.now(), timeZone);
+        return { present: { id: snapshot.id, state }, live: this.feed.follow(accountId, snapshot.id) };
     }
 }

@@ -1,5 +1,5 @@
 import z from "zod";
-import type { ActivityEntry } from "../../application/activity-entry";
+import type { ActivityEntry } from "../../application/watch-activity/activity-entry";
 
 export const cents = (description: string) =>
     z

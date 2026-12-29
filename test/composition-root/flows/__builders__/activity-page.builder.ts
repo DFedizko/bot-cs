@@ -1,11 +1,13 @@
-import type { ActivityEntry } from "@/contexts/activity/application/activity-entry";
+import type { ActivityEntry } from "@/contexts/activity/application/watch-activity/activity-entry";
+import { RecallTradesCommand } from "@/contexts/activity/application/recall-trades/recall-trades.command";
 import { WatchActivityQuery } from "@/contexts/activity/application/watch-activity/watch-activity.query";
-import type {
-    ActivityMessage,
-    PresentState,
-} from "@/contexts/activity/application/watch-activity/watch-activity.response";
+import type { PresentState } from "@/contexts/activity/application/watch-activity/watch-activity.response";
+import {
+    ActivityMessages,
+    type ActivityMessage,
+} from "@/contexts/activity/infrastructure/controllers/activity-messages";
 import { ACCOUNT_ID } from "@/contexts/delivery/domain/__builders__/delivery.builder";
-import { QUERY_BUS } from "@/packages/external/di/packages.identifiers";
+import { COMMAND_BUS, QUERY_BUS } from "@/packages/external/di/packages.identifiers";
 import type { LiveWorld } from "./live-world.builder";
 
 export class ActivityPage {
@@ -17,8 +19,9 @@ export class ActivityPage {
 
     static async open(world: LiveWorld, lastId?: string): Promise<ActivityPage> {
         const query = new WatchActivityQuery({ accountId: ACCOUNT_ID, timeZone: "UTC", lastId });
-        const { messages } = await (await world.bot.getAsync(QUERY_BUS)).ask(query);
-        const page = new ActivityPage(messages[Symbol.asyncIterator]());
+        await (await world.bot.getAsync(COMMAND_BUS)).dispatch(new RecallTradesCommand(ACCOUNT_ID));
+        const activity = await (await world.bot.getAsync(QUERY_BUS)).ask(query);
+        const page = new ActivityPage(new ActivityMessages(activity));
         await world.pass(0);
         return page;
     }
