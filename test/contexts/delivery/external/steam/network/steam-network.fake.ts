@@ -1,11 +1,11 @@
 // Behaviour: the libraries' own code in node_modules (steam-tradeoffer-manager, steamcommunity, steam-user), read
-// 2026-12-25. An accepted item gets a new asset id, as in Steam's trade history.
+// 2026-12-25. A lost connection (NoConnection, 3): production. An accepted item gets a new asset id, as in Steam's trade history.
 import SteamID from "steamid";
 import { FailurePlanFake } from "@/__builders__/failure-plan.fake";
 import { STEAM_OFFER_STATE, type SteamOfferState } from "@/contexts/delivery/infrastructure/steam/steam-trade-offer";
 import type { SteamLibraryItem } from "@/contexts/delivery/external/steam/steam-libraries";
 import { SteamNetworkLibrariesFake } from "./steam-network-libraries.fake";
-import { steamConfirmationRefused, steamNoConfirmation } from "./__mocks__/steam-errors.mock";
+import { steamConfirmationRefused, steamNoConfirmation, steamNoConnection } from "./__mocks__/steam-errors.mock";
 
 export type SteamAccountFake = { steamId: string; items: SteamLibraryItem[] };
 export type NetworkOffer = {
@@ -21,6 +21,7 @@ export type NetworkOffer = {
 export type OfferDraft = Pick<NetworkOffer, "from" | "to"> &
     Partial<Pick<NetworkOffer, "gives" | "asks" | "escrowEndsAt">>;
 
+const LOGIN = /^login$/;
 const FIRST_OFFER_ID = 6_900_000_001;
 const FIRST_NEW_ASSET_ID = 47_000_000_001;
 
@@ -46,6 +47,11 @@ export class SteamNetworkFake {
 
     dropConnectionOf(steamId: string, error: Error): void {
         this.libraries.get(steamId)?.client.emit("error", error);
+    }
+
+    loseConnectionOf(steamId: string, durationMs: number): void {
+        this.failures.failFor(durationMs, LOGIN, steamNoConnection());
+        this.dropConnectionOf(steamId, steamNoConnection());
     }
 
     offer(draft: OfferDraft, state: SteamOfferState = STEAM_OFFER_STATE.ACTIVE): NetworkOffer {
