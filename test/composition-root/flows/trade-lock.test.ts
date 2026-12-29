@@ -14,7 +14,6 @@ import { buyNow, sellerSends, statusOf } from "./__builders__/receiving.builder"
 import { listItem, showInInventory } from "./__builders__/selling.builder";
 
 const NEXT_RUN = 11 * MINUTE;
-const COARSE_STEP = 10 * MINUTE;
 const RECEIVED_WITHIN = 2 * MINUTE;
 const LOCK_ENDS_AT = Date.parse("2026-12-27T13:10:00Z");
 const HISTORY = /^GET \/user\/transactions/;
@@ -28,12 +27,11 @@ const receiveItem = async (): Promise<void> => {
     sellerSends(world, skinLot());
     await world.pass(RECEIVED_WITHIN);
 };
-const passUntil = async (time: number): Promise<void> => {
-    const left = time - Date.now();
-    const leftForSeconds = left % COARSE_STEP;
-    await world.pass(left - leftForSeconds, COARSE_STEP);
-    await world.pass(leftForSeconds);
-};
+const passUntil = (time: number): Promise<void> =>
+    [HOUR, MINUTE, SECOND].reduce<Promise<void>>(async (previous, step) => {
+        await previous;
+        await world.pass(Math.floor((time - Date.now()) / step) * step, step);
+    }, Promise.resolve());
 const unlockDates = async () =>
     (await world.bot.get(TRADE_RECORD_EVENTS_DAO).readAll())
         .filter(({ eventType }) => eventType === UNLOCKED)
@@ -64,7 +62,7 @@ describe("Trade lock of a bought item", () => {
         await world.pass(NEXT_RUN);
         const askSpy = jest.spyOn(world.bot.get(CSG_TRADE_HISTORY_HTTP), "getActiveTrades");
 
-        await world.pass(DAY, COARSE_STEP);
+        await world.pass(DAY, HOUR);
 
         expect(askSpy).not.toHaveBeenCalled();
     });
