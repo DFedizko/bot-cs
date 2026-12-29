@@ -50,3 +50,4 @@ This folder records the significant architecture decisions of the bot (`src/`), 
 | [0014](0014-sign-in-with-google-using-better-auth.md)         | Sign in with Google, using Better Auth                 | 2026-12-25 | Accepted                                |
 | [0015](0015-run-grafana-on-the-server-too.md)                 | Run Grafana on the server too                          | 2026-12-25 | Accepted                                |
 | [0016](0016-serve-the-web-app-over-https.md)                  | Serve the web app over HTTPS on a public address       | 2026-12-28 | Accepted                                |
+| [0017](0017-live-activity-as-a-read-only-context.md)          | Live activity as a read-only context                   | 2026-12-29 | Accepted                                |

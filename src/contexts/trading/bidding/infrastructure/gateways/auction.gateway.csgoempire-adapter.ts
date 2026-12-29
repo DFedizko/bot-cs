@@ -68,7 +68,7 @@ export class AuctionGatewayCsgoempireAdapter implements AuctionGateway {
     }
 
     private mapToDto(
-        activeAuctions: Pick<
+        activeAuctions: (Pick<
             ActiveAuction,
             | "id"
             | "above_recommended_price"
@@ -76,10 +76,12 @@ export class AuctionGatewayCsgoempireAdapter implements AuctionGateway {
             | "auction_highest_bid"
             | "auction_number_of_bids"
             | "auction_highest_bidder"
-        >[],
+        > &
+            Partial<Pick<ActiveAuction, "market_name">>)[],
     ): AuctionDTO[] {
         return activeAuctions.map((auction) => ({
             id: auction.id,
+            itemName: auction.market_name,
             bidderId: auction.auction_highest_bidder,
             aboveRecommendedPercentage: String(auction.above_recommended_price),
             endsAt: new Date(auction.auction_ends_at * MS_PER_SECOND),

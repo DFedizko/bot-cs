@@ -12,7 +12,7 @@ import {
 
 const DOCS_ENV = "development";
 const READ_METHOD = "get";
-const JSON_TYPE = "application/json";
+const BODY_TYPES = ["application/json", "text/event-stream"];
 
 const toKey = ({ method, path }: { method: string; path: string }): string => `${method} ${path}`;
 const EMPTY_QUERY_VALUE = "";
@@ -25,6 +25,9 @@ const invalidFields = (route: DocumentedRoute): Record<string, null | string> =>
     const invalid = route.method === READ_METHOD ? EMPTY_QUERY_VALUE : null;
     return Object.fromEntries(bodyFields(route).names.map((name) => [name, invalid]));
 };
+
+const hasBody = ({ operation }: DocumentedRoute): boolean =>
+    BODY_TYPES.some((type) => operation.responses["200"]?.content?.[type]?.schema);
 
 let container: Container;
 
@@ -104,7 +107,7 @@ describe("Api documentation", () => {
 
         const reads = api.documented.filter((route) => route.method === READ_METHOD && !redirects(route));
 
-        expect(reads.filter(({ operation }) => !operation.responses["200"]?.content?.[JSON_TYPE]?.schema)).toEqual([]);
+        expect(reads.filter((route) => !hasBody(route))).toEqual([]);
     });
 
     it("Should document a success and the internal error of every route", async () => {

@@ -30,6 +30,7 @@ const ALREADY_ENDED = START_OF_TEST_MS - 1;
 
 const activeAuction = (bidderId: number): AuctionDTO => ({
     id: AUCTION_ID,
+    itemName: "A resumed item",
     highestBid: HIGHEST_BID,
     bidderId,
     numberOfBids: 2,
@@ -136,7 +137,7 @@ describe("ResumeParticipationsCommandHandler", () => {
         await resume();
 
         const resumed = { auctionId: AUCTION_ID, accountId: ACCOUNT_ID, maxBid: 10100, endsAt: EXTENDED_TO };
-        const highest = { highestBid: HIGHEST_BID, bidderId: ACCOUNT_ID };
+        const highest = { highestBid: HIGHEST_BID, bidderId: ACCOUNT_ID, numberOfBids: 2, itemName: "A resumed item" };
         expect(resumedSpy).toHaveBeenCalledWith({ ...resumed, ...highest });
         expect(logged(container).entriesOf(BIDDING_LOG_EVENTS.PARTICIPATION_RESUMED)[0]?.fields).toEqual({
             depositId: AUCTION_ID,

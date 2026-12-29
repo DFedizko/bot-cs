@@ -24,6 +24,7 @@ export class AuctionUpdateWsController {
                 bidderId: auction.auction_highest_bidder,
                 value: auction.auction_highest_bid,
                 endsAt: auction.auction_ends_at * AuctionUpdateWsController.MS_PER_SECOND,
+                numberOfBids: auction.auction_number_of_bids,
             }),
             { auctionId: auction.id, accountId },
         );

@@ -27,6 +27,7 @@ type OpenApiDocument = { paths: Record<string, Record<string, OpenApiOperation>>
 
 const DOCS_PATHS = [ApiDocumentHttpController.PATH, ApiReferenceHttpController.PATH];
 const JSON_TYPE = "application/json";
+const EVENT_STREAM_TYPE = "text/event-stream";
 const PATH_PARAM = /:(\w+)/g;
 const READ_METHOD = "get";
 const QUERY = "query";
@@ -105,10 +106,17 @@ const readFields = async (response: Response): Promise<string[]> => {
     return fields.map(({ path }: { path: string }) => path);
 };
 
+const isEndless = ({ headers }: Response): boolean => headers.get("content-type") === EVENT_STREAM_TYPE;
+
 const answerOf = async (response: Response): Promise<ApiAnswer> => ({
     status: response.status,
-    fields: await readFields(response),
+    fields: isEndless(response) ? await closeStream(response) : await readFields(response),
 });
+
+const closeStream = async ({ body }: Response): Promise<string[]> => {
+    await body?.cancel();
+    return [];
+};
 
 export const startDocumentedApi = async (container: Container): Promise<DocumentedApi> => {
     jest.spyOn(await container.getAsync(COMMAND_BUS), "dispatch").mockResolvedValue();

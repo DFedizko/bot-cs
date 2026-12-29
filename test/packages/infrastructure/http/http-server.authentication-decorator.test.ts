@@ -1,4 +1,5 @@
 import { AuthenticatorFakeAdapter } from "@/packages/external/auth/authenticator.fake-adapter";
+import { ClockFakeAdapter } from "@/packages/external/clock/clock.fake-adapter";
 import { listenOnAnyPort } from "@/packages/external/http/__builders__/any-port.builder";
 import { HttpServerBunAdapter } from "@/packages/external/http/server/http-server.bun-adapter";
 import type { HttpRouteDoc } from "@/packages/infrastructure/http/docs/http-route.doc";
@@ -25,7 +26,7 @@ type Method = (typeof METHODS)[number];
 let recorder: HttpServerRouteRecordingDecorator;
 
 const serverWith = (authenticator: AuthenticatorFakeAdapter): HttpServerAuthenticationDecorator =>
-    new HttpServerAuthenticationDecorator(recorder, authenticator, [TRUSTED_ORIGIN]);
+    new HttpServerAuthenticationDecorator(recorder, authenticator, [TRUSTED_ORIGIN], new ClockFakeAdapter());
 
 const send = (method: Method, headers: Record<string, string> = {}): Promise<Response> =>
     fetch(`http://localhost:${listenOnAnyPort(recorder)}${PATH}`, { method: method.toUpperCase(), headers });

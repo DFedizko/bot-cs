@@ -16,6 +16,7 @@ src/contexts/
   delivery/        supporting: receiving and sending items through Steam trade offers
   trade-records/   supporting: the story and profit of every trade, event sourced (ADR-0010)
   catalog/         supporting: CS2 reference data and its search, no domain model
+  activity/        supporting: what the bot sees and does, live and read only, no domain model (ADR-0017)
 ```
 
 `src/packages/` is not a context: it holds shared infrastructure with no business meaning.
@@ -32,6 +33,7 @@ Who depends on whom. Update it in the same change that adds a dependency.
 - `deposit` → `trade-records`: every step of a sale.
 - `delivery` → `deposit`: `SaleOfferSent`.
 - `delivery` → `trade-records`: purchases confirmed, items received, sale offers accepted or cancelled.
+- `bidding`, `deposit`, `delivery`, `trading/shared` → `activity`: every fact the live page shows; `activity` publishes nothing.
 
 **Direct dependencies:**
 
@@ -40,6 +42,7 @@ Who depends on whom. Update it in the same change that adds a dependency.
 - `delivery`, `trade-records` → the CSGOEmpire clients `trading/shared` binds, only in their DI wiring.
 - `bidding` → `catalog`'s lookup, only in the wanted items list query, never in the bidding flow (ADR-0002).
 - `trade-records` → `catalog`'s lookup and `bidding`'s balance lookup, read side only.
+- `activity` → `trade-records`'s latest trade steps, read side only.
 
 ### Communication between contexts
 

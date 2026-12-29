@@ -1,3 +1,4 @@
+import type { ItemDetails, SellerRecord } from "@/contexts/shared-kernel/events/item-details";
 import { Command } from "@/packages/building-blocks/command";
 
 type CommandProps = {
@@ -9,6 +10,8 @@ type CommandProps = {
     referencePrice: number;
     inAuction: boolean;
     endsAt?: number;
+    details?: ItemDetails;
+    seller?: SellerRecord;
 };
 
 export class EvaluateItemCommand extends Command {
@@ -21,6 +24,8 @@ export class EvaluateItemCommand extends Command {
     public readonly referencePrice: number;
     public readonly inAuction: boolean;
     public readonly endsAt?: number;
+    public readonly details?: ItemDetails;
+    public readonly seller?: SellerRecord;
 
     constructor(props: CommandProps) {
         super();
@@ -32,5 +37,7 @@ export class EvaluateItemCommand extends Command {
         this.referencePrice = props.referencePrice;
         this.inAuction = props.inAuction;
         this.endsAt = props.endsAt;
+        this.details = props.details;
+        this.seller = props.seller;
     }
 }

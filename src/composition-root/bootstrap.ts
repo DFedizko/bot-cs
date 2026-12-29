@@ -18,7 +18,11 @@ import {
 import type { EventBus } from "@/packages/application/event-bus";
 import type { EventListener } from "@/packages/application/event-listener";
 import type { Identifier } from "@/packages/external/di/identifier";
-import { INIT_CSG_SESSION, SOCKET_METADATA } from "@/contexts/trading/shared/external/di/trading-shared.identifiers";
+import {
+    INIT_CSG_SESSION,
+    MARKET_CONNECTION,
+    SOCKET_METADATA,
+} from "@/contexts/trading/shared/external/di/trading-shared.identifiers";
 import { DATABASE_STARTUP } from "@/packages/external/database/database.identifiers";
 import {
     ACCOUNT_SYNC_STARTUP,
@@ -61,6 +65,7 @@ export class Bootstrap {
         await this.startCatalogLoading();
         const commandBus = await this.container.getAsync(COMMAND_BUS);
         const { user } = await this.container.getAsync(SOCKET_METADATA);
+        await this.container.getAsync(MARKET_CONNECTION);
         await this.container.getAsync(INIT_CSG_SESSION);
         await commandBus.dispatch(new SynchronizeAccountCommand(user.id, user.steam_name, user.balance));
         await this.container.getAsync(NEW_ITEM_CONTROLLER);

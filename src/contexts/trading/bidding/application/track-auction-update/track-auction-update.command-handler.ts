@@ -20,8 +20,8 @@ export class TrackAuctionUpdateCommandHandler implements CommandHandler<TrackAuc
     }
 
     async handle(command: TrackAuctionUpdateCommand): Promise<void> {
-        const { auctionId, bidderId, value, endsAt } = command;
-        this.journal.changed({ auctionId, bidderId, value, endsAt });
+        const { auctionId, bidderId, value, endsAt, numberOfBids } = command;
+        this.journal.changed({ auctionId, bidderId, value, endsAt, numberOfBids });
         await this.answerRival(command);
         await this.followEnd(auctionId, endsAt);
     }

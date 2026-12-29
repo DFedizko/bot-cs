@@ -49,6 +49,7 @@ describe("AuctionUpdateWsController", () => {
                 bidderId: command.bidderId,
                 value: command.value,
                 endsAt: command.endsAt,
+                numberOfBids: command.numberOfBids,
             }));
             expect(commandPayloads).toEqual(
                 auctionUpdate.map((auction) => ({
@@ -56,6 +57,7 @@ describe("AuctionUpdateWsController", () => {
                     bidderId: auction.auction_highest_bidder,
                     value: auction.auction_highest_bid,
                     endsAt: auction.auction_ends_at * MS_PER_SECOND,
+                    numberOfBids: auction.auction_number_of_bids,
                 })),
             );
             done();

@@ -8,6 +8,7 @@ import { BIDDING_LOG_EVENTS } from "@/contexts/trading/bidding/application/biddi
 import {
     ACCOUNT_REPOSITORY,
     AUCTION_GATEWAY,
+    AUCTION_JOURNAL,
     AUCTION_PARTICIPATION_REPO,
     PARTICIPATION_REPO_DAO_IMPL,
     PLACE_BID_HANDLER,
@@ -199,6 +200,19 @@ describe("PlaceBidCommandHandler", () => {
         expect(account.getReservedAmount()).toBe(0);
         expect(account.getAvailableAmount()).toBe(9999);
     });
+    it("Should note in the auction journal a bid the balance doesn't cover", async () => {
+        const [auctionId, bidValue] = [11204, 10_000];
+        const available = bidValue - 1;
+        await container.get(ACCOUNT_REPOSITORY).save(Account.sync({ id: 1, name: "John Doe", totalAmount: available }));
+        const unaffordable = jest.spyOn(container.get(AUCTION_JOURNAL), "unaffordable");
+
+        await container
+            .get(PLACE_BID_HANDLER)
+            .handle(new PlaceBidCommand({ auctionId, accountId: 1, bidValue, maxBid: bidValue }));
+
+        expect(unaffordable).toHaveBeenCalledWith({ auctionId, value: bidValue, available });
+    });
+
     it("Should throw an error when account not found by the id", async () => {
         const handler = container.get(PLACE_BID_HANDLER);
         const placeBidCommand = new PlaceBidCommand({ auctionId: 11204, accountId: 1, bidValue: 227, maxBid: 231 });

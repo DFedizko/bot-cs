@@ -9,4 +9,5 @@ export const trackAuctionUpdateCommand = (overrides?: { auctionId?: number; bidd
         bidderId: overrides?.bidderId ?? 2,
         value: 20000,
         endsAt: Date.now() + THIRTY_SECONDS_IN_MS,
+        numberOfBids: 5,
     });

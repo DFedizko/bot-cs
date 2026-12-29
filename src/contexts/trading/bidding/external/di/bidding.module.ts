@@ -1,3 +1,4 @@
+import type { EvaluationNews } from "../../application/evaluate-item/evaluation-news";
 import type { EvaluationTally } from "../../application/evaluate-item/evaluation-tally";
 import type { AuctionJournal } from "../../application/auction-journal";
 import { ContainerModule, type ContainerModuleLoadOptions } from "inversify";
@@ -62,6 +63,7 @@ import {
     CSGOEMPIRE_TRADE_HTTP,
     EDIT_WANTED_ITEM_HANDLER,
     EVALUATE_ITEM_HANDLER,
+    EVALUATION_NEWS,
     EVALUATION_TALLY,
     AUCTION_JOURNAL,
     BID_RETRIES,
@@ -195,8 +197,9 @@ export class BiddingModule extends ContainerModule {
                     bus: EventBus,
                     tally: EvaluationTally,
                     journal: AuctionJournal,
-                ) => new EvaluateItemCommandHandler(repo, logger, bus, tally, journal),
-                [WANTED_ITEM_REPOSITORY, LOGGER, EVENT_BUS, EVALUATION_TALLY, AUCTION_JOURNAL],
+                    news: EvaluationNews,
+                ) => new EvaluateItemCommandHandler(repo, logger, bus, tally, journal, news),
+                [WANTED_ITEM_REPOSITORY, LOGGER, EVENT_BUS, EVALUATION_TALLY, AUCTION_JOURNAL, EVALUATION_NEWS],
             )
             .inSingletonScope();
     }

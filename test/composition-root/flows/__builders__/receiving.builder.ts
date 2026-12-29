@@ -4,7 +4,7 @@ import type { NetworkOffer, OfferDraft } from "@/contexts/delivery/external/stea
 import { steamEconItem } from "@/contexts/delivery/external/steam/__mocks__/steam-trade-offer.mock";
 import { OUR_STEAM_ID, SECOND, type LiveWorld } from "./live-world.builder";
 
-const ANY_PRICE = 5_000;
+export const ANY_PRICE = 5_000;
 
 export const steamItem = ({ assetId, marketName, commodity }: Lot, assetid = assetId): SteamEconItem =>
     steamEconItem({ assetid, name: marketName, market_hash_name: marketName, commodity });

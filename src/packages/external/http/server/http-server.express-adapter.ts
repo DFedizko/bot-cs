@@ -14,6 +14,7 @@ import type {
 import { HttpStatus } from "../../../infrastructure/http/http-status";
 import { HttpMethod } from "../../../infrastructure/http/http-method";
 import { createServer, type Server } from "node:http";
+import { Readable } from "node:stream";
 import cookieParser from "cookie-parser";
 import type { HttpHeaders } from "@/packages/infrastructure/http/http-headers";
 import type { HttpErrorMapper } from "../../../infrastructure/http/http-error.mapper";
@@ -111,13 +112,25 @@ export class HttpServerExpressAdapter implements HttpServer {
         this.setCookies(response, expressResponse);
         this.clearCookies(response, expressResponse);
         expressResponse.status(response.status ?? HttpStatus.OK).set(response.headers ?? {});
-        if (response.body === undefined) {
+        if (response.stream) {
+            this.sendStream(response.stream, expressResponse);
+        } else if (response.body === undefined) {
             expressResponse.end();
         } else if (typeof response.body === "string") {
             expressResponse.send(response.body);
         } else {
             expressResponse.json(response.body);
         }
+    }
+
+    private sendStream(stream: AsyncIterable<string>, expressResponse: ExpressResponse): void {
+        const chunks = Readable.from(stream);
+        chunks.on("error", (error) => {
+            this.errorMapper.map(error);
+            expressResponse.end();
+        });
+        expressResponse.on("close", () => chunks.destroy());
+        chunks.pipe(expressResponse);
     }
 
     private setCookies(httpResponse: HttpResponse, expressResponse: ExpressResponse): void {

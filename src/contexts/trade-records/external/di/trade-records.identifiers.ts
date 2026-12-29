@@ -49,6 +49,7 @@ import type { CommandBus } from "@/packages/application/command-bus";
 import type { DeferredCommandFailures } from "@/packages/application/deferred-command-failures";
 import type { RetryPolicy } from "@/packages/infrastructure/deferred-command/retry-policy";
 import type { Timer } from "@/packages/infrastructure/deferred-command/timer";
+import type { TradeStepsReader } from "../../application/list-trade-steps/trade-steps.reader";
 import type { UpcasterRegistry } from "@/packages/infrastructure/event-sourcing/upcaster-registry";
 
 export const TRADE_RECORD_EVENTS_DAO = identifier<TradeRecordEventsDao>("TradeRecordEventsDao");
@@ -113,3 +114,4 @@ export const SET_TRADE_RECORD_COST_CONTROLLER = identifier<HttpController>("SetT
 export const WRITE_TRADE_RECORD_NOTES_CONTROLLER = identifier<HttpController>("WriteTradeRecordNotesController");
 export const TRADE_RECORD_COMMAND_BUS = identifier<CommandBus>("TradeRecordCommandBus");
 export const COIN_CENTS_CONVERTER = identifier<CoinCentsConverter>("TradeRecordsCoinCentsConverter");
+export const TRADE_STEPS_READER = identifier<TradeStepsReader>("TradeStepsReader");

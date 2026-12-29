@@ -21,6 +21,7 @@ const EXPECTED_CONTROLLERS = [
     "ParticipationsStartup",
     "NewItemWsController",
     "InitCsgSessionWsController",
+    "MarketConnectionWsController",
     "TradeStatusWsController",
     "SaleTradeStatusWsController",
     "DepositsWsController",

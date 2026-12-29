@@ -16,6 +16,7 @@ import { TradeRecordsDaoDrizzle } from "../daos/trade-records.dao.drizzle";
 import type { TradeRecordDetailDao } from "../../application/get-trade-record/trade-record-detail.dao";
 import { GetTradeRecordQueryHandler } from "../../application/get-trade-record/get-trade-record.query-handler";
 import { TradeRecordDetailDaoDrizzle } from "../daos/trade-record-detail.dao.drizzle";
+import { TradeStepsReaderDrizzle } from "../daos/trade-steps.reader.drizzle";
 import {
     COIN_CENTS_CONVERTER,
     GET_TRADE_RECORD_HANDLER,
@@ -24,6 +25,7 @@ import {
     TRADE_RECORD_DETAIL_DAO,
     TRADE_RECORD_UPCASTERS,
     TRADE_RECORDS_DAO,
+    TRADE_STEPS_READER,
 } from "./trade-records.identifiers";
 
 const QUERY_HANDLERS = [LIST_TRADE_RECORDS_HANDLER, GET_TRADE_RECORD_HANDLER];
@@ -31,6 +33,9 @@ const QUERY_HANDLERS = [LIST_TRADE_RECORDS_HANDLER, GET_TRADE_RECORD_HANDLER];
 export const bindTradeRecordQueries = ({ bind }: ContainerModuleLoadOptions): void => {
     bind(TRADE_RECORDS_DAO)
         .toResolvedValue((database: DrizzleDatabase) => new TradeRecordsDaoDrizzle(database), [DATABASE])
+        .inSingletonScope();
+    bind(TRADE_STEPS_READER)
+        .toResolvedValue((database: DrizzleDatabase) => new TradeStepsReaderDrizzle(database), [DATABASE])
         .inSingletonScope();
     bind(TRADE_RECORD_CATALOG)
         .toResolvedValue((lookup: CatalogLookup) => new CatalogDetailsGatewayAdapter(lookup), [CATALOG_LOOKUP])

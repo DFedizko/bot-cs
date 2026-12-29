@@ -18,6 +18,7 @@ import type { UnhandledErrorTrap } from "@/packages/infrastructure/process/unhan
 import type { HttpClientFactory } from "../http/client/http-client.factory";
 import type { HttpErrorMapper, HttpErrorMapping } from "@/packages/infrastructure/http/http-error.mapper";
 import type { HttpServer } from "@/packages/infrastructure/http/http-server";
+import type { EventStream } from "@/packages/infrastructure/http/event-stream";
 import type { HttpController } from "@/packages/infrastructure/http/http-controller";
 import type { HttpRouteCatalog } from "@/packages/infrastructure/http/docs/http-route.catalog";
 import type { HttpServerRouteRecordingDecorator } from "@/packages/infrastructure/http/http-server.route-recording-decorator";
@@ -51,6 +52,7 @@ export const HTTP_CLIENT_FACTORY = identifier<HttpClientFactory>("HttpClientFact
 export const HTTP_ERROR_MAPPER = identifier<HttpErrorMapper>("HttpErrorMapper");
 export const HTTP_ERROR_MAPPING = identifier<HttpErrorMapping>("HttpErrorMapping");
 export const HTTP_SERVER = identifier<HttpServer>("HttpServer");
+export const EVENT_STREAM = identifier<EventStream>("EventStream");
 export const PROCESS_EVENTS = identifier<ProcessEvents>("ProcessEvents");
 export const UNHANDLED_ERROR_TRAP = identifier<UnhandledErrorTrap>("UnhandledErrorTrap");
 export const HTTP_CONTROLLER = identifier<HttpController>("HttpController");
