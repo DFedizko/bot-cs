@@ -3,7 +3,9 @@ import type { TradeRecordStep } from "../../application/get-trade-record/get-tra
 import { TradeRecordOrigin } from "../../domain/trade-record/trade-record-origin";
 import { TradeRecordStatus } from "../../domain/trade-record/trade-record-status";
 import { TradeRecordOpenedEvent } from "../../domain/trade-record/events/trade-record-opened.event";
+import { TradeRecordItemDescribedEvent } from "../../domain/trade-record/events/trade-record-item-described.event";
 import { TradeRecordCreditedEvent } from "../../domain/trade-record/events/trade-record-credited.event";
+import { ITEM_DETAILS_EXAMPLE } from "./item-details.example";
 
 const PURCHASE_ID = 90000002;
 const CREDITED_CENTS = 326;
@@ -14,6 +16,7 @@ export const TRADE_RECORD_EXAMPLE = {
     accountId: 9000001,
     marketHashName: "StatTrak™ MP7 | Armor Core (Field-Tested)",
     wearFloat: 0.37,
+    ...ITEM_DETAILS_EXAMPLE,
     origin: TradeRecordOrigin.MANUAL,
     status: TradeRecordStatus.CREDITED,
     purchaseId: PURCHASE_ID,
@@ -57,6 +60,15 @@ export const OPENED_STEP_EXAMPLE = {
         origin: TradeRecordOrigin.MANUAL,
         purchaseCents: TRADE_RECORD_EXAMPLE.purchaseCents,
     },
+} satisfies TradeRecordStep;
+
+export const DESCRIBED_STEP_EXAMPLE = {
+    version: 2,
+    event: TradeRecordItemDescribedEvent.EVENT_NAME,
+    at: TRADE_RECORD_EXAMPLE.boughtAt,
+    recordedAt: OPENED_STEP_EXAMPLE.recordedAt,
+    factKey: `purchase:${PURCHASE_ID}:described`,
+    details: ITEM_DETAILS_EXAMPLE,
 } satisfies TradeRecordStep;
 
 export const CREDITED_STEP_EXAMPLE = {
