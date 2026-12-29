@@ -58,7 +58,7 @@ export class CheckSaleOfferCommandHandler implements CommandHandler<CheckSaleOff
         [FollowUpStep.ALERT_DECLINED_OFFER]: (check) => this.alertDeclined(check),
         [FollowUpStep.TOO_LATE_TO_RESEND]: (check) => this.giveUpTooLate(check),
         [FollowUpStep.STOP]: (check) => this.stop(check),
-        [FollowUpStep.WAIT]: () => Promise.resolve(),
+        [FollowUpStep.WAIT]: (check) => this.keepFollowing(check),
     };
 
     private readonly failedCancels = new Set<string>();
@@ -183,6 +183,10 @@ export class CheckSaleOfferCommandHandler implements CommandHandler<CheckSaleOff
         this.reportCancel(watched, reason);
         const reportedAt = CheckSaleOfferCommandHandler.CANCELLED_BY_US;
         await this.eventBus.publish([new SaleOfferCancelledEvent({ ...watched, reason, reportedAt })]);
+    }
+
+    private async keepFollowing({ watched }: SaleCheck): Promise<void> {
+        this.failedCancels.delete(watched.tradeOfferId);
     }
 
     private reportCancel(watched: WatchedSaleOffer, reason: SaleCancellationReason): void {

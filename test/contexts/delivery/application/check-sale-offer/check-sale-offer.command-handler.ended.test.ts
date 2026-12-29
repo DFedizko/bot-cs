@@ -127,6 +127,20 @@ describe("CheckSaleOfferCommandHandler when the trade ends", () => {
             expect(await offerState()).toBe(STEAM_OFFER_STATE.ACTIVE);
         });
 
+        it("Should still warn of an unknown cancel after a failed cancel, once the trade shows up again", async () => {
+            givenFollowedSale(container, { deposits: [] });
+            await missOnceAndWait();
+            jest.spyOn(steamSession(container), "cancelOffer").mockRejectedValueOnce(new Error("ECONNRESET"));
+            await checkSaleOffer(container).catch(() => undefined);
+            csgNow(container).replaceDeposits(depositIn(SENT));
+            await checkSaleOffer(container);
+            steamSession(container).settle(SALE_OFFER_ID, STEAM_OFFER_STATE.CANCELED);
+
+            await checkSaleOffer(container);
+
+            expect(alertsOf(container, SALE_ALERT).at(-1)?.event).toBe(SALE_LOG_EVENTS.CANCELLED_BY_UNKNOWN);
+        });
+
         it("Should raise an alert and announce the cancel", async () => {
             givenFollowedSale(container, { deposits: [] });
             const publishSpy = jest.spyOn(container.get(ASYNC_EVENT_BUS), "publish");
