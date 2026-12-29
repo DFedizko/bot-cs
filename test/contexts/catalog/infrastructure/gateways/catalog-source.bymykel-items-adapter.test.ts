@@ -104,6 +104,7 @@ describe("CatalogSourceByMykelItemsAdapter", () => {
             wear: null,
             stattrak: null,
             souvenir: null,
+            phase: null,
         });
     });
 

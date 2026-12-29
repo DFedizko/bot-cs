@@ -1,3 +1,5 @@
+import type { DopplerPhase } from "@/contexts/shared-kernel/domain/doppler-phase";
+import { PhasedItemName } from "@/contexts/shared-kernel/domain/phased-item-name";
 import { Rarity } from "@/contexts/shared-kernel/domain/rarity";
 import { WearName } from "@/contexts/shared-kernel/domain/wear-name";
 import { ItemType } from "@/contexts/shared-kernel/domain/item-type";
@@ -18,6 +20,7 @@ export const catalogRow = (overrides: Partial<CatalogRow> = {}): CatalogRow => (
     wear: WearName.FIELD_TESTED,
     stattrak: false,
     souvenir: false,
+    phase: null,
     ...overrides,
 });
 
@@ -32,8 +35,22 @@ export const itemRow = (overrides: Partial<CatalogRow> = {}): CatalogRow => ({
     wear: null,
     stattrak: null,
     souvenir: null,
+    phase: null,
     ...overrides,
 });
+
+const KARAMBIT = { weapon: "Karambit", skin: "Doppler", souvenir: false };
+
+export const plainDopplerRow = (wear = WearName.FACTORY_NEW, stattrak = false): CatalogRow => {
+    const name = `★ ${stattrak ? "StatTrak™ " : ""}Karambit | Doppler (${wear})`;
+    return catalogRow({ ...KARAMBIT, marketHashName: name, name, wear, stattrak });
+};
+
+export const dopplerRow = (phase: DopplerPhase, wear = WearName.FACTORY_NEW, stattrak = false): CatalogRow => {
+    const plain = plainDopplerRow(wear, stattrak);
+    const imageUrl = `https://example.com/${phase}.png`;
+    return { ...plain, marketHashName: PhasedItemName.of(plain.name, phase).getMarketHashName(), phase, imageUrl };
+};
 
 export const namedRows = (...names: string[]): CatalogRow[] =>
     names.map((marketHashName) => catalogRow({ marketHashName, name: marketHashName }));

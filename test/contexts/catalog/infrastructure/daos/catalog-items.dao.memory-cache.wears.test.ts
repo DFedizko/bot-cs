@@ -138,7 +138,7 @@ describe("CatalogItemsDaoMemoryCache as the catalog item wears", () => {
 
         const found = await container.get(CATALOG_ITEM_WEARS_DAO).listWearsOf(FIELD_TESTED.marketHashName);
 
-        expect(found).toEqual({ items: [FIELD_TESTED] });
+        expect(found).toEqual({ items: [FIELD_TESTED], phases: [] });
     });
 
     it("Should refuse to answer before the catalog is loaded", async () => {

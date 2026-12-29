@@ -57,18 +57,21 @@ export class CatalogSourceByMykelItemsAdapter extends CatalogSourceByMykelFile<B
         return CatalogSourceByMykelItemsAdapter.READER_BY_TYPE[this.itemType](this.http);
     }
 
-    protected mapToRow(entry: ByMykelItemEntry): CatalogRow {
-        return {
-            type: this.itemType,
-            marketHashName: entry.market_hash_name,
-            name: this.reuseMarketNameIfSame(entry.name, entry.market_hash_name),
-            rarity: entry.rarity ? CatalogSourceByMykelItemsAdapter.RARITY_BY_SOURCE_ID[entry.rarity.id] : null,
-            imageUrl: entry.image,
-            weapon: null,
-            skin: null,
-            wear: null,
-            stattrak: null,
-            souvenir: null,
-        };
+    protected mapToRows(entry: ByMykelItemEntry): CatalogRow[] {
+        return [
+            {
+                type: this.itemType,
+                marketHashName: entry.market_hash_name,
+                name: this.reuseMarketNameIfSame(entry.name, entry.market_hash_name),
+                rarity: entry.rarity ? CatalogSourceByMykelItemsAdapter.RARITY_BY_SOURCE_ID[entry.rarity.id] : null,
+                imageUrl: entry.image,
+                weapon: null,
+                skin: null,
+                wear: null,
+                stattrak: null,
+                souvenir: null,
+                phase: null,
+            },
+        ];
     }
 }

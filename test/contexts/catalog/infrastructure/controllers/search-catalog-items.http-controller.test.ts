@@ -23,6 +23,7 @@ const ASIIMOV = {
     wear: WearName.FIELD_TESTED,
     stattrak: false,
     souvenir: false,
+    phase: null,
 };
 const STATTRAK_NAME = "StatTrak™ AWP | Asiimov (Field-Tested)";
 const STATTRAK_ASIIMOV = { ...ASIIMOV, marketHashName: STATTRAK_NAME, name: STATTRAK_NAME, stattrak: true };

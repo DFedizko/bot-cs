@@ -4,6 +4,7 @@ import type { Container } from "inversify";
 import { testContainer } from "@/__builders__/test-container.builder";
 import { WearName } from "@/contexts/shared-kernel/domain/wear-name";
 import { Rarity } from "@/contexts/shared-kernel/domain/rarity";
+import { DopplerPhase } from "@/contexts/shared-kernel/domain/doppler-phase";
 import { ItemType } from "@/contexts/shared-kernel/domain/item-type";
 import { BYMYKEL_CATALOG_HTTP, CATALOG_SOURCE } from "@/contexts/catalog/external/di/catalog.identifiers";
 import { ByMykelCatalogHttpFakeAdapter } from "../../external/http/bymykel/bymykel-catalog.http.fake-adapter";
@@ -14,6 +15,7 @@ import {
     akOlivePolycam,
     akUncharted,
     handWrapsSpruceDdpat,
+    karambitDopplerBlackPearl,
     m4a4Howl,
     skinsNotGrouped,
     souvenirAugSurveillance,
@@ -26,6 +28,10 @@ const UNKNOWN_RARITY = byMykelSkin({ rarity: { id: "rarity_unknown", name: "Unkn
 const BLANK_MARKET_NAME = byMykelSkin({ market_hash_name: "   " });
 const IMAGE_NOT_URL = byMykelSkin({ image: "not a url" });
 const BROKEN_ENTRIES = [WITHOUT_MARKET_NAME, UNKNOWN_RARITY, BLANK_MARKET_NAME, IMAGE_NOT_URL, null];
+
+const PHASED_SKINS = 1;
+const SKIN_NAMES = skinsNotGrouped().length + PHASED_SKINS;
+const UNKNOWN_PHASE = { ...karambitDopplerBlackPearl, phase: "Phase 9" };
 
 const sourceServes = (container: Container, skins: readonly unknown[]) =>
     container
@@ -45,10 +51,10 @@ describe("CatalogSourceByMykelSkinsAdapter", () => {
         sourceServes(container, skinsNotGrouped());
     });
 
-    it("Should give one row per skin the source lists", async () => {
+    it("Should give one row per name of the skins the source lists", async () => {
         const rows = await container.get(CATALOG_SOURCE).load();
 
-        expect(rows).toHaveLength(skinsNotGrouped().length);
+        expect(rows).toHaveLength(SKIN_NAMES);
     });
 
     it("Should trim the market name", async () => {
@@ -73,6 +79,7 @@ describe("CatalogSourceByMykelSkinsAdapter", () => {
             wear: WearName.FIELD_TESTED,
             stattrak: false,
             souvenir: false,
+            phase: null,
         });
     });
 
@@ -117,12 +124,32 @@ describe("CatalogSourceByMykelSkinsAdapter", () => {
         expect(item).toMatchObject({ stattrak: false, souvenir: true });
     });
 
+    it.each(Object.values(DopplerPhase))(
+        "Should give the %s of a StatTrak knife its marketplace name",
+        async (phase) => {
+            const market_hash_name = "★ StatTrak™ Karambit | Doppler (Minimal Wear)";
+            sourceServes(container, [{ ...karambitDopplerBlackPearl, market_hash_name, phase, stattrak: true }]);
+
+            const item = await loadedItem(container, `${market_hash_name} - ${phase}`);
+
+            expect(item).toMatchObject({ phase, weapon: "Karambit", skin: "Doppler", stattrak: true });
+        },
+    );
+
+    it("Should reject a phase it doesn't know", async () => {
+        sourceServes(container, [UNKNOWN_PHASE]);
+
+        const rows = await container.get(CATALOG_SOURCE).load();
+
+        expect(rows).toEqual([]);
+    });
+
     it("Should skip the entries the contract rejects", async () => {
         sourceServes(container, [...BROKEN_ENTRIES, ...skinsNotGrouped()]);
 
         const rows = await container.get(CATALOG_SOURCE).load();
 
-        expect(rows).toHaveLength(skinsNotGrouped().length);
+        expect(rows).toHaveLength(SKIN_NAMES);
     });
 
     it("Should count the rejected entries in one warning", async () => {

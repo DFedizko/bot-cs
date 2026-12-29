@@ -1,10 +1,12 @@
 import z from "zod";
+import { DopplerPhase } from "@/contexts/shared-kernel/domain/doppler-phase";
 import { WearName } from "@/contexts/shared-kernel/domain/wear-name";
 import { ItemType } from "@/contexts/shared-kernel/domain/item-type";
 import { itemRaritySchema } from "@/contexts/shared-kernel/external/validation/item-rarity.schema";
 import {
     CASE_ITEM_EXAMPLE,
     CATALOG_ITEM_EXAMPLE,
+    DOPPLER_ITEM_EXAMPLE,
     STICKER_ITEM_EXAMPLE,
     VANILLA_ITEM_EXAMPLE,
 } from "../../infrastructure/docs/catalog-item.example";
@@ -53,5 +55,20 @@ export const catalogItemSchema = z
             .boolean()
             .nullable()
             .meta({ description: `Whether it is the Souvenir version; ${ONLY_FOR_SKINS}`, examples: [false] }),
+        phase: z
+            .enum(DopplerPhase)
+            .nullable()
+            .meta({
+                description: "The phase or gem of a Doppler or Gamma Doppler, or null for an item without phases",
+                examples: [DOPPLER_ITEM_EXAMPLE.phase],
+            }),
     })
-    .meta({ examples: [CATALOG_ITEM_EXAMPLE, VANILLA_ITEM_EXAMPLE, STICKER_ITEM_EXAMPLE, CASE_ITEM_EXAMPLE] });
+    .meta({
+        examples: [
+            CATALOG_ITEM_EXAMPLE,
+            VANILLA_ITEM_EXAMPLE,
+            DOPPLER_ITEM_EXAMPLE,
+            STICKER_ITEM_EXAMPLE,
+            CASE_ITEM_EXAMPLE,
+        ],
+    });

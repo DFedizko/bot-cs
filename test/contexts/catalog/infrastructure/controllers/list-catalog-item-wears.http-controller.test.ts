@@ -2,11 +2,12 @@ import type { Container } from "inversify";
 import { testContainer } from "@/__builders__/test-container.builder";
 import { HTTP_SERVER, QUERY_BUS } from "@/packages/external/di/packages.identifiers";
 import { HttpStatus } from "@/packages/infrastructure/http/http-status";
+import { DopplerPhase } from "@/contexts/shared-kernel/domain/doppler-phase";
 import { WearName } from "@/contexts/shared-kernel/domain/wear-name";
 import { MarketHashName } from "@/contexts/shared-kernel/domain/market-hash-name";
 import { ListCatalogItemWearsQuery } from "@/contexts/catalog/application/list-catalog-item-wears/list-catalog-item-wears.query";
 import { CATALOG_SOURCE } from "@/contexts/catalog/external/di/catalog.identifiers";
-import { catalogRow } from "../../__builders__/catalog-row.builder";
+import { catalogRow, dopplerRow, plainDopplerRow } from "../../__builders__/catalog-row.builder";
 import { loadCatalog, startCatalogApi } from "./__builders__/catalog-api.builder";
 
 const FIELD_TESTED = catalogRow();
@@ -37,7 +38,7 @@ describe("ListCatalogItemWearsHttpController", () => {
 
         const response = await api.wearsOf(ASIIMOV_QUERY);
 
-        expect(response).toEqual({ status: HttpStatus.OK, body: { items: [FIELD_TESTED, WELL_WORN] } });
+        expect(response).toEqual({ status: HttpStatus.OK, body: { items: [FIELD_TESTED, WELL_WORN], phases: [] } });
     });
 
     it("Should answer only the wears a StatTrak™ knife exists in", async () => {
@@ -59,7 +60,19 @@ describe("ListCatalogItemWearsHttpController", () => {
 
         const response = await api.wearsOf(`marketHashName=${encodeURIComponent(fadeFn.marketHashName)}`);
 
-        expect(response).toEqual({ status: HttpStatus.OK, body: { items: [fadeFn] } });
+        expect(response).toEqual({ status: HttpStatus.OK, body: { items: [fadeFn], phases: [] } });
+    });
+
+    it("Should answer a phase's own wears and every phase of the knife", async () => {
+        const ruby = dopplerRow(DopplerPhase.RUBY);
+        const phaseOne = dopplerRow(DopplerPhase.PHASE_1);
+        jest.spyOn(container.get(CATALOG_SOURCE), "load").mockResolvedValue([plainDopplerRow(), ruby, phaseOne]);
+        const api = await startCatalogApi(container);
+        await loadCatalog(container);
+
+        const response = await api.wearsOf(`marketHashName=${encodeURIComponent(ruby.marketHashName)}`);
+
+        expect(response).toEqual({ status: HttpStatus.OK, body: { items: [ruby], phases: [phaseOne, ruby] } });
     });
 
     it("Should answer no wear for a market name the catalog doesn't know", async () => {
@@ -67,7 +80,7 @@ describe("ListCatalogItemWearsHttpController", () => {
 
         const response = await api.wearsOf("marketHashName=Not%20A%20Real%20Item");
 
-        expect(response).toEqual({ status: HttpStatus.OK, body: { items: [] } });
+        expect(response).toEqual({ status: HttpStatus.OK, body: { items: [], phases: [] } });
     });
 
     it("Should ask the query bus with the trimmed market name", async () => {

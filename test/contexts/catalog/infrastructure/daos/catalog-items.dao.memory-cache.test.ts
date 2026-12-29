@@ -6,7 +6,8 @@ import type { CatalogRow } from "@/contexts/catalog/infrastructure/sources/catal
 import { CatalogUnavailableError } from "@/contexts/catalog/application/search-catalog-items/catalog-unavailable.error";
 import { DEFAULT_PAGE_SIZE, FIRST_PAGE, type Pagination } from "@/packages/building-blocks/pagination";
 import { CATALOG_CACHE, CATALOG_ITEMS_DAO, CATALOG_SOURCE } from "@/contexts/catalog/external/di/catalog.identifiers";
-import { catalogRow, itemRow, namedRows } from "../../__builders__/catalog-row.builder";
+import { catalogRow, dopplerRow, itemRow, namedRows, plainDopplerRow } from "../../__builders__/catalog-row.builder";
+import { DopplerPhase } from "@/contexts/shared-kernel/domain/doppler-phase";
 import { ItemType } from "@/contexts/shared-kernel/domain/item-type";
 
 const ASIIMOV = "AWP | Asiimov (Field-Tested)";
@@ -18,6 +19,9 @@ const KARAMBIT = "★ Karambit";
 const FIRST_PAGE_OF_DEFAULT_SIZE: Pagination = { page: FIRST_PAGE, pageSize: DEFAULT_PAGE_SIZE };
 const SOURCE_DOWN = new Error("The catalog source is down");
 const ASIIMOV_SEARCH = { text: "asiimov" };
+const RUBY = dopplerRow(DopplerPhase.RUBY);
+const PHASE_TWO = dopplerRow(DopplerPhase.PHASE_2);
+const DOPPLERS = [plainDopplerRow(), RUBY, PHASE_TWO];
 const pageOf = (items: CatalogRow[]) => ({ items, page: FIRST_PAGE, pageSize: DEFAULT_PAGE_SIZE, total: items.length });
 
 const sourceGives = (container: Container, rows: CatalogRow[]) =>
@@ -44,6 +48,23 @@ let container: Container;
 describe("CatalogItemsDaoMemoryCache", () => {
     beforeEach(() => {
         container = testContainer();
+    });
+
+    describe("Doppler phases", () => {
+        it.each([
+            ["karambit ruby", RUBY],
+            ["doppler phase 2", PHASE_TWO],
+        ])("Should find a phase by %p", async (text, row) => {
+            const found = await searchNames(container, DOPPLERS, text);
+
+            expect(found).toEqual([row.marketHashName]);
+        });
+
+        it("Should not offer the plain name, which never matches an auction", async () => {
+            const found = await searchNames(container, DOPPLERS, "karambit doppler");
+
+            expect(found).toEqual([PHASE_TWO.marketHashName, RUBY.marketHashName]);
+        });
     });
 
     describe("matching", () => {

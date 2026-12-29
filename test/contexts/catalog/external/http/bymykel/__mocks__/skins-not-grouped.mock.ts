@@ -120,6 +120,13 @@ export const karambitDopplerBlackPearl = byMykelSkin({
     phase: "Black Pearl",
 });
 
+export const karambitDopplerPhaseTwo = {
+    ...karambitDopplerBlackPearl,
+    pattern: { id: "am_doppler_phase2", name: "Doppler" },
+    phase: "Phase 2",
+    image: steamImage("karambit-doppler-phase-2"),
+};
+
 export const skinsNotGrouped = (): GetSkinsNotGrouped.Response =>
     [
         byMykelSkin(),
@@ -134,6 +141,7 @@ export const skinsNotGrouped = (): GetSkinsNotGrouped.Response =>
         vanillaKarambit,
         bayonetBlueSteel,
         karambitDopplerBlackPearl,
+        karambitDopplerPhaseTwo,
     ].map((skin) => structuredClone(skin));
 
 export { awpAsiimovFieldTested };

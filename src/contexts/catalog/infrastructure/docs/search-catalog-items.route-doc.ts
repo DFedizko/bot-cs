@@ -34,7 +34,7 @@ export const CATALOG_ITEMS_FOUND: SearchCatalogItemsResponse = {
 export const searchCatalogItemsDoc = (body: Validator<unknown>): HttpRouteDoc => ({
     summary: "Search the catalog of CS2 items",
     description:
-        "Finds the CS2 items whose market name holds every word of the text, ignoring case, bars and parentheses, with each item's picture and rarity, a page at a time. Names that start with the text come first, then the rest, each group alphabetical; the order is the same on every page, and `total` counts the matches on every page. The market name is the one a wanted item uses. The catalog loads when the bot starts; until it is loaded the route answers 503.",
+        "Finds the CS2 items whose market name holds every word of the text, ignoring case, bars and parentheses, with each item's picture and rarity, a page at a time. Names that start with the text come first, then the rest, each group alphabetical; the order is the same on every page, and `total` counts the matches on every page. The market name is the one a wanted item uses; a Doppler or Gamma Doppler has one for each phase, such as `★ Karambit | Doppler (Factory New) - Ruby`. The catalog loads when the bot starts; until it is loaded the route answers 503.",
     tags: [CATALOG_TAG],
     responses: [
         {
