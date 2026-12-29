@@ -101,6 +101,16 @@ export class CsgDepositsFake {
         this.report(sale, sale.end(8, "Canceled"));
     }
 
+    buyerMissesDeadline(id: number): void {
+        const sale = this.saleOf(id);
+        this.report(sale, sale.penalizeBuyer());
+    }
+
+    supportCancels(id: number): void {
+        const sale = this.saleOf(id);
+        this.report(sale, sale.end(8, "Cancelled by admin.  Reason: Buyer did not accept in time."));
+    }
+
     reverse(id: number): void {
         const sale = this.saleOf(id);
         this.report(sale, sale.end(14, "TradeReversed"));

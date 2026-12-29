@@ -131,6 +131,23 @@ describe("CSGOEmpire deposits", () => {
         });
     });
 
+    describe("A sale the buyer never accepts, seen in production", () => {
+        it("Should become reversible unverified, then cancelled by support, and never paid", async () => {
+            const id = await list();
+            world.market.deposits.buyerBuys(id, world.buyer);
+            await send(id);
+            world.market.deposits.buyerMissesDeadline(id);
+            world.market.deposits.supportCancels(id);
+            jest.advanceTimersByTime(8 * DAY_MS);
+
+            expect(received.slice(-2).map(dataOf)).toMatchObject([
+                { status: 13, metadata: { verified_as_accepted_by_automation: false } },
+                { status: 8, status_message: "Cancelled by admin.  Reason: Buyer did not accept in time." },
+            ]);
+            expect(world.account.balance).toBe(10_000);
+        });
+    });
+
     describe("Calls, from the docs", () => {
         it("Should sell to the highest bidder when the auction ends", async () => {
             const id = await list();

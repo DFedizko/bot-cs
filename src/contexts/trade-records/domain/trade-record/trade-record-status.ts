@@ -35,6 +35,7 @@ export const NEXT_STATUSES: Readonly<Record<TradeRecordStatus, readonly TradeRec
         TradeRecordStatus.REVERSED,
     ],
     [TradeRecordStatus.REVERSIBLE]: [
+        TradeRecordStatus.TRADABLE,
         TradeRecordStatus.CREDITED,
         TradeRecordStatus.DISPUTED,
         TradeRecordStatus.REVERSED,
