@@ -1,5 +1,6 @@
 import { MARKET_NAME } from "@/contexts/delivery/domain/__builders__/delivery.builder";
 import { BUYER_STEAM_ID } from "@/contexts/delivery/domain/__builders__/sale.builder";
+import { steamSocketClosed } from "@/contexts/delivery/external/steam/network/__mocks__/steam-errors.mock";
 import { STEAM_OFFER_STATE } from "@/contexts/delivery/infrastructure/steam/steam-trade-offer";
 import { TradeRecordStatus } from "@/contexts/trade-records/domain/trade-record/trade-record-status";
 import { serverError } from "@/contexts/trading/shared/external/csgoempire/market/__mocks__/csg-failures.mock";
@@ -19,6 +20,7 @@ import {
     SOLD_ASSET,
 } from "./__builders__/selling.builder";
 
+const ACCEPT = /^accept$/;
 const RECEIVED_CALL = /received$/;
 const RIVAL_ANSWER = 1_020;
 const NEXT_LOT_ID = LOT_ID + 1;
@@ -116,6 +118,18 @@ describe("Deliveries while bidding is paused", () => {
 
         expect((await readPause(world)).paused).toBe(true);
         await expectSoldOnce(id);
+    });
+
+    it("Should accept the seller's offer again when the first time fails", async () => {
+        await buyNow(world, skinLot());
+        await pauseBidding(world);
+        world.steam.failures.failNext(ACCEPT, steamSocketClosed());
+
+        const offer = await receiveTheWin();
+
+        expect(offer.state).toBe(STEAM_OFFER_STATE.ACCEPTED);
+        expect(world.steam.calls.filter((step) => step === "accept")).toHaveLength(2);
+        await expectReceived();
     });
 
     it("Should tell the marketplace again that an item arrived when the first time fails", async () => {
