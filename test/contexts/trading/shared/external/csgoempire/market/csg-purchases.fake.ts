@@ -1,6 +1,6 @@
 // Docs: https://docs.csgoempire.com/reference/websocket-events.md (trade_status withdrawal), mark-as-received.md,
 // dispute-trade.md and get-active-trades.md, checked 2026-12-25. Endings: production.
-// Status 201 and the item details that may be missing: production.
+// 201 as the first status and the item details that may be missing: production. That active trades list a 201: a guess.
 // Item details (stickers with slots, keychains): real read-only responses, checked 2026-12-28.
 import type { TradeWithdrawal } from "@/contexts/delivery/infrastructure/http/csgoempire/types/trade-withdrawal";
 import type { DecimalCoins } from "@/contexts/delivery/infrastructure/http/csgoempire/types/decimal-coins";

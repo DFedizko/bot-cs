@@ -1,5 +1,6 @@
 // Behaviour: the libraries' own code in node_modules (steam-tradeoffer-manager, steamcommunity, steam-user), read
-// 2026-12-25. A lost connection (NoConnection, 3): production. An accepted item gets a new asset id, as in Steam's trade history.
+// 2026-12-25. A lost connection (NoConnection, 3): production.
+// An accepted item gets a new asset id, as in Steam's trade history.
 import SteamID from "steamid";
 import { FailurePlanFake } from "@/__builders__/failure-plan.fake";
 import { STEAM_OFFER_STATE, type SteamOfferState } from "@/contexts/delivery/infrastructure/steam/steam-trade-offer";
