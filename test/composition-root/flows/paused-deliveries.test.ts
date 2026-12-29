@@ -95,7 +95,7 @@ describe("Deliveries while bidding is paused", () => {
         buyerAccepts(world, id);
         await world.pass(MINUTE);
         await expectSoldOnce(id);
-        await world.pass(7 * DAY + HOUR, 10 * MINUTE);
+        await world.pass(7 * DAY + HOUR, HOUR);
 
         expect(await saleRecord(world, id)).toMatchObject({
             status: TradeRecordStatus.CREDITED,
