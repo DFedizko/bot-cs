@@ -11,10 +11,10 @@ export function RarityName({ details, weapon }: RarityNameProps) {
     const rarity = details?.rarity ?? null;
     const tone = toToneOfRarity(rarity);
     return (
-        <span className="flex min-w-0 items-center gap-1 text-note text-muted">
+        <span className="flex min-w-0 flex-wrap items-center gap-1 text-note text-muted">
             {tone && <i aria-hidden className={cn("size-2 shrink-0 rounded-full", RARITY_COLORS[tone].dot)} />}
             <span className={cn("shrink-0", tone && RARITY_COLORS[tone].text)}>{rarity ?? NOT_GIVEN}</span>
-            {weapon && <span className="truncate">{weapon}</span>}
+            {weapon && <span>{weapon}</span>}
         </span>
     );
 }

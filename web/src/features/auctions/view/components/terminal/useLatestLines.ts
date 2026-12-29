@@ -9,7 +9,7 @@ const NEAR_END_PX = 24;
 const isAtEnd = ({ scrollHeight, scrollTop, clientHeight }: HTMLElement) =>
     scrollHeight - scrollTop - clientHeight <= NEAR_END_PX;
 
-export function useLatestLines(lines: Lines) {
+export function useLatestLines(lines: Lines, isOpen: boolean) {
     const listRef = useRef<HTMLDivElement>(null);
     const [held, setHeld] = useState<Lines | null>(null);
     const isFollowing = held === null;
@@ -17,7 +17,7 @@ export function useLatestLines(lines: Lines) {
     useLayoutEffect(() => {
         const list = listRef.current;
         if (isFollowing && list) list.scrollTop = list.scrollHeight;
-    }, [isFollowing, lines]);
+    }, [isFollowing, isOpen, lines]);
 
     const noteScroll = (event: UIEvent<HTMLDivElement>) => {
         const isEnd = isAtEnd(event.currentTarget);

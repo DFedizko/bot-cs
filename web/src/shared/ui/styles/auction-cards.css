@@ -135,6 +135,7 @@
 }
 
 @utility won-ring {
+    transform-box: fill-box;
     transform-origin: center;
     opacity: var(--ring-opacity);
 

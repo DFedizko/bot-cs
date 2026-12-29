@@ -50,7 +50,7 @@ export const WonCard = memo(function WonCardContent({ skin, isPlaying }: WonCard
             className="flex flex-1 shrink-0 flex-col overflow-hidden rounded-lg border border-accent bg-surface-2"
         >
             <div className="flex flex-1 flex-col @xl:flex-row">
-                <div className="relative grid min-h-56 flex-1 place-items-center overflow-hidden">
+                <div className="relative grid min-h-56 flex-1 place-items-center">
                     <svg
                         aria-hidden
                         viewBox="-400 -400 800 800"
@@ -74,7 +74,7 @@ export const WonCard = memo(function WonCardContent({ skin, isPlaying }: WonCard
                         className="relative w-52 @3xl:w-80"
                     />
                 </div>
-                <div className="flex flex-1 flex-col items-start justify-center gap-4 p-6">
+                <div className="relative flex flex-1 flex-col items-start justify-center gap-4 bg-linear-to-r from-transparent to-surface-2 to-10% p-6">
                     <StateMark state={STEP_STATES.won} isPill />
                     <h2 className="text-page-title text-ink">
                         {name.fullName}

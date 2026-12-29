@@ -62,6 +62,19 @@ describe("AuctionsPage terminal", () => {
         expect(screen.queryByRole("button", LATEST)).toBeNull();
     });
 
+    it("Should show the latest line when it opens in its own view", async () => {
+        const user = userEvent.setup();
+        const { present, tell } = await renderAuctions();
+        present();
+        tell(...seeItems(50));
+        const log = screen.getByRole("log");
+        Object.defineProperty(log, "scrollHeight", { configurable: true, value: 2_000 });
+
+        await user.click(screen.getByRole("button", { name: "Open terminal" }));
+
+        expect(log.scrollTop).toBe(2_000);
+    });
+
     it("Should open in its own view with the first auction on top, and close with Escape", async () => {
         const user = userEvent.setup();
         const { present, tell } = await renderAuctions();

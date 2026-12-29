@@ -14,14 +14,15 @@ type TerminalProps = {
     status: PageStatus;
     watchedCount: number | null;
     clock: Ticker;
+    isOpen: boolean;
     className?: string;
 };
 
 const TITLE = "Terminal";
 const IN_TAB_ORDER = 0;
 
-export function Terminal({ lines, status, watchedCount, clock, className }: TerminalProps) {
-    const { listRef, shown, isFollowing, noteScroll, showLatest } = useLatestLines(lines);
+export function Terminal({ lines, status, watchedCount, clock, isOpen, className }: TerminalProps) {
+    const { listRef, shown, isFollowing, noteScroll, showLatest } = useLatestLines(lines, isOpen);
     const { dot, prompt, doing } = readTerminalStatus(status, watchedCount);
     return (
         <section

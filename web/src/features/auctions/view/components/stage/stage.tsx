@@ -32,13 +32,13 @@ export function Stage({ status, activity, auctions, trades, playingId, watchedCo
             {isLive && auctions.length === 0 && activity && (
                 <QuietPanel quiet={activity.quiet} watchedCount={watchedCount} clock={clock} />
             )}
+            {activity && <FinishedRow activity={activity} clock={clock} />}
             {status.kind !== "lost" && trades.length > 0 && (
                 <section aria-label={TRADES} className="flex shrink-0 flex-col gap-3">
                     <SectionHeading title={TRADES} />
                     <CardsGrid label={TRADES} cards={trades} playingId={playingId} clock={clock} />
                 </section>
             )}
-            {activity && <FinishedRow activity={activity} clock={clock} />}
             {!activity && status.kind === "connecting" && <Skeleton aria-hidden className="h-14 shrink-0" />}
         </>
     );

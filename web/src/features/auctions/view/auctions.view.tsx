@@ -65,6 +65,7 @@ export function AuctionsView({ news, renderTopbar, ...live }: AuctionsViewProps)
                         status={status}
                         watchedCount={watchedCount}
                         clock={clock}
+                        isOpen={isOpen}
                         className="flex min-h-0 flex-1"
                     />
                 </div>

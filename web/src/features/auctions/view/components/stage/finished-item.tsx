@@ -18,13 +18,13 @@ export const FinishedItem = memo(function FinishedItemContent({ skin, clock }: F
     const ago = useTicking(clock, (now) => formatAgo(now - skin.endedAt));
     return (
         <li className="flex min-w-0 items-center gap-2 rounded-md bg-surface-2 p-2">
-            <span className="grid h-9 w-10 shrink-0 place-items-center">
+            <span className="grid h-9 w-8 shrink-0 place-items-center">
                 <RarityTileImage src={skin.imageUrl} size={IMAGE_SIZE} className="max-h-full max-w-full" />
             </span>
             <div className="flex min-w-0 flex-1 flex-col gap-2">
                 <p className="truncate text-field-label text-ink">{toSkinName(skin.itemName).fullName}</p>
-                <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                    <StateMark state={state} />
+                <p className="flex flex-wrap items-center gap-1">
+                    <StateMark state={state} isTiny />
                     <span className={cn("text-key whitespace-nowrap text-ink", isProfit && "text-positive")}>
                         {amount}
                     </span>

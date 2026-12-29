@@ -16,7 +16,7 @@ export function CardsGrid({ label, cards, playingId, clock, isStale = false, cla
     return (
         <ul aria-label={label} className={cn("grid gap-3 @2xl:grid-cols-2 @5xl:grid-cols-3", className)}>
             {cards.map(({ skin, moment }) => (
-                <li key={skin.itemId} className="min-w-0">
+                <li key={skin.itemId} className="min-w-0 only:col-span-full">
                     <SkinCard
                         skin={skin}
                         moment={moment}
