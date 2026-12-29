@@ -21,6 +21,7 @@ export type TradeRecord = {
     cycleTimeMs: number | null;
     dailyReturnPpm: number | null;
     boughtAt: string | null;
+    tradeLockEndsAt: string | null;
     soldAt: string | null;
     catalog: TradeCatalog | null;
     currency: Currency;

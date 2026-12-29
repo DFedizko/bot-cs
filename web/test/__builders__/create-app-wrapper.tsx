@@ -1,5 +1,6 @@
 import { QueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
+import { createFakeClock } from "@/__fakes__/create-fake-clock";
 import { createFakeExternalNavigator } from "@/__fakes__/create-fake-external-navigator";
 import { createFakeShortcutPlatform } from "@/__fakes__/create-fake-shortcut-platform";
 import { createFakeUserCalendar } from "@/__fakes__/create-fake-user-calendar";
@@ -12,6 +13,7 @@ import { TEST_QUERY_OPTIONS } from "./test-query-options";
 export function createAppWrapper({
     shortcutModifier,
     calendar,
+    clock = createFakeClock(),
     externalNavigator = createFakeExternalNavigator(),
 }: TestAppOptions = {}) {
     const queryClient = new QueryClient({ defaultOptions: TEST_QUERY_OPTIONS });
@@ -24,6 +26,7 @@ export function createAppWrapper({
             httpClient={httpClient}
             shortcutPlatform={shortcutPlatform}
             userCalendar={userCalendar}
+            clock={clock}
             externalNavigator={externalNavigator}
         >
             {children}

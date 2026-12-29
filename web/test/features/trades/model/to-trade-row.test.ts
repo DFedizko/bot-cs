@@ -1,5 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import { toTradeRow } from "@/features/trades/model/to-trade-row";
+import type { TradeRecord } from "@/features/trades/model/trade-record";
 import { tradeRecordBuilder } from "../__builders__/trade-record.builder";
 
 const UNKNOWN_TRADE = tradeRecordBuilder({
@@ -18,9 +19,13 @@ const UNKNOWN_TRADE = tradeRecordBuilder({
     catalog: null,
 });
 
+const NOW = Date.parse("2026-12-10T12:00:00.000Z");
+
+const rowOf = (record: TradeRecord) => toTradeRow(record, NOW);
+
 describe("toTradeRow", () => {
     it("Should describe a credited trade with its labels, amounts, returns and tones", () => {
-        expect(toTradeRow(tradeRecordBuilder())).toMatchObject({
+        expect(rowOf(tradeRecordBuilder())).toMatchObject({
             status: "Credited",
             origin: "Bot",
             name: "AWP | Asiimov (Field-Tested)",
@@ -42,7 +47,7 @@ describe("toTradeRow", () => {
     });
 
     it("Should give a losing trade negative tones", () => {
-        const row = toTradeRow(tradeRecordBuilder({ profitCents: -150, returnBps: -484, dailyReturnPpm: -4126 }));
+        const row = rowOf(tradeRecordBuilder({ profitCents: -150, returnBps: -484, dailyReturnPpm: -4126 }));
 
         expect([row.profit?.tone, row.return?.tone, row.dailyReturn?.tone]).toEqual([
             "negative",
@@ -58,7 +63,7 @@ describe("toTradeRow", () => {
     ] as const)(
         "Should take a purchase %p basis points above the reference price as %p",
         (aboveReferenceBps, shown) => {
-            expect(toTradeRow(tradeRecordBuilder({ aboveReferenceBps })).aboveReference).toBe(shown);
+            expect(rowOf(tradeRecordBuilder({ aboveReferenceBps })).aboveReference).toBe(shown);
         },
     );
 
@@ -66,11 +71,11 @@ describe("toTradeRow", () => {
         [0.07, "0.07"],
         [0.3712345678, "0.3712345678"],
     ])("Should show the float %p with the precision CSGOEmpire gave", (wearFloat, shown) => {
-        expect(toTradeRow(tradeRecordBuilder({ wearFloat })).wearFloat).toBe(shown);
+        expect(rowOf(tradeRecordBuilder({ wearFloat })).wearFloat).toBe(shown);
     });
 
     it("Should leave every value it doesn't know empty", () => {
-        expect(toTradeRow(UNKNOWN_TRADE)).toMatchObject({
+        expect(rowOf(UNKNOWN_TRADE)).toMatchObject({
             wearFloat: null,
             cost: null,
             aboveReference: null,
@@ -81,6 +86,7 @@ describe("toTradeRow", () => {
             cycleTime: null,
             boughtOn: null,
             soldOn: null,
+            tradeLock: null,
             imageUrl: null,
             rarityName: null,
             tone: null,
@@ -88,7 +94,7 @@ describe("toTradeRow", () => {
     });
 
     it("Should show the dates in the local calendar", () => {
-        const row = toTradeRow(tradeRecordBuilder());
+        const row = rowOf(tradeRecordBuilder());
 
         expect([row.boughtOn, row.soldOn]).toEqual(["Dec 1, 2026", "Dec 6, 2026"]);
     });

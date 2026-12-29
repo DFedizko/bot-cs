@@ -6,9 +6,11 @@ import { toSortDirection } from "../model/to-sort-direction";
 import { toTradeRow } from "../model/to-trade-row";
 import { toTradesQuery } from "../model/to-trades-query";
 import { toTradesStatus } from "../model/to-trades-status";
+import type { TradeRecord } from "../model/trade-record";
 import { TRADES_PAGE_SIZES } from "../model/trades-page-sizes";
 import type { SearchChangeOptions, TradesSearch } from "../model/trades-search";
 import type { TradesSortField } from "../model/trades-sort-field";
+import { useTradeLockClock } from "./hooks/useTradeLockClock";
 import { useTradesSearchActions } from "./hooks/useTradesSearchActions";
 import { useTradesService } from "./ports/trades.service";
 import { useTradesQuery } from "./queries/useTradesQuery";
@@ -20,6 +22,7 @@ type TradesViewModelProps = {
 };
 
 const NO_TRADES = 0;
+const NO_RECORDS: ReadonlyArray<TradeRecord> = [];
 const SEARCH_DELAY_MS = 300;
 
 export function useTradesViewModel({ accountId, search, onSearchChange }: TradesViewModelProps) {
@@ -33,12 +36,14 @@ export function useTradesViewModel({ accountId, search, onSearchChange }: Trades
         query,
         currency,
     );
+    const records = data?.items ?? NO_RECORDS;
+    const now = useTradeLockClock(records, refetch);
     const pagination = toPaginationState(data?.total ?? NO_TRADES, search, TRADES_PAGE_SIZES);
     useLastPageRedirect(search, data ? pagination.pageCount : null, onSearchChange);
     return {
         status: toTradesStatus({ isPending, isError, isPlaceholderData, total: data?.total, query }),
         search,
-        rows: data?.items.map(toTradeRow) ?? [],
+        rows: records.map((record) => toTradeRow(record, now)),
         pagination,
         sortDirectionOf: (field: TradesSortField) => toSortDirection(search, field),
         ...useTradesSearchActions(search, onSearchChange),
