@@ -8,6 +8,7 @@ export type FollowUpFacts = {
     tooLateToSend: boolean;
     tradeSurelyGone: boolean;
     deadlinePassed: boolean | undefined;
+    cancelTried: boolean;
 };
 
 const OPEN_STATUSES: readonly SentOfferStatus[] = [SentOfferStatus.NEEDS_CONFIRMATION, SentOfferStatus.ACTIVE];
@@ -23,6 +24,7 @@ export class SaleOfferFollowUpPolicy {
     static decide(facts: FollowUpFacts): FollowUpStep {
         const { offerStatus, tradePhase } = facts;
         if (offerStatus === SentOfferStatus.ACCEPTED) return FollowUpStep.ANNOUNCE_ACCEPTED;
+        if (facts.cancelTried && offerStatus === SentOfferStatus.CANCELLED) return FollowUpStep.FINISH_CANCEL;
         const open = OPEN_STATUSES.includes(offerStatus);
         if (SaleOfferFollowUpPolicy.isUnsold(tradePhase)) return open ? FollowUpStep.CANCEL_OFFER : FollowUpStep.STOP;
         if (tradePhase === SaleTradePhase.COMPLETED && !open) return FollowUpStep.STOP;

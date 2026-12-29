@@ -105,6 +105,15 @@ describe("Sale whose buyer never accepts the Steam offer", () => {
         expect(offerStates()).toEqual([CANCELED]);
     });
 
+    it("Should still tell the owner to ask support when Steam cancels but its answer is lost", async () => {
+        await passUntilAlmostTheDeadline();
+        world.steam.failures.loseReplyOf(CANCEL_CALL, steamSocketClosed());
+        await world.pass(PENALTY_DELAY_MS + FEW_SECONDS);
+
+        expect(offerStates()).toEqual([CANCELED]);
+        expect(saleAlerts().at(-1)?.fields.reason).toBe(SaleCancellationReason.BUYER_DID_NOT_ACCEPT);
+    });
+
     it("Should cancel when the bot restarts before the deadline", async () => {
         await passUntil(sale().deadline - LIMIT_BEFORE_END, MINUTE);
         await world.restart();

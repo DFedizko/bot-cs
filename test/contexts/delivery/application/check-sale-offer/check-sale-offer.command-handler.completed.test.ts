@@ -9,6 +9,7 @@ import type { TradeStatus } from "@/contexts/delivery/infrastructure/http/csgoem
 import { SaleTradePhase } from "@/contexts/delivery/domain/sale-offer-follow-up/sale-trade-phase";
 import { DEPOSIT_ID } from "@/contexts/delivery/domain/__builders__/sale.builder";
 import { SaleOfferAcceptedEvent } from "@/contexts/shared-kernel/events/sale-offer-accepted.event";
+import { SaleOfferCancelledEvent } from "@/contexts/shared-kernel/events/sale-offer-cancelled.event";
 import { SaleCancellationReason } from "@/contexts/shared-kernel/events/sale-cancellation-reason";
 import { rateLimited } from "@/contexts/trading/shared/external/csgoempire/market/__mocks__/csg-failures.mock";
 import { DEPOSIT_EXPIRES_AT_SECONDS, tradeDeposit } from "../../external/http/csgoempire/__mocks__/trade-deposit.mock";
@@ -24,7 +25,6 @@ const COMPLETED_BUT_REVERSIBLE: TradeStatus = 13;
 const DEADLINE_MS = DEPOSIT_EXPIRES_AT_SECONDS * 1000;
 const STEAM_DOWN = new Error("ECONNRESET");
 const COMPLETED = depositIn(COMPLETED_BUT_REVERSIBLE);
-const COMPLETED_WITHOUT_DEADLINE = tradeDeposit({ status: COMPLETED_BUT_REVERSIBLE, metadata: {} });
 
 const limitCsg = () => jest.spyOn(csgNow(container), "getActiveTrades").mockRejectedValue(rateLimited());
 const pushCompleted = () => container.get(SALE_OFFER_WATCH).reportPhase(DEPOSIT_ID, SaleTradePhase.COMPLETED);
@@ -108,8 +108,33 @@ describe("CheckSaleOfferCommandHandler when the marketplace completed the sale",
             expect(await offerState()).toBe(OFFER_CANCELED);
         });
 
-        it("Should keep following while neither the message nor the marketplace gave the deadline", async () => {
-            givenFollowedSale(container, { deposits: [COMPLETED_WITHOUT_DEADLINE] });
+        it("Should announce the cancel and tell the owner when only Steam's answer to it was lost", async () => {
+            givenFollowedSale(container, { deposits: [COMPLETED] });
+            const session = steamSession(container);
+            const cancel = session.cancelOffer.bind(session);
+            const cancelSpy = spyOnCancel().mockImplementationOnce(async (offerId) => {
+                await cancel(offerId);
+                throw STEAM_DOWN;
+            });
+            const publishSpy = spyOnPublish();
+            await checkIgnoringFailure();
+
+            await checkSaleOffer(container);
+
+            expect([cancelSpy.mock.calls.length, publishedNames(publishSpy), isWatched(container)]).toEqual([
+                1,
+                [SaleOfferCancelledEvent.EVENT_NAME],
+                false,
+            ]);
+            expect(alertsOf(container, SALE_ALERT).map(({ event }) => event)).toEqual([
+                SALE_LOG_EVENTS.CANCEL_FAILED,
+                SALE_LOG_EVENTS.OFFER_CANCELLED,
+            ]);
+        });
+
+        it.each([undefined, 0])("Should keep following while the marketplace gives %s as the deadline", async (at) => {
+            const metadata = { expires_at: at };
+            givenFollowedSale(container, { deposits: [tradeDeposit({ status: COMPLETED_BUT_REVERSIBLE, metadata })] });
 
             await checkSaleOffer(container);
 

@@ -51,6 +51,7 @@ export class CheckSaleOfferCommandHandler implements CommandHandler<CheckSaleOff
     private readonly actions: Record<FollowUpStep, StepAction> = {
         [FollowUpStep.ANNOUNCE_ACCEPTED]: (check) => this.announceAccepted(check),
         [FollowUpStep.CANCEL_OFFER]: (check) => this.cancelOffer(check),
+        [FollowUpStep.FINISH_CANCEL]: (check) => this.finishCancel(check),
         [FollowUpStep.RESEND]: (check) => this.resender.resend(check),
         [FollowUpStep.RESUME_SEND]: (check) => this.resender.resume(check),
         [FollowUpStep.ALERT_UNKNOWN_CANCEL]: (check) => this.alertUnknownCancel(check),
@@ -104,6 +105,7 @@ export class CheckSaleOfferCommandHandler implements CommandHandler<CheckSaleOff
             tooLateToSend: this.isTooLateToSend(trade),
             tradeSurelyGone: this.isSurelyGone(watched.depositId, trade, pushed),
             deadlinePassed: this.ports.watch.hasDeadlinePassed(watched.depositId),
+            cancelTried: this.failedCancels.has(watched.tradeOfferId),
         });
         await this.actions[step]({ watched, offer, trade, phase });
     }
@@ -160,17 +162,13 @@ export class CheckSaleOfferCommandHandler implements CommandHandler<CheckSaleOff
             this.logger.error(SALE_LOG_EVENTS.ACCEPTED_AFTER_TRADE_ENDED, this.alert(watched, { phase }));
     }
 
-    private async cancelOffer({ watched, phase }: SaleCheck): Promise<void> {
-        const reason = phase ? CANCEL_REASONS[phase] : SaleCancellationReason.TRADE_NO_LONGER_LISTED;
-        if (!reason) return;
+    private async cancelOffer(check: SaleCheck): Promise<void> {
+        const { watched } = check;
         await this.ports.offers.cancel(watched.accountId, watched.tradeOfferId).catch((error: unknown) => {
             this.alertCancelFailed(watched, error);
             throw error;
         });
-        this.ports.watch.unwatch(watched);
-        this.reportCancel(watched, reason, phase);
-        const reportedAt = CheckSaleOfferCommandHandler.CANCELLED_BY_US;
-        await this.eventBus.publish([new SaleOfferCancelledEvent({ ...watched, reason, reportedAt })]);
+        await this.finishCancel(check);
     }
 
     private alertCancelFailed(watched: WatchedSaleOffer, error: unknown): void {
@@ -179,14 +177,21 @@ export class CheckSaleOfferCommandHandler implements CommandHandler<CheckSaleOff
         this.logger.error(SALE_LOG_EVENTS.CANCEL_FAILED, this.alert(watched), error);
     }
 
-    private reportCancel(watched: WatchedSaleOffer, reason: string, phase?: SaleTradePhase): void {
-        if (phase === SaleTradePhase.COMPLETED)
-            return this.logger.error(
-                SALE_LOG_EVENTS.OFFER_CANCELLED,
-                this.alert(watched, { reason, nextStep: ASK_SUPPORT_TO_CANCEL }),
-            );
-        if (phase) return this.logger.info(SALE_LOG_EVENTS.OFFER_CANCELLED, { ...this.describe(watched), reason });
-        this.logger.error(SALE_LOG_EVENTS.OFFER_CANCELLED, this.alert(watched, { reason }));
+    private async finishCancel({ watched, phase }: SaleCheck): Promise<void> {
+        const reason = (phase && CANCEL_REASONS[phase]) ?? SaleCancellationReason.TRADE_NO_LONGER_LISTED;
+        this.ports.watch.unwatch(watched);
+        this.reportCancel(watched, reason);
+        const reportedAt = CheckSaleOfferCommandHandler.CANCELLED_BY_US;
+        await this.eventBus.publish([new SaleOfferCancelledEvent({ ...watched, reason, reportedAt })]);
+    }
+
+    private reportCancel(watched: WatchedSaleOffer, reason: SaleCancellationReason): void {
+        const event = SALE_LOG_EVENTS.OFFER_CANCELLED;
+        if (reason === SaleCancellationReason.BUYER_DID_NOT_ACCEPT)
+            return this.logger.error(event, this.alert(watched, { reason, nextStep: ASK_SUPPORT_TO_CANCEL }));
+        if (reason === SaleCancellationReason.TRADE_NO_LONGER_LISTED)
+            return this.logger.error(event, this.alert(watched, { reason }));
+        this.logger.info(event, { ...this.describe(watched), reason });
     }
 
     private describe(watched: WatchedSaleOffer) {

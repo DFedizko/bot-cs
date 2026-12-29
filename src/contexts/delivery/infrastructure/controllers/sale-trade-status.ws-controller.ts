@@ -40,7 +40,7 @@ export class SaleTradeStatusWsController {
         const phase = this.phaseOf(data.status);
         if (phase) this.watch.reportPhase(offer.depositId, phase);
         const expiresAt = data.metadata?.expires_at;
-        if (expiresAt !== undefined) this.watch.reportDeadline(offer.depositId, expiresAt * MS_IN_SECOND);
+        if (expiresAt) this.watch.reportDeadline(offer.depositId, expiresAt * MS_IN_SECOND);
         return [new CheckSaleOfferCommand(offer)];
     }
 

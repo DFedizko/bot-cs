@@ -12,6 +12,8 @@ const MAYBE_LISTED = false;
 const PASSED = true;
 const NOT_PASSED = false;
 const UNKNOWN = undefined;
+const NOT_TRIED = false;
+const TRIED = true;
 const ALL_PHASES = [...Object.values(SaleTradePhase), undefined];
 const OPEN = [SentOfferStatus.NEEDS_CONFIRMATION, SentOfferStatus.ACTIVE];
 const UNEXPECTED_ENDS = [SentOfferStatus.CANCELLED, SentOfferStatus.CLOSED];
@@ -71,11 +73,25 @@ describe("SaleOfferFollowUpPolicy", () => {
                 tooLateToSend: TOO_LATE,
                 tradeSurelyGone: MAYBE_LISTED,
                 deadlinePassed,
+                cancelTried: NOT_TRIED,
             });
 
             expect(next).toBe(step);
         },
     );
+
+    it.each(ALL_PHASES)("Should finish our own cancel whose answer was lost, when the trade is %s", (tradePhase) => {
+        const next = SaleOfferFollowUpPolicy.decide({
+            offerStatus: SentOfferStatus.CANCELLED,
+            tradePhase,
+            tooLateToSend: TOO_LATE,
+            tradeSurelyGone: SURELY_GONE,
+            deadlinePassed: PASSED,
+            cancelTried: TRIED,
+        });
+
+        expect(next).toBe(FollowUpStep.FINISH_CANCEL);
+    });
 
     it("Should not cancel by the deadline alone while the marketplace keeps the trade open", () => {
         const next = SaleOfferFollowUpPolicy.decide({
@@ -84,6 +100,7 @@ describe("SaleOfferFollowUpPolicy", () => {
             tooLateToSend: TOO_LATE,
             tradeSurelyGone: MAYBE_LISTED,
             deadlinePassed: PASSED,
+            cancelTried: NOT_TRIED,
         });
 
         expect(next).toBe(FollowUpStep.WAIT);
@@ -96,6 +113,7 @@ describe("SaleOfferFollowUpPolicy", () => {
             tooLateToSend: IN_TIME,
             tradeSurelyGone: SURELY_GONE,
             deadlinePassed: NOT_PASSED,
+            cancelTried: NOT_TRIED,
         });
 
         expect(next).toBe(step);
@@ -108,6 +126,7 @@ describe("SaleOfferFollowUpPolicy", () => {
             tooLateToSend: IN_TIME,
             tradeSurelyGone: MAYBE_LISTED,
             deadlinePassed: NOT_PASSED,
+            cancelTried: NOT_TRIED,
         });
 
         expect(next).toBe(FollowUpStep.WAIT);
@@ -120,6 +139,7 @@ describe("SaleOfferFollowUpPolicy", () => {
             tooLateToSend: TOO_LATE,
             tradeSurelyGone: MAYBE_LISTED,
             deadlinePassed: NOT_PASSED,
+            cancelTried: NOT_TRIED,
         });
 
         expect(next).toBe(FollowUpStep.TOO_LATE_TO_RESEND);
@@ -132,6 +152,7 @@ describe("SaleOfferFollowUpPolicy", () => {
             tooLateToSend: TOO_LATE,
             tradeSurelyGone: MAYBE_LISTED,
             deadlinePassed: NOT_PASSED,
+            cancelTried: NOT_TRIED,
         });
 
         expect(next).toBe(FollowUpStep.CANCEL_OFFER);
@@ -144,6 +165,7 @@ describe("SaleOfferFollowUpPolicy", () => {
             tooLateToSend: TOO_LATE,
             tradeSurelyGone: MAYBE_LISTED,
             deadlinePassed: NOT_PASSED,
+            cancelTried: NOT_TRIED,
         });
 
         expect(next).toBe(FollowUpStep.WAIT);

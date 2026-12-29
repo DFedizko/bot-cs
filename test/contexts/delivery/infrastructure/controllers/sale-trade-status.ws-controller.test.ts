@@ -118,13 +118,14 @@ describe("SaleTradeStatusWsController", () => {
         expect(container.get(SALE_OFFER_WATCH).hasDeadlinePassed(DEPOSIT_ID)).toBe(true);
     });
 
-    it("Should keep the known deadline when a live update carries none", async () => {
+    it.each([undefined, 0])("Should keep the known deadline when a live update carries %s", async (expires_at) => {
         container.get(SALE_OFFER_WATCH).watch(watchedSaleOffer());
         container.get(SALE_OFFER_WATCH).reportDeadline(DEPOSIT_ID, DEPOSIT_EXPIRES_AT_SECONDS * 1000);
         await stubDispatch();
         const wsClient = await listenTo();
+        const [update] = capturedDepositStatus(DEPOSIT_ID, SENT);
 
-        await wsClient.receive(TRADE_STATUS, capturedDepositStatus(DEPOSIT_ID, SENT));
+        await wsClient.receive(TRADE_STATUS, [{ ...update, data: { ...update.data, metadata: { expires_at } } }]);
 
         expect(container.get(SALE_OFFER_WATCH).hasDeadlinePassed(DEPOSIT_ID)).toBe(false);
     });
