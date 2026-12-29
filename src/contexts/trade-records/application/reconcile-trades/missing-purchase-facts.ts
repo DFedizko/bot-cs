@@ -83,7 +83,8 @@ export class MissingPurchaseFacts {
     }
 
     private purchaseOf(accountId: number, purchase: HistoricalPurchase, { boughtAt }: PurchaseInvoice): Command {
-        return new RecordPurchaseCommand(this.propsOf(accountId, purchase, boughtAt));
+        const { itemDetails } = purchase;
+        return new RecordPurchaseCommand({ ...this.propsOf(accountId, purchase, boughtAt), itemDetails });
     }
 
     private propsOf(accountId: number, purchase: HistoricalPurchase, at: number): RecordPurchaseProps {

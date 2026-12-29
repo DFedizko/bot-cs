@@ -1,4 +1,6 @@
 import type { DepositEnding } from "@/contexts/shared-kernel/events/deposit-ending";
+import type { ItemDetails } from "@/contexts/shared-kernel/domain/item-details";
+
 export type PurchaseInvoice = {
     invoiceId: number;
     depositId: number;
@@ -18,6 +20,7 @@ export type HistoricalPurchase = {
     depositId: number;
     marketHashName: string;
     wearFloat: number | null;
+    itemDetails: ItemDetails;
     purchaseCents: number;
     purchaseReferenceCents: number | null;
     boughtAt: number;
