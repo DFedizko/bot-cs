@@ -80,17 +80,17 @@ export class CheckSaleOfferCommandHandler implements CommandHandler<CheckSaleOff
             await this.check(command.toIdentity());
         } finally {
             this.inProgress.delete(depositId);
+            await this.runQueued(depositId);
         }
-        await this.runQueued(depositId);
     }
 
     private async check(watched: WatchedSaleOffer): Promise<void> {
         if (this.ports.watch.find(watched.depositId)?.tradeOfferId !== watched.tradeOfferId) return;
         const offer = SentOffer.create(await this.ports.offers.getSent(watched.accountId, watched.tradeOfferId));
-        const trade = await this.ports.trades.findSaleTrade(watched.depositId);
+        const knownEnd = this.pushedEndOf(watched.depositId);
+        const trade = knownEnd ? undefined : await this.ports.trades.findSaleTrade(watched.depositId);
         const pushed = this.ports.watch.reportedPhaseOf(watched.depositId);
-        const pushedEnd = pushed && ENDED_TRADE_PHASES.includes(pushed.phase) ? pushed.phase : undefined;
-        const phase = pushedEnd ?? trade?.phase;
+        const phase = this.pushedEndOf(watched.depositId) ?? trade?.phase;
         const step = SaleOfferFollowUpPolicy.decide({
             offerStatus: offer.getStatus(),
             tradePhase: phase,
@@ -98,6 +98,11 @@ export class CheckSaleOfferCommandHandler implements CommandHandler<CheckSaleOff
             tradeSurelyGone: this.isSurelyGone(watched.depositId, trade, pushed),
         });
         await this.actions[step]({ watched, offer, trade, phase });
+    }
+
+    private pushedEndOf(depositId: number): SaleTradePhase | undefined {
+        const pushed = this.ports.watch.reportedPhaseOf(depositId);
+        return pushed && ENDED_TRADE_PHASES.includes(pushed.phase) ? pushed.phase : undefined;
     }
 
     private isSurelyGone(depositId: number, trade?: SaleTradeDTO, pushed?: ReportedPhase): boolean {

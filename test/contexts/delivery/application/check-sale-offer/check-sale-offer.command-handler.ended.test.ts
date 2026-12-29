@@ -1,8 +1,10 @@
 import { alertsOf } from "@/__builders__/alerts.builder";
-import { SALE_ALERT } from "@/contexts/delivery/application/sale.log-events";
+import { SALE_ALERT, SALE_LOG_EVENTS } from "@/contexts/delivery/application/sale.log-events";
 import type { Container } from "inversify";
 import { testContainer } from "@/__builders__/test-container.builder";
 import { ASYNC_EVENT_BUS } from "@/packages/external/di/packages.identifiers";
+import { rateLimited } from "@/contexts/trading/shared/external/csgoempire/market/__mocks__/csg-failures.mock";
+import { SaleOfferAcceptedEvent } from "@/contexts/shared-kernel/events/sale-offer-accepted.event";
 import { SALE_OFFER_WATCH } from "@/contexts/delivery/external/di/delivery.identifiers";
 import { STEAM_OFFER_STATE } from "@/contexts/delivery/infrastructure/steam/steam-trade-offer";
 import type { TradeStatus } from "@/contexts/delivery/infrastructure/http/csgoempire/types/trade-status";
@@ -18,6 +20,10 @@ import { checkSaleOffer, csgNow, depositIn, givenFollowedSale, isWatched } from 
 const SENT: TradeStatus = 5;
 const MISS_GAP_MS = CheckSaleOfferCommandHandler.MIN_MISS_GAP_MS;
 const PUSH_TO_MISS_MS = 1000;
+const CANCELLED_LIVE = [SaleTradePhase.TIMED_OUT, SaleTradePhase.CANCELLED];
+
+const givenCsgLimit = () =>
+    jest.spyOn(csgNow(container), "getActiveTrades").mockImplementation(() => Promise.reject(rateLimited()));
 
 const missOnceAndWait = async (): Promise<void> => {
     await checkSaleOffer(container);
@@ -175,6 +181,65 @@ describe("CheckSaleOfferCommandHandler when the trade ends", () => {
             await checkSaleOffer(container);
 
             expect(await offerState()).toBe(STEAM_OFFER_STATE.CANCELED);
+        });
+
+        it.each(CANCELLED_LIVE)("Should cancel at once, without asking the marketplace, when %s", async (phase) => {
+            givenFollowedSale(container);
+            const tradesSpy = givenCsgLimit();
+            container.get(SALE_OFFER_WATCH).reportPhase(DEPOSIT_ID, phase);
+
+            await checkSaleOffer(container);
+
+            expect([await offerState(), tradesSpy.mock.calls.length]).toEqual([STEAM_OFFER_STATE.CANCELED, 0]);
+        });
+
+        it("Should cancel at once when the end arrives during a check the marketplace refuses", async () => {
+            givenFollowedSale(container);
+            givenCsgLimit().mockImplementationOnce(() => {
+                container.get(SALE_OFFER_WATCH).reportPhase(DEPOSIT_ID, SaleTradePhase.TIMED_OUT);
+                void checkSaleOffer(container);
+                return Promise.reject(rateLimited());
+            });
+
+            await checkSaleOffer(container).catch(() => undefined);
+
+            expect(await offerState()).toBe(STEAM_OFFER_STATE.CANCELED);
+        });
+
+        it("Should stop following a completed sale without asking the marketplace", async () => {
+            givenFollowedSale(container);
+            const tradesSpy = givenCsgLimit();
+            container.get(SALE_OFFER_WATCH).reportPhase(DEPOSIT_ID, SaleTradePhase.COMPLETED);
+
+            await checkSaleOffer(container);
+
+            expect([isWatched(container), tradesSpy.mock.calls.length]).toEqual([false, 0]);
+        });
+
+        it("Should announce as accepted, with an alert, an offer the buyer already accepted", async () => {
+            givenFollowedSale(container, { offerState: STEAM_OFFER_STATE.ACCEPTED });
+            givenCsgLimit();
+            const cancelSpy = jest.spyOn(steamSession(container), "cancelOffer");
+            const publishSpy = jest.spyOn(container.get(ASYNC_EVENT_BUS), "publish");
+            container.get(SALE_OFFER_WATCH).reportPhase(DEPOSIT_ID, SaleTradePhase.TIMED_OUT);
+
+            await checkSaleOffer(container);
+
+            expect([
+                cancelSpy.mock.calls.length,
+                publishSpy.mock.calls.flatMap(([events]) => events.map(({ name }) => name)),
+                alertsOf(container, SALE_ALERT).map(({ event }) => event),
+            ]).toEqual([0, [SaleOfferAcceptedEvent.EVENT_NAME], [SALE_LOG_EVENTS.ACCEPTED_AFTER_TRADE_ENDED]]);
+        });
+
+        it("Should still ask the marketplace when the live update shows the trade as active", async () => {
+            givenFollowedSale(container);
+            const tradesSpy = givenCsgLimit();
+            container.get(SALE_OFFER_WATCH).reportPhase(DEPOSIT_ID, SaleTradePhase.IN_PROGRESS);
+
+            await checkSaleOffer(container).catch(() => undefined);
+
+            expect([await offerState(), tradesSpy.mock.calls.length]).toEqual([STEAM_OFFER_STATE.ACTIVE, 1]);
         });
     });
 
