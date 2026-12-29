@@ -31,6 +31,7 @@ import { OnScamOffersFoundCancelOffers } from "../../application/cancel-trade-of
 import { CommandBusStepFailureDecorator } from "../../infrastructure/command-bus/command-bus.step-failure-decorator";
 import { OnTradeOfferAcceptedConfirm } from "../../application/confirm-trade-offer/on-trade-offer-accepted-confirm";
 import { OnDeliveryConfirmedMarkReceived } from "../../application/mark-delivery-received/on-delivery-confirmed-mark-received";
+import { bindDeliveryProgress } from "./delivery-progress.bindings";
 import { DeliverySaleBindings } from "./delivery-sale.bindings";
 import { DeliveryTradeTrackingBindings } from "./delivery-trade-tracking.bindings";
 import { SteamSessionsFactory } from "./steam-sessions.factory";
@@ -90,6 +91,7 @@ export class DeliveryModule extends ContainerModule {
         DeliveryModule.bindListeners(options);
         DeliverySaleBindings.bindAll(options);
         DeliveryTradeTrackingBindings.bindAll(options);
+        bindDeliveryProgress(options);
         STEAM_OFFER_PORTS.forEach((port) => options.bind(port).toService(STEAM_TRADE_OFFERS));
         COMMAND_HANDLERS.forEach((handler) => options.bind(COMMAND_HANDLER).toService(handler));
         EVENT_LISTENERS.forEach((listener) => options.bind(ASYNC_EVENT_LISTENER).toService(listener));
