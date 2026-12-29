@@ -65,8 +65,7 @@ export class CsgAuctionsFake {
     }
 
     rivalBuys(depositId: number): void {
-        this.lots.delete(depositId);
-        this.announce("deleted_item", [depositId]);
+        this.remove(depositId);
     }
 
     bidOf(depositId: number): { cents: number | null; bidderId: number | null } {
@@ -100,8 +99,13 @@ export class CsgAuctionsFake {
         if (!lot) throw csgRefusal(GONE, itemUnavailable());
         if (this.isLive(lot)) throw csgRefusal(HttpStatus.BAD_REQUEST);
         account.balance -= cents;
-        this.rivalBuys(depositId);
+        this.remove(depositId);
         return { success: true, data: this.sell(account, lot, cents) };
+    }
+
+    private remove(depositId: number): void {
+        this.lots.delete(depositId);
+        this.announce("deleted_item", [depositId]);
     }
 
     private lotOf(depositId: number): OpenLot {
