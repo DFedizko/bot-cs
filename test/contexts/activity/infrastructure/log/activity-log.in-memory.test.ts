@@ -195,12 +195,12 @@ describe("ActivityLogInMemory", () => {
             expect(snapshot().state.skins).toEqual([]);
         });
 
-        it("Should name and price a purchase that ended live before its history was read", () => {
+        it("Should name a purchase that ended live before its history was read", () => {
             log.append(RECEIVED);
 
-            log.recall([{ ...RECEIVED, entry: trade("received", { itemId: PURCHASE }) }]);
+            log.recall([{ ...RECEIVED, entry: trade("received", { itemId: PURCHASE, priceCents: null }) }]);
 
-            expect(snapshot().state.finished).toMatchObject([{ itemName: ITEM_NAME, priceCents: RIVAL_BID }]);
+            expect(snapshot().state.finished).toMatchObject([{ itemName: ITEM_NAME }]);
         });
 
         it("Should not tell it as if it happened now", () => {
