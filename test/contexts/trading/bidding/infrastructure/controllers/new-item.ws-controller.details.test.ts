@@ -1,5 +1,10 @@
+import type { Container } from "inversify";
+import { testContainer } from "@/__builders__/test-container.builder";
+import { NEW_ITEM_CONTROLLER } from "@/contexts/trading/bidding/external/di/bidding.identifiers";
+import { CSG_WS_CLIENT } from "@/contexts/trading/shared/external/di/trading-shared.identifiers";
+import type { ItemSticker } from "@/contexts/trading/shared/infrastructure/csgoempire/types/item-sticker";
+import { COMMAND_BUS } from "@/packages/external/di/packages.identifiers";
 import { EvaluateItemCommand } from "@/contexts/trading/bidding/application/evaluate-item/evaluate-item.command";
-import { NewItemWsController } from "@/contexts/trading/bidding/infrastructure/controllers/new-item.ws-controller";
 import { CsgSocketFake } from "@/contexts/trading/shared/external/csgoempire/market/csg-socket.fake";
 import type { NewItem } from "@/contexts/trading/shared/infrastructure/csgoempire/ws-events/new-item";
 import { newItem } from "./__mocks__/new-item.mock";
@@ -13,23 +18,36 @@ const [WITHOUT_DETAILS, WITHOUT_STICKERS, WITH_STICKERS] = newItem as [
     NewItem[number],
 ];
 
-const commandOf = async (item: NewItem[number]): Promise<EvaluateItemCommand> => {
+const UNKNOWN_SELLER = { deliveryRate: null, deliveryMinutes: null };
+const STICKER_WITHOUT_IMAGE = { name: "A sticker", wear: null } as ItemSticker;
+const withoutField = (field: keyof NewItem[number]): NewItem[number] =>
+    ({ ...WITH_STICKERS, [field]: undefined }) as NewItem[number];
+const withoutStickerImage = (): NewItem[number] => ({ ...WITH_STICKERS, stickers: [STICKER_WITHOUT_IMAGE] });
+
+let container: Container;
+
+const evaluatedFrom = (...items: NewItem): EvaluateItemCommand[] => {
     const socket = new CsgSocketFake(ACCOUNT_ID, "our-account");
-    const dispatch = jest.fn(async () => {});
-    new NewItemWsController(socket, { dispatch });
+    container.rebind(CSG_WS_CLIENT).toConstantValue(socket);
+    const dispatch = jest.spyOn(container.get(COMMAND_BUS), "dispatch").mockResolvedValue();
+    container.get(NEW_ITEM_CONTROLLER);
     socket.connect();
     socket.emit("identify");
     socket.emit("filters");
-    socket.receive("new_item", [item]);
-    const [[command]] = dispatch.mock.calls as unknown as [[EvaluateItemCommand]];
-    return command;
+    socket.receive("new_item", items);
+    const commands = dispatch.mock.calls.map(([command]) => command);
+    return commands.filter((command) => command instanceof EvaluateItemCommand);
 };
 
 describe("NewItemWsController: details", () => {
-    it("Should tell what is known of the item", async () => {
-        const { details } = await commandOf(WITH_STICKERS);
+    beforeEach(() => {
+        container = testContainer();
+    });
 
-        expect(details).toMatchObject({
+    it("Should tell what is known of the item", () => {
+        const [command] = evaluatedFrom(WITH_STICKERS);
+
+        expect(command?.details).toMatchObject({
             imageUrl: `${IMAGES}${WITH_STICKERS.icon_url}`,
             type: "Sniper Rifle",
             rarity: "Covert",
@@ -40,26 +58,49 @@ describe("NewItemWsController: details", () => {
         });
     });
 
-    it("Should keep a sticker without wear unknown and serve its image from the same host", async () => {
-        const { details } = await commandOf(WITH_STICKERS);
+    it("Should keep a sticker without wear unknown and serve its image from the same host", () => {
+        const [command] = evaluatedFrom(WITH_STICKERS);
 
-        const [sticker] = details?.stickers ?? [];
+        const [sticker] = command?.details?.stickers ?? [];
         expect(sticker).toMatchObject({ name: "Fnatic | Rio 2022", wear: null });
         expect(sticker?.imageUrl).toStartWith(`${IMAGES}-9a81dl`);
     });
 
-    it("Should tell missing details as unknown", async () => {
-        const [missing, none] = await Promise.all([commandOf(WITHOUT_DETAILS), commandOf(WITHOUT_STICKERS)]);
+    it("Should tell missing details as unknown", () => {
+        const [command] = evaluatedFrom(WITHOUT_DETAILS);
 
         const unknown = { wearFloat: null, stickers: null, fadePercentage: null, bluePercentage: null };
-        expect(missing.details).toMatchObject(unknown);
-        expect(none.details?.stickers).toEqual([]);
+        expect(command?.details).toMatchObject(unknown);
     });
 
-    it("Should tell the seller's recent deliveries, or that there are none", async () => {
-        const [recent, unknown] = await Promise.all([commandOf(WITH_STICKERS), commandOf(WITHOUT_DETAILS)]);
+    it("Should tell an item without stickers apart from unknown stickers", () => {
+        const [command] = evaluatedFrom(WITHOUT_STICKERS);
 
-        expect(recent.seller).toEqual(RECENT_DELIVERIES);
-        expect(unknown.seller).toEqual({ deliveryRate: null, deliveryMinutes: null });
+        expect(command?.details?.stickers).toEqual([]);
+    });
+
+    it("Should tell the seller's recent deliveries", () => {
+        const [command] = evaluatedFrom(WITH_STICKERS);
+
+        expect(command?.seller).toEqual(RECENT_DELIVERIES);
+    });
+
+    it("Should tell a new seller's deliveries as unknown", () => {
+        const [command] = evaluatedFrom(WITHOUT_DETAILS);
+
+        expect(command?.seller).toEqual(UNKNOWN_SELLER);
+    });
+
+    describe("When the marketplace leaves out what only the page shows", () => {
+        it.each([
+            ["type and rarity", withoutField("item_search"), { details: { type: null, rarity: null } }],
+            ["image", withoutField("icon_url"), { details: { imageUrl: null } }],
+            ["seller", withoutField("depositor_stats"), { seller: UNKNOWN_SELLER }],
+            ["sticker's image", withoutStickerImage(), { details: { stickers: [{ imageUrl: null }] } }],
+        ])("Should still evaluate an item without its %s, and the next one", (_name, incomplete, unknown) => {
+            const commands = evaluatedFrom(incomplete, WITHOUT_STICKERS);
+
+            expect(commands).toMatchObject([unknown, { itemId: WITHOUT_STICKERS.id }]);
+        });
     });
 });

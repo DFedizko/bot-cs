@@ -1,9 +1,9 @@
-export type StickerDetails = { name: string; imageUrl: string; wear: number | null };
+export type StickerDetails = { name: string; imageUrl: string | null; wear: number | null };
 
 export type ItemDetails = {
-    imageUrl: string;
-    type: string;
-    rarity: string;
+    imageUrl: string | null;
+    type: string | null;
+    rarity: string | null;
     wearName: string | null;
     wearFloat: number | null;
     stickers: StickerDetails[] | null;

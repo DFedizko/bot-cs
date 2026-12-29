@@ -44,9 +44,9 @@ export class NewItemWsController {
 
     private detailsOf(item: NewItemEntry): ItemDetails {
         return {
-            imageUrl: `${NewItemWsController.IMAGES}${item.icon_url}`,
-            type: item.item_search.type,
-            rarity: item.item_search.rarity,
+            imageUrl: item.icon_url ? `${NewItemWsController.IMAGES}${item.icon_url}` : null,
+            type: item.item_search?.type ?? null,
+            rarity: item.item_search?.rarity ?? null,
             wearName: item.wear_name || null,
             wearFloat: item.wear ?? null,
             stickers: item.stickers?.map((sticker) => this.stickerOf(sticker)) ?? null,
@@ -56,14 +56,14 @@ export class NewItemWsController {
     }
 
     private stickerOf({ name, image, wear }: ItemSticker): StickerDetails {
-        const imageUrl = image.replace(NewItemWsController.STICKER_IMAGE_HOST, NewItemWsController.IMAGES);
-        return { name, imageUrl, wear };
+        const imageUrl = image?.replace(NewItemWsController.STICKER_IMAGE_HOST, NewItemWsController.IMAGES) ?? null;
+        return { name, imageUrl, wear: wear ?? null };
     }
 
     private sellerOf({ depositor_stats: stats }: NewItemEntry): SellerRecord {
         return {
-            deliveryRate: stats.delivery_rate_recent ?? stats.delivery_rate_long,
-            deliveryMinutes: stats.delivery_time_minutes_recent ?? stats.delivery_time_minutes_long,
+            deliveryRate: stats?.delivery_rate_recent ?? stats?.delivery_rate_long ?? null,
+            deliveryMinutes: stats?.delivery_time_minutes_recent ?? stats?.delivery_time_minutes_long ?? null,
         };
     }
 }

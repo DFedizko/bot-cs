@@ -28,16 +28,16 @@ export const ruleSchema = z
 
 export const detailsSchema = z
     .object({
-        imageUrl: z.string(),
-        type: z.string(),
-        rarity: z.string(),
+        imageUrl: z.string().nullable(),
+        type: z.string().nullable(),
+        rarity: z.string().nullable(),
         wearName: z.string().nullable(),
         wearFloat: z.number().nullable(),
         stickers: z
             .array(
                 z.object({
                     name: z.string(),
-                    imageUrl: z.string(),
+                    imageUrl: z.string().nullable(),
                     wear: z.number().nullable().meta({ description: "null when unknown, never clean" }),
                 }),
             )
