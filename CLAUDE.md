@@ -34,6 +34,10 @@ Each folder's `CLAUDE.md` loads when you work in it, so this file holds only wha
 - **Variables, functions, methods and constants have at most 30 characters.** Class, component and file names may be longer.
 - **Generated files** (route trees, type definitions, lockfiles) are exempt. Never edit them by hand; regenerate them with their tool, and gitignore them when the tool can rebuild them.
 
+## Business rules (`docs/`)
+
+[`docs/`](docs/CLAUDE.md) holds what the official docs don't tell: how CSGOEmpire really behaves ([`csgoempire/`](docs/csgoempire/marketplace-rules.md)) and CS2 item knowledge ([`cs2/`](docs/cs2/rare-patterns.md)). **Read it only on demand**, when your task depends on one of those rules, and search for the part you need instead of reading whole files.
+
 ## Documentation files
 
 **Never create, edit or delete any `.md` file** (`CLAUDE.md` at any level, `ARCHITECTURE.md`, skills, `README.md`, or any other Markdown file) unless the user explicitly asks for that change. If you believe a doc should change, propose the change in your final summary and let the user decide.

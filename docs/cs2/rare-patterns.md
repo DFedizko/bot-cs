@@ -1,6 +1,6 @@
 # CS2 rare patterns
 
-Every rare CS2 pattern we found, with its seeds, and how the bot can recognize it. Collected on 2026-12-28 from the sources at the end; weapons and paint indexes come from the ByMykel data the bot already uses.
+Every rare CS2 pattern we found, with its seeds, and how the bot can recognize it. Collected on 2026-12-29 04:28 UTC from the sources at the end; weapons and paint indexes come from the ByMykel data the bot already uses.
 
 Seed lists are **collectors' opinions**, not Valve data: sites disagree, and prices follow fashion. Check a seed in a pattern viewer before paying more for it.
 
@@ -11,7 +11,7 @@ Each table row repeats its weapon and finish, so one text search is enough:
 | To find                       | Search for                                                   |
 | ----------------------------- | ------------------------------------------------------------ |
 | Everything about a skin       | its name, such as `Karambit` or `PAW`                        |
-| What a seed means on a weapon | `grep -E "^\| Karambit .*\b387\b" docs/cs2-rare-patterns.md` |
+| What a seed means on a weapon | `grep -E "^\| Karambit .*\b387\b" docs/cs2/rare-patterns.md` |
 | One kind of pattern           | its name, such as `Blue Gem T1` or `Fire & Ice`              |
 
 ## Index
@@ -47,7 +47,9 @@ A seed only means something together with its weapon and finish: 387 is the best
 
 ## 2. What the bot can see before buying
 
-Checked in CSGOEmpire's listings (420 items, 2026-12-28) and in its `new_item` message.
+**Checked:** 2026-12-29 04:28 UTC.
+
+Checked in CSGOEmpire's listings (420 items) and in its `new_item` message.
 
 | Pattern                                                                | Seen before buying? | How                                                                                                                      |
 | ---------------------------------------------------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------ |
@@ -60,6 +62,8 @@ Checked in CSGOEmpire's listings (420 items, 2026-12-28) and in its `new_item` m
 CSGOEmpire's recommended price ignores the seed, so for a rare pattern "% over recommended" says little: a Desert Eagle Heat Treated was listed at 1,000 times its recommended price.
 
 ## 3. Find by weapon
+
+**Checked:** 2026-12-29 04:28 UTC.
 
 | Weapon            | Rare patterns                                                                                                 |
 | ----------------- | ------------------------------------------------------------------------------------------------------------- |
@@ -108,6 +112,8 @@ The number is the section.
 
 ## 4. Doppler and Gamma Doppler: phases and gems
 
+**Checked:** 2026-12-29 04:28 UTC.
+
 The phase comes from the **paint index, not the seed**. Steam sells all phases under one market name; CSGOEmpire adds the phase to the name.
 
 | Finish        | Phase or gem | Paint indexes | Look                                       |
@@ -132,6 +138,8 @@ The phase comes from the **paint index, not the seed**. Steam sells all phases u
 
 ## 5. Fade percentages
 
+**Checked:** 2026-12-29 04:28 UTC.
+
 The percentage says how much of the full colour range the item shows. It goes from about 80% to 100%, and collectors pay more from about 95%. CSGOEmpire sends it, so seeds are rarely needed.
 
 - **Weapons:** AWP, Bayonet, Bowie Knife, Butterfly Knife, Classic Knife, Falchion Knife, Flip Knife, Glock-18, Gut Knife, Huntsman Knife, Karambit, Kukri Knife, M4A1-S, M9 Bayonet, MAC-10, MP7, Navaja Knife, Nomad Knife, Paracord Knife, R8 Revolver, Shadow Daggers, Skeleton Knife, Specialist Gloves, Stiletto Knife, Survival Knife, Talon Knife, UMP-45, Ursus Knife.
@@ -141,6 +149,8 @@ The percentage says how much of the full colour range the item shows. It goes fr
 - **Karambit:** 412 is given as the fullest.
 
 ## 6. Marble Fade: Fire & Ice
+
+**Checked:** 2026-12-29 04:28 UTC.
 
 **Fire & Ice** has only red and blue on the playside, with no yellow. "1st Max" is the best. It exists on the **Karambit, Bayonet, Flip Knife and Gut Knife**, and those four share the same seeds: 136 of about 1,000. Two sites give exactly the same list.
 
@@ -164,6 +174,8 @@ Other names, without a seed list: **Tricolor** (balanced red, blue and yellow; "
 - **Marble Fade exists on:** Bayonet, Bowie Knife, Butterfly Knife, Falchion Knife, Flip Knife, Gut Knife, Huntsman Knife, Karambit, M9 Bayonet, Navaja Knife, Nomad Knife, Paracord Knife, Shadow Daggers, Skeleton Knife, Specialist Gloves, Stiletto Knife, Survival Knife, Talon Knife, Ursus Knife.
 
 ## 7. Case Hardened: blue gems and gold gems
+
+**Checked:** 2026-12-29 04:28 UTC.
 
 A **blue gem** is mostly blue on the playside, or on the top for guns; a **gold gem** is mostly gold. Where the blue falls matters more than the total. Famous ones: AK-47 **661** ("Scar"), Karambit **387** (the best known, almost all blue), Five-SeveN **278**, M9 Bayonet **601**.
 
@@ -266,6 +278,8 @@ Another guide says the Hydra Gloves have no true blue gem. The first two or thre
 
 ## 8. Heat Treated
 
+**Checked:** 2026-12-29 04:28 UTC.
+
 The same idea as Case Hardened, with blue, purple and gold. CSGOEmpire sends `blue_percentage` for both weapons.
 
 | Weapon       | Finish       | Pattern                  | Seeds                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Source        |
@@ -278,6 +292,8 @@ The same idea as Case Hardened, with blue, purple and gold. CSGOEmpire sends `bl
 | Five-SeveN   | Heat Treated | Blue Gem T1              | 904, 148, 704                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | search result |
 
 ## 9. Crimson Web
+
+**Checked:** 2026-12-29 04:28 UTC.
 
 What counts is how many **whole webs** are on the playside and how centred they are. Low float matters a lot too.
 
@@ -302,11 +318,15 @@ Source E doesn't say clearly which knife its three tiers are for; they are mostl
 
 ## 10. Slaughter
 
+**Checked:** 2026-12-29 04:28 UTC.
+
 A clear shape centred on the playside is worth more: **diamond**, **heart**, **angel or phoenix**, **dog bone**. We found no seed list; it changes with each knife.
 
 - **Slaughter exists on:** Bayonet, Bowie Knife, Butterfly Knife, Classic Knife, Falchion Knife, Flip Knife, Gut Knife, Hand Wraps, Huntsman Knife, Karambit, Kukri Knife, M9 Bayonet, Navaja Knife, Nomad Knife, Paracord Knife, Shadow Daggers, Skeleton Knife, Stiletto Knife, Survival Knife, Talon Knife, Ursus Knife.
 
 ## 11. Characters and drawings in a special position
+
+**Checked:** 2026-12-29 04:28 UTC.
 
 ### AWP | PAW
 
@@ -494,6 +514,8 @@ New in 2026. The drawing on the body or stock decides.
 
 ## 12. Dominant colours
 
+**Checked:** 2026-12-29 04:28 UTC.
+
 | Weapon     | Finish               | Pattern                                                | Seeds                                                                  | Source        |
 | ---------- | -------------------- | ------------------------------------------------------ | ---------------------------------------------------------------------- | ------------- |
 | Galil AR   | Sandstorm            | Max Purple: mostly purple                              | 583, 761, 739, 178                                                     | A             |
@@ -509,6 +531,8 @@ New in 2026. The drawing on the body or stock decides.
 Without a seed list: **Glock-18 | Grinder** ("full black") and **P250 | Crimson Kimono** and its relatives.
 
 ## 13. Gloves
+
+**Checked:** 2026-12-29 04:28 UTC.
 
 | Weapon            | Finish         | Pattern                                 | Seeds                                                                                                                                                                                                                                                                                                                          | Source        |
 | ----------------- | -------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------- |
@@ -564,6 +588,8 @@ Without a seed list: **Glock-18 | Grinder** ("full black") and **P250 | Crimson 
 
 ## 14. Charms
 
+**Checked:** 2026-12-29 04:28 UTC.
+
 A charm's pattern goes from 0 to 100,000, and most change colour with it. CSGOEmpire sends charms (`keychains`) with some items.
 
 | Charm         | Rare numbers | Look                        |
@@ -578,6 +604,8 @@ A charm's pattern goes from 0 to 100,000, and most change colour with it. CSGOEm
 These come from search results only, because the guides refused to open.
 
 ## 15. Doubts and gaps
+
+**Checked:** 2026-12-29 04:28 UTC.
 
 - **Seed numbering:** a few sites count from 1 instead of 0, so a list can be one number off. Compare one known seed first.
 - **Not found:** Slaughter seeds, Tricolor, Galil AR | Phoenix Blacklight, Five-SeveN Heat Treated beyond the top three, Acid and Amber Fade, and lower tiers of the "best tier only" knives.

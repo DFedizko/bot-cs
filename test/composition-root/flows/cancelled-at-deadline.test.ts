@@ -171,6 +171,7 @@ describe("Sale whose buyer never accepts the Steam offer", () => {
         const { state } = await ActivityPage.open(world);
 
         expect(state.entries.at(-1)).toMatchObject({ kind: "sale_offer_cancelled" });
-        expect(state.skins).toMatchObject([{ step: "sale_offer_cancelled" }]);
+        expect(state.skins).toEqual([]);
+        expect(state.finished).toMatchObject([{ result: "listing_cancelled" }]);
     });
 });

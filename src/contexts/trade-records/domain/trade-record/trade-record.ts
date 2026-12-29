@@ -3,6 +3,7 @@ import type { Fact } from "@/packages/building-blocks/fact";
 import type { ItemDetails } from "@/contexts/shared-kernel/domain/item-details";
 import { CoinCents } from "./coin-cents";
 import { TradeRecordId } from "./trade-record-id";
+import { ReplacedSale } from "./replaced-sale";
 import { HasSpecialDetails } from "./has-special-details";
 import { TradeRecordOpening, type ItemProps, type PurchaseProps } from "./trade-record-opening";
 import { TradeRecordOrigin } from "./trade-record-origin";
@@ -130,6 +131,8 @@ export class TradeRecord extends EventSourcedAggregateRoot<TradeRecordId, TradeR
         if (this.hasMovedOnFrom(listing.depositId)) return;
         if (this.state.status === TradeRecordStatus.TRADE_LOCKED)
             this.unlock(fact.derive(TradeRecord.UNLOCKED_BY_LISTING));
+        if (ReplacedSale.isReplacedBy(fact, this.state))
+            this.cancelListing(ReplacedSale.endingAt(fact, this.state), ReplacedSale.ENDED);
         this.transition(fact, TradeRecordStatus.LISTED, () => {
             return new TradeRecordListedEvent(this.id, { factKey: fact.getKey(), ...listing }, fact.getAt().getValue());
         });
