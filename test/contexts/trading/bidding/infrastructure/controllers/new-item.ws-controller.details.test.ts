@@ -5,6 +5,7 @@ import type { NewItem } from "@/contexts/trading/shared/infrastructure/csgoempir
 import { newItem } from "./__mocks__/new-item.mock";
 
 const ACCOUNT_ID = 303119;
+const RECENT_DELIVERIES = { deliveryRate: 1, deliveryMinutes: 237 };
 const IMAGES = "https://community.akamai.steamstatic.com/economy/image/";
 const [WITHOUT_DETAILS, WITHOUT_STICKERS, WITH_STICKERS] = newItem as [
     NewItem[number],
@@ -58,7 +59,7 @@ describe("NewItemWsController: details", () => {
     it("Should tell the seller's recent deliveries, or that there are none", async () => {
         const [recent, unknown] = await Promise.all([commandOf(WITH_STICKERS), commandOf(WITHOUT_DETAILS)]);
 
-        expect(recent.seller).toEqual({ deliveryRate: 1, deliveryMinutes: 237 });
+        expect(recent.seller).toEqual(RECENT_DELIVERIES);
         expect(unknown.seller).toEqual({ deliveryRate: null, deliveryMinutes: null });
     });
 });

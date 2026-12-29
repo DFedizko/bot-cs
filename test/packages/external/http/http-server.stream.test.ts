@@ -1,5 +1,6 @@
 import type { HttpServer } from "@/packages/infrastructure/http/http-server";
 import type { HttpErrorMapper } from "@/packages/infrastructure/http/http-error.mapper";
+import { HttpStatus } from "@/packages/infrastructure/http/http-status";
 import { HttpErrorMapperByErrorClass } from "@/packages/infrastructure/http/http-error.mapper.by-error-class";
 import { LiveSourceStub } from "@/packages/infrastructure/http/__stubs__/live-source.stub";
 import { listenOnAnyPort } from "./__builders__/any-port.builder";
@@ -49,7 +50,7 @@ describe.each(HTTP_SERVERS)("Http server %s adapter: streams", (_name, createSer
     it("Should keep the status and the headers of the answer", async () => {
         const response = await open(new LiveSourceStub(["first"]));
 
-        expect([response.status, response.headers.get("cache-control")]).toEqual([200, NO_STORE]);
+        expect([response.status, response.headers.get("cache-control")]).toEqual([HttpStatus.OK, NO_STORE]);
     });
 
     it("Should close the source when the client leaves", async () => {

@@ -7,7 +7,18 @@ import { AUTHENTICATOR } from "@/packages/external/auth/auth.identifiers";
 import { HTTP_SERVER } from "@/packages/external/di/packages.identifiers";
 import { listenOnAnyPort } from "@/packages/external/http/__builders__/any-port.builder";
 import { HttpStatus } from "@/packages/infrastructure/http/http-status";
-import { ACCOUNT_ID, decided, highest, placed, trade } from "../../application/__builders__/entries.builder";
+import {
+    ACCOUNT_ID,
+    decided,
+    highest,
+    ITEM_ID,
+    OPENING_PRICE,
+    placed,
+    refused,
+    RIVAL_BID,
+    trade,
+} from "../../application/__builders__/entries.builder";
+import { happen } from "../../application/__builders__/watching.builder";
 
 const PATH = `/accounts/${ACCOUNT_ID}/activity?timeZone=America/Sao_Paulo`;
 const NO_SESSION = null;
@@ -18,15 +29,28 @@ const get = async (path = PATH, headers: Record<string, string> = {}): Promise<R
     await container.getAsync(WATCH_ACTIVITY_CONTROLLER);
     return fetch(`http://localhost:${listenOnAnyPort(container.get(HTTP_SERVER))}${path}`, { headers });
 };
+const fieldOf = (event: string, name: string): string | undefined =>
+    event
+        .split("\n")
+        .find((line) => line.startsWith(name))
+        ?.slice(name.length);
 const readEvent = async (response: Response) => {
     const { value } = await response.body!.getReader().read();
-    const lines = new TextDecoder().decode(value).split("\n\n")[0]!.split("\n");
-    const field = (name: string) => lines.find((line) => line.startsWith(`${name}: `))?.slice(name.length + 2);
-    return { id: field("id"), name: field("event"), data: JSON.parse(field("data") ?? "null") };
+    const event = new TextDecoder().decode(value);
+    return {
+        id: fieldOf(event, "id: "),
+        name: fieldOf(event, "event: "),
+        data: JSON.parse(fieldOf(event, "data: ") ?? "null"),
+    };
 };
-const happen = () =>
-    [decided(), placed(1_000), highest("outbid", 1_010), trade("bought", { itemId: "2" })].forEach((entry, index) =>
-        container.get(ACTIVITY_LOG).append({ key: String(index), entry }),
+const happenOneOfEachKind = (): void =>
+    happen(
+        container,
+        decided(),
+        refused(),
+        placed(OPENING_PRICE),
+        highest("outbid", RIVAL_BID),
+        trade("bought", { itemId: "another-item" }),
     );
 
 describe("WatchActivityHttpController", () => {
@@ -39,23 +63,26 @@ describe("WatchActivityHttpController", () => {
     });
 
     it("Should stream the present state first, as documented", async () => {
-        happen();
+        happenOneOfEachKind();
 
         const response = await get();
         const event = await readEvent(response);
 
         expect(response.headers.get("content-type")).toBe("text/event-stream");
-        expect(event).toMatchObject({ name: "state", data: { skins: [{}, {}], entries: [{}, {}, {}, {}] } });
+        expect(event).toMatchObject({
+            name: "state",
+            data: { skins: [{ itemId: ITEM_ID }, { itemId: "another-item" }] },
+        });
         expect(activityMessageSchema.safeParse(event).error).toBeUndefined();
     });
 
     it("Should go on after the last event the browser got", async () => {
-        happen();
-        const { id } = container.get(ACTIVITY_LOG).snapshotOf(ACCOUNT_ID).latest[1]!;
+        happenOneOfEachKind();
+        const { id } = container.get(ACTIVITY_LOG).snapshotOf(ACCOUNT_ID).latest.at(-3)!;
 
         const event = await readEvent(await get(PATH, { "last-event-id": id }));
 
-        expect(event).toMatchObject({ name: "outbid", data: { highestBidCents: 1_010 } });
+        expect(event).toMatchObject({ name: "outbid", data: { highestBidCents: RIVAL_BID } });
         expect(activityMessageSchema.safeParse(event).error).toBeUndefined();
     });
 
@@ -67,7 +94,7 @@ describe("WatchActivityHttpController", () => {
 
     it("Should answer 401 without a session, and nothing of the activity", async () => {
         container.rebind(AUTHENTICATOR).toConstantValue(new AuthenticatorFakeAdapter(NO_SESSION));
-        happen();
+        happenOneOfEachKind();
 
         const response = await get();
 

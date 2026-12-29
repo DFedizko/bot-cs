@@ -22,6 +22,9 @@ import {
 } from "@/contexts/trading/bidding/external/di/bidding.identifiers";
 import { START_OF_TEST_MS } from "@/packages/external/clock/clock.fake-adapter";
 
+const APPROVING_RULE = "-4.05";
+const REJECTING_RULE = "-4.06";
+const MAX_CENTS = 3_647;
 const ONE_SECOND_MS = 1_000;
 const PEAK_PER_MINUTE = 300;
 const COMMAND = evaluateItemCommand();
@@ -74,7 +77,7 @@ describe("EvaluationNewsAnnouncingAdapter", () => {
 
     it("Should announce an approved item with the rule and what is known of it", async () => {
         const announced = collectAnnounced(container, ItemJudgedEvent.EVENT_NAME);
-        await want("-4.05");
+        await want(APPROVING_RULE);
 
         await evaluate({ details: itemDetails, seller: sellerRecord });
         runAnnouncements(container);
@@ -88,8 +91,8 @@ describe("EvaluationNewsAnnouncingAdapter", () => {
                 itemName,
                 priceCents: COMMAND.price,
                 recommendedPriceCents: COMMAND.referencePrice,
-                maxCents: 3647,
-                rule: { type: "percentage", value: "-4.05" },
+                maxCents: MAX_CENTS,
+                rule: { type: "percentage", value: APPROVING_RULE },
                 isAuction: true,
                 endsAt: AUCTION_ENDS_AT,
                 details: itemDetails,
@@ -100,9 +103,9 @@ describe("EvaluationNewsAnnouncingAdapter", () => {
 
     it("Should announce the items it refuses or skips", async () => {
         const announced = collectAnnounced(container, ItemJudgedEvent.EVENT_NAME);
-        await want("-4.06");
+        await want(REJECTING_RULE);
         await evaluate();
-        await want("-4.06", false);
+        await want(REJECTING_RULE, false);
         await evaluate({ endsAt: undefined, inAuction: false });
 
         runAnnouncements(container);
@@ -115,7 +118,7 @@ describe("EvaluationNewsAnnouncingAdapter", () => {
 
     it("Should tell an item without a recommended price as unknown, never as zero", async () => {
         const announced = collectAnnounced(container, ItemJudgedEvent.EVENT_NAME);
-        await want("-4.06");
+        await want(REJECTING_RULE);
 
         await evaluate({ referencePrice: 0 }).catch(() => undefined);
         runAnnouncements(container);

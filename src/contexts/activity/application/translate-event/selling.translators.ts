@@ -15,6 +15,11 @@ type DepositEvent = {
     ocurredAt: Date;
 };
 
+const LISTED = "listed";
+const SOLD = "sold";
+const ACCEPTED = "accepted";
+const REVERSIBLE = "reversible";
+const CREDITED = "credited";
 const ENDING_KINDS: Readonly<Record<DepositEnding, TradeKind>> = {
     [DepositEnding.CANCELLED]: "listing_cancelled",
     [DepositEnding.TIMED_OUT]: "listing_cancelled",
@@ -32,7 +37,7 @@ export const translateDeposited = (event: ItemDepositedEvent): ActivityFact => {
     const { depositId, marketHashName: itemName, priceCents } = event.payload;
     const sale = saleOf(event);
     return tradeFact({
-        key: depositKey(depositId, `listed:${sale.at}`),
+        key: depositKey(depositId, `${LISTED}:${sale.at}`),
         kind: "listed",
         ...sale,
         itemName,
@@ -43,7 +48,7 @@ export const translateDeposited = (event: ItemDepositedEvent): ActivityFact => {
 export const translateSold = (event: ItemSoldEvent): ActivityFact => {
     const { depositId, marketHashName: itemName, coinValue } = event.payload;
     const sale = saleOf(event);
-    const key = depositKey(depositId, `sold:${sale.at}`);
+    const key = depositKey(depositId, `${SOLD}:${sale.at}`);
     return tradeFact({ key, kind: "buyer_found", ...sale, itemName, priceCents: coinValue ?? null });
 };
 
@@ -51,19 +56,19 @@ export const translateOfferSent = (event: SaleOfferSentEvent): ActivityFact =>
     tradeFact({ key: event.eventId, kind: "sale_offer_sent", ...saleOf(event) });
 
 export const translateOfferAccepted = (event: SaleOfferAcceptedEvent): ActivityFact =>
-    tradeFact({ key: depositKey(event.payload.depositId, "accepted"), kind: "sale_accepted", ...saleOf(event) });
+    tradeFact({ key: depositKey(event.payload.depositId, ACCEPTED), kind: "sale_accepted", ...saleOf(event) });
 
 export const translateOfferCancelled = (event: SaleOfferCancelledEvent): ActivityFact =>
     tradeFact({ key: event.eventId, kind: "sale_offer_cancelled", ...saleOf(event) });
 
 export const translateReversible = (event: DepositReversibleEvent): ActivityFact => {
     const { depositId, reversalWindowEndsAt: until } = event.payload;
-    return tradeFact({ key: depositKey(depositId, "reversible"), kind: "held", ...saleOf(event), until });
+    return tradeFact({ key: depositKey(depositId, REVERSIBLE), kind: "held", ...saleOf(event), until });
 };
 
 export const translateCredited = (event: DepositCreditedEvent): ActivityFact => {
     const { depositId, coinValue: priceCents } = event.payload;
-    return tradeFact({ key: depositKey(depositId, "credited"), kind: "credited", ...saleOf(event), priceCents });
+    return tradeFact({ key: depositKey(depositId, CREDITED), kind: "credited", ...saleOf(event), priceCents });
 };
 
 export const translateDepositEnded = (event: DepositEndedEvent): ActivityFact => {

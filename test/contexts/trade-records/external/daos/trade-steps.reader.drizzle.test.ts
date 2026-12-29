@@ -16,6 +16,9 @@ import {
 } from "../../domain/trade-record/__builders__/trade-record-history.builder";
 
 const MANY = 50;
+const COST = 1_000;
+const CREDITED = 1_200;
+const CANCELLED_ID = 3;
 const OTHER_ACCOUNT = 404;
 
 let container: Container;
@@ -28,7 +31,7 @@ describe("TradeStepsReaderDrizzle", () => {
     });
 
     it("Should tell every step of a trade, oldest first", async () => {
-        await savedLedger(container, [creditedTrade({ purchaseId: 1, purchaseCents: 1_000, creditedCents: 1_200 })]);
+        await savedLedger(container, [creditedTrade({ purchaseId: 1, purchaseCents: COST, creditedCents: CREDITED })]);
 
         const steps = await listLatest();
 
@@ -41,7 +44,7 @@ describe("TradeStepsReaderDrizzle", () => {
             marketHashName: MARKET_HASH_NAME,
             purchaseId: 1,
             depositId: null,
-            priceCents: 1_000,
+            priceCents: COST,
             profitCents: null,
             until: null,
         });
@@ -49,13 +52,13 @@ describe("TradeStepsReaderDrizzle", () => {
         expect(steps.at(-1)).toMatchObject({
             key: "deposit:1:credited",
             depositId: 1,
-            priceCents: 1_200,
-            profitCents: 200,
+            priceCents: CREDITED,
+            profitCents: CREDITED - COST,
         });
     });
 
     it("Should tell only the latest steps when there are more than asked", async () => {
-        await savedLedger(container, [creditedTrade({ purchaseId: 1, creditedCents: 1_200 })]);
+        await savedLedger(container, [creditedTrade({ purchaseId: 1, creditedCents: CREDITED })]);
 
         const steps = await listLatest(1);
 
@@ -64,16 +67,16 @@ describe("TradeStepsReaderDrizzle", () => {
 
     it("Should tell nothing about another account, nor a purchase the bot never made", async () => {
         await savedLedger(container, [
-            openTrade(1, 700, OTHER_ACCOUNT),
-            creditedWithoutCost({ purchaseId: 2, creditedAt: CREDITED_AT, creditedCents: 900 }),
-            cancelledTrade(3, 500),
+            openTrade(1, COST, OTHER_ACCOUNT),
+            creditedWithoutCost({ purchaseId: 2, creditedAt: CREDITED_AT, creditedCents: CREDITED }),
+            cancelledTrade(CANCELLED_ID, COST),
         ]);
 
         const purchases = (await listLatest()).filter(({ purchaseId }) => purchaseId !== null);
 
         expect(purchases.map(({ purchaseId, step }) => [purchaseId, step])).toEqual([
-            [3, "bought"],
-            [3, "cancelled"],
+            [CANCELLED_ID, "bought"],
+            [CANCELLED_ID, "cancelled"],
         ]);
     });
 });

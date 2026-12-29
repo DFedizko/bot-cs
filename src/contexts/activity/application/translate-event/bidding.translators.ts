@@ -4,7 +4,11 @@ import type { BidAnsweredEvent } from "@/contexts/shared-kernel/events/bid-answe
 import type { ItemJudgedEvent } from "@/contexts/shared-kernel/events/item-judged.event";
 import type { ItemsSeenEvent } from "@/contexts/shared-kernel/events/items-seen.event";
 import type { MarketConnectionChangedEvent } from "@/contexts/shared-kernel/events/market-connection-changed.event";
-import type { ActivityFact } from "../activity-entry";
+import type { ActivityFact, RefusalReason } from "../activity-entry";
+
+const WITHIN_MAX = 0;
+const NO_ANSWER: RefusalReason = "no_answer";
+const UNKNOWN_REFUSAL: RefusalReason = "refused";
 
 export const translateItemsSeen = ({ eventId, payload }: ItemsSeenEvent): ActivityFact => {
     const { accountId, at, count, latestName } = payload;
@@ -19,7 +23,7 @@ export const translateConnection = ({ eventId, payload }: MarketConnectionChange
 export const translateItemJudged = ({ eventId, payload }: ItemJudgedEvent): ActivityFact => {
     const { accountId, at, itemId, itemName, verdict, priceCents, recommendedPriceCents, maxCents } = payload;
     const { rule, isAuction, endsAt, details, seller } = payload;
-    const overMaxCents = Math.max(0, priceCents - maxCents);
+    const overMaxCents = Math.max(WITHIN_MAX, priceCents - maxCents);
     const price = { priceCents, recommendedPriceCents, maxCents, overMaxCents, rule };
     const item = { accountId, at, itemId: String(itemId), itemName, isAuction, endsAt, details, seller };
     return { key: eventId, entry: { kind: verdict, ...item, ...price } };
@@ -30,7 +34,7 @@ export const translateBidAnswered = ({ eventId, payload }: BidAnsweredEvent): Ac
     const bid = { accountId, at, itemId: String(itemId), itemName: null, priceCents };
     if (outcome === "placed")
         return { key: eventId, entry: { kind: "bid_placed", ...bid, isCounterBid, respondedInMs, endsAt } };
-    const reason = outcome === "unanswered" ? "no_answer" : (payload.refusal ?? "refused");
+    const reason = outcome === "unanswered" ? NO_ANSWER : (payload.refusal ?? UNKNOWN_REFUSAL);
     return {
         key: eventId,
         entry: { kind: "bid_refused", ...bid, reason, availableCents: payload.availableCents },

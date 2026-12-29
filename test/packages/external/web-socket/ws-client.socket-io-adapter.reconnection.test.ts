@@ -1,6 +1,7 @@
 import { WsClientSocketIoAdapter } from "@/packages/external/web-socket/client/ws-client.socket-io-adapter";
 
 const NOBODY_LISTENS = "ws://localhost:1";
+const EXPECTED_ATTEMPTS = [1, 2];
 const FAST = { reconnectionDelay: 1, reconnectionDelayMax: 1, transports: ["websocket"] };
 
 describe("WsClientSocketIoAdapter: reconnection", () => {
@@ -11,11 +12,11 @@ describe("WsClientSocketIoAdapter: reconnection", () => {
         await new Promise<void>((resolve) =>
             client.on<number>("reconnect_attempt", (attempt) => {
                 attempts.push(attempt);
-                if (attempts.length === 2) resolve();
+                if (attempts.length === EXPECTED_ATTEMPTS.length) resolve();
             }),
         );
         client.close();
 
-        expect(attempts).toEqual([1, 2]);
+        expect(attempts).toEqual(EXPECTED_ATTEMPTS);
     });
 });

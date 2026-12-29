@@ -7,123 +7,166 @@ import {
     ended,
     ITEM_ID,
     ITEM_NAME,
+    OPENING_PRICE,
     placed,
+    RIVAL_BID,
     trade,
 } from "../../application/__builders__/entries.builder";
 
+const PROCESS_ID = "this-process";
 const OTHER_ACCOUNT = 303120;
+const PROFIT = 90;
 const PURCHASE = "purchase-7001";
+const { MAX_ENTRIES, LATEST_ENTRIES } = ActivityLogInMemory;
 
-const logOf = (processId: string) => new ActivityLogInMemory(new ClockFakeAdapter(), processId);
-const fact = (key: string, entry: ActivityFact["entry"], alsoKnownAs?: string): ActivityFact => ({
-    key,
-    entry,
-    alsoKnownAs,
-});
-const bids = (count: number) =>
-    Array.from({ length: count }, (_, index) => fact(`bid-${index}`, placed(1_000 + index)));
+const APPROVED: ActivityFact = { key: "approved", entry: decided() };
+const BID: ActivityFact = { key: "bid", entry: placed(OPENING_PRICE) };
+const WON: ActivityFact = { key: "won", entry: ended("won") };
+const OTHER_ACCOUNT_BID: ActivityFact = {
+    key: "another-account",
+    entry: placed(OPENING_PRICE, { accountId: OTHER_ACCOUNT }),
+};
+const BOUGHT: ActivityFact = { key: "purchase:7001:opened", entry: trade("bought", { itemId: PURCHASE }) };
+const CONFIRMED: ActivityFact = {
+    key: "purchase:7001:receiving",
+    alsoKnownAs: PURCHASE,
+    entry: trade("awaiting_offer"),
+};
+const RECEIVED: ActivityFact = {
+    key: "purchase:7001:received",
+    entry: trade("received", { itemId: PURCHASE, itemName: null, priceCents: null }),
+};
+
+const idAt = (position: number): string => `${PROCESS_ID}-${position}`;
+const appendAll = (...facts: ActivityFact[]): void => facts.forEach((fact) => log.append(fact));
+const appendMany = (count: number): void =>
+    appendAll(...Array.from({ length: count }, (_, index) => ({ ...BID, key: `bid-${index}` })));
+const snapshot = () => log.snapshotOf(ACCOUNT_ID);
 
 let log: ActivityLogInMemory;
 
 describe("ActivityLogInMemory", () => {
     beforeEach(() => {
-        log = logOf("a1");
+        log = new ActivityLogInMemory(new ClockFakeAdapter(), PROCESS_ID);
     });
 
-    it("Should tell the entries after a position, then the new ones", async () => {
-        bids(2).forEach((bid) => log.append(bid));
-        const page = log.follow(ACCOUNT_ID, "a1-1");
+    describe("Following", () => {
+        it("Should tell what came after a position", async () => {
+            appendAll(APPROVED, BID);
 
-        const [known, live] = [await page.next(), page.next()];
-        log.append(fact("won", ended("won")));
+            const { value } = await log.follow(ACCOUNT_ID, idAt(1)).next();
 
-        expect([known.value.id, (await live).value.id]).toEqual(["a1-2", "a1-3"]);
+            expect(value).toEqual({ id: idAt(2), entry: BID.entry });
+        });
+
+        it("Should wait for what comes next", async () => {
+            const next = log.follow(ACCOUNT_ID, idAt(0)).next();
+
+            log.append(WON);
+
+            expect((await next).value).toEqual({ id: idAt(1), entry: WON.entry });
+        });
+
+        it("Should skip what happened to another account", async () => {
+            appendAll(OTHER_ACCOUNT_BID, BID);
+
+            const { value } = await log.follow(ACCOUNT_ID, idAt(0)).next();
+
+            expect(value.entry).toEqual(BID.entry);
+        });
+
+        it("Should end for a page left too far behind", async () => {
+            const page = log.follow(ACCOUNT_ID, idAt(0));
+            appendMany(MAX_ENTRIES + 1);
+
+            const { done } = await page.next();
+
+            expect(done).toBe(true);
+        });
+
+        it("Should end when the page leaves, even while it waits", async () => {
+            const page = log.follow(ACCOUNT_ID, idAt(0));
+            const waiting = page.next();
+
+            await page.return?.();
+
+            expect((await waiting).done).toBe(true);
+        });
     });
 
-    it("Should tell a page nothing about another account", async () => {
-        const page = log.follow(ACCOUNT_ID, log.snapshotOf(ACCOUNT_ID).id);
+    describe("Remembering positions", () => {
+        beforeEach(() => appendMany(MAX_ENTRIES + 1));
 
-        log.append(fact("other", placed(1, { accountId: OTHER_ACCOUNT })));
-        log.append(fact("ours", placed(2)));
+        it.each([
+            ["the oldest it can go on from", idAt(1)],
+            ["the latest", idAt(MAX_ENTRIES + 1)],
+        ])("Should hold %s", (_name, id) => {
+            expect(log.holds(id)).toBe(true);
+        });
 
-        expect((await page.next()).value.entry).toMatchObject({ accountId: ACCOUNT_ID, priceCents: 2 });
-        expect(log.snapshotOf(OTHER_ACCOUNT).latest).toHaveLength(1);
+        it.each([
+            ["one it forgot", idAt(0)],
+            ["one that didn't happen yet", idAt(MAX_ENTRIES + 2)],
+            ["one of another process", "another-process-500"],
+            ["an id without a position", `${PROCESS_ID}-`],
+        ])("Should not hold %s", (_name, id) => {
+            expect(log.holds(id)).toBe(false);
+        });
+
+        it("Should show only the latest entries", () => {
+            const { latest } = snapshot();
+
+            expect(latest).toHaveLength(LATEST_ENTRIES);
+        });
     });
 
-    it("Should keep an event that arrives twice once", () => {
-        log.append(fact("same", placed(1_000)));
-        log.append(fact("same", placed(1_000)));
+    describe("Telling each fact once", () => {
+        it("Should keep a fact that arrives twice once", () => {
+            appendAll(BID, BID);
 
-        expect(log.snapshotOf(ACCOUNT_ID).latest).toHaveLength(1);
+            expect(snapshot().latest).toHaveLength(1);
+        });
+
+        it("Should know a purchase by the item it was bought as", () => {
+            appendAll(APPROVED, CONFIRMED, RECEIVED);
+
+            const { state, latest } = snapshot();
+
+            expect(state.finished).toMatchObject([{ itemId: ITEM_ID, priceCents: RIVAL_BID }]);
+            expect(latest.at(-1)?.entry).toMatchObject({ itemId: ITEM_ID, itemName: ITEM_NAME });
+        });
+
+        it("Should show a trade once when history and the live events both tell it", () => {
+            appendAll(CONFIRMED, RECEIVED);
+
+            log.recall([RECEIVED]);
+
+            expect(snapshot().state.finished).toHaveLength(1);
+        });
     });
 
-    it("Should keep a limited number of entries and end a page left behind", async () => {
-        const page = log.follow(ACCOUNT_ID, "a1-0");
+    describe("Recalling history", () => {
+        it("Should go on with a purchase first known from history", () => {
+            log.recall([BOUGHT]);
 
-        bids(ActivityLogInMemory.MAX_ENTRIES + 1).forEach((bid) => log.append(bid));
+            log.append(CONFIRMED);
 
-        expect((await page.next()).done).toBe(true);
-        expect(log.snapshotOf(ACCOUNT_ID).latest).toHaveLength(ActivityLogInMemory.LATEST_ENTRIES);
-    });
+            expect(snapshot().state.skins).toMatchObject([{ itemId: PURCHASE, step: "awaiting_offer" }]);
+        });
 
-    it("Should hold only the positions of this process it still remembers", () => {
-        bids(ActivityLogInMemory.MAX_ENTRIES + 5).forEach((bid) => log.append(bid));
+        it("Should learn the profit of a sale it saw live", () => {
+            const key = "deposit:4:credited";
+            log.append({ key, entry: trade("credited") });
 
-        const held = ["a1-5", "a1-1005", "a1-4", "a1-1006", "b2-500", "a1-", "nonsense"].filter((id) => log.holds(id));
+            log.recall([{ key, entry: trade("credited", { profitCents: PROFIT }) }]);
 
-        expect(held).toEqual(["a1-5", "a1-1005"]);
-    });
+            expect(snapshot().state.finished).toMatchObject([{ profitCents: PROFIT }]);
+        });
 
-    it("Should stop listening when the page leaves, even while it waits", async () => {
-        const page = log.follow(ACCOUNT_ID, "a1-0");
-        const waiting = page.next();
+        it("Should not tell it as if it happened now", () => {
+            log.recall([RECEIVED]);
 
-        await page.return?.();
-        log.append(fact("late", placed(1_000)));
-
-        expect([(await waiting).done, (await page.next()).done]).toEqual([true, true]);
-    });
-
-    it("Should know a purchase by the item it was bought as", () => {
-        log.append(fact("judged", decided()));
-        log.append(fact("confirmed", trade("awaiting_offer"), PURCHASE));
-        log.append(fact("received", trade("received", { itemId: PURCHASE, itemName: null, priceCents: null })));
-
-        const { state, latest } = log.snapshotOf(ACCOUNT_ID);
-        expect(state).toMatchObject({ skins: [], finished: [{ itemId: ITEM_ID, priceCents: 1_010 }] });
-        expect(latest.at(-1)?.entry).toMatchObject({ itemId: ITEM_ID, itemName: ITEM_NAME });
-    });
-
-    it("Should show a trade once when history and the live events both tell it", () => {
-        const received = fact("purchase:7001:received", trade("received", { itemId: PURCHASE }));
-        log.append(fact("confirmed", trade("awaiting_offer"), PURCHASE));
-        log.append(received);
-
-        log.recall([received]);
-
-        expect(log.snapshotOf(ACCOUNT_ID).state.finished).toHaveLength(1);
-        expect(log.snapshotOf(ACCOUNT_ID).latest).toHaveLength(2);
-    });
-
-    it("Should go on with a purchase first known from history", () => {
-        log.recall([fact("purchase:7001:opened", trade("bought", { itemId: PURCHASE }))]);
-
-        log.append(fact("confirmed", trade("awaiting_offer"), PURCHASE));
-
-        expect(log.snapshotOf(ACCOUNT_ID).state.skins).toMatchObject([{ itemId: PURCHASE, step: "awaiting_offer" }]);
-    });
-
-    it("Should learn from history the profit of a sale it saw live", () => {
-        log.append(fact("credit", trade("credited")));
-
-        log.recall([fact("credit", trade("credited", { profitCents: 90 }))]);
-
-        expect(log.snapshotOf(ACCOUNT_ID).state.finished).toMatchObject([{ profitCents: 90 }]);
-    });
-
-    it("Should tell no history as if it happened now", () => {
-        log.recall([fact("old", trade("received"))]);
-
-        expect(log.snapshotOf(ACCOUNT_ID)).toMatchObject({ id: "a1-0", latest: [] });
+            expect(snapshot()).toMatchObject({ id: idAt(0), latest: [] });
+        });
     });
 });

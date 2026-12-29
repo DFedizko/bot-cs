@@ -1,19 +1,24 @@
+import { ACTIVITY_LOG_EVENTS } from "@/contexts/activity/application/activity.log-events";
 import { ACTIVITY_LOG } from "@/contexts/activity/external/di/activity.identifiers";
 import { CASE_NAME, MARKET_NAME, SELLER_STEAM_ID } from "@/contexts/delivery/domain/__builders__/delivery.builder";
 import { BUYER_STEAM_ID, BUYER_TRADE_URL } from "@/contexts/delivery/domain/__builders__/sale.builder";
 import { ActivityPage } from "./__builders__/activity-page.builder";
 import { DAY, HOUR, LiveWorld, MINUTE, OUR_STEAM_ID, SECOND } from "./__builders__/live-world.builder";
 import { caseLot, LOT_ID, LOT_PRICE, skinLot } from "./__builders__/lots.builder";
-import { buyNow, sellerSends } from "./__builders__/receiving.builder";
+import { ANY_PRICE, buyNow, sellerSends } from "./__builders__/receiving.builder";
 import { buyerAccepts, LISTING_PRICE, ownItem, SALE_TIME, sellItem } from "./__builders__/selling.builder";
 
 const RIVAL_ID = "777001";
 const PRIVATE_VALUES = [OUR_STEAM_ID, SELLER_STEAM_ID, BUYER_STEAM_ID, BUYER_TRADE_URL, RIVAL_ID, "token=", "7656119"];
+const MAX_CENTS = 1_200;
 const NEXT_BID = 1_020;
+const UNTIL_PURCHASE_SHOWS = 6 * MINUTE;
+const UNTIL_OFFER_ACCEPTED = 5 * MINUTE;
+const TRADE_PROTECTION = 7 * DAY + HOUR;
 
 let world: LiveWorld;
 
-const startAuction = async (maxCents = 1_200) => {
+const startAuction = async (maxCents = MAX_CENTS) => {
     await world.wants(MARKET_NAME, maxCents);
     world.market.auctions.list(skinLot());
     await world.pass(2 * SECOND);
@@ -28,7 +33,7 @@ const sellAnItem = async () => {
     await world.pass(SALE_TIME);
     buyerAccepts(world, id);
     await world.pass(MINUTE);
-    await world.pass(7 * DAY + HOUR, 10 * MINUTE);
+    await world.pass(TRADE_PROTECTION, 10 * MINUTE);
 };
 
 describe("Live activity", () => {
@@ -43,9 +48,9 @@ describe("Live activity", () => {
 
         await startAuction();
         await rivalBids();
-        await world.pass(6 * MINUTE);
+        await world.pass(UNTIL_PURCHASE_SHOWS);
         sellerSends(world, skinLot());
-        await world.pass(5 * MINUTE);
+        await world.pass(UNTIL_OFFER_ACCEPTED);
         world.market.purchases.completes(LOT_ID);
         await world.pass(SECOND);
 
@@ -78,7 +83,7 @@ describe("Live activity", () => {
                 itemName: MARKET_NAME,
                 stage: "bidding",
                 openingPriceCents: LOT_PRICE,
-                maxCents: 1_200,
+                maxCents: MAX_CENTS,
                 highestBid: { priceCents: NEXT_BID, by: "us" },
                 ladder: { total: 3, ours: 2, bids: [{ by: "us" }, { by: "other" }, { by: "us" }] },
             },
@@ -115,7 +120,7 @@ describe("Live activity", () => {
 
         expect(page.kinds).toEqual(expect.arrayContaining(["bought", "approved"]));
         expect((await ActivityPage.open(world)).state.skins).toMatchObject([
-            { itemName: CASE_NAME, stage: "receiving", maxCents: 5_000 },
+            { itemName: CASE_NAME, stage: "receiving", maxCents: ANY_PRICE },
         ]);
     });
 
@@ -147,9 +152,9 @@ describe("Live activity", () => {
 
         await startAuction();
         await rivalBids();
-        await world.pass(6 * MINUTE);
+        await world.pass(UNTIL_PURCHASE_SHOWS);
         sellerSends(world, skinLot());
-        await world.pass(5 * MINUTE);
+        await world.pass(UNTIL_OFFER_ACCEPTED);
         await sellAnItem();
         const later = await ActivityPage.open(world);
 
@@ -167,6 +172,6 @@ describe("Live activity", () => {
         await rivalBids();
 
         expect(world.bidsOn(LOT_ID)).toEqual([LOT_PRICE, NEXT_BID]);
-        expect(world.events("activity.event_not_shown").length).toBeGreaterThan(0);
+        expect(world.events(ACTIVITY_LOG_EVENTS.EVENT_NOT_SHOWN).length).toBeGreaterThan(0);
     });
 });

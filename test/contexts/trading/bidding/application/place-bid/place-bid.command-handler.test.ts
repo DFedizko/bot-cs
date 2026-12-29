@@ -201,14 +201,16 @@ describe("PlaceBidCommandHandler", () => {
         expect(account.getAvailableAmount()).toBe(9999);
     });
     it("Should note in the auction journal a bid the balance doesn't cover", async () => {
-        await container.get(ACCOUNT_REPOSITORY).save(Account.sync({ id: 1, name: "John Doe", totalAmount: 9999 }));
+        const [auctionId, bidValue] = [11204, 10_000];
+        const available = bidValue - 1;
+        await container.get(ACCOUNT_REPOSITORY).save(Account.sync({ id: 1, name: "John Doe", totalAmount: available }));
         const unaffordable = jest.spyOn(container.get(AUCTION_JOURNAL), "unaffordable");
 
         await container
             .get(PLACE_BID_HANDLER)
-            .handle(new PlaceBidCommand({ auctionId: 11204, accountId: 1, bidValue: 10000, maxBid: 10100 }));
+            .handle(new PlaceBidCommand({ auctionId, accountId: 1, bidValue, maxBid: bidValue }));
 
-        expect(unaffordable).toHaveBeenCalledWith({ auctionId: 11204, value: 10000, available: 9999 });
+        expect(unaffordable).toHaveBeenCalledWith({ auctionId, value: bidValue, available });
     });
 
     it("Should throw an error when account not found by the id", async () => {

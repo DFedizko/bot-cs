@@ -1,36 +1,53 @@
-import { addBid, EMPTY_LADDER, LADDER_LIMIT, type Bidder } from "@/contexts/activity/application/projection/bid-ladder";
+import {
+    addBid,
+    EMPTY_LADDER,
+    LADDER_LIMIT,
+    type Bidder,
+    type LadderBid,
+} from "@/contexts/activity/application/projection/bid-ladder";
+import { START_OF_TEST_MS } from "@/packages/external/clock/clock.fake-adapter";
 
-const bid = (priceCents: number, by: Bidder = "other") => ({ priceCents, by, at: priceCents });
-const ladderOf = (...prices: number[]) =>
-    prices.reduce((ladder, price) => addBid(ladder, bid(price), null), EMPTY_LADDER);
-const pricesOf = ({ bids }: ReturnType<typeof ladderOf>) => bids.map(({ priceCents }) => priceCents);
+const FIRST_BID = 100;
+const SECOND_BID = 110;
+const THIRD_BID = 120;
+const TOTAL_NOT_TOLD = null;
+const TOTAL_TOLD = 7;
+
+const bidOf = (priceCents: number, by: Bidder = "other"): LadderBid => ({ priceCents, by, at: START_OF_TEST_MS });
+const ladderOf = (...bids: LadderBid[]) =>
+    bids.reduce((ladder, bid) => addBid(ladder, bid, TOTAL_NOT_TOLD), EMPTY_LADDER);
 
 describe("Bid ladder", () => {
     it("Should keep the bids in order, even when one arrives late", () => {
-        expect(pricesOf(ladderOf(100, 120, 110))).toEqual([100, 110, 120]);
+        const { bids } = ladderOf(bidOf(FIRST_BID), bidOf(THIRD_BID), bidOf(SECOND_BID));
+
+        expect(bids).toEqual([bidOf(FIRST_BID), bidOf(SECOND_BID), bidOf(THIRD_BID)]);
     });
 
     it("Should keep a repeated bid once", () => {
-        expect(ladderOf(100, 100)).toMatchObject({ total: 1, bids: [{ priceCents: 100 }] });
+        const ladder = ladderOf(bidOf(FIRST_BID), bidOf(FIRST_BID));
+
+        expect(ladder).toEqual({ bids: [bidOf(FIRST_BID)], total: 1, ours: 0 });
     });
 
-    it("Should keep only the latest bids and still count them all", () => {
-        const ladder = ladderOf(...Array.from({ length: LADDER_LIMIT + 5 }, (_, index) => index + 1));
+    it("Should drop the oldest bid when there are too many, and still count it", () => {
+        const everyBid = Array.from({ length: LADDER_LIMIT + 1 }, (_, index) => bidOf(FIRST_BID + index));
 
-        expect([pricesOf(ladder).length, pricesOf(ladder)[0], ladder.total]).toEqual([
-            LADDER_LIMIT,
-            6,
-            LADDER_LIMIT + 5,
-        ]);
+        const { bids, total } = ladderOf(...everyBid);
+
+        expect(bids).toEqual(everyBid.slice(1));
+        expect(total).toBe(everyBid.length);
     });
 
     it("Should count how many bids were ours", () => {
-        const ladder = addBid(addBid(EMPTY_LADDER, bid(100, "us"), null), bid(110), null);
+        const { ours } = ladderOf(bidOf(FIRST_BID, "us"), bidOf(SECOND_BID));
 
-        expect(ladder).toMatchObject({ total: 2, ours: 1 });
+        expect(ours).toBe(1);
     });
 
     it("Should trust the marketplace's number of bids when it knows more", () => {
-        expect(addBid(EMPTY_LADDER, bid(100), 7).total).toBe(7);
+        const { total } = addBid(EMPTY_LADDER, bidOf(FIRST_BID), TOTAL_TOLD);
+
+        expect(total).toBe(TOTAL_TOLD);
     });
 });

@@ -18,11 +18,18 @@ const RIVAL_ID = 777;
 const AUCTION_ID = 9001;
 const ITEM_NAME = "M4A4 | Cyber Security (Field-Tested)";
 const MAX_BID = 1300;
+const OUR_BID = 1200;
+const RIVAL_PRICE = 1212;
+const COUNTER_BID = 1225;
+const LAST_BID = 1250;
+const AVAILABLE = 300;
+const LATENCY_MS = 87;
+const RESPONSE_MS = 140;
 const ENDS_AT = START_OF_TEST_MS + 180_000;
 const AFTER_THE_END_MS = 190_000;
 const OURS = { accountId: ACCOUNT_ID, itemId: AUCTION_ID };
 const APPROVED = { auctionId: AUCTION_ID, accountId: ACCOUNT_ID, itemName: ITEM_NAME, maxBid: MAX_BID };
-const RIVAL_BID = { auctionId: AUCTION_ID, bidderId: RIVAL_ID, value: 1212, endsAt: ENDS_AT, numberOfBids: 2 };
+const RIVAL_BID = { auctionId: AUCTION_ID, bidderId: RIVAL_ID, value: RIVAL_PRICE, endsAt: ENDS_AT, numberOfBids: 2 };
 
 let container: Container;
 let journal: AuctionJournal;
@@ -31,7 +38,7 @@ const placeBid = (value: number): void =>
     journal.bid({
         auctionId: AUCTION_ID,
         value,
-        latencyMs: 87,
+        latencyMs: LATENCY_MS,
         outcome: "placed",
         highestBid: value,
         bidderId: ACCOUNT_ID,
@@ -54,7 +61,7 @@ describe("AuctionJournalLoggingAdapter: announcements", () => {
         const announced = collectAnnounced(container, BidAnsweredEvent.EVENT_NAME);
         journal.approved(APPROVED);
 
-        placeBid(1200);
+        placeBid(OUR_BID);
         runAnnouncements(container);
 
         expect(announced).toEqual([
@@ -62,7 +69,7 @@ describe("AuctionJournalLoggingAdapter: announcements", () => {
                 ...OURS,
                 at: START_OF_TEST_MS,
                 outcome: "placed",
-                priceCents: 1200,
+                priceCents: OUR_BID,
                 isCounterBid: false,
                 respondedInMs: null,
                 refusal: null,
@@ -75,17 +82,17 @@ describe("AuctionJournalLoggingAdapter: announcements", () => {
     it("Should tell how long our answer to another bidder took", () => {
         const announced = collectAnnounced(container, BidAnsweredEvent.EVENT_NAME);
         journal.approved(APPROVED);
-        placeBid(1200);
+        placeBid(OUR_BID);
         journal.changed(RIVAL_BID);
-        advance(140);
+        advance(RESPONSE_MS);
 
-        placeBid(1225);
-        placeBid(1250);
+        placeBid(COUNTER_BID);
+        placeBid(LAST_BID);
         runAnnouncements(container);
 
         expect(announced).toMatchObject([
             { isCounterBid: false, respondedInMs: null },
-            { isCounterBid: true, respondedInMs: 140 },
+            { isCounterBid: true, respondedInMs: RESPONSE_MS },
             { isCounterBid: true, respondedInMs: null },
         ]);
     });
@@ -93,16 +100,16 @@ describe("AuctionJournalLoggingAdapter: announcements", () => {
     it("Should count the answer from a refusal that told of another bid", () => {
         const announced = collectAnnounced(container, BidAnsweredEvent.EVENT_NAME);
         journal.approved(APPROVED);
-        const refused = { auctionId: AUCTION_ID, value: 1200, latencyMs: 87, outcome: "rejected" } as const;
+        const refused = { auctionId: AUCTION_ID, value: OUR_BID, latencyMs: LATENCY_MS, outcome: "rejected" } as const;
         journal.bid({ ...refused, refusal: "already_placed" });
-        advance(90);
+        advance(RESPONSE_MS);
 
-        placeBid(1212);
+        placeBid(RIVAL_PRICE);
         runAnnouncements(container);
 
         expect(announced).toMatchObject([
             { outcome: "refused", refusal: "already_placed", isCounterBid: false },
-            { outcome: "placed", respondedInMs: 90, isCounterBid: false },
+            { outcome: "placed", respondedInMs: RESPONSE_MS, isCounterBid: false },
         ]);
     });
 
@@ -110,18 +117,18 @@ describe("AuctionJournalLoggingAdapter: announcements", () => {
         const announced = collectAnnounced(container, BidAnsweredEvent.EVENT_NAME);
         journal.approved(APPROVED);
 
-        journal.bid({ auctionId: AUCTION_ID, value: 1200, latencyMs: 87, outcome: "failed" });
+        journal.bid({ auctionId: AUCTION_ID, value: OUR_BID, latencyMs: LATENCY_MS, outcome: "failed" });
         runAnnouncements(container);
 
-        expect(announced).toMatchObject([{ outcome: "unanswered", priceCents: 1200 }]);
+        expect(announced).toMatchObject([{ outcome: "unanswered", priceCents: OUR_BID }]);
     });
 
     it("Should announce a bid it found to be placed after no answer came", () => {
         const announced = collectAnnounced(container, BidAnsweredEvent.EVENT_NAME);
         journal.approved(APPROVED);
-        journal.bid({ auctionId: AUCTION_ID, value: 1200, latencyMs: 87, outcome: "failed" });
+        journal.bid({ auctionId: AUCTION_ID, value: OUR_BID, latencyMs: LATENCY_MS, outcome: "failed" });
 
-        journal.confirmed({ auctionId: AUCTION_ID, value: 1200, bidderId: ACCOUNT_ID, endsAt: ENDS_AT });
+        journal.confirmed({ auctionId: AUCTION_ID, value: OUR_BID, bidderId: ACCOUNT_ID, endsAt: ENDS_AT });
         runAnnouncements(container);
 
         expect(announced).toMatchObject([{ outcome: "unanswered" }, { outcome: "placed", endsAt: ENDS_AT }]);
@@ -131,11 +138,11 @@ describe("AuctionJournalLoggingAdapter: announcements", () => {
         const announced = collectAnnounced(container, BidAnsweredEvent.EVENT_NAME);
         journal.approved(APPROVED);
 
-        journal.unaffordable({ auctionId: AUCTION_ID, value: 1200, available: 300 });
+        journal.unaffordable({ auctionId: AUCTION_ID, value: OUR_BID, available: AVAILABLE });
         runAnnouncements(container);
 
         expect(announced).toMatchObject([
-            { outcome: "refused", refusal: "low_balance", priceCents: 1200, availableCents: 300 },
+            { outcome: "refused", refusal: "low_balance", priceCents: OUR_BID, availableCents: AVAILABLE },
         ]);
     });
 
@@ -144,13 +151,13 @@ describe("AuctionJournalLoggingAdapter: announcements", () => {
         journal.approved(APPROVED);
 
         journal.changed(RIVAL_BID);
-        journal.changed({ ...RIVAL_BID, bidderId: ACCOUNT_ID, value: 1225, numberOfBids: 3 });
+        journal.changed({ ...RIVAL_BID, bidderId: ACCOUNT_ID, value: COUNTER_BID, numberOfBids: 3 });
         runAnnouncements(container);
 
         const change = { ...OURS, at: START_OF_TEST_MS, itemName: ITEM_NAME, maxCents: MAX_BID, endsAt: ENDS_AT };
         expect(announced).toEqual([
-            { ...change, highestBidCents: 1212, leader: "other", numberOfBids: 2 },
-            { ...change, highestBidCents: 1225, leader: "us", numberOfBids: 3 },
+            { ...change, highestBidCents: RIVAL_PRICE, leader: "other", numberOfBids: 2 },
+            { ...change, highestBidCents: COUNTER_BID, leader: "us", numberOfBids: 3 },
         ]);
     });
 
@@ -166,24 +173,24 @@ describe("AuctionJournalLoggingAdapter: announcements", () => {
     it("Should announce an auction resumed after a restart", () => {
         const announced = collectAnnounced(container, AuctionChangedEvent.EVENT_NAME);
 
-        journal.resumed({ ...APPROVED, endsAt: ENDS_AT, highestBid: 1200, bidderId: ACCOUNT_ID, numberOfBids: 4 });
+        journal.resumed({ ...APPROVED, endsAt: ENDS_AT, highestBid: OUR_BID, bidderId: ACCOUNT_ID, numberOfBids: 4 });
         runAnnouncements(container);
 
         expect(announced).toMatchObject([
-            { itemName: ITEM_NAME, maxCents: MAX_BID, highestBidCents: 1200, leader: "us", numberOfBids: 4 },
+            { itemName: ITEM_NAME, maxCents: MAX_BID, highestBidCents: OUR_BID, leader: "us", numberOfBids: 4 },
         ]);
     });
 
     it("Should announce a won auction with its price", () => {
         const announced = collectAnnounced(container, AuctionEndedEvent.EVENT_NAME);
         journal.approved(APPROVED);
-        placeBid(1200);
+        placeBid(OUR_BID);
 
         endTheAuction();
         runAnnouncements(container);
 
         const at = START_OF_TEST_MS + AFTER_THE_END_MS;
-        expect(announced).toEqual([{ ...OURS, at, outcome: "won", highestBidCents: 1200, maxCents: MAX_BID }]);
+        expect(announced).toEqual([{ ...OURS, at, outcome: "won", highestBidCents: OUR_BID, maxCents: MAX_BID }]);
     });
 
     it("Should announce a lost auction", () => {
@@ -194,7 +201,7 @@ describe("AuctionJournalLoggingAdapter: announcements", () => {
         endTheAuction();
         runAnnouncements(container);
 
-        expect(announced).toMatchObject([{ outcome: "lost", highestBidCents: 1212 }]);
+        expect(announced).toMatchObject([{ outcome: "lost", highestBidCents: RIVAL_PRICE }]);
     });
 
     it("Should announce an auction the account left", () => {
