@@ -1,7 +1,10 @@
 import { CASE_NAME, MARKET_NAME } from "@/contexts/delivery/domain/__builders__/delivery.builder";
 import { TradeRecordStatus } from "@/contexts/trade-records/domain/trade-record/trade-record-status";
 import { BIDDING_LOG_EVENTS } from "@/contexts/trading/bidding/application/bidding.log-events";
-import { AUCTION_PARTICIPATION_REPO } from "@/contexts/trading/bidding/external/di/bidding.identifiers";
+import {
+    AUCTION_PARTICIPATION_REPO,
+    ON_APPROVED_IN_AUCTION,
+} from "@/contexts/trading/bidding/external/di/bidding.identifiers";
 import { lockTimedOut } from "@/contexts/trading/shared/external/csgoempire/market/__mocks__/csg-failures.mock";
 import { ActivityPage } from "./__builders__/activity-page.builder";
 import { LiveWorld, MINUTE, SECOND } from "./__builders__/live-world.builder";
@@ -70,6 +73,21 @@ describe("Paused bidding", () => {
         expect(world.bidsOn(LOT_ID)).toEqual([1_000, 1_020, 1_040]);
         expect(world.events(BIDDING_LOG_EVENTS.AUCTION_LEFT)).toHaveLength(1);
         expect(await world.coins()).toEqual(FREE);
+    });
+
+    it("Should bid on an item approved right before the pause", async () => {
+        const placing = await world.bot.getAsync(ON_APPROVED_IN_AUCTION);
+        const placeBid = placing.on.bind(placing);
+        jest.spyOn(placing, "on").mockImplementation(async (approved) => {
+            await pauseBidding(world);
+            await placeBid(approved);
+        });
+
+        await listLot();
+
+        expect([(await readPause(world)).paused, world.bidsOn(LOT_ID)]).toEqual([true, [LOT_PRICE]]);
+        expect((await world.coins()).reserved).toBe(LOT_PRICE);
+        expect(await world.bot.get(AUCTION_PARTICIPATION_REPO).findAll()).toHaveLength(1);
     });
 
     it("Should finish a bid that is on its way", async () => {
