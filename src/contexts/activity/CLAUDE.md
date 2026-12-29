@@ -26,21 +26,24 @@ Out of scope: prices, bids and any other decision (`trading`), the lasting story
 
 ## Flow
 
-Integration event → listener (`translate-event/`) → live log → projection. A page asks `watch-activity`, which answers the present state and then follows the log.
+Integration event → listener → command → the account's read model, then the live log. The route dispatches `recall-trades` and then asks `watch-activity`, which answers the present state and follows the log.
 
 ## Folders
 
-- `application/translate-event/`: one listener for every event, and a pure translator per event.
-- `application/projection/`: the state, and a pure function per kind of entry.
-- `application/watch-activity/`: the query, its handler, its messages and the trade history port.
-- `infrastructure/log/`: the live log and the cursor each page follows it with.
-- `infrastructure/`: also the controller, the route docs and the adapter that reads the history.
+- `application/<use-case>/`: a command, its handler and one listener per event that leads to it.
+- `application/account-activity/`: the read model of one account, as classes.
+- `application/recall-trades/`: the command that brings in the history, and the trade history port.
+- `application/watch-activity/`: the query, its handler, its response and the port it reads from.
+- `infrastructure/log/`: the read models, the live log and the cursor each page follows it with.
+- `infrastructure/`: also the controller, the stream's messages and the adapter that reads the history.
 
 ## Rules
 
-- No `domain/`, command, repository, table or file.
+- No `domain/`, aggregate, repository, table or file.
+- A command changes only what the page shows; the query changes nothing.
+- A live command's handler never waits, so entries keep the order of the events.
 - Learn facts only from integration events. When a fact has none, its owner publishes one.
-- A listener does no I/O, waits for nothing and never throws.
+- A listener does no I/O and never throws.
 - Everything kept in memory has a fixed limit.
 - Events may repeat or arrive late: applying one again, or after a newer one, must not take a skin back.
 - An unknown value is null, never zero.

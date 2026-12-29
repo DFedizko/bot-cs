@@ -14,11 +14,11 @@ The page only shows. It changes nothing, decides nothing and has nothing to save
 
 We will add a supporting bounded context, `activity`, that only reads:
 
-- **Transaction scripts, with no domain layer, no command and no storage**, like the catalog ([ADR-0005](0005-catalog-without-a-domain-model.md)). It has one query, `watch-activity`.
+- **Transaction scripts, with no domain layer and no storage**, like the catalog ([ADR-0005](0005-catalog-without-a-domain-model.md)). Each use case that takes in facts is a command that changes only what the page shows, in memory. One query, `watch-activity`, reads it and changes nothing.
 - **It learns only from integration events.** When a fact was known only inside its context, the owner now publishes an event for it. Bidding publishes after the bid was sent, from a bounded queue that runs when the bot is free.
-- **Its listeners write to the read projection directly**, instead of dispatching a command. There is no rule to check and nothing to save, so a command would only pass the event along.
-- **An in-memory log with positions, and a projection of it.** Each event becomes an entry of a log of fixed size. Pure functions, one per kind of entry, turn the entries into the skins in progress, the finished ones and the totals. A page gets the present state and then every entry after its position; a page that comes back continues from its last position. The id names the process too, because positions start again with it.
-- **The history comes from `trade-records`**, through a port `activity` owns and the barrel of `trade-records`. A step with the same key on both sides shows once, and history never reopens a trade whose end was seen live.
+- **One listener per event dispatches the command of its use case**, as in the other contexts. The command is handled before the next event, so the order of the events is the order of the page.
+- **An in-memory log with positions, and a projection of it.** Each event becomes an entry of a log of fixed size. Each command handler updates the account's read model (the skins in progress, the finished ones and the totals) and then adds the entry. A page gets the present state and then every entry after its position; a page that comes back continues from its last position. The id names the process too, because positions start again with it.
+- **The history comes from `trade-records`**, through a port `activity` owns and the barrel of `trade-records`. The route dispatches `recall-trades` to bring it in before it asks the query. A step with the same key on both sides shows once, and history never reopens a trade whose end was seen live.
 - **A real-time contract in `packages/`** (`EventStream`): messages with an id, a name and data. Server-sent events implement it in `packages/external`, which owns the text format, the heartbeat, the limit of open pages and what happens to a slow page.
 
 Alternatives we rejected:
@@ -35,4 +35,4 @@ Alternatives we rejected:
 - It works with one bot process: the log and the open pages live in its memory.
 - A slow page is cut off and starts again with the present state; it never makes the bot wait.
 - An event that can't be published or shown is logged and lost for the page, and the trade goes on.
-- To make it a service, the events would travel through a broker and the history port would call an API. The projection, the query and the contract with the page stay.
+- To make it a service, the events would travel through a broker and the history port would call an API. The read model, the commands, the query and the contract with the page stay.
