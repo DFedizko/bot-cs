@@ -30,6 +30,7 @@ export interface SteamLibraryOffer {
     readonly itemsToGive: SteamLibraryItem[];
     readonly itemsToReceive: SteamLibraryItem[];
     readonly isOurOffer: boolean;
+    readonly created: Date | null;
     readonly updated: Date | null;
     readonly escrowEnds: Date | null;
     isGlitched(): boolean;

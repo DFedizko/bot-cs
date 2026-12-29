@@ -15,6 +15,7 @@ export type NetworkOffer = {
     gives: SteamLibraryItem[];
     asks: SteamLibraryItem[];
     state: SteamOfferState;
+    createdAt: number;
     updatedAt: number;
     escrowEndsAt: number | null;
 };
@@ -50,7 +51,8 @@ export class SteamNetworkFake {
 
     offer(draft: OfferDraft, state: SteamOfferState = STEAM_OFFER_STATE.ACTIVE): NetworkOffer {
         const id = String(FIRST_OFFER_ID + this.offers.length);
-        const offer = { gives: [], asks: [], escrowEndsAt: null, ...draft, id, state, updatedAt: Date.now() };
+        const dates = { createdAt: Date.now(), updatedAt: Date.now() };
+        const offer = { gives: [], asks: [], escrowEndsAt: null, ...draft, id, state, ...dates };
         this.offers.push(offer);
         return offer;
     }

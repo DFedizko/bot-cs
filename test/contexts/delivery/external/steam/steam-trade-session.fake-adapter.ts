@@ -26,6 +26,7 @@ export type SteamFakeScenario = {
 };
 
 const NO_HOLD = null;
+const NOT_KNOWN = null;
 const NOT_YET_UPDATED = null;
 const TIMED_OUT = "ETIMEDOUT";
 const FIRST_SENT_OFFER_ID = 8_000_000_001;
@@ -174,6 +175,7 @@ export class SteamTradeSessionFakeAdapter implements SteamTradeSession {
             isOurOffer: true,
             isGlitched: false,
             escrowEndsAt: NO_HOLD,
+            createdAt: this.scenario.now?.() ?? NOT_KNOWN,
             updatedAt: NOT_YET_UPDATED,
         };
     }

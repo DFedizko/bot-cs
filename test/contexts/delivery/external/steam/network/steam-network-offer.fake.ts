@@ -19,6 +19,7 @@ export class SteamNetworkOfferFake implements SteamLibraryOffer {
     itemsToGive: SteamLibraryItem[] = [];
     itemsToReceive: SteamLibraryItem[] = [];
     isOurOffer = true;
+    created: Date | null = null;
     updated: Date | null = null;
     escrowEnds: Date | null = null;
 
@@ -76,6 +77,7 @@ export class SteamNetworkOfferFake implements SteamLibraryOffer {
         this.state = offer.state;
         this.itemsToGive = this.isOurOffer ? offer.gives : offer.asks;
         this.itemsToReceive = this.isOurOffer ? offer.asks : offer.gives;
+        this.created = new Date(offer.createdAt);
         this.updated = new Date(offer.updatedAt);
         this.escrowEnds = offer.escrowEndsAt === null ? null : new Date(offer.escrowEndsAt);
     }
