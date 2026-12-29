@@ -1,5 +1,6 @@
 // Docs: https://docs.csgoempire.com/reference/websocket-events.md (trade_status withdrawal), mark-as-received.md,
 // dispute-trade.md and get-active-trades.md, checked 2026-12-25. Endings: production.
+// Item details (stickers with slots, keychains): real read-only responses, checked 2026-12-28.
 import type { TradeWithdrawal } from "@/contexts/delivery/infrastructure/http/csgoempire/types/trade-withdrawal";
 import type { DecimalCoins } from "@/contexts/delivery/infrastructure/http/csgoempire/types/decimal-coins";
 import { tradeWithdrawal } from "@/contexts/delivery/external/http/csgoempire/__mocks__/trade-withdrawal.mock";
@@ -110,6 +111,7 @@ export class CsgPurchasesFake {
 
     private itemOf(lot: Lot): Partial<TradeWithdrawal["item"]> {
         return {
+            ...lot.details,
             id: lot.depositId,
             market_name: lot.marketName,
             is_commodity: lot.commodity,

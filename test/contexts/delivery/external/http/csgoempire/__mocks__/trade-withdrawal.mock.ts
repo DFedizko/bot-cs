@@ -38,6 +38,7 @@ export const tradeWithdrawal = (overrides: Partial<TradeWithdrawal> = {}): Trade
         preview_id: "44f1edad452a",
         price_is_unreliable: false,
         stickers: [],
+        keychains: [],
         suggested_price: SUGGESTED_COINS,
         type: "Classified Rifle",
         wear: 0.271,

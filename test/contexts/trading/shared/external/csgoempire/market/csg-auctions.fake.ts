@@ -1,5 +1,6 @@
 // Docs: https://docs.csgoempire.com/reference/place-bid.md, create-withdrawal.md, get-active-auctions.md and
 // websocket-events.md, checked 2026-12-25. Refusals and timings: production.
+import type { TradeWithdrawalItem } from "@/contexts/delivery/infrastructure/http/csgoempire/types/trade-withdrawal";
 import type { PlaceBid } from "@/contexts/trading/bidding/infrastructure/http/csgoempire/place-bid";
 import type { ActiveAuction } from "@/contexts/trading/bidding/infrastructure/http/csgoempire/get-active-auctions";
 import type { NewItem } from "@/contexts/trading/shared/infrastructure/csgoempire/ws-events/new-item";
@@ -27,6 +28,7 @@ export type Lot = {
     suggestedCents: number;
     sellerSteamId: string;
     endsAt: number | null;
+    details?: Partial<TradeWithdrawalItem>;
 };
 type OpenLot = Lot & { highestBid: number | null; leader: CsgAccountFake | null; bids: number };
 type Announce = (event: string, payload: unknown) => void;
