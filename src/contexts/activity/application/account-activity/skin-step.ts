@@ -50,7 +50,8 @@ export class SkinStep {
             "credited",
         ],
     };
-    private static readonly SALE_RESTARTS: readonly StepName[] = ["listed", "buyer_found", "sale_offer_cancelled"];
+    private static readonly SALE_STARTS: readonly StepName[] = ["listed", "buyer_found"];
+    private static readonly SALE_RETURNS: readonly StepName[] = [...SkinStep.SALE_STARTS, "sale_offer_cancelled"];
     private static readonly ENDINGS: readonly StepName[] = [
         "lost",
         "left",
@@ -84,12 +85,12 @@ export class SkinStep {
     follows(current: SkinStep): boolean {
         if (this.stage !== current.stage) return current.isOfEarlierStageThan(this);
         if (this.stage === "bidding") return this.at >= current.at;
-        return this.order() >= current.order() || (this.startsSaleAgain() && this.at > current.at);
+        return this.order() >= current.order() || (this.returnsToAnEarlierStep() && this.at > current.at);
     }
 
     isLateAfter(ending: SkinStep): boolean {
         if (this.stage !== ending.stage) return this.isOfEarlierStageThan(ending);
-        const isSoldAgain = this.stage === "selling" && this.at > ending.at;
+        const isSoldAgain = SkinStep.SALE_STARTS.includes(this.name) && this.at > ending.at;
         return !this.isEnding() && !isSoldAgain;
     }
 
@@ -97,8 +98,8 @@ export class SkinStep {
         return new SkinStep(name, this.at);
     }
 
-    private startsSaleAgain(): boolean {
-        return SkinStep.SALE_RESTARTS.includes(this.name);
+    private returnsToAnEarlierStep(): boolean {
+        return SkinStep.SALE_RETURNS.includes(this.name);
     }
 
     private stageOrder(): number {

@@ -35,6 +35,13 @@ describe("SkinStep", () => {
             ["a purchase after the auction was called lost", stepOf("lost"), stepOf("awaiting_offer"), false],
             ["another ending of the same stage", stepOf("listing_cancelled"), stepOf("credited"), false],
             ["a new listing after a cancelled one", stepOf("listing_cancelled"), stepOf("listed", LATER), false],
+            ["a new buyer after a cancelled sale", stepOf("listing_cancelled"), stepOf("buyer_found", LATER), false],
+            [
+                "the sale's offer cancelled after it",
+                stepOf("listing_cancelled"),
+                stepOf("sale_offer_cancelled", LATER),
+                true,
+            ],
             ["the old listing after it was cancelled", stepOf("listing_cancelled"), stepOf("listed"), true],
         ])("Should judge %s", (_name, ending, step, expected) => {
             const isLate = step.isLateAfter(ending);

@@ -2,6 +2,7 @@ import { ACTIVITY_LOG_EVENTS } from "@/contexts/activity/application/activity.lo
 import { ACTIVITY_LOG } from "@/contexts/activity/external/di/activity.identifiers";
 import { CASE_NAME, MARKET_NAME, SELLER_STEAM_ID } from "@/contexts/delivery/domain/__builders__/delivery.builder";
 import { BUYER_STEAM_ID, BUYER_TRADE_URL } from "@/contexts/delivery/domain/__builders__/sale.builder";
+import { steamSocketClosed } from "@/contexts/delivery/external/steam/network/__mocks__/steam-errors.mock";
 import { ActivityPage } from "./__builders__/activity-page.builder";
 import { DAY, HOUR, LiveWorld, MINUTE, OUR_STEAM_ID, SECOND } from "./__builders__/live-world.builder";
 import { caseLot, LOT_ID, LOT_PRICE, skinLot } from "./__builders__/lots.builder";
@@ -14,6 +15,8 @@ const MAX_CENTS = 1_200;
 const NEXT_BID = 1_020;
 const UNTIL_PURCHASE_SHOWS = 6 * MINUTE;
 const UNTIL_OFFER_ACCEPTED = 5 * MINUTE;
+const CANCEL_CALL = /^decline$/;
+const UNTIL_SALE_TIMES_OUT = DAY;
 const TRADE_PROTECTION = 7 * DAY + HOUR;
 
 let world: LiveWorld;
@@ -135,6 +138,20 @@ describe("Live activity", () => {
         expect(told).toEqual(["listed", "buyer_found", "sale_offer_sent", "held", "sale_accepted", "credited"]);
         expect(state.finished).toMatchObject([{ result: "credited", priceCents: LISTING_PRICE }]);
         expect(state.entries.map(({ kind }) => kind)).not.toContain("credited");
+    });
+
+    it("Should keep a sale finished when Steam cancels its offer only later", async () => {
+        ownItem(world);
+        await sellItem(world);
+        await world.pass(SALE_TIME);
+        world.steam.failures.failNext(CANCEL_CALL, steamSocketClosed());
+        await world.pass(UNTIL_SALE_TIMES_OUT, MINUTE);
+
+        const page = await ActivityPage.open(world);
+
+        expect(page.state.entries.at(-1)).toMatchObject({ kind: "sale_offer_cancelled" });
+        expect(page.state.skins).toEqual([]);
+        expect(page.state.finished).toMatchObject([{ result: "listing_cancelled" }]);
     });
 
     it("Should tell when the bot loses the marketplace and finds it again", async () => {
