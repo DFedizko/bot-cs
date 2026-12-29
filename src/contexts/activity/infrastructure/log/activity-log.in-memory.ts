@@ -87,8 +87,13 @@ export class ActivityLogInMemory implements ActivityLog {
 
     private isNews({ key, entry }: ActivityFact): boolean {
         if (this.historyKeys.has(key) || !this.isTrade(entry)) return false;
-        if (this.liveKeys.has(key)) return entry.profitCents !== null;
+        if (this.liveKeys.has(key)) return entry.profitCents !== null || this.isUnnamedEnding(entry);
         return isEnding(entry.kind) || !this.endedTrades.has(this.aliases.resolve(entry.itemId));
+    }
+
+    private isUnnamedEnding({ accountId, itemId, kind }: TradeEntry): boolean {
+        const known = this.stateOf(accountId).finished.find((skin) => skin.itemId === this.aliases.resolve(itemId));
+        return known?.itemName === null && known.result === kind;
     }
 
     private isTrade(entry: ActivityEntry): entry is TradeEntry {
