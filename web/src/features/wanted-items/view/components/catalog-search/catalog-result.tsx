@@ -39,17 +39,28 @@ export function CatalogResult({ item, slot, total, query, onChoose, onActivate }
             </RarityTile>
             <span className="flex min-w-0 flex-1 flex-col gap-1">
                 <HighlightedName name={item.name} query={query} />
-                <span className={cn("flex min-w-0 items-center gap-2 text-xs", item.wear && "max-sm:w-3/5")}>
+                <span
+                    className={cn(
+                        "flex min-w-0 items-center gap-2 text-xs",
+                        item.wear && !item.phase && "max-sm:w-3/5",
+                    )}
+                >
                     <span className={cn("flex min-w-0 items-center gap-2", item.added && "max-sm:hidden")}>
                         <span className={cn("truncate", item.tone ? RARITY_COLORS[item.tone].text : "text-muted")}>
                             {item.caption}
                         </span>
-                        <WantedItemTags stattrak={item.stattrak} souvenir={item.souvenir} />
+                        <WantedItemTags stattrak={item.stattrak} souvenir={item.souvenir} phase={item.phase} />
                     </span>
                     {item.added && <AddedMark mark={item.added} />}
                 </span>
             </span>
-            {item.wear && <WearPill className="max-sm:absolute max-sm:right-2 max-sm:bottom-2">{item.wear}</WearPill>}
+            {item.wear && (
+                <WearPill
+                    className={cn("max-sm:absolute max-sm:right-2 max-sm:bottom-2", item.phase && "max-sm:hidden")}
+                >
+                    {item.wear}
+                </WearPill>
+            )}
         </CommandItem>
     );
 }

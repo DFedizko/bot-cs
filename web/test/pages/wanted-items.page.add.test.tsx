@@ -10,7 +10,7 @@ import { openAddDialog } from "./__builders__/open-add-dialog";
 import { renderWantedItems } from "./__builders__/render-wanted-items";
 
 const VANILLA_KARAMBIT = "★ Karambit";
-const WANTED_DOPPLER = "★ Karambit | Doppler (Factory New)";
+const WANTED_DOPPLER = "★ Karambit | Doppler (Factory New) - Ruby";
 const FADE_FT = "AWP | Fade (Field-Tested)";
 const ADD_BUTTON = { name: "Add wanted item" };
 const MINUS_SIX = { type: "percentage", value: -6 };
@@ -91,7 +91,7 @@ describe("WantedItemsPage add", () => {
         const user = userEvent.setup();
         await renderWantedItems();
         mswServer.use(findAddedItemsPendingMock());
-        const dialog = await openAddDialog(user, "doppler factory", WANTED_DOPPLER);
+        const dialog = await openAddDialog(user, "doppler factory ruby", WANTED_DOPPLER);
 
         await submit(user, dialog);
 

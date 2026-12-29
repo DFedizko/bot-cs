@@ -5,5 +5,5 @@ import { toMockMarketName } from "./to-mock-market-name";
 
 export const toMockSkinItem = (skin: MockSkin): MockCatalogItem => {
     const marketHashName = toMockMarketName(skin);
-    return { ...skin, type: MOCK_SKIN_TYPE, marketHashName, name: marketHashName };
+    return { ...skin, type: MOCK_SKIN_TYPE, marketHashName, name: marketHashName, phase: skin.phase ?? null };
 };

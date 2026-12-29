@@ -10,9 +10,9 @@ import { findItems, itemNames, renderWantedItems } from "./__builders__/render-w
 
 const NEWEST_ITEM = "AWP | Asiimov (Factory New)";
 const PAUSED_ITEM = "AK-47 | Redline (Factory New)";
-const OTHER_ITEM = "★ Karambit | Doppler (Factory New)";
+const OTHER_ITEM = "★ Karambit | Doppler (Factory New) - Ruby";
 const UNKNOWN_ITEM = "Name Tag";
-const FIRST_BY_NAME = "★ Karambit | Doppler (Battle-Scarred)";
+const FIRST_BY_NAME = "★ Karambit | Doppler (Factory New)";
 const PAGE_SIZE = 24;
 const WANTED_COUNT = 47;
 const SIZED_IMAGE = /\/256fx256f$/;

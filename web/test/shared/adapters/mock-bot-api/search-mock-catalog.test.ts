@@ -17,10 +17,14 @@ const namesFor = (text: string, page?: string, pageSize?: string) =>
 
 describe("searchMockCatalog", () => {
     it("Should find the items holding every word, ignoring case and bars", () => {
-        expect(namesFor("KARAMBIT doppler factory")).toEqual([
-            DOPPLER_FN,
-            "★ StatTrak™ Karambit | Doppler (Factory New)",
+        expect(namesFor("KARAMBIT ruby factory")).toEqual([
+            `${DOPPLER_FN} - Ruby`,
+            "★ StatTrak™ Karambit | Doppler (Factory New) - Ruby",
         ]);
+    });
+
+    it("Should leave out the plain name of a Doppler, as the bot does", () => {
+        expect(namesFor("karambit doppler")).not.toContain(DOPPLER_FN);
     });
 
     it("Should list the names that start with the text first", () => {

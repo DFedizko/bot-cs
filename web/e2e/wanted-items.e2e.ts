@@ -8,7 +8,7 @@ const ACCOUNT_ID = "9000003";
 const WANTED_ITEMS_PATH = `/accounts/${ACCOUNT_ID}/wanted-items`;
 const ITEM = "AWP | Asiimov (Factory New)";
 const VANILLA_KARAMBIT = "★ Karambit";
-const WANTED_DOPPLER = "★ Karambit | Doppler (Factory New)";
+const WANTED_DOPPLER = "★ Karambit | Doppler (Factory New) - Ruby";
 const ADD = { name: "Add wanted item" };
 const FILTER = { name: "Filter my items" };
 const SAVE = { name: "Save changes" };
@@ -63,7 +63,7 @@ test("Should show which results are already added and edit one of them", async (
     await dialog.getByRole("button", SAVE).click();
 
     await expect(dialog).toBeHidden();
-    await searchCatalog(page, "karambit doppler factory");
+    await searchCatalog(page, "karambit doppler factory ruby");
     await expect(results.getByRole("option", { name: `${WANTED_DOPPLER}, added, max −5%` })).toBeVisible();
 });
 

@@ -8,6 +8,7 @@ export type MockSkin = {
     wear: MockCatalogItem["wear"];
     stattrak: boolean;
     souvenir: boolean;
+    phase?: MockCatalogItem["phase"];
 };
 
 export const MOCK_SKIN_TYPE = "Skin";

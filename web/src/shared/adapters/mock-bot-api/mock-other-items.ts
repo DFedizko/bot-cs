@@ -3,7 +3,7 @@ import type { MockCatalogItem } from "./mock-catalog-item";
 type OtherItem = Pick<MockCatalogItem, "type" | "name" | "rarity" | "imageUrl">;
 
 const STEAM_IMAGES = "https://community.akamai.steamstatic.com/economy/image/";
-const WITHOUT_SKIN_DETAILS = { weapon: null, skin: null, wear: null, stattrak: null, souvenir: null };
+const WITHOUT_SKIN_DETAILS = { weapon: null, skin: null, wear: null, stattrak: null, souvenir: null, phase: null };
 
 const OTHER_ITEMS: ReadonlyArray<OtherItem> = [
     {

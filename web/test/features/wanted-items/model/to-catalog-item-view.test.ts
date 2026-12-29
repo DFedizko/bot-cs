@@ -1,5 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import { toCatalogItemView } from "@/features/wanted-items/model/to-catalog-item-view";
+import { dopplerItemBuilder } from "../__builders__/doppler-item.builder";
 import { catalogItemBuilder, stickerItemBuilder } from "../__builders__/catalog-item.builder";
 
 describe("toCatalogItemView", () => {
@@ -7,6 +8,14 @@ describe("toCatalogItemView", () => {
         const item = catalogItemBuilder({ marketHashName: "StatTrak™ AWP | Asiimov (Field-Tested)", stattrak: true });
 
         expect(toCatalogItemView(item)).toMatchObject({ title: "StatTrak™ AWP | Asiimov", tone: "covert" });
+    });
+
+    it("Should name a Doppler without its wear and phase, and give its phase", () => {
+        expect(toCatalogItemView(dopplerItemBuilder("Black Pearl", "Factory New"))).toMatchObject({
+            title: "★ Karambit | Doppler",
+            wear: "Factory New",
+            phase: "Black Pearl",
+        });
     });
 
     it("Should name a vanilla knife by itself", () => {

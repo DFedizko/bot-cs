@@ -1,5 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import { describeAddFailures } from "@/features/wanted-items/model/describe-add-failures";
+import { dopplerItemBuilder } from "../__builders__/doppler-item.builder";
 import { asiimovIn, asiimovWearsBuilder } from "../__builders__/asiimov-wears.builder";
 
 const WEARS = asiimovWearsBuilder("Factory New", "Field-Tested", "Well-Worn");
@@ -42,6 +43,21 @@ describe("describeAddFailures", () => {
 
     it("Should leave the picked item alone to its own messages", () => {
         expect(describeAddFailures([{ name: FT, outcome: "failed" }], WEARS, FT)).toBeNull();
+    });
+
+    it("Should name a phase it couldn't add with its wear", () => {
+        const [ruby, sapphire] = [
+            dopplerItemBuilder("Ruby", "Factory New"),
+            dopplerItemBuilder("Sapphire", "Minimal Wear"),
+        ];
+        const added = [
+            { name: ruby.marketHashName, outcome: "added" as const },
+            { name: sapphire.marketHashName, outcome: "already-wanted" as const },
+        ];
+
+        expect(describeAddFailures(added, [ruby, sapphire], ruby.marketHashName)).toBe(
+            "Added 1 of 2. Sapphire, Minimal Wear: already in your wanted list.",
+        );
     });
 
     it("Should name the one other wear it couldn't add", () => {

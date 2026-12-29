@@ -1,3 +1,5 @@
+import { lacksDopplerPhase } from "@/shared/model/doppler-phase/lacks-doppler-phase";
+import { readDopplerPhase } from "@/shared/model/doppler-phase/read-doppler-phase";
 import { toRarityTone } from "@/shared/model/rarity/to-rarity-tone";
 import { describeItemCaption } from "./describe-item-caption";
 import { describeMax } from "./describe-max";
@@ -20,7 +22,13 @@ const toNames = (name: string, kind: string, { skin }: WantedItemCatalog) =>
     skin ? { title: skin, shortName: `${kind} | ${skin}` } : { title: name, shortName: name };
 
 export function toWantedItemView({ name, maxFor, enabled, catalog }: WantedItem): WantedItemView {
-    const shared = { name, enabled, max: describeMax(maxFor) };
+    const shared = {
+        name,
+        enabled,
+        max: describeMax(maxFor),
+        phase: readDopplerPhase(name),
+        lacksPhase: lacksDopplerPhase(name),
+    };
     if (!catalog) return { ...shared, ...UNKNOWN_ITEM, title: name, shortName: name };
     const kind = toItemKind({ name, type: catalog.type, weapon: catalog.weapon });
     return {

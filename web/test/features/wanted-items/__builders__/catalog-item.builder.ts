@@ -11,6 +11,7 @@ const BASE_ITEM: CatalogItem = {
     wear: "Field-Tested",
     stattrak: false,
     souvenir: false,
+    phase: null,
 };
 
 const STICKER: CatalogItem = {
@@ -24,6 +25,7 @@ const STICKER: CatalogItem = {
     wear: null,
     stattrak: null,
     souvenir: null,
+    phase: null,
 };
 
 export const catalogItemBuilder = (overrides: Partial<CatalogItem> = {}): CatalogItem => ({

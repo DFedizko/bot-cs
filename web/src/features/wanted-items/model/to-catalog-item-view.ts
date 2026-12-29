@@ -6,13 +6,13 @@ import { toAddedMark } from "./to-added-mark";
 import { toItemKind } from "./to-item-kind";
 import type { WantedItem } from "./wanted-item";
 
-const WEAR_SUFFIX = /\s\([^()]*\)$/;
+const WEAR_AND_PHASE = /\s\([^()]*\)(?: - .+)?$/;
 
 export const toCatalogItemView = (item: CatalogItem, wanted?: WantedItem): CatalogItemView => {
     const kind = toItemKind({ name: item.marketHashName, type: item.type, weapon: item.weapon });
     return {
         name: item.marketHashName,
-        title: item.wear ? item.marketHashName.replace(WEAR_SUFFIX, "") : item.marketHashName,
+        title: item.wear ? item.marketHashName.replace(WEAR_AND_PHASE, "") : item.marketHashName,
         kind,
         caption: describeItemCaption(item.rarity, kind),
         rarity: item.rarity,
@@ -21,6 +21,7 @@ export const toCatalogItemView = (item: CatalogItem, wanted?: WantedItem): Catal
         wear: item.wear,
         stattrak: item.stattrak ?? false,
         souvenir: item.souvenir ?? false,
+        phase: item.phase,
         added: wanted ? toAddedMark(wanted) : null,
     };
 };

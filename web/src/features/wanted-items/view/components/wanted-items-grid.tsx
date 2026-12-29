@@ -2,6 +2,7 @@ import { WearPill } from "@/shared/ui/components/wear-pill";
 import type { WantedItemView } from "../../model/wanted-item-view";
 import { ITEM_IMAGE_SIZE } from "./item-image-size";
 import { ItemActionsMenu } from "./item-actions-menu";
+import { MissingPhaseNote } from "./missing-phase-note";
 import { PausedMark } from "./paused-mark";
 import {
     WantedItemCard,
@@ -38,7 +39,7 @@ export function WantedItemsGrid({ items, onToggle, onEdit, onRemove }: WantedIte
                         <WantedItemCardMedia tone={item.enabled ? item.tone : null}>
                             <WantedItemCardImage src={item.imageUrl} size={ITEM_IMAGE_SIZE} />
                             <WantedItemCardTags>
-                                <WantedItemTags stattrak={item.stattrak} souvenir={item.souvenir} />
+                                <WantedItemTags stattrak={item.stattrak} souvenir={item.souvenir} phase={item.phase} />
                             </WantedItemCardTags>
                             <ItemActionsMenu
                                 itemName={item.name}
@@ -67,6 +68,7 @@ export function WantedItemsGrid({ items, onToggle, onEdit, onRemove }: WantedIte
                             </WantedItemCardRarity>
                             <WantedItemCardTitle title={item.title}>{item.title}</WantedItemCardTitle>
                             <WantedItemCardMeta>{item.wear && <WearPill>{item.wear}</WearPill>}</WantedItemCardMeta>
+                            {item.lacksPhase && <MissingPhaseNote />}
                             <WantedItemCardFooter>
                                 <WantedItemMax max={item.max} />
                                 <WantedItemSwitch name={item.name} enabled={item.enabled} onToggle={onToggle} />

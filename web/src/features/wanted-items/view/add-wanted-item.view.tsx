@@ -16,7 +16,7 @@ import {
 import { WantedItemMaxFields } from "./components/wanted-item-max-fields";
 import { WantedItemTags } from "./components/wanted-item-tags";
 import { StartEnabledField } from "./components/wanted-item-form";
-import { WearPicker } from "./components/wear-picker";
+import { VersionPicker } from "./components/version-picker";
 
 type AddWantedItemFormProps = AddWantedItemViewModel & { maxInput: RefObject<HTMLInputElement | null> };
 
@@ -24,6 +24,7 @@ function AddWantedItemForm({ maxInput, ...viewModel }: AddWantedItemFormProps) {
     const {
         item,
         draft,
+        phases,
         wears,
         checkingWears,
         addLabel,
@@ -33,7 +34,7 @@ function AddWantedItemForm({ maxInput, ...viewModel }: AddWantedItemFormProps) {
         failed,
         pauseFailed,
     } = viewModel;
-    const { failures, addable, pending, changeDraft, pickWears, submit, close } = viewModel;
+    const { failures, addable, pending, changeDraft, pickPhases, pickWears, submit, close } = viewModel;
     if (!item || !draft) return null;
     const handleSubmit = (event: FormEvent) => {
         event.preventDefault();
@@ -55,10 +56,16 @@ function AddWantedItemForm({ maxInput, ...viewModel }: AddWantedItemFormProps) {
                     detail={item.wear}
                 >
                     <span className="flex gap-1 empty:hidden">
-                        <WantedItemTags stattrak={item.stattrak} souvenir={item.souvenir} />
+                        <WantedItemTags stattrak={item.stattrak} souvenir={item.souvenir} phase={item.phase} />
                     </span>
                 </ItemHero>
-                <WearPicker choices={wears} checking={checkingWears} onChange={pickWears} />
+                <VersionPicker
+                    phases={phases}
+                    wears={wears}
+                    checking={checkingWears}
+                    onPhasesChange={pickPhases}
+                    onWearsChange={pickWears}
+                />
                 <WantedItemMaxFields
                     draft={draft}
                     error={maxError}

@@ -1,3 +1,4 @@
+import { lacksDopplerPhase } from "@/shared/model/doppler-phase/lacks-doppler-phase";
 import { holdsMockText } from "./holds-mock-text";
 import { normalizeMockText } from "./normalize-mock-text";
 import type { MockCatalogItem, MockCatalogPage } from "./mock-catalog-item";
@@ -17,7 +18,7 @@ export function searchMockCatalog(catalog: ReadonlyArray<MockCatalogItem>, query
     const pageSize = Number(query.pageSize ?? DEFAULT_PAGE_SIZE);
     const normalized = normalizeMockText(query.q);
     const matching = catalog
-        .filter(({ marketHashName }) => holdsMockText(marketHashName, query.q))
+        .filter(({ marketHashName }) => !lacksDopplerPhase(marketHashName) && holdsMockText(marketHashName, query.q))
         .sort(startsWithFirst(normalized));
     const start = (page - FIRST_PAGE) * pageSize;
     return { items: matching.slice(start, start + pageSize), page, pageSize, total: matching.length };
