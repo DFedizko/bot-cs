@@ -19,6 +19,8 @@ import {
     givenFollowedSale,
 } from "../../application/check-sale-offer/__builders__/followed-sale.builder";
 import { sentOffers } from "../../application/__builders__/delivery-scenario.builder";
+import { DEPOSIT_EXPIRES_AT_SECONDS } from "../../external/http/csgoempire/__mocks__/trade-deposit.mock";
+import { moveClockTo } from "../../__builders__/tracking.builder";
 import { capturedDepositStatus, tradeStatus } from "./__mocks__/trade-status.mock";
 
 const TRADE_STATUS = "trade_status";
@@ -101,6 +103,30 @@ describe("SaleTradeStatusWsController", () => {
         await wsClient.receive(TRADE_STATUS, capturedDepositStatus(DEPOSIT_ID, SENT));
 
         expect(container.get(SALE_OFFER_WATCH).reportedPhaseOf(DEPOSIT_ID)?.phase).toBe(SaleTradePhase.IN_PROGRESS);
+    });
+
+    it("Should learn the deadline from a live update that carries it", async () => {
+        container.get(SALE_OFFER_WATCH).watch(watchedSaleOffer());
+        await stubDispatch();
+        const wsClient = await listenTo();
+        const [update] = capturedDepositStatus(DEPOSIT_ID, SENT);
+        const metadata = { expires_at: DEPOSIT_EXPIRES_AT_SECONDS };
+        moveClockTo(container, DEPOSIT_EXPIRES_AT_SECONDS * 1000);
+
+        await wsClient.receive(TRADE_STATUS, [{ ...update, data: { ...update.data, metadata } }]);
+
+        expect(container.get(SALE_OFFER_WATCH).hasDeadlinePassed(DEPOSIT_ID)).toBe(true);
+    });
+
+    it("Should keep the known deadline when a live update carries none", async () => {
+        container.get(SALE_OFFER_WATCH).watch(watchedSaleOffer());
+        container.get(SALE_OFFER_WATCH).reportDeadline(DEPOSIT_ID, DEPOSIT_EXPIRES_AT_SECONDS * 1000);
+        await stubDispatch();
+        const wsClient = await listenTo();
+
+        await wsClient.receive(TRADE_STATUS, capturedDepositStatus(DEPOSIT_ID, SENT));
+
+        expect(container.get(SALE_OFFER_WATCH).hasDeadlinePassed(DEPOSIT_ID)).toBe(false);
     });
 
     it.each([

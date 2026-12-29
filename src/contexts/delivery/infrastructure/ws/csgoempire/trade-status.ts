@@ -8,7 +8,7 @@ export interface TradeStatusUpdate {
 
 export interface DepositStatusUpdate {
     type: "deposit";
-    data: { id: number; status?: TradeStatus };
+    data: { id: number; status?: TradeStatus; metadata?: { expires_at?: number } };
 }
 
 export type TradeStatusEvent = TradeStatusUpdate[];
