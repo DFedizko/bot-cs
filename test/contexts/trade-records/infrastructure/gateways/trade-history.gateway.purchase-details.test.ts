@@ -24,8 +24,8 @@ const SPECIAL_ITEMS: { title: string; sent: Partial<TradeItem>; details: ItemDet
     {
         title: "every detail as sent",
         sent: {
-            fade_percentage: 97.5,
-            blue_percentage: 62.4,
+            fade_percentage: "97.50000000000000",
+            blue_percentage: "62.40000000000000",
             stickers: [
                 { name: CROWN, slot: 0, stickerId: 4001 },
                 { name: CROWN, slot: 2, stickerId: 4001, offsetX: 0.25, offsetY: -0.5 },
@@ -47,7 +47,7 @@ const SPECIAL_ITEMS: { title: string; sent: Partial<TradeItem>; details: ItemDet
     {
         title: "what is good among bad details",
         sent: {
-            fade_percentage: "97.5",
+            fade_percentage: "97.5%",
             blue_percentage: 62.4,
             stickers: [null, { slot: 1 }, { name: CROWN, slot: 0, stickerId: 4001 }],
             keychains: "a charm",

@@ -15,14 +15,21 @@ export type ReportedItem = {
 };
 
 export class KnownItemDetails {
+    private static readonly DECIMAL_TEXT = /^\d+(\.\d+)?$/;
+
     static from({ marketHashName, ...item }: ReportedItem): ItemDetails {
         return {
-            fadePercentage: KnownItemDetails.numberOrNull(item.fadePercentage),
-            bluePercentage: KnownItemDetails.numberOrNull(item.bluePercentage),
+            fadePercentage: KnownItemDetails.percentageOrNull(item.fadePercentage),
+            bluePercentage: KnownItemDetails.percentageOrNull(item.bluePercentage),
             stickers: item.stickers?.flatMap((sticker) => KnownItemDetails.stickerOf(sticker)) ?? null,
             charms: item.charms?.flatMap((charm) => KnownItemDetails.charmOf(charm)) ?? null,
             phase: PhasedItemName.read(marketHashName).getPhase(),
         };
+    }
+
+    private static percentageOrNull(value: unknown): number | null {
+        const isDecimalText = typeof value === "string" && KnownItemDetails.DECIMAL_TEXT.test(value);
+        return KnownItemDetails.numberOrNull(isDecimalText ? Number(value) : value);
     }
 
     private static numberOrNull(value: unknown): number | null {

@@ -28,8 +28,8 @@ export interface TradeWithdrawalItem {
     price_is_unreliable: boolean;
     suggested_price: DecimalCoins;
     asset_id?: number;
-    blue_percentage?: number | null;
-    fade_percentage?: number | null;
+    blue_percentage?: string | number | null;
+    fade_percentage?: string | number | null;
     preview_id?: string;
     stickers?: TradeWithdrawalSticker[];
     keychains?: TradeWithdrawalKeychain[];

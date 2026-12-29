@@ -8,10 +8,12 @@ import { DopplerPhase } from "@/contexts/shared-kernel/domain/doppler-phase";
 import { karambitDopplerBlackPearl } from "@/contexts/catalog/external/http/bymykel/__mocks__/skins-not-grouped.mock";
 import { ACCOUNT_ID } from "@/contexts/delivery/domain/__builders__/delivery.builder";
 import type { TradeWithdrawalItem } from "@/contexts/delivery/infrastructure/http/csgoempire/types/trade-withdrawal";
-import { ListTradeRecordsQuery } from "@/contexts/trade-records/application/list-trade-records/list-trade-records.query";
+import { TRADE_RECORDS_PATH } from "@/contexts/trade-records/infrastructure/controllers/__builders__/trade-records-api.builder";
 import { TradeRecordStatus } from "@/contexts/trade-records/domain/trade-record/trade-record-status";
 import { TRADE_RECORD_EVENTS_DAO } from "@/contexts/trade-records/external/di/trade-records.identifiers";
-import { QUERY_BUS } from "@/packages/external/di/packages.identifiers";
+import { AUTHENTICATOR } from "@/packages/external/auth/auth.identifiers";
+import { FAKE_SESSION } from "@/packages/external/auth/authenticator.fake-adapter";
+import { HTTP_SERVER } from "@/packages/external/di/packages.identifiers";
 import { DAY, HOUR, LiveWorld, MINUTE, OUR_STEAM_ID } from "./__builders__/live-world.builder";
 import { caseLot, LOT_ID, skinLot } from "./__builders__/lots.builder";
 import { buyNow, sellerSends, statusOf, steamItem } from "./__builders__/receiving.builder";
@@ -22,8 +24,8 @@ type SentDetails = Partial<TradeWithdrawalItem>;
 const NAME_ON_STEAM = karambitDopplerBlackPearl.market_hash_name;
 const DESCRIBED = "trade_record.item_described";
 const SENT_DETAILS: SentDetails = {
-    fade_percentage: 97.5,
-    blue_percentage: 62.4,
+    fade_percentage: "97.50000000000000",
+    blue_percentage: "62.40000000000000",
     stickers: [
         { name: appliedSticker().name, slot: 0, stickerId: 4001 },
         { name: appliedSticker().name, slot: 2, stickerId: 4001, offsetX: 0.25, offsetY: -0.5 },
@@ -48,7 +50,11 @@ const listDoppler = (): Promise<number> => {
     return listItem(world);
 };
 
-const tradesShown = async () => (await world.bot.get(QUERY_BUS).ask(new ListTradeRecordsQuery({}))).items;
+const tradesShown = async (): Promise<unknown> => {
+    jest.spyOn(world.bot.get(AUTHENTICATOR), "authenticate").mockResolvedValue(FAKE_SESSION);
+    const response = await fetch(`http://localhost:${world.bot.get(HTTP_SERVER).port()}${TRADE_RECORDS_PATH}`);
+    return ((await response.json()) as { items: unknown }).items;
+};
 
 const descriptions = async () =>
     (await world.bot.get(TRADE_RECORD_EVENTS_DAO).readAll()).filter(({ eventType }) => eventType === DESCRIBED);

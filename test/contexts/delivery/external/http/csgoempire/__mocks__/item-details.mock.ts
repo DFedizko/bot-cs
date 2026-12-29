@@ -2,7 +2,7 @@ import type { TradeWithdrawalItem } from "@/contexts/delivery/infrastructure/htt
 
 export const FADE_ITEM = {
     market_name: "★ Flip Knife | Fade (Factory New)",
-    fade_percentage: 97.5,
+    fade_percentage: "97.50000000000000",
     blue_percentage: null,
     stickers: [],
     keychains: [],
@@ -11,7 +11,7 @@ export const FADE_ITEM = {
 export const BLUE_ITEM = {
     market_name: "AK-47 | Case Hardened (Field-Tested)",
     fade_percentage: null,
-    blue_percentage: 62.4,
+    blue_percentage: "62.40000000000000",
     stickers: [],
     keychains: [],
 } satisfies Partial<TradeWithdrawalItem>;
@@ -46,7 +46,7 @@ export const DOPPLER_ITEM = {
 
 export const BAD_DETAILS_ITEM = {
     market_name: "AK-47 | Redline (Field-Tested)",
-    fade_percentage: "97.5",
+    fade_percentage: "97.5%",
     blue_percentage: 62.4,
     stickers: [null, "a sticker", { slot: 1 }, { name: "Sticker | Crown (Foil)", slot: "0" }],
     keychains: { name: "Charm | Lil' Ava" },

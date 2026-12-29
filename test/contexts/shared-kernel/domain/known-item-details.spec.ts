@@ -7,7 +7,30 @@ const FADE = 97.5;
 const BLUE = 0.62;
 const STICKER = { name: "Sticker | Crown (Foil)", slot: 2, stickerId: 4001, wear: 0.1, offsetX: 0.25, offsetY: -0.5 };
 const CHARM = { name: "Charm | Lil' Ava", slot: 0, charmId: 12 };
-const NOT_NUMBERS = ["97.5", Number.NaN, Number.POSITIVE_INFINITY, {}, true, null, undefined];
+const PERCENTAGES = [
+    { sent: "97.50000000000000", percentage: 97.5 },
+    { sent: "62.4", percentage: 62.4 },
+    { sent: "100", percentage: 100 },
+    { sent: 97.5, percentage: 97.5 },
+    { sent: "0", percentage: 0 },
+    { sent: "0.00", percentage: 0 },
+    { sent: 0, percentage: 0 },
+];
+const NOT_PERCENTAGES = [
+    "",
+    "  ",
+    "97.5%",
+    "unknown",
+    "Infinity",
+    "NaN",
+    "0x10",
+    Number.NaN,
+    Number.POSITIVE_INFINITY,
+    {},
+    true,
+    null,
+    undefined,
+];
 const NOT_NAMES = [undefined, null, "", "  ", 7, {}];
 
 const reported = (overrides: Partial<ReportedItem> = {}): ReportedItem => ({
@@ -51,7 +74,13 @@ describe("KnownItemDetails", () => {
         });
     });
 
-    it.each(NOT_NUMBERS)("Should drop a percentage of %p and keep the rest", (percentage) => {
+    it.each(PERCENTAGES)("Should read a percentage sent as $sent", ({ sent, percentage }) => {
+        const details = KnownItemDetails.from(reported({ fadePercentage: sent, bluePercentage: sent }));
+
+        expect(details).toMatchObject({ fadePercentage: percentage, bluePercentage: percentage });
+    });
+
+    it.each(NOT_PERCENTAGES)("Should drop a percentage of %p and keep the rest", (percentage) => {
         const details = KnownItemDetails.from(reported({ fadePercentage: percentage, bluePercentage: BLUE }));
 
         expect(details).toMatchObject({ fadePercentage: null, bluePercentage: BLUE });
@@ -65,8 +94,8 @@ describe("KnownItemDetails", () => {
         expect(details).toMatchObject({ stickers: [STICKER], charms: [CHARM] });
     });
 
-    it("Should keep a sticker whose slot is of a strange type, without the slot", () => {
-        const { stickers } = KnownItemDetails.from(reported({ stickers: [{ ...STICKER, slot: "left" }] }));
+    it.each(["left", "2"])("Should keep a sticker whose slot is the text %p, without the slot", (slot) => {
+        const { stickers } = KnownItemDetails.from(reported({ stickers: [{ ...STICKER, slot }] }));
 
         expect(stickers).toEqual([{ ...STICKER, slot: null }]);
     });

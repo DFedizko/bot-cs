@@ -35,8 +35,8 @@ export interface TradeItem {
     suggested_price: number;
     wear?: number | null;
     type?: string;
-    fade_percentage?: number | null;
-    blue_percentage?: number | null;
+    fade_percentage?: string | number | null;
+    blue_percentage?: string | number | null;
     stickers?: TradeItemSticker[];
     keychains?: TradeItemKeychain[];
 }
