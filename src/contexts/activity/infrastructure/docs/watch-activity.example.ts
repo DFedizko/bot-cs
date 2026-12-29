@@ -1,0 +1,22 @@
+export const WATCH_ACTIVITY_EXAMPLE = {
+    accountId: "303119",
+    timeZone: "America/Sao_Paulo",
+};
+
+const AT = 1_740_000_000_000;
+
+export const BID_PLACED_EXAMPLE = {
+    id: "0f8b2c1e-42",
+    name: "bid_placed" as const,
+    data: {
+        kind: "bid_placed" as const,
+        accountId: 303119,
+        at: AT,
+        itemId: "310000001",
+        itemName: "AWP | Asiimov (Field-Tested)",
+        priceCents: 1_010,
+        isCounterBid: true,
+        respondedInMs: 140,
+        endsAt: AT + 60_000,
+    },
+};

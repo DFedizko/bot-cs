@@ -61,18 +61,21 @@ const orderOf = (kind: ActivityKind): number => STAGE_KINDS[stageOf(kind)].index
 export const findSkin = ({ skins }: ActivityState, itemId: string): SkinInProgress | undefined =>
     skins.find((skin) => skin.itemId === itemId);
 
-const isLate = (state: ActivityState, { itemId, kind }: SkinEntry): boolean => {
+const isLate = (state: ActivityState, { itemId, kind, at }: SkinEntry): boolean => {
     const skin = findSkin(state, itemId);
     if (skin) return rankOf(kind) < STAGES.indexOf(skin.stage);
     const finished = state.finished.find((known) => known.itemId === itemId);
     if (!finished) return false;
     const [rank, finishedRank] = [rankOf(kind), rankOf(finished.result)];
-    return rank < finishedRank || (rank === finishedRank && !isEnding(kind));
+    if (rank !== finishedRank) return rank < finishedRank;
+    return !isEnding(kind) && !(stageOf(kind) === "selling" && at > finished.endedAt);
 };
 
 const isNextStep = (skin: SkinInProgress, { kind, at }: SkinEntry): boolean => {
     if (rankOf(kind) !== STAGES.indexOf(skin.stage)) return true;
-    return skin.stage === "bidding" ? at >= skin.stepAt : orderOf(kind) >= orderOf(skin.step);
+    const isFurther = orderOf(kind) >= orderOf(skin.step);
+    if (skin.stage === "bidding") return at >= skin.stepAt;
+    return isFurther || (skin.stage === "selling" && at > skin.stepAt);
 };
 
 const skinFor = (state: ActivityState, entry: SkinEntry): SkinInProgress => {

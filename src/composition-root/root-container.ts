@@ -1,5 +1,6 @@
 import { Container } from "inversify";
 import { PackagesModule } from "@/packages/external/di/packages.module";
+import { ActivityModule } from "@/contexts/activity/external/di/activity.module";
 import { TradingSharedModule } from "@/contexts/trading/shared/external/di/trading-shared.module";
 import { BiddingModule } from "@/contexts/trading/bidding/external/di/bidding.module";
 import { DeliveryModule } from "@/contexts/delivery/external/di/delivery.module";
@@ -28,6 +29,7 @@ export class RootContainer extends Container {
             new DepositModule(),
             new CatalogModule(),
             new TradeRecordsModule(),
+            new ActivityModule(),
             ...ENVIRONMENT_MODULES[env.NODE_ENV](),
         );
     }

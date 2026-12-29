@@ -3,6 +3,7 @@ import type { ActivityState, SkinInProgress } from "./activity-state";
 
 const MINUTE_MS = 60_000;
 const MINUTES_KEPT = 60;
+const UNTOLD_END_MS = 10 * MINUTE_MS;
 
 export const countChecked = (state: ActivityState, at: number, count: number): ActivityState => {
     const minute = Math.floor(at / MINUTE_MS);
@@ -14,8 +15,11 @@ export const countChecked = (state: ActivityState, at: number, count: number): A
     return { ...state, checked };
 };
 
-const isForgotten = ({ step, endsAt, firstSeenAt }: SkinInProgress, now: number): boolean =>
-    step === "approved" && endsAt === null && now - firstSeenAt > MINUTE_MS;
+const isForgotten = ({ stage, step, endsAt, firstSeenAt }: SkinInProgress, now: number): boolean => {
+    if (stage !== "bidding") return false;
+    if (endsAt !== null) return now - endsAt > UNTOLD_END_MS;
+    return step === "approved" && now - firstSeenAt > MINUTE_MS;
+};
 
 export const applySeen = (state: ActivityState, { at, count }: SeenEntry): ActivityState => ({
     ...countChecked(state, at, count),

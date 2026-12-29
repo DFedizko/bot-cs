@@ -135,6 +135,30 @@ describe("applyEntry", () => {
         expect(credited.outcomes).toMatchObject([{ result: "sold" }]);
     });
 
+    it("Should follow a listing that goes back on sale after a buyer gave up", () => {
+        const back = after(
+            trade("listed"),
+            trade("buyer_found"),
+            trade("sale_offer_cancelled"),
+            trade("listed", { at: LATER }),
+        );
+        const again = applyEntry(back, trade("buyer_found", { at: LATER + 1 }));
+
+        expect([back.skins[0]?.step, again.skins[0]?.step]).toEqual(["listed", "buyer_found"]);
+    });
+
+    it("Should open the card of a cancelled listing again when it is listed later", () => {
+        const state = after(trade("listing_cancelled"), trade("listed", { at: LATER }));
+
+        expect(state).toMatchObject({ skins: [{ step: "listed" }], finished: [] });
+    });
+
+    it("Should drop an auction whose end was never told", () => {
+        const state = after(decided(), seen(1, ENDS_AT + 11 * MINUTE));
+
+        expect(state.skins).toEqual([]);
+    });
+
     it("Should count an item once, whatever tells that it was won", () => {
         const state = after(decided(), ended("won"), trade("awaiting_offer"), trade("received"));
 
