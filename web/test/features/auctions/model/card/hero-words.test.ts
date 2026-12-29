@@ -55,6 +55,14 @@ describe("toFacts", () => {
         expect(words).toEqual(["Not given", "0 0 ours", "Not yet", "Not given"]);
     });
 
+    it("Should call a price the same when the difference is too small to show", () => {
+        const [recommended] = toFacts(
+            foldActivity([{ ...matched, priceCents: 122_310, recommendedPriceCents: 122_350 }]).skins[0],
+        );
+
+        expect(recommended.note).toBe("same as the price");
+    });
+
     it("Should say when the seller has delivered nothing yet", () => {
         const words = wordsOf({ ...matched, seller: { deliveryRate: null, deliveryMinutes: null } });
 

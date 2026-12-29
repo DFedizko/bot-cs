@@ -1,18 +1,20 @@
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import type { UIEvent } from "react";
-import type { LoggedEntry } from "../../../model/activity/activity-entry";
-
-type Lines = ReadonlyArray<LoggedEntry>;
 
 const NEAR_END_PX = 24;
 
 const isAtEnd = ({ scrollHeight, scrollTop, clientHeight }: HTMLElement) =>
     scrollHeight - scrollTop - clientHeight <= NEAR_END_PX;
 
-export function useLatestLines(lines: Lines, isOpen: boolean) {
+export function useLatestLines<TLine>(lines: ReadonlyArray<TLine>, isOpen: boolean) {
     const listRef = useRef<HTMLDivElement>(null);
-    const [held, setHeld] = useState<Lines | null>(null);
+    const [held, setHeld] = useState<ReadonlyArray<TLine> | null>(null);
+    const [wasOpen, setWasOpen] = useState(isOpen);
     const isFollowing = held === null;
+    if (wasOpen !== isOpen) {
+        setWasOpen(isOpen);
+        setHeld(null);
+    }
 
     useLayoutEffect(() => {
         const list = listRef.current;

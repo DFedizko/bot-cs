@@ -3,7 +3,10 @@ import type { AuctionAction } from "../auction-action";
 import type { Moment } from "./moment";
 
 export type StreamLink =
-    { status: "connecting" } | { status: "open" } | { status: "lost"; since: number; attempt: number };
+    | { status: "connecting" }
+    | { status: "returning"; since: number }
+    | { status: "open" }
+    | { status: "lost"; since: number; attempt: number };
 
 export type PlayingMotion = { entryId: string; itemId: string; action: AuctionAction; endsAt: number };
 

@@ -3,11 +3,11 @@ import { cn } from "@/shared/lib/cn";
 import type { Ticker } from "@/shared/lib/time/ticker";
 import { formatClockTime } from "../../../model/card/format-clock-time";
 import { formatDuration } from "../../../model/card/format-duration";
+import { isEndingSoon } from "../../../model/card/is-ending-soon";
 import type { CardTime } from "../../../model/card/to-card-time";
 
 type CardTimeProps = { time: CardTime; clock: Ticker; isStale: boolean; isLarge?: boolean };
 
-const SOON_MS = 10_000;
 const NO_FIGURE = "–";
 const ENDING = "ending";
 const ESTIMATED = "estimated";
@@ -18,9 +18,6 @@ const readFigure = (time: CardTime, now: number) => {
     return time.kind === "moment" ? formatClockTime(time.at) : NO_FIGURE;
 };
 
-const isEnding = (time: CardTime, now: number) =>
-    time.kind === "countdown" && time.isAuction && time.to - now <= SOON_MS;
-
 const describe = (time: CardTime, isLarge: boolean) =>
     isLarge && time.kind === "countdown" && time.isAuction
         ? `${time.label} of ${formatDuration(time.to - time.from)}`
@@ -28,8 +25,9 @@ const describe = (time: CardTime, isLarge: boolean) =>
 
 export function CardTimeFigure({ time, clock, isStale, isLarge = false }: CardTimeProps) {
     const figure = useTicking(clock, (now) => readFigure(time, now));
-    const isSoon = useTicking(clock, (now) => isEnding(time, now)) && !isStale;
-    const isMuted = isStale || time.kind === "moment" || time.kind === "unknown";
+    const isSoon = useTicking(clock, (now) => isEndingSoon(time, now)) && !isStale;
+    const isRunning = time.kind === "countdown" || time.kind === "elapsed";
+    const isMuted = isStale || !isRunning;
     const note = isSoon ? ENDING : describe(time, isLarge);
     return (
         <p
@@ -44,7 +42,7 @@ export function CardTimeFigure({ time, clock, isStale, isLarge = false }: CardTi
             >
                 {figure}
             </b>
-            <span className={isLarge ? "text-helper" : "text-note"}>{isStale ? ESTIMATED : note}</span>
+            <span className={isLarge ? "text-helper" : "text-note"}>{isStale && isRunning ? ESTIMATED : note}</span>
         </p>
     );
 }

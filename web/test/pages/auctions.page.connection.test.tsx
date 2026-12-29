@@ -45,10 +45,25 @@ describe("AuctionsPage connection", () => {
         act(() => visibility.show(false));
         advance(HOUR);
         act(() => visibility.show(true));
-        expect(screen.queryByRole("article", { name: VULCAN })).toBeNull();
+        const whileReturning = screen.getByText("Reconnecting, last seen 1 h ago");
+        expect(whileReturning).toBeVisible();
+        expect(cardNames()).toEqual([VULCAN]);
+        expect(screen.queryByText(/connection to the marketplace/)).toBeNull();
         act(() => latestSource().cut());
 
         expect(screen.getByRole("heading", { name: "Last known, 1 h ago" })).toBeVisible();
+    });
+
+    it("Should keep saying what isn't known, and exact times, on the last known cards", async () => {
+        const { present, tell, latestSource } = await renderAuctions();
+        present();
+        tell({ ...matched, endsAt: null }, auctionEndedEntry("won", { itemId: "700000002", itemName: "Won | Sample" }));
+
+        act(() => latestSource().cut());
+
+        expect(cardOf(VULCAN).getByText("end not given")).toBeVisible();
+        expect(cardOf("Won | Sample").getByText("ended at")).toBeVisible();
+        expect(screen.queryByText("estimated")).toBeNull();
     });
 
     it("Should say the bot lost the marketplace, in other words", async () => {

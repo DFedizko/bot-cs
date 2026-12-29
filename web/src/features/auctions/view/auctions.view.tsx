@@ -26,7 +26,7 @@ export function AuctionsView({ news, newsCount, renderTopbar, ...live }: Auction
     };
     return (
         <>
-            {renderTopbar(<ActivitySummary status={status} auctions={auctions} />)}
+            {renderTopbar(<ActivitySummary status={status} auctions={auctions} clock={clock} />)}
             <p role="status" className="sr-only">
                 {news && <span key={newsCount}>{news}</span>}
             </p>
@@ -41,7 +41,7 @@ export function AuctionsView({ news, newsCount, renderTopbar, ...live }: Auction
                         isOpen && "max-xl:hidden",
                     )}
                 >
-                    <div className="flex min-h-full flex-col gap-3">
+                    <div className={cn("flex min-h-full flex-col gap-3", status.kind === "returning" && "opacity-60")}>
                         <Stage {...live} />
                     </div>
                 </div>
@@ -53,7 +53,7 @@ export function AuctionsView({ news, newsCount, renderTopbar, ...live }: Auction
                                 cards={auctions.slice(0, 1)}
                                 playingId={playingId}
                                 clock={clock}
-                                isStale={status.kind === "lost"}
+                                isStale={status.kind !== "live"}
                             />
                             <Button variant="secondary" autoFocus onClick={close}>
                                 Close terminal

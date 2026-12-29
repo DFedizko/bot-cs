@@ -1,4 +1,5 @@
 import { ArrowDown } from "lucide-react";
+import { useLatestLines } from "@/shared/hooks/useLatestLines";
 import { cn } from "@/shared/lib/cn";
 import type { Ticker } from "@/shared/lib/time/ticker";
 import { Button } from "@/shared/ui/components/button";
@@ -7,7 +8,6 @@ import type { PageStatus } from "../../../model/live/to-page-status";
 import { readTerminalStatus } from "./read-terminal-status";
 import { TerminalRate } from "./terminal-rate";
 import { TerminalRow } from "./terminal-row";
-import { useLatestLines } from "./useLatestLines";
 
 type TerminalProps = {
     lines: ReadonlyArray<LoggedEntry>;

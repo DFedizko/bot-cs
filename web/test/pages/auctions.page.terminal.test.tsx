@@ -75,6 +75,31 @@ describe("AuctionsPage terminal", () => {
         expect(log.scrollTop).toBe(2_000);
     });
 
+    it("Should follow the latest line again when it is closed and opened", async () => {
+        const user = userEvent.setup();
+        const { present, tell } = await renderAuctions();
+        present();
+        tell(...seeItems(50));
+        await user.click(screen.getByRole("button", { name: "Open terminal" }));
+        scrollUp(screen.getByRole("log"));
+        await user.click(screen.getByRole("button", { name: "Close terminal" }));
+        tell(...seeItems(5, 50));
+
+        await user.click(screen.getByRole("button", { name: "Open terminal" }));
+
+        expect(readTexts()).toHaveLength(55);
+        expect(screen.queryByRole("button", LATEST)).toBeNull();
+    });
+
+    it("Should say there are more lines a minute than it keeps", async () => {
+        const { present, tell } = await renderAuctions();
+        present();
+
+        tell(...seeItems(LINES_LIMIT + 300));
+
+        expect(screen.getByText(`${LINES_LIMIT}+ lines a minute`)).toBeVisible();
+    });
+
     it("Should open in its own view with the first auction on top, and close with Escape", async () => {
         const user = userEvent.setup();
         const { present, tell } = await renderAuctions();

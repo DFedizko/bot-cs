@@ -49,7 +49,7 @@ export const WonCard = memo(function WonCardContent({ skin, isPlaying }: WonCard
             aria-label={name.fullName}
             className="flex flex-1 shrink-0 flex-col overflow-hidden rounded-lg border border-accent bg-surface-2"
         >
-            <div className="flex flex-1 flex-col @xl:flex-row">
+            <div className="flex flex-1 flex-col overflow-hidden @xl:flex-row">
                 <div className="relative grid min-h-56 flex-1 place-items-center">
                     <svg
                         aria-hidden

@@ -40,7 +40,7 @@ const takeMessage = (step: Step, message: ActivityMessage, now: number): Step =>
 };
 
 const openWithState = (page: LivePage, messages: ReadonlyArray<ActivityMessage>): LivePage["link"] =>
-    page.link.status === "connecting" && messages.some(({ name }) => name === "state") ? { status: "open" } : page.link;
+    messages.some(({ name }) => name === "state") ? { status: "open" } : page.link;
 
 const waitForTurn = (moments: ReadonlyArray<Moment>, playing: PlayingMotion | null) =>
     moments.some(({ passedBid }) => passedBid && passedBid.entryId === playing?.entryId)

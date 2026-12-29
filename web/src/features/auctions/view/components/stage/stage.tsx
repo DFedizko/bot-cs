@@ -18,7 +18,7 @@ const AWAITING_MARKETPLACE = "The bot is opening its connection to the marketpla
 
 export function Stage({ status, activity, auctions, trades, playingId, watchedCount, clock }: StageProps) {
     const known = [...auctions, ...trades];
-    const isLive = status.kind === "live";
+    const isLive = status.kind === "live" || status.kind === "returning";
     return (
         <>
             {status.kind === "lost" && <LostPanel status={status} />}

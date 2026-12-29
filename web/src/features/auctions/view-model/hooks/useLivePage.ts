@@ -50,8 +50,8 @@ export function useLivePage(accountId: string) {
     }, [accountId, clock, isVisible, pageClock, stream, visit]);
 
     useEffect(() => {
-        if (!isVisible) dispatch({ type: "hidden" });
-    }, [isVisible]);
+        if (!isVisible) dispatch({ type: "hidden", since: clock.heardAt() });
+    }, [clock, isVisible]);
 
     useEffect(() => {
         if (!isOpen) return;

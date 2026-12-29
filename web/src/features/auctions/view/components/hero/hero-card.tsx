@@ -2,6 +2,7 @@ import { memo } from "react";
 import { cn } from "@/shared/lib/cn";
 import type { Ticker } from "@/shared/lib/time/ticker";
 import type { SkinInProgress } from "../../../model/activity/skin-in-progress";
+import type { AuctionAction } from "../../../model/auction-action";
 import { toCardState } from "../../../model/card/to-card-state";
 import { toCardTime } from "../../../model/card/to-card-time";
 import { toSkinName } from "../../../model/card/to-skin-name";
@@ -20,8 +21,11 @@ import { MomentBand } from "./moment-band";
 
 type HeroCardProps = { skin: SkinInProgress; moment: Moment | null; playingId: string | null; clock: Ticker };
 
+const BID_ACTIONS: ReadonlyArray<AuctionAction> = ["bid_placed", "outbid", "counter_bid"];
+
 export const HeroCard = memo(function HeroCardContent({ skin, moment, playingId, clock }: HeroCardProps) {
     const { details } = skin;
+    const isPlaying = moment !== null && playingId !== null;
     const name = toSkinName(skin.itemName);
     const state = toCardState(skin, { moment, isStale: false });
     const time = toCardTime(skin);
@@ -56,7 +60,7 @@ export const HeroCard = memo(function HeroCardContent({ skin, moment, playingId,
                         <StateMark state={state} isPill />
                     </header>
                     <HeroFigures skin={skin} time={time} clock={clock} />
-                    <BidLadder skin={skin} isFresh={moment !== null} />
+                    <BidLadder skin={skin} isFresh={isPlaying && BID_ACTIONS.includes(moment.action)} />
                 </div>
             </div>
             {moment && <MomentBand moment={moment} playingId={playingId} />}

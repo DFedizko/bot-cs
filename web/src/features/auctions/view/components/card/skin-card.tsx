@@ -81,7 +81,7 @@ export const SkinCard = memo(function SkinCardContent({ skin, moment, isPlaying,
                 <PriceGauge skin={skin} fillClass={fill} />
                 <CardTimeFigure time={time} clock={clock} isStale={isStale} />
             </div>
-            <TimeLine time={time} clock={clock} />
+            <TimeLine time={time} clock={clock} isStale={isStale} />
         </article>
     );
 });

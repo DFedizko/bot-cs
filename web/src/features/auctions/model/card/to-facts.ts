@@ -7,6 +7,7 @@ import { priceOf } from "./price-of";
 export type Fact = { label: string; figure: string; note: string };
 
 const PERCENT = 100;
+const SIGN = /^[−+]/;
 const NO_NOTE = "";
 const NOT_GIVEN = "Not given";
 const NO_DELIVERIES = "No deliveries yet";
@@ -15,9 +16,10 @@ const NO_ANSWER = "Not yet";
 const describePrice = (skin: SkinInProgress, recommendedCents: number) => {
     const priceCents = priceOf(skin);
     if (priceCents === null) return NO_NOTE;
-    const difference = formatDifference(priceCents, recommendedCents).slice(1);
-    if (priceCents === recommendedCents) return "same as the price";
-    return `price is ${difference} ${priceCents < recommendedCents ? "below" : "above"}`;
+    const difference = formatDifference(priceCents, recommendedCents);
+    const size = difference.replace(SIGN, "");
+    if (size === difference) return "same as the price";
+    return `price is ${size} ${priceCents < recommendedCents ? "below" : "above"}`;
 };
 
 const toRecommended = (skin: SkinInProgress): Fact => {
