@@ -42,10 +42,6 @@ export class PhasedItemName extends ValueObject<PhasedName> {
         return this.value.phase === null && PhasedItemName.PLAIN.test(this.value.itemName);
     }
 
-    getItemName(): string {
-        return this.value.itemName;
-    }
-
     getPhase(): DopplerPhase | null {
         return this.value.phase;
     }
