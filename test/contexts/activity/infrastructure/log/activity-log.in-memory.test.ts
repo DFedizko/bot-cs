@@ -1,19 +1,23 @@
+import type { Container } from "inversify";
+import { testContainer } from "@/__builders__/test-container.builder";
+import type { ActivityLog } from "@/contexts/activity/application/activity-log";
+import { ACTIVITY_LOG } from "@/contexts/activity/external/di/activity.identifiers";
 import type { ActivityFact } from "@/contexts/activity/application/activity-entry";
 import { ActivityLogInMemory } from "@/contexts/activity/infrastructure/log/activity-log.in-memory";
-import { ClockFakeAdapter } from "@/packages/external/clock/clock.fake-adapter";
 import {
     ACCOUNT_ID,
     decided,
     ended,
     ITEM_ID,
     ITEM_NAME,
+    LATER,
     OPENING_PRICE,
     placed,
     RIVAL_BID,
     trade,
 } from "../../application/__builders__/entries.builder";
 
-const PROCESS_ID = "this-process";
+const MORE_THAN_FINISHED_KEEPS = 31;
 const OTHER_ACCOUNT = 303120;
 const PROFIT = 90;
 const PURCHASE = "purchase-7001";
@@ -37,17 +41,29 @@ const RECEIVED: ActivityFact = {
     entry: trade("received", { itemId: PURCHASE, itemName: null, priceCents: null }),
 };
 
-const idAt = (position: number): string => `${PROCESS_ID}-${position}`;
+const REVERSED: ActivityFact = { key: "deposit:4:reversed", entry: trade("sale_reversed") };
+const BUYER_FOUND: ActivityFact = { key: "deposit:4:sold", entry: trade("buyer_found") };
+
+let container: Container;
+let log: ActivityLog;
+
+const idAt = (position: number): string => snapshot().id.replace(/\d+$/, String(position));
+const finishManyOthers = (): void =>
+    appendAll(
+        ...Array.from({ length: MORE_THAN_FINISHED_KEEPS }, (_, index) => ({
+            key: `lost-${index}`,
+            entry: ended("lost", { itemId: `lost-${index}`, at: LATER + index }),
+        })),
+    );
 const appendAll = (...facts: ActivityFact[]): void => facts.forEach((fact) => log.append(fact));
 const appendMany = (count: number): void =>
     appendAll(...Array.from({ length: count }, (_, index) => ({ ...BID, key: `bid-${index}` })));
 const snapshot = () => log.snapshotOf(ACCOUNT_ID);
 
-let log: ActivityLogInMemory;
-
 describe("ActivityLogInMemory", () => {
     beforeEach(() => {
-        log = new ActivityLogInMemory(new ClockFakeAdapter(), PROCESS_ID);
+        container = testContainer();
+        log = container.get(ACTIVITY_LOG);
     });
 
     describe("Following", () => {
@@ -98,19 +114,23 @@ describe("ActivityLogInMemory", () => {
         beforeEach(() => appendMany(MAX_ENTRIES + 1));
 
         it.each([
-            ["the oldest it can go on from", idAt(1)],
-            ["the latest", idAt(MAX_ENTRIES + 1)],
-        ])("Should hold %s", (_name, id) => {
-            expect(log.holds(id)).toBe(true);
+            ["the oldest it can go on from", 1],
+            ["the latest", MAX_ENTRIES + 1],
+        ])("Should hold %s", (_name, position) => {
+            const isHeld = log.holds(idAt(position));
+
+            expect(isHeld).toBe(true);
         });
 
         it.each([
-            ["one it forgot", idAt(0)],
-            ["one that didn't happen yet", idAt(MAX_ENTRIES + 2)],
-            ["one of another process", "another-process-500"],
-            ["an id without a position", `${PROCESS_ID}-`],
-        ])("Should not hold %s", (_name, id) => {
-            expect(log.holds(id)).toBe(false);
+            ["one it forgot", () => idAt(0)],
+            ["one that didn't happen yet", () => idAt(MAX_ENTRIES + 2)],
+            ["one of another process", () => "another-process-500"],
+            ["an id without a position", () => idAt(1).slice(0, -1)],
+        ])("Should not hold %s", (_name, idOf) => {
+            const isHeld = log.holds(idOf());
+
+            expect(isHeld).toBe(false);
         });
 
         it("Should show only the latest entries", () => {
@@ -161,6 +181,18 @@ describe("ActivityLogInMemory", () => {
             log.recall([{ key, entry: trade("credited", { profitCents: PROFIT }) }]);
 
             expect(snapshot().state.finished).toMatchObject([{ profitCents: PROFIT }]);
+        });
+
+        it.each([
+            ["purchase", [CONFIRMED, RECEIVED], [BOUGHT, RECEIVED]],
+            ["sale", [REVERSED], [BUYER_FOUND, REVERSED]],
+        ])("Should not bring back a %s that ended long ago", (_name, live, history) => {
+            appendAll(...live);
+            finishManyOthers();
+
+            log.recall(history);
+
+            expect(snapshot().state.skins).toEqual([]);
         });
 
         it("Should not tell it as if it happened now", () => {

@@ -18,7 +18,7 @@ We will add a supporting bounded context, `activity`, that only reads:
 - **It learns only from integration events.** When a fact was known only inside its context, the owner now publishes an event for it. Bidding publishes after the bid was sent, from a bounded queue that runs when the bot is free.
 - **Its listeners write to the read projection directly**, instead of dispatching a command. There is no rule to check and nothing to save, so a command would only pass the event along.
 - **An in-memory log with positions, and a projection of it.** Each event becomes an entry of a log of fixed size. Pure functions, one per kind of entry, turn the entries into the skins in progress, the finished ones and the totals. A page gets the present state and then every entry after its position; a page that comes back continues from its last position. The id names the process too, because positions start again with it.
-- **The history comes from `trade-records`**, through a port `activity` owns and the barrel of `trade-records`. Facts have the same key on both sides, so a trade shows once.
+- **The history comes from `trade-records`**, through a port `activity` owns and the barrel of `trade-records`. A step with the same key on both sides shows once, and history never reopens a trade whose end was seen live.
 - **A real-time contract in `packages/`** (`EventStream`): messages with an id, a name and data. Server-sent events implement it in `packages/external`, which owns the text format, the heartbeat, the limit of open pages and what happens to a slow page.
 
 Alternatives we rejected:

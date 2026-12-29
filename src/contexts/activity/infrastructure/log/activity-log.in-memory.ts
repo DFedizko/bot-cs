@@ -1,8 +1,9 @@
 import type { Clock } from "@/packages/application/clock";
-import type { ActivityEntry, ActivityFact } from "../../application/activity-entry";
+import type { ActivityEntry, ActivityFact, TradeEntry } from "../../application/activity-entry";
 import type { ActivityLog, ActivitySnapshot, LoggedEntry } from "../../application/activity-log";
 import { EMPTY_STATE, type ActivityState } from "../../application/projection/activity-state";
 import { applyEntry } from "../../application/projection/apply-entry";
+import { isEnding } from "../../application/projection/skin-steps";
 import { BoundedSet } from "./bounded-set";
 import { ItemAliases } from "./item-aliases";
 import { LogCursor, type LogReader } from "./log-cursor";
@@ -12,12 +13,14 @@ export class ActivityLogInMemory implements ActivityLog {
     static readonly LATEST_ENTRIES = 50;
     private static readonly MAX_LIVE_KEYS = 10_000;
     private static readonly MAX_HISTORY_KEYS = 2_000;
+    private static readonly MAX_ENDED_TRADES = 2_000;
     private static readonly SEPARATOR = "-";
     private readonly startedAt: number;
     private readonly entries: LoggedEntry[] = [];
     private readonly states = new Map<number, ActivityState>();
     private readonly liveKeys = new BoundedSet(ActivityLogInMemory.MAX_LIVE_KEYS);
     private readonly historyKeys = new BoundedSet(ActivityLogInMemory.MAX_HISTORY_KEYS);
+    private readonly endedTrades = new BoundedSet(ActivityLogInMemory.MAX_ENDED_TRADES);
     private readonly aliases = new ItemAliases();
     private readonly wakeUps = new Set<() => void>();
     private position = 0;
@@ -34,6 +37,7 @@ export class ActivityLogInMemory implements ActivityLog {
         const entry = this.identify(fact);
         this.states.set(entry.accountId, applyEntry(this.stateOf(entry.accountId), entry));
         this.liveKeys.add(fact.key);
+        if (this.isTrade(entry) && isEnding(entry.kind)) this.endedTrades.add(entry.itemId);
         this.position += 1;
         this.entries.push({ id: this.idOf(this.position), entry });
         if (this.entries.length > ActivityLogInMemory.MAX_ENTRIES) this.entries.shift();
@@ -82,8 +86,13 @@ export class ActivityLogInMemory implements ActivityLog {
     }
 
     private isNews({ key, entry }: ActivityFact): boolean {
-        if (this.historyKeys.has(key)) return false;
-        return !this.liveKeys.has(key) || ("profitCents" in entry && entry.profitCents !== null);
+        if (this.historyKeys.has(key) || !this.isTrade(entry)) return false;
+        if (this.liveKeys.has(key)) return entry.profitCents !== null;
+        return isEnding(entry.kind) || !this.endedTrades.has(this.aliases.resolve(entry.itemId));
+    }
+
+    private isTrade(entry: ActivityEntry): entry is TradeEntry {
+        return "profitCents" in entry;
     }
 
     private recallFact(fact: ActivityFact): void {

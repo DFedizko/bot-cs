@@ -12,17 +12,17 @@ Out of scope: prices, bids and any other decision (`trading`), the lasting story
 
 ## Ubiquitous language
 
-| Term             | Meaning                                                                                                              |
-| ---------------- | -------------------------------------------------------------------------------------------------------------------- |
-| Entry            | One fact shown to the page, with its kind, time, account and, when it is about one, its item.                        |
-| Fact key         | What identifies a fact. A trade's key is the same one `trade-records` uses, so history and live events show it once. |
-| Seen             | New items that weren't on the wanted list, grouped at most once a second.                                            |
-| Decided          | An item of the wanted list the bot approved, rejected or skipped.                                                    |
-| Skin in progress | An item the bot is bidding on, receiving or selling: one card of the page.                                           |
-| Bid ladder       | The latest bids of an auction, ours or of another bidder, ordered by price.                                          |
-| Finished         | An item that left the page's cards, with its result.                                                                 |
-| Position         | An entry's place in the log. The id a browser sends back joins it to the process that wrote it.                      |
-| Present state    | The first message of a new page: everything above as it stands now.                                                  |
+| Term             | Meaning                                                                                                                          |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| Entry            | One fact shown to the page, with its kind, time, account and, when it is about one, its item.                                    |
+| Fact key         | What identifies a fact, so it shows once. A trade's end has the same key live and in `trade-records`; its earlier steps may not. |
+| Seen             | New items that weren't on the wanted list, grouped at most once a second.                                                        |
+| Decided          | An item of the wanted list the bot approved, rejected or skipped.                                                                |
+| Skin in progress | An item the bot is bidding on, receiving or selling: one card of the page.                                                       |
+| Bid ladder       | The latest bids of an auction, ours or of another bidder, ordered by price.                                                      |
+| Finished         | An item that left the page's cards, with its result.                                                                             |
+| Position         | An entry's place in the log. The id a browser sends back joins it to the process that wrote it.                                  |
+| Present state    | The first message of a new page: everything above as it stands now.                                                              |
 
 ## Flow
 
