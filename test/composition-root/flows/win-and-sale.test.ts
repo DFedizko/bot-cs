@@ -43,23 +43,32 @@ describe("Win and sale at the same time", () => {
 
     afterEach(() => world.close());
 
-    it.each(ARRIVALS)("Should send the sold item and receive the won one, with messages %s", async (_, arrange) => {
-        await winWhileSelling();
-        world.account.socket.holdEvents();
-        const received = sellerSends(world, skinLot());
-        world.account.socket.releaseEvents(arrange);
-        buyerAccepts(world, saleId);
-        await world.pass(SALE_TIME);
+    it.each(ARRIVALS)(
+        "Should send the sold item and receive the won one, with late messages %s",
+        async (_, arrange) => {
+            world.market.auctions.list(skinLot());
+            await world.pass(SECOND);
+            world.account.socket.holdEvents();
+            world.market.deposits.buyerBuys(saleId, world.buyer);
+            await world.pass(AUCTION_AND_LATE_PURCHASE);
+            const received = sellerSends(world, skinLot());
+            buyerAccepts(world, saleId);
+            await world.pass(10 * SECOND);
+            world.account.socket.releaseEvents(arrange);
+            await world.pass(SALE_TIME);
 
-        expect(offeredAssets(world)).toEqual([rightOffer()]);
-        expect(received.state).toBe(ACCEPTED);
-        expect(world.steam.itemsOf(OUR_STEAM_ID)).toHaveLength(1);
-        expect(world.steam.itemsOf(OUR_STEAM_ID)).not.toContainEqual(expect.objectContaining({ assetid: SOLD_ASSET }));
-        expect((await saleRecord(world, saleId))?.status).toBe(TradeRecordStatus.REVERSIBLE);
-        expect(await statusOf(world, skinLot())).toBe(TradeRecordStatus.TRADE_LOCKED);
-        expect(await world.coins()).toEqual({ total: 10_000 - LOT_PRICE, reserved: 0 });
-        expect(world.alerts()).toEqual([]);
-    });
+            expect(offeredAssets(world)).toEqual([rightOffer()]);
+            expect(received.state).toBe(ACCEPTED);
+            expect(world.steam.itemsOf(OUR_STEAM_ID)).toHaveLength(1);
+            expect(world.steam.itemsOf(OUR_STEAM_ID)).not.toContainEqual(
+                expect.objectContaining({ assetid: SOLD_ASSET }),
+            );
+            expect((await saleRecord(world, saleId))?.status).toBe(TradeRecordStatus.REVERSIBLE);
+            expect(await statusOf(world, skinLot())).toBe(TradeRecordStatus.TRADE_LOCKED);
+            expect(await world.coins()).toEqual({ total: 10_000 - LOT_PRICE, reserved: 0 });
+            expect(world.alerts()).toEqual([]);
+        },
+    );
 
     it("Should end with the coins of the sale and without the coins of the win", async () => {
         await winWhileSelling();

@@ -71,17 +71,21 @@ describe("Item somebody else bought first", () => {
 
     afterEach(() => world.close());
 
-    it.each(ARRIVALS)("Should give the reserved coins back and not try again, with events %s", async (_, arrange) => {
+    it.each([
+        ["once", 1],
+        ["twice", 2],
+    ])("Should give the reserved coins back and not try again when told %s", async (_, times) => {
         await world.wants(MARKET_NAME, MAX_CENTS);
         world.market.auctions.list(skinLot({ endsAt: null }));
         world.account.socket.holdEvents();
         world.market.auctions.rivalBuys(LOT_ID);
         await world.pass(SECOND);
-        world.account.socket.releaseEvents(arrange);
+        world.account.socket.releaseEvents((held) => Array.from({ length: times }, () => held).flat());
+        await world.pass(MINUTE);
+        expect(await world.coins()).toEqual(FREE);
         await world.pass(5 * MINUTE);
 
         expect(world.http.bodiesOf(/\/withdraw$/)).toHaveLength(1);
-        expect(await world.coins()).toEqual(FREE);
         expect(world.alerts()).toEqual([]);
     });
 

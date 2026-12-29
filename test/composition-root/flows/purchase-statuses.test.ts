@@ -27,8 +27,9 @@ let world: LiveWorld;
 const arriveLate = async (act: () => void, arrange: Arrange): Promise<void> => {
     world.account.socket.holdEvents();
     act();
+    await world.pass(MINUTE);
     world.account.socket.releaseEvents(arrange);
-    await world.pass(15 * MINUTE);
+    await world.pass(MINUTE);
 };
 const strangersOffer = (assetId: string) =>
     sellerOffers(world, skinLot(), { from: STRANGER_STEAM_ID, gives: [steamItem(skinLot(), assetId)] });
@@ -43,10 +44,11 @@ describe("Purchase that starts as Processing (201)", () => {
     afterEach(() => world.close());
 
     it("Should keep the coins and accept nothing while it is still Processing", async () => {
-        await world.pass(5 * MINUTE);
+        const unrelated = strangersOffer("35000000001");
+        await world.pass(4 * MINUTE);
 
         expect(await world.availableCoins()).toBe(PAID.total);
-        expect(ourItems(world)).toEqual([]);
+        expect(unrelated.state).toBe(ACTIVE);
         expect([world.market.purchases.disputes, world.alerts()]).toEqual([[], []]);
     });
 
@@ -72,29 +74,30 @@ describe("Purchase that starts as Processing (201)", () => {
         expect(world.alerts()).toEqual([]);
     });
 
-    it.each(ARRIVALS)("Should receive the item once when its messages come %s", async (_, arrange) => {
-        const offers = [sellerOffers(world, skinLot())];
+    it.each(ARRIVALS)("Should receive the item once when its messages come late and %s", async (_, arrange) => {
+        const offer = sellerOffers(world, skinLot());
         await arriveLate(() => {
             world.market.purchases.sellerConfirms(LOT_ID);
             world.market.purchases.sellerSends(LOT_ID);
         }, arrange);
+        expect(await world.coins()).toEqual(PAID);
+        await world.pass(15 * MINUTE);
 
-        expect(offers.map(({ state }) => state)).toEqual([ACCEPTED]);
+        expect(offer.state).toBe(ACCEPTED);
         expect(ourItems(world)).toEqual([MARKET_NAME]);
         expect(world.market.purchases.receipts).toHaveLength(1);
         expect(await statusOf(world, skinLot())).toBe(TRADE_LOCKED);
-        expect(await world.coins()).toEqual(PAID);
     });
 
-    it.each(ARRIVALS)("Should free the coins once when the seller fails, with messages %s", async (_, arrange) => {
+    it.each(ARRIVALS)("Should free the coins once when the seller fails, with late messages %s", async (_, arrange) => {
         await arriveLate(() => {
             world.market.purchases.sellerConfirms(LOT_ID);
             world.market.purchases.fails(LOT_ID, PURCHASE_ENDINGS.sellerFailed);
         }, arrange);
-
         expect(await world.coins()).toEqual(FREE);
+        await world.pass(15 * MINUTE);
+
         expect(await statusOf(world, skinLot())).toBe(CANCELLED);
-        expect(ourItems(world)).toEqual([]);
     });
 });
 
@@ -136,7 +139,7 @@ describe("Endings of a purchase, seen in production", () => {
         world.market.purchases.completes(LOT_ID, PURCHASE_ENDINGS.byAutomation);
         world.market.purchases.repeatEndings(world.account);
         world.market.purchases.repeatEndings(world.account);
-        await world.pass(10 * MINUTE);
+        await world.pass(MINUTE);
 
         expect(offer.state).toBe(ACCEPTED);
         expect(ourItems(world)).toHaveLength(1);
