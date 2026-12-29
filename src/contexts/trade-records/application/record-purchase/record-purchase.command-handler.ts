@@ -6,6 +6,7 @@ import type { PurchaseRecordOpener } from "./purchase-record.opener";
 import { RecordPurchaseCommand } from "./record-purchase.command";
 
 export class RecordPurchaseCommandHandler implements CommandHandler<RecordPurchaseCommand> {
+    private static readonly DESCRIBED = "described";
     private static readonly RECEIVING = "receiving";
 
     constructor(
@@ -18,10 +19,11 @@ export class RecordPurchaseCommandHandler implements CommandHandler<RecordPurcha
     }
 
     async handle(command: RecordPurchaseCommand): Promise<void> {
-        const receiving = FactKeys.ofPurchase(command.purchaseId, RecordPurchaseCommandHandler.RECEIVING, command.at);
+        const { DESCRIBED, RECEIVING } = RecordPurchaseCommandHandler;
         const record = await this.opener.findOrOpen(command);
-        if (ENDED_STATUSES.includes(record.getStatus())) return;
-        record.startReceiving(receiving);
+        record.describeItem(FactKeys.ofPurchase(command.purchaseId, DESCRIBED, command.at), command.itemDetails);
+        if (!ENDED_STATUSES.includes(record.getStatus()))
+            record.startReceiving(FactKeys.ofPurchase(command.purchaseId, RECEIVING, command.at));
         await this.repository.save(record);
     }
 }

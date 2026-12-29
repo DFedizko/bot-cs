@@ -1,7 +1,10 @@
 import { EventSourcedAggregateRoot } from "@/packages/building-blocks/event-sourced-aggregate-root";
 import type { Fact } from "@/packages/building-blocks/fact";
+import type { ItemDetails } from "@/contexts/shared-kernel/domain/item-details";
 import { CoinCents } from "./coin-cents";
 import { TradeRecordId } from "./trade-record-id";
+import { HasSpecialDetails } from "./has-special-details";
+import { TradeRecordOpening, type ItemProps, type PurchaseProps } from "./trade-record-opening";
 import { TradeRecordOrigin } from "./trade-record-origin";
 import type { TradeRecordState } from "./trade-record-state";
 import { DELIVERABLE_STATUSES, HELD_STATUSES, NEXT_STATUSES, TradeRecordStatus } from "./trade-record-status";
@@ -12,6 +15,7 @@ import { TradeRecordNotOpenedError } from "./errors/trade-record-not-opened.erro
 import type { TradeRecordEvent } from "./events/trade-record.event";
 import { TradeRecordOpenedEvent, type TradeRecordOpenedPayload } from "./events/trade-record-opened.event";
 import { TradeRecordAboveReferenceReportedEvent } from "./events/trade-record-above-reference-reported.event";
+import { TradeRecordItemDescribedEvent } from "./events/trade-record-item-described.event";
 import { TradeRecordReceivingStartedEvent } from "./events/trade-record-receiving-started.event";
 import { TradeRecordReceivedEvent } from "./events/trade-record-received.event";
 import { TradeRecordUnlockedEvent } from "./events/trade-record-unlocked.event";
@@ -27,14 +31,6 @@ import { TradeRecordCancelledEvent } from "./events/trade-record-cancelled.event
 import { TradeRecordDisputedEvent } from "./events/trade-record-disputed.event";
 import { TradeRecordCostSetEvent } from "./events/trade-record-cost-set.event";
 import { TradeRecordNotesWrittenEvent } from "./events/trade-record-notes-written.event";
-
-type ItemProps = { accountId: number; marketHashName: string; wearFloat: number | null };
-
-export type PurchaseProps = ItemProps & {
-    purchaseId: number;
-    purchaseCents: number;
-    purchaseReferenceCents: number | null;
-};
 
 export type ListingProps = {
     depositId: number;
@@ -55,28 +51,15 @@ export class TradeRecord extends EventSourcedAggregateRoot<TradeRecordId, TradeR
     }
 
     static open(purchase: PurchaseProps, fact: Fact): TradeRecord {
-        TradeRecord.requirePurchaseCents(purchase);
-        return TradeRecord.begin(fact, { ...purchase, origin: TradeRecordOrigin.BOT });
+        return TradeRecord.begin(fact, TradeRecordOpening.ofPurchase(purchase, TradeRecordOrigin.BOT));
     }
 
     static openByHand(purchase: PurchaseProps, fact: Fact): TradeRecord {
-        TradeRecord.requirePurchaseCents(purchase);
-        return TradeRecord.begin(fact, { ...purchase, origin: TradeRecordOrigin.MANUAL });
-    }
-
-    private static requirePurchaseCents({ purchaseCents, purchaseReferenceCents }: PurchaseProps): void {
-        CoinCents.require("purchase cost", purchaseCents);
-        if (purchaseReferenceCents !== null) CoinCents.require("reference price", purchaseReferenceCents);
+        return TradeRecord.begin(fact, TradeRecordOpening.ofPurchase(purchase, TradeRecordOrigin.MANUAL));
     }
 
     static discover(item: ItemProps, fact: Fact): TradeRecord {
-        return TradeRecord.begin(fact, {
-            ...item,
-            origin: TradeRecordOrigin.UNKNOWN,
-            purchaseId: null,
-            purchaseCents: null,
-            purchaseReferenceCents: null,
-        });
+        return TradeRecord.begin(fact, TradeRecordOpening.ofUnseenPurchase(item));
     }
 
     static fromHistory(id: TradeRecordId, history: readonly TradeRecordEvent[]): TradeRecord {
@@ -108,6 +91,12 @@ export class TradeRecord extends EventSourcedAggregateRoot<TradeRecordId, TradeR
             throw new FractionalBasisPointsError("above reference at purchase", aboveReferenceBps);
         const reported = { factKey: fact.getKey(), aboveRecommendedBps: aboveReferenceBps };
         this.recordThat(new TradeRecordAboveReferenceReportedEvent(this.id, reported, fact.getAt().getValue()));
+    }
+
+    describeItem(fact: Fact, details: ItemDetails): void {
+        if (this.hasRecorded(fact) || !new HasSpecialDetails().isSatisfiedBy(details)) return;
+        const described = { factKey: fact.getKey(), ...details };
+        this.recordThat(new TradeRecordItemDescribedEvent(this.id, described, fact.getAt().getValue()));
     }
 
     startReceiving(fact: Fact): void {

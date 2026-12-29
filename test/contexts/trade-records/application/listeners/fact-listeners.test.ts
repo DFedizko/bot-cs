@@ -63,6 +63,7 @@ const CASES: [string, Event<unknown>, Command][] = [
             purchaseCents: CENTS,
             purchaseReferenceCents: null,
             wearFloat: null,
+            itemDetails: itemDetails(),
             at: AT,
         }),
     ],

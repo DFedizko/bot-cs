@@ -1,10 +1,14 @@
 import { sql, type SQL } from "drizzle-orm";
 import { check, index, integer, real, sqliteTable, text, type SQLiteColumn } from "drizzle-orm/sqlite-core";
+import { DopplerPhase } from "@/contexts/shared-kernel/domain/doppler-phase";
+import type { AppliedCharm, AppliedSticker } from "@/contexts/shared-kernel/domain/item-details";
 import { TradeRecordOrigin } from "../../domain/trade-record/trade-record-origin";
 import { TradeRecordStatus } from "../../domain/trade-record/trade-record-status";
 
 const ORIGINS = Object.values(TradeRecordOrigin) as [TradeRecordOrigin, ...TradeRecordOrigin[]];
 const STATUSES = Object.values(TradeRecordStatus) as [TradeRecordStatus, ...TradeRecordStatus[]];
+
+const PHASES = Object.values(DopplerPhase) as [DopplerPhase, ...DopplerPhase[]];
 
 const quoted = (value: string): SQL => sql.raw(`'${value}'`);
 const oneOf = (column: SQLiteColumn, values: readonly string[]): SQL =>
@@ -43,6 +47,11 @@ export const tradeRecords = sqliteTable(
         cycleTimeMs: integer("cycle_time_ms"),
         dailyReturnPpm: integer("daily_return_ppm"),
         notes: text("notes"),
+        fadePercentage: real("fade_percentage"),
+        bluePercentage: real("blue_percentage"),
+        phase: text("phase", { enum: PHASES }),
+        stickers: text("stickers", { mode: "json" }).$type<AppliedSticker[]>(),
+        charms: text("charms", { mode: "json" }).$type<AppliedCharm[]>(),
         streamVersion: integer("stream_version").notNull(),
         updatedAt: integer("updated_at").notNull(),
     },

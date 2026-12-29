@@ -1,3 +1,4 @@
+import { itemDetails } from "@/contexts/shared-kernel/domain/__builders__/item-details.builder";
 import type { Container } from "inversify";
 import { testContainer } from "@/__builders__/test-container.builder";
 import {
@@ -34,7 +35,10 @@ const PURCHASE = {
     at: BOUGHT_AT,
 };
 
-const recordPurchase = () => container.get(RECORD_PURCHASE_HANDLER).handle(new RecordPurchaseCommand(PURCHASE));
+const recordPurchase = () =>
+    container
+        .get(RECORD_PURCHASE_HANDLER)
+        .handle(new RecordPurchaseCommand({ ...PURCHASE, itemDetails: itemDetails() }));
 const cancelPurchase = () =>
     container.get(PURCHASE_CANCEL_HANDLER).handle(new RecordPurchaseCancellationCommand(PURCHASE, CANCELLED_AT));
 const recordedEvents = () => container.get(TRADE_RECORD_EVENTS_DAO).readAll();

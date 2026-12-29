@@ -1,7 +1,8 @@
+import type { ItemDetails } from "@/contexts/shared-kernel/domain/item-details";
 import type { TradeRecordOrigin } from "./trade-record-origin";
 import type { TradeRecordStatus } from "./trade-record-status";
 
-export type TradeRecordState = {
+export type TradeRecordState = ItemDetails & {
     accountId: number;
     marketHashName: string;
     wearFloat: number | null;

@@ -1,6 +1,7 @@
 import type { Logger } from "@/packages/application/logger";
 import { TRADE_RECORD_LOG_EVENTS } from "../trade-record.log-events";
-import { TradeRecord, type PurchaseProps } from "../../domain/trade-record/trade-record";
+import { TradeRecord } from "../../domain/trade-record/trade-record";
+import type { PurchaseProps } from "../../domain/trade-record/trade-record-opening";
 import type { Fact } from "@/packages/building-blocks/fact";
 import { FactKeys } from "../fact-keys";
 import type { TradeRecordRepository } from "../trade-record.repository";

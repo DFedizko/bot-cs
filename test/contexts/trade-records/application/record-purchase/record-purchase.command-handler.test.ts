@@ -1,3 +1,4 @@
+import { fullItemDetails, itemDetails } from "@/contexts/shared-kernel/domain/__builders__/item-details.builder";
 import { logged } from "@/__builders__/logged.builder";
 import { TRADE_RECORD_LOG_EVENTS } from "@/contexts/trade-records/application/trade-record.log-events";
 import { PurchaseAttemptKind } from "@/contexts/shared-kernel/events/purchase-attempt-kind";
@@ -16,13 +17,15 @@ import {
     ACCOUNT_ID,
     BOUGHT_AT,
     BOUGHT_DEPOSIT_ID,
+    fact,
     MARKET_HASH_NAME,
     PURCHASE_CENTS,
     PURCHASE_ID,
     REFERENCE_CENTS,
     WEAR_FLOAT,
 } from "../../domain/trade-record/__builders__/trade-record-history.builder";
-import { projectionOf } from "../__builders__/saved-trade-record.builder";
+import { receivingRecord } from "../../domain/trade-record/__builders__/trade-record.builder";
+import { projectionOf, saved } from "../__builders__/saved-trade-record.builder";
 
 const OTHER_ACCOUNT_ID = 900004;
 const OTHER_DEPOSIT_ID = 900000006;
@@ -30,8 +33,21 @@ const ATTEMPTED_AT = BOUGHT_AT - 1;
 const OUTBID_GAP_CENTS = 50;
 const OUTBID_BOT_CENTS = PURCHASE_CENTS - OUTBID_GAP_CENTS;
 const FIXED_PRICE_CENTS = PURCHASE_CENTS;
+const DESCRIBED = "trade_record.item_described";
 
-const recordPurchase = () =>
+const tradeLockedRecord = () => {
+    const record = receivingRecord();
+    record.receive(fact(`purchase:${PURCHASE_ID}:received`), null);
+    return record;
+};
+
+const cancelledRecord = () => {
+    const record = receivingRecord();
+    record.cancel(fact(`purchase:${PURCHASE_ID}:cancelled`));
+    return record;
+};
+
+const recordPurchase = (described = itemDetails()) =>
     new RecordPurchaseCommand({
         accountId: ACCOUNT_ID,
         purchaseId: PURCHASE_ID,
@@ -40,6 +56,7 @@ const recordPurchase = () =>
         purchaseCents: PURCHASE_CENTS,
         purchaseReferenceCents: REFERENCE_CENTS,
         wearFloat: WEAR_FLOAT,
+        itemDetails: described,
         at: BOUGHT_AT,
     });
 
@@ -133,6 +150,53 @@ describe("RecordPurchaseCommandHandler", () => {
         await handler.handle(recordPurchase());
 
         expect(await container.get(TRADE_RECORD_EVENTS_DAO).readAll()).toHaveLength(2);
+    });
+
+    describe("describing the item", () => {
+        const factsRecorded = async () =>
+            (await container.get(TRADE_RECORD_EVENTS_DAO).readAll()).map(({ eventType }) => eventType);
+
+        it("Should record and project what makes the item special, dated at the purchase", async () => {
+            await container.get(RECORD_PURCHASE_HANDLER).handle(recordPurchase(fullItemDetails()));
+
+            const [row] = await projectionOf(container);
+            const events = await container.get(TRADE_RECORD_EVENTS_DAO).readAll();
+            expect(row).toMatchObject({ status: TradeRecordStatus.RECEIVING, ...fullItemDetails() });
+            expect(events.find(({ eventType }) => eventType === DESCRIBED)).toMatchObject({
+                factKey: `purchase:${PURCHASE_ID}:described`,
+                occurredAt: BOUGHT_AT,
+            });
+        });
+
+        it("Should record no description of a plain item, and project it as unknown", async () => {
+            await container.get(RECORD_PURCHASE_HANDLER).handle(recordPurchase());
+
+            const [row] = await projectionOf(container);
+            expect(row).toMatchObject(itemDetails());
+            expect(await factsRecorded()).not.toContain(DESCRIBED);
+        });
+
+        it("Should describe the item once when the same purchase is confirmed again", async () => {
+            const handler = container.get(RECORD_PURCHASE_HANDLER);
+            await handler.handle(recordPurchase(fullItemDetails()));
+            const recorded = await factsRecorded();
+
+            await handler.handle(recordPurchase(fullItemDetails()));
+
+            expect(await factsRecorded()).toEqual(recorded);
+        });
+
+        it.each([receivingRecord, tradeLockedRecord, cancelledRecord])(
+            "Should describe the item of a record opened long before, whatever its status",
+            async (recordedBefore) => {
+                const { status } = (await saved(container, recordedBefore())).toPrimitives();
+
+                await container.get(RECORD_PURCHASE_HANDLER).handle(recordPurchase(fullItemDetails()));
+
+                const [row] = await projectionOf(container);
+                expect(row).toMatchObject({ status, ...fullItemDetails() });
+            },
+        );
     });
 
     describe("logging the origin it decides", () => {

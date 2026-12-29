@@ -27,10 +27,11 @@ export const appliedCharm = (overrides: Partial<AppliedCharm> = {}): AppliedChar
     ...overrides,
 });
 
-export const fullItemDetails = (): ItemDetails => ({
+export const fullItemDetails = (overrides: Partial<ItemDetails> = {}): ItemDetails => ({
     fadePercentage: 97.5,
     bluePercentage: 62.4,
     stickers: [appliedSticker(), appliedSticker({ slot: 2, offsetX: 0.25, offsetY: -0.5 })],
     charms: [appliedCharm()],
     phase: DopplerPhase.PHASE_2,
+    ...overrides,
 });

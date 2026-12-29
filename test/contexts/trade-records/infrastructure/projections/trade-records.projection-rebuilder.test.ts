@@ -24,6 +24,7 @@ import {
     SOLD_AT,
 } from "../../domain/trade-record/__builders__/trade-record-history.builder";
 import { listedRecord, receivedRecord } from "../../domain/trade-record/__builders__/trade-record.builder";
+import { fullItemDetails, itemDetails } from "@/contexts/shared-kernel/domain/__builders__/item-details.builder";
 import { version1Events } from "../persistence/__mocks__/version-1-events.mock";
 
 const NEW_DEPOSIT_ID = DEPOSIT_ID + 1;
@@ -96,6 +97,28 @@ describe("TradeRecordsProjectionRebuilder", () => {
         await container.get(TRADE_RECORDS_REBUILDER).rebuild();
 
         expect(await container.get(TRADE_RECORDS_PROJECTION_DAO).readAll()).toEqual(inline);
+    });
+
+    it("Should rebuild the same details of a described item", async () => {
+        const record = receivedRecord();
+        record.describeItem(fact("described"), fullItemDetails());
+        await container.get(TRADE_RECORD_REPOSITORY).save(record);
+        const inline = await container.get(TRADE_RECORDS_PROJECTION_DAO).readAll();
+
+        await container.get(TRADE_RECORDS_REBUILDER).rebuild();
+
+        expect(inline).toEqual([expect.objectContaining(fullItemDetails())]);
+        expect(await container.get(TRADE_RECORDS_PROJECTION_DAO).readAll()).toEqual(inline);
+    });
+
+    it("Should leave unknown the details of a trade stored before they existed", async () => {
+        await saveVersion1Trade();
+
+        await container.get(TRADE_RECORDS_REBUILDER).rebuild();
+
+        expect(await container.get(TRADE_RECORDS_PROJECTION_DAO).readAll()).toEqual([
+            expect.objectContaining(itemDetails()),
+        ]);
     });
 
     it("Should bring back a projection row that was lost", async () => {
