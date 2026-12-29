@@ -17,7 +17,7 @@ import {
     MP7_DEPOSIT_ID,
     MP7_PURCHASE_ID,
     MP7_RECEIVED_AT,
-    MP7_RECOMMENDED_CENTS,
+    MP7_REFERENCE_CENTS,
     MP7_REVERSAL_WINDOW_ENDS_AT,
     MP7_REVERSIBLE_AT,
     MP7_SELLER_CLICKED_SEND_AT,
@@ -52,7 +52,7 @@ const MP7_COMPLETED_AT = Date.parse("2026-10-30T10:44:29Z");
 const MP7_TRADE_CREATED_AT = "2025-03-20T20:41:46Z";
 const LONG_AGO = 0;
 const AFTER_THE_WIN = WON_AT + 3_600_000;
-const MP7_ABOVE_RECOMMENDED_BPS = -373;
+const MP7_ABOVE_REFERENCE_BPS = -373;
 const UNKNOWN_DEPOSIT_ID = 1;
 const PAGE_SIZE = 20;
 const PENDING_AT = MP7_CREDITED_AT - 1;
@@ -82,7 +82,7 @@ describe("TradeHistoryGatewayCsgAdapter", () => {
                 {
                     invoiceId: MP7_PURCHASE_INVOICE_ID,
                     depositId: MP7_ITEM_ID_WHEN_BOUGHT,
-                    aboveRecommendedBps: MP7_ABOVE_RECOMMENDED_BPS,
+                    aboveReferenceBps: MP7_ABOVE_REFERENCE_BPS,
                     boughtAt: MP7_BOUGHT_AT,
                 },
             ]);
@@ -182,7 +182,7 @@ describe("TradeHistoryGatewayCsgAdapter", () => {
                 marketHashName: MP7_NAME,
                 wearFloat: MP7_WEAR,
                 purchaseCents: MP7_PURCHASE_CENTS,
-                recommendedCents: MP7_RECOMMENDED_CENTS,
+                purchaseReferenceCents: MP7_REFERENCE_CENTS,
                 boughtAt: Date.parse(MP7_TRADE_CREATED_AT),
                 receivedAt: MP7_RECEIVED_AT,
                 cancelledAt: null,
@@ -196,7 +196,7 @@ describe("TradeHistoryGatewayCsgAdapter", () => {
 
             const purchase = await container.get(TRADE_HISTORY_GATEWAY).findPurchase(MP7_ITEM_ID_WHEN_BOUGHT);
 
-            expect(purchase).toEqual(expect.objectContaining({ recommendedCents: null }));
+            expect(purchase).toEqual(expect.objectContaining({ purchaseReferenceCents: null }));
         });
 
         it("Should alert a withdrawal whose item is not the deposit its invoice names", async () => {

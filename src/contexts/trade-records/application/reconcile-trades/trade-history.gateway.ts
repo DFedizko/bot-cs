@@ -2,7 +2,7 @@ import type { DepositEnding } from "@/contexts/shared-kernel/events/deposit-endi
 export type PurchaseInvoice = {
     invoiceId: number;
     depositId: number;
-    aboveRecommendedBps: number | null;
+    aboveReferenceBps: number | null;
     boughtAt: number;
 };
 
@@ -19,7 +19,7 @@ export type HistoricalPurchase = {
     marketHashName: string;
     wearFloat: number | null;
     purchaseCents: number;
-    recommendedCents: number | null;
+    purchaseReferenceCents: number | null;
     boughtAt: number;
     receivedAt: number | null;
     cancelledAt: number | null;

@@ -11,8 +11,8 @@ export type TradeRecordState = {
     assetId: string | null;
     depositId: number | null;
     purchaseCents: number | null;
-    recommendedCents: number | null;
-    aboveRecommendedBps: number | null;
+    purchaseReferenceCents: number | null;
+    aboveReferenceBps: number | null;
     listedCents: number | null;
     saleCents: number | null;
     creditedCents: number | null;

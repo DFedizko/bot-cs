@@ -37,9 +37,9 @@ export const creditedTrade = ({ purchaseId, creditedCents, ...overrides }: Ledge
 export const manualPurchase = (purchaseId: number, boughtAt = BOUGHT_AT): TradeRecord =>
     TradeRecord.openByHand(purchase({ purchaseId }), fact(`purchase:${purchaseId}:opened`, boughtAt));
 
-export const boughtAtPercentage = (purchaseId: number, aboveRecommendedBps: number): TradeRecord => {
+export const boughtAtPercentage = (purchaseId: number, aboveReferenceBps: number): TradeRecord => {
     const record = receivedRecord({ purchaseId });
-    record.reportAboveRecommended(fact(`purchase:${purchaseId}:above_recommended`, BOUGHT_AT), aboveRecommendedBps);
+    record.reportAboveReference(fact(`purchase:${purchaseId}:above_recommended`, BOUGHT_AT), aboveReferenceBps);
     return record;
 };
 

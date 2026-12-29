@@ -63,15 +63,18 @@ export const tradeRecordSchemaIn = (unit: string) => {
                 .nullable()
                 .meta({ description: "Steam's asset id of the listed item", examples: [EXAMPLE.assetId] }),
             purchaseCents: cents("What the item cost, null when unknown", EXAMPLE.purchaseCents),
-            recommendedCents: cents("CSGOEmpire's recommended price when bought", EXAMPLE.recommendedCents),
-            aboveRecommendedBps: z
+            purchaseReferenceCents: cents(
+                "The reference price (CSGOEmpire's recommended price) when bought, null when unknown",
+                EXAMPLE.purchaseReferenceCents,
+            ),
+            aboveReferenceBps: z
                 .number()
                 .int()
                 .nullable()
                 .meta({
                     description:
-                        "How far above CSGOEmpire's recommended price the item was bought, as CSGOEmpire reported it, in basis points (100 is 1%, negative is below), null until the bot reads it from the purchase in CSGOEmpire's history, or when CSGOEmpire reported none; trades recorded before this field existed may stay null",
-                    examples: [EXAMPLE.aboveRecommendedBps],
+                        "How far above the reference price (CSGOEmpire's recommended price) the item was bought, as CSGOEmpire reported it, in basis points (100 is 1%, negative is below), null until the bot reads it from the purchase in CSGOEmpire's history, or when CSGOEmpire reported none; trades recorded before this field existed may stay null",
+                    examples: [EXAMPLE.aboveReferenceBps],
                 }),
             listedCents: cents("The listing price", EXAMPLE.listedCents),
             saleCents: cents("The price it sold for", EXAMPLE.saleCents),

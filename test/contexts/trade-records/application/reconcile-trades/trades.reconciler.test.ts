@@ -71,7 +71,7 @@ const failedBotPurchase = () => ({
             depositId: MP7_ITEM_ID_WHEN_BOUGHT,
             marketHashName: MP7_NAME,
             purchaseCents: MP7_PURCHASE_CENTS,
-            recommendedCents: null,
+            purchaseReferenceCents: null,
             wearFloat: null,
             at: MP7_BOUGHT_AT,
         }),

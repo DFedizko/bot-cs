@@ -11,7 +11,7 @@ import {
     PURCHASE_CENTS,
     PURCHASE_ID,
     RECEIVED_AT,
-    RECOMMENDED_CENTS,
+    REFERENCE_CENTS,
     REVERSAL_WINDOW_ENDS_AT,
     REVERSIBLE_AT,
     SALE_CENTS,
@@ -26,7 +26,7 @@ export const purchase = (overrides: Partial<PurchaseProps> = {}): PurchaseProps 
     wearFloat: WEAR_FLOAT,
     purchaseId: PURCHASE_ID,
     purchaseCents: PURCHASE_CENTS,
-    recommendedCents: RECOMMENDED_CENTS,
+    purchaseReferenceCents: REFERENCE_CENTS,
     ...overrides,
 });
 

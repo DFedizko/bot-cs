@@ -58,7 +58,7 @@ const CASES: [string, Event<unknown>, Command][] = [
             depositId: BOUGHT_DEPOSIT_ID,
             marketHashName: NAME,
             purchaseCents: CENTS,
-            recommendedCents: null,
+            purchaseReferenceCents: null,
             wearFloat: null,
             at: AT,
         }),

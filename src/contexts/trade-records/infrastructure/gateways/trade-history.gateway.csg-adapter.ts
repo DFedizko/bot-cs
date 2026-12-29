@@ -122,7 +122,7 @@ export class TradeHistoryGatewayCsgAdapter implements TradeHistoryGateway {
             marketHashName: trade.item.market_name,
             wearFloat: trade.item.wear ?? null,
             purchaseCents: trade.total_value,
-            recommendedCents: RecommendedPrice.centsFromCoins(trade.item.suggested_price, trade.total_value),
+            purchaseReferenceCents: RecommendedPrice.centsFromCoins(trade.item.suggested_price, trade.total_value),
             boughtAt: this.timeOf(trade.created_at),
             receivedAt: this.receivedAtOf(trade),
             cancelledAt: this.cancelledAtOf(trade),
@@ -158,7 +158,7 @@ export class TradeHistoryGatewayCsgAdapter implements TradeHistoryGateway {
         return {
             invoiceId: data.id,
             depositId: data.metadata.deposit_id,
-            aboveRecommendedBps: this.basisPointsOf(data.metadata.above_recommended_price),
+            aboveReferenceBps: this.basisPointsOf(data.metadata.above_recommended_price),
             boughtAt: timestamp_raw,
         };
     }

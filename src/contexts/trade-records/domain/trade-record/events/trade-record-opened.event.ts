@@ -9,7 +9,7 @@ export type TradeRecordOpenedPayload = FactPayload & {
     origin: TradeRecordOrigin;
     purchaseId: number | null;
     purchaseCents: number | null;
-    recommendedCents: number | null;
+    purchaseReferenceCents: number | null;
 };
 
 export class TradeRecordOpenedEvent extends TradeRecordEvent<TradeRecordOpenedPayload> {

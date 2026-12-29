@@ -28,7 +28,7 @@ export const DEPOSIT_ID = 900000001;
 export const BOUGHT_DEPOSIT_ID = 900000005;
 export const ASSET_ID = "90000000101";
 export const PURCHASE_CENTS = 1000;
-export const RECOMMENDED_CENTS = 1050;
+export const REFERENCE_CENTS = 1050;
 export const LISTED_CENTS = 1200;
 export const SALE_CENTS = 1200;
 export const CREDITED_CENTS = 1150;
@@ -59,7 +59,7 @@ export const opened = (overrides: Partial<TradeRecordOpenedPayload> = {}): Trade
             origin: TradeRecordOrigin.BOT,
             purchaseId: PURCHASE_ID,
             purchaseCents: PURCHASE_CENTS,
-            recommendedCents: RECOMMENDED_CENTS,
+            purchaseReferenceCents: REFERENCE_CENTS,
             ...overrides,
         },
         BOUGHT_AT,

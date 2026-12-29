@@ -11,7 +11,7 @@ import { NegativeCentsError } from "./errors/negative-cents.error";
 import { TradeRecordNotOpenedError } from "./errors/trade-record-not-opened.error";
 import type { TradeRecordEvent } from "./events/trade-record.event";
 import { TradeRecordOpenedEvent, type TradeRecordOpenedPayload } from "./events/trade-record-opened.event";
-import { TradeRecordAboveRecommendedReportedEvent } from "./events/trade-record-above-recommended-reported.event";
+import { TradeRecordAboveReferenceReportedEvent } from "./events/trade-record-above-reference-reported.event";
 import { TradeRecordReceivingStartedEvent } from "./events/trade-record-receiving-started.event";
 import { TradeRecordReceivedEvent } from "./events/trade-record-received.event";
 import { TradeRecordUnlockedEvent } from "./events/trade-record-unlocked.event";
@@ -33,7 +33,7 @@ type ItemProps = { accountId: number; marketHashName: string; wearFloat: number 
 export type PurchaseProps = ItemProps & {
     purchaseId: number;
     purchaseCents: number;
-    recommendedCents: number | null;
+    purchaseReferenceCents: number | null;
 };
 
 export type ListingProps = { depositId: number; assetId: string; listedCents: number };
@@ -67,9 +67,9 @@ export class TradeRecord extends EventSourcedAggregateRoot<TradeRecordId, TradeR
         return TradeRecord.begin(fact, { ...purchase, origin: TradeRecordOrigin.MANUAL });
     }
 
-    private static requirePurchaseCents({ purchaseCents, recommendedCents }: PurchaseProps): void {
+    private static requirePurchaseCents({ purchaseCents, purchaseReferenceCents }: PurchaseProps): void {
         TradeRecord.requireCents("purchase cost", purchaseCents);
-        if (recommendedCents !== null) TradeRecord.requireCents("recommended price", recommendedCents);
+        if (purchaseReferenceCents !== null) TradeRecord.requireCents("reference price", purchaseReferenceCents);
     }
 
     static discover(item: ItemProps, fact: Fact): TradeRecord {
@@ -78,7 +78,7 @@ export class TradeRecord extends EventSourcedAggregateRoot<TradeRecordId, TradeR
             origin: TradeRecordOrigin.UNKNOWN,
             purchaseId: null,
             purchaseCents: null,
-            recommendedCents: null,
+            purchaseReferenceCents: null,
         });
     }
 
@@ -105,12 +105,12 @@ export class TradeRecord extends EventSourcedAggregateRoot<TradeRecordId, TradeR
         return { ...this.state, id: this.id.getValue(), version: this.getVersion() };
     }
 
-    reportAboveRecommended(fact: Fact, aboveRecommendedBps: number): void {
+    reportAboveReference(fact: Fact, aboveReferenceBps: number): void {
         if (this.hasRecorded(fact)) return;
-        if (!Number.isInteger(aboveRecommendedBps))
-            throw new FractionalBasisPointsError("above recommended at purchase", aboveRecommendedBps);
-        const reported = { factKey: fact.getKey(), aboveRecommendedBps };
-        this.recordThat(new TradeRecordAboveRecommendedReportedEvent(this.id, reported, fact.getAt().getValue()));
+        if (!Number.isInteger(aboveReferenceBps))
+            throw new FractionalBasisPointsError("above reference at purchase", aboveReferenceBps);
+        const reported = { factKey: fact.getKey(), aboveRecommendedBps: aboveReferenceBps };
+        this.recordThat(new TradeRecordAboveReferenceReportedEvent(this.id, reported, fact.getAt().getValue()));
     }
 
     startReceiving(fact: Fact): void {

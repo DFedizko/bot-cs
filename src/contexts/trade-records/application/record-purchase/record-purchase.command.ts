@@ -6,7 +6,7 @@ export type RecordPurchaseProps = {
     depositId: number;
     marketHashName: string;
     purchaseCents: number;
-    recommendedCents: number | null;
+    purchaseReferenceCents: number | null;
     wearFloat: number | null;
     at: number;
 };
@@ -18,7 +18,7 @@ export class RecordPurchaseCommand extends Command {
     readonly depositId: number;
     readonly marketHashName: string;
     readonly purchaseCents: number;
-    readonly recommendedCents: number | null;
+    readonly purchaseReferenceCents: number | null;
     readonly wearFloat: number | null;
     readonly at: number;
 
@@ -29,7 +29,7 @@ export class RecordPurchaseCommand extends Command {
         this.depositId = props.depositId;
         this.marketHashName = props.marketHashName;
         this.purchaseCents = props.purchaseCents;
-        this.recommendedCents = props.recommendedCents;
+        this.purchaseReferenceCents = props.purchaseReferenceCents;
         this.wearFloat = props.wearFloat;
         this.at = props.at;
     }
