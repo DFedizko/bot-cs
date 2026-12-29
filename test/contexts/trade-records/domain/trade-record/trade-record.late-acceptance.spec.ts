@@ -82,6 +82,18 @@ describe("TradeRecord of a buyer who accepted although the sale ended", () => {
         });
     });
 
+    it("Should be disputed when a delivered sale ends during its reversal window", () => {
+        const record = given(HISTORY.reversible());
+
+        end(record, CANCELLED);
+
+        expect(outcomeOf(record)).toEqual({
+            status: TradeRecordStatus.DISPUTED,
+            deliveredAt: DELIVERED_AT,
+            endedAt: LATER,
+        });
+    });
+
     it("Should record the delivery, then the dispute it causes", () => {
         const record = given(HISTORY.sold());
         end(record, TIMED_OUT);
