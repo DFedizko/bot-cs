@@ -28,6 +28,7 @@ const SENT: TradeStatus = 5;
 const CANCELED: TradeStatus = 8;
 const COMPLETED_BUT_REVERSIBLE: TradeStatus = 13;
 const OLDER_OFFER_ID = "7555000100";
+const LISTED_AT = Date.parse(`${tradeDeposit().created_at}Z`);
 const OUTAGE = "HTTP error 503";
 const OTHER_ASSET_ID = 40000000001;
 
@@ -155,6 +156,35 @@ describe("SaleOffersStartupController", () => {
         await resume();
 
         expect(container.get(SALE_OFFER_WATCH).find(DEPOSIT_ID)?.tradeOfferId).toBe(SALE_OFFER_ID);
+    });
+
+    describe("When an earlier sale's offer of the same item was cancelled", () => {
+        const cancelledAt = (createdAt: number | null): SteamTradeOffer =>
+            ourSaleOffer({ state: STEAM_OFFER_STATE.CANCELED, createdAt });
+
+        beforeEach(() => moveClockTo(container, DEPOSIT_EXPIRES_AT_SECONDS * 1000));
+
+        it("Should not follow it as the current sale's", async () => {
+            await restartWith([depositIn(SENT)], [cancelledAt(LISTED_AT - 1)]);
+
+            await resume();
+
+            expect(container.get(SALE_OFFER_WATCH).find(DEPOSIT_ID)).toBeUndefined();
+            expect(alertsOf(container, SALE_ALERT)).toEqual([]);
+        });
+
+        it.each([
+            ["was created after the listing", LISTED_AT + 1],
+            ["has an unknown creation", null],
+        ])("Should still raise the security alert for a cancelled offer that %s", async (_case, createdAt) => {
+            await restartWith([depositIn(SENT)], [cancelledAt(createdAt)]);
+
+            await resume();
+
+            expect(alertsOf(container, SALE_ALERT).map(({ event }) => event)).toEqual([
+                SALE_LOG_EVENTS.CANCELLED_BY_UNKNOWN,
+            ]);
+        });
     });
 
     describe("When the marketplace or Steam cannot be read at startup", () => {

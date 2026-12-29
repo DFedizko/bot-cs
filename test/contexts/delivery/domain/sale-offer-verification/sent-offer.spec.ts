@@ -4,11 +4,57 @@ import { sentOffer, soldItem, UNRELATED_ASSET_ID } from "../__builders__/sent-of
 import { sale } from "../__builders__/sale.builder";
 
 const OTHER_APP_ID = 440;
+const LISTED_AT = Date.parse("2026-10-23T10:17:48.000Z");
+const NOW = LISTED_AT + 60_000;
 const STEAM_UPDATED_AT = Date.parse("2026-10-23T10:24:09.000Z");
 
 describe("SentOffer", () => {
     it("Should tell when Steam last updated it", () => {
         expect(sentOffer({ updatedAt: STEAM_UPDATED_AT }).getUpdatedAt()).toBe(STEAM_UPDATED_AT);
+    });
+
+    describe("When telling an earlier sale's offer from the current sale's", () => {
+        const { ACCEPTED, ACTIVE, CANCELLED, CLOSED, DECLINED, NEEDS_CONFIRMATION } = SentOfferStatus;
+        const BEFORE = LISTED_AT - 1;
+
+        it.each([CANCELLED, CLOSED, DECLINED])(
+            "Should be an earlier sale's when it was %s and created before the listing",
+            (status) => {
+                const offer = sentOffer({ status, createdAt: BEFORE });
+
+                expect(offer.isFromEarlierSale(LISTED_AT, NOW)).toBe(true);
+            },
+        );
+
+        it.each([NEEDS_CONFIRMATION, ACTIVE, ACCEPTED])(
+            "Should never be an earlier sale's while it is %s, whatever its age",
+            (status) => {
+                const offer = sentOffer({ status, createdAt: BEFORE });
+
+                expect(offer.isFromEarlierSale(LISTED_AT, NOW)).toBe(false);
+            },
+        );
+
+        it.each([
+            ["was created after the listing", LISTED_AT + 1, LISTED_AT],
+            ["was created at the time of the listing", LISTED_AT, LISTED_AT],
+            ["has no creation time", null, LISTED_AT],
+            ["has an invalid creation time", Number.NaN, LISTED_AT],
+            ["has an empty creation time", 0, LISTED_AT],
+            ["is compared with an unknown listing", BEFORE, undefined],
+            ["is compared with an invalid listing", BEFORE, Number.NaN],
+            ["is compared with a listing in the future", BEFORE, NOW + 1],
+        ])("Should not be an earlier sale's when it %s", (_case, createdAt, listedAt) => {
+            const offer = sentOffer({ status: CANCELLED, createdAt });
+
+            expect(offer.isFromEarlierSale(listedAt, NOW)).toBe(false);
+        });
+
+        it("Should go by its creation, not by its last change", () => {
+            const offer = sentOffer({ status: CANCELLED, createdAt: BEFORE, updatedAt: LISTED_AT + 1 });
+
+            expect(offer.isFromEarlierSale(LISTED_AT, NOW)).toBe(true);
+        });
     });
 
     it("Should give the sold item when it gives the sale's asset", () => {

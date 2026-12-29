@@ -61,7 +61,7 @@ export class SaleOffersStartupController {
 
     private async resumeSale(accountId: number, trade: SaleTradeDTO, offers: SentOffer[]): Promise<void> {
         if (trade.phase === SaleTradePhase.AWAITING_OFFER) await this.resumeSending(accountId, trade);
-        const offer = this.offerToFollow(offers.filter((candidate) => candidate.givesAsset(trade.assetId)));
+        const offer = this.offerToFollow(this.offersOf(trade, offers));
         if (!offer) return;
         const identity = { accountId, depositId: trade.depositId, tradeOfferId: offer.getId() };
         await this.commandBus.dispatch(new FollowSaleOfferCommand(identity, trade));
@@ -82,6 +82,11 @@ export class SaleOffersStartupController {
                 deadline: trade.expiresAt,
             }),
         );
+    }
+
+    private offersOf({ assetId, listedAt }: SaleTradeDTO, offers: SentOffer[]): SentOffer[] {
+        const nowMs = this.ports.clock.now();
+        return offers.filter((offer) => offer.givesAsset(assetId) && !offer.isFromEarlierSale(listedAt, nowMs));
     }
 
     private offerToFollow(offers: SentOffer[]): SentOffer | undefined {

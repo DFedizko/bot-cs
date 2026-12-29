@@ -10,10 +10,16 @@ export type SentOfferProps = {
     status: SentOfferStatus;
     itemsToGive: readonly SaleItem[];
     itemsToReceive: readonly SaleItem[];
+    createdAt: number | null;
     updatedAt: number | null;
 };
 
 const OPEN_STATUSES: readonly SentOfferStatus[] = [SentOfferStatus.NEEDS_CONFIRMATION, SentOfferStatus.ACTIVE];
+const UNDELIVERED_STATUSES: readonly SentOfferStatus[] = [
+    SentOfferStatus.CANCELLED,
+    SentOfferStatus.CLOSED,
+    SentOfferStatus.DECLINED,
+];
 
 export class SentOffer extends ValueObject<SentOfferProps> {
     static create(props: SentOfferProps): SentOffer {
@@ -50,6 +56,12 @@ export class SentOffer extends ValueObject<SentOfferProps> {
 
     isOpen(): boolean {
         return OPEN_STATUSES.includes(this.value.status);
+    }
+
+    isFromEarlierSale(listedAt: number | undefined, nowMs: number): boolean {
+        const { createdAt, status } = this.value;
+        if (!createdAt || !listedAt || !UNDELIVERED_STATUSES.includes(status)) return false;
+        return createdAt < listedAt && listedAt <= nowMs;
     }
 
     needsConfirmation(): boolean {
