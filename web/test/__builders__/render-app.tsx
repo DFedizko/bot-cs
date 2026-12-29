@@ -19,6 +19,7 @@ export function renderApp(
         calendar,
         clock = createFakeClock(),
         externalNavigator = createFakeExternalNavigator(),
+        ...auctions
     }: TestAppOptions = {},
 ) {
     const queryClient = new QueryClient({ defaultOptions: TEST_QUERY_OPTIONS });
@@ -37,6 +38,8 @@ export function renderApp(
                 userCalendar={userCalendar}
                 clock={clock}
                 externalNavigator={externalNavigator}
+                botApiUrl={TEST_BOT_API_URL}
+                {...auctions}
             />,
         ),
         router,

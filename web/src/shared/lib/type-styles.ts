@@ -8,4 +8,10 @@ export const TYPE_STYLES = [
     "label",
     "figure",
     "key",
+    "note",
+    "log",
+    "amount",
+    "amount-lg",
+    "amount-xl",
+    "amount-hero",
 ];

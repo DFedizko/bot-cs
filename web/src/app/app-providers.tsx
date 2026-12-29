@@ -46,8 +46,10 @@ import { SidebarPreferenceProvider } from "@/shared/lib/sidebar/sidebar-preferen
 import { CommandPaletteStoreProvider } from "@/shared/lib/store/command-palette.store";
 import { CurrencyPreferenceStoreProvider } from "@/shared/lib/store/currency-preference.store";
 import { FailedImagesStoreProvider } from "@/shared/lib/store/failed-images.store";
+import { AuctionsProviders } from "./auctions-providers";
+import type { AuctionsDependencies } from "./auctions-providers";
 
-export type AppDependencies = {
+export type AppDependencies = AuctionsDependencies & {
     queryClient: QueryClient;
     httpClient: HttpClient;
     shortcutPlatform?: ShortcutPlatform;
@@ -73,6 +75,7 @@ export function AppProviders({
     clock = browserClock,
     externalNavigator = browserExternalNavigator,
     children,
+    ...auctions
 }: AppProvidersProps) {
     const [sessionService] = useState(() => new SessionHttpService(httpClient));
     const [accountsService] = useState(() => new AccountsHttpService(httpClient));
@@ -105,7 +108,12 @@ export function AppProviders({
                                                                                     value={externalNavigator}
                                                                                 >
                                                                                     <ClockProvider value={clock}>
-                                                                                        {children}
+                                                                                        <AuctionsProviders
+                                                                                            {...auctions}
+                                                                                            httpClient={httpClient}
+                                                                                        >
+                                                                                            {children}
+                                                                                        </AuctionsProviders>
                                                                                     </ClockProvider>
                                                                                 </ExternalNavigatorProvider>
                                                                             </SessionServiceProvider>

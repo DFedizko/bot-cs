@@ -10,9 +10,10 @@ import "./styles.css";
 
 const ROOT_ELEMENT_ID = "app";
 
+const { botApiUrl } = readViteAppConfig();
 const queryClient = createQueryClient();
 const router = createAppRouter({ queryClient });
-const httpClient = new HttpClientAxiosAdapter(readViteAppConfig().botApiUrl);
+const httpClient = new HttpClientAxiosAdapter(botApiUrl);
 const rootElement = document.getElementById(ROOT_ELEMENT_ID);
 
 await startMockBotApi();
@@ -20,6 +21,6 @@ await startMockBotApi();
 if (rootElement && !rootElement.innerHTML)
     createRoot(rootElement).render(
         <StrictMode>
-            <App router={router} queryClient={queryClient} httpClient={httpClient} />
+            <App router={router} queryClient={queryClient} httpClient={httpClient} botApiUrl={botApiUrl} />
         </StrictMode>,
     );

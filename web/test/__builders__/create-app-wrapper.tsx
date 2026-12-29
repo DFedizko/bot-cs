@@ -15,6 +15,7 @@ export function createAppWrapper({
     calendar,
     clock = createFakeClock(),
     externalNavigator = createFakeExternalNavigator(),
+    ...auctions
 }: TestAppOptions = {}) {
     const queryClient = new QueryClient({ defaultOptions: TEST_QUERY_OPTIONS });
     const httpClient = new HttpClientAxiosAdapter(TEST_BOT_API_URL);
@@ -28,6 +29,8 @@ export function createAppWrapper({
             userCalendar={userCalendar}
             clock={clock}
             externalNavigator={externalNavigator}
+            botApiUrl={TEST_BOT_API_URL}
+            {...auctions}
         >
             {children}
         </AppProviders>

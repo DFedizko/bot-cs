@@ -7,7 +7,7 @@ import { mockBotApiMock } from "@/__mocks__/mock-bot-api.mock";
 import { mswServer } from "@/__setup__/msw-server";
 
 const MAIN_PATH = "/accounts/9000003/wanted-items";
-const DISABLED_PAGES = ["Auctions", "Settings"];
+const DISABLED_PAGES = ["Settings"];
 const NAV_ITEMS = ["Dashboard", "Wanted items", "Auctions", "Trades", "Settings", "Sign out"];
 const NAV_LISTS = ["Bot", "App"];
 const ADD = { name: "Add wanted item" };
@@ -48,6 +48,12 @@ describe("AccountPage", () => {
         await renderShell();
 
         expect(screen.getByRole("link", { name: "Trades" })).toHaveAttribute("href", "/accounts/9000003/trades");
+    });
+
+    it("Should link to the account's auctions", async () => {
+        await renderShell();
+
+        expect(screen.getByRole("link", { name: "Auctions" })).toHaveAttribute("href", "/accounts/9000003/auctions");
     });
 
     it("Should link to the account's dashboard", async () => {
