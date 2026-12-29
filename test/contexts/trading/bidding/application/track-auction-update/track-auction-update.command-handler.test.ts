@@ -112,6 +112,7 @@ describe("TrackAuctionUpdateCommandHandler", () => {
             bidderId: command.bidderId,
             value: command.value,
             endsAt: command.endsAt,
+            numberOfBids: command.numberOfBids,
         });
     });
 });

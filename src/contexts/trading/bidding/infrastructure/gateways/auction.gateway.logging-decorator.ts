@@ -1,9 +1,11 @@
+import type { BidRefusal } from "@/contexts/shared-kernel/events/bid-answered.event";
 import type { Logger } from "@/packages/application/logger";
 import type { ElapsedMs, Stopwatch } from "@/packages/application/stopwatch";
 import { HttpError } from "@/packages/infrastructure/http/errors/http.error";
 import type { AuctionDTO, AuctionGateway } from "../../application/place-bid/auction.gateway";
 import type { AuctionJournal } from "../../application/auction-journal";
 import { BidAlreadyPlacedError } from "../../application/place-bid/bid-already-placed.error";
+import { BidPostponedError } from "../../application/place-bid/bid-postponed.error";
 import { BidRejectedError } from "../../application/place-bid/bid-rejected.error";
 import { BIDDING_LOG_EVENTS } from "../../application/bidding.log-events";
 
@@ -64,9 +66,20 @@ export class AuctionGatewayLoggingDecorator implements AuctionGateway {
             this.journal.bid({ auctionId, value: bidValue, latencyMs, outcome: "failed" });
             return this.logger.error(BIDDING_LOG_EVENTS.BID_FAILED, fields, error);
         }
-        this.journal.bid({ auctionId, value: bidValue, latencyMs, outcome: "rejected" });
+        this.journal.bid({
+            auctionId,
+            value: bidValue,
+            latencyMs,
+            outcome: "rejected",
+            refusal: this.refusalOf(error),
+        });
         const nextBid = error instanceof BidAlreadyPlacedError ? { nextBid: error.nextBid } : {};
         this.logger.warn(BIDDING_LOG_EVENTS.BID_REJECTED, { ...fields, ...nextBid }, error);
+    }
+
+    private refusalOf(error: BidRejectedError): BidRefusal {
+        if (error instanceof BidAlreadyPlacedError) return "already_placed";
+        return error instanceof BidPostponedError ? error.postponeReason : "refused";
     }
 
     private responseOf(error: unknown) {

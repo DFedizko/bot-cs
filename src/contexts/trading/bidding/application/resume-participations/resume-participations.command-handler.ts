@@ -53,9 +53,10 @@ export class ResumeParticipationsCommandHandler implements CommandHandler<Resume
         await this.followEnd(auction.id, endsAt);
     }
 
-    private announce(participation: AuctionParticipation, { highestBid, bidderId }: AuctionDTO): void {
+    private announce(participation: AuctionParticipation, auction: AuctionDTO): void {
         const { auctionId, ...resumed } = participation.toPrimitives();
-        this.journal.resumed({ auctionId, ...resumed, highestBid, bidderId });
+        const { highestBid, bidderId, numberOfBids, itemName } = auction;
+        this.journal.resumed({ auctionId, ...resumed, highestBid, bidderId, numberOfBids, itemName });
         this.logger.info(BIDDING_LOG_EVENTS.PARTICIPATION_RESUMED, { depositId: auctionId, ...resumed });
     }
 

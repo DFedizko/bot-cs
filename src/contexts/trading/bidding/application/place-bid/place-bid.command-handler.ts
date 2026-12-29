@@ -67,7 +67,7 @@ export class PlaceBidCommandHandler implements CommandHandler<PlaceBidCommand> {
     private async bid(command: PlaceBidCommand): Promise<void> {
         const account = await this.accountRepository.findById(new AccountId(command.accountId));
         if (!account) throw new AccountNotFoundError(command.accountId);
-        if (!account.covers(command.bidValue)) return this.logUnaffordable(account, command);
+        if (!account.covers(command.bidValue)) return this.noteUnaffordable(account, command);
         account.reserveFor(command.auctionId, command.bidValue);
         await this.accountRepository.save(account);
         await this.expectToJoin(command);
@@ -87,11 +87,13 @@ export class PlaceBidCommandHandler implements CommandHandler<PlaceBidCommand> {
         ]);
     }
 
-    private logUnaffordable(account: Account, command: PlaceBidCommand): void {
+    private noteUnaffordable(account: Account, command: PlaceBidCommand): void {
+        const available = account.getAvailableAmount();
         this.logger.warn(BIDDING_LOG_EVENTS.BID_UNAFFORDABLE, {
             ...this.describeBid(command),
-            availableBalance: account.getAvailableAmount(),
+            availableBalance: available,
         });
+        this.journal.unaffordable({ auctionId: command.auctionId, value: command.bidValue, available });
     }
 
     private async expectToJoin({ auctionId, accountId, maxBid, endsAt }: PlaceBidCommand): Promise<void> {

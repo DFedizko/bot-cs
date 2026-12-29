@@ -1,3 +1,4 @@
+import type { BidRefusal } from "@/contexts/shared-kernel/events/bid-answered.event";
 import type { Container } from "inversify";
 import { testContainer } from "@/__builders__/test-container.builder";
 import { logged } from "@/__builders__/logged.builder";
@@ -18,6 +19,7 @@ import type { AuctionGatewayLoggingDecorator } from "@/contexts/trading/bidding/
 import {
     LOST_RESPONSE_CODE,
     type PlaceBidFailure,
+    type PlaceBidScenario,
 } from "@/contexts/trading/bidding/external/http/csgoempire/csgoempire-auction.http.fake-adapter";
 
 const AUCTION_ID = auctions.active_auctions[0].id;
@@ -141,6 +143,20 @@ describe("AuctionGatewayLoggingDecorator", () => {
             value: BID_VALUE,
             latencyMs: FAKE_ELAPSED_MS,
             outcome: "rejected",
+            refusal: "refused",
         });
+    });
+
+    it.each<[BidRefusal, PlaceBidScenario]>([
+        ["blocked", { bidFailure: "rate-limited" }],
+        ["already_placed", { rivalBids: [BID_VALUE + 10] }],
+    ])("Should write in the journal that a bid was refused as %s", async (refusal, scenario) => {
+        const http = new CsgoempireAuctionHttpFakeAdapter(undefined, scenario);
+        container.rebind(CSGOEMPIRE_AUCTION_HTTP).toConstantValue(http);
+        const bidSpy = jest.spyOn(container.get(AUCTION_JOURNAL), "bid");
+
+        await container.get(AUCTION_GATEWAY).placeBid(AUCTION_ID, BID_VALUE).catch(ignoreFailure);
+
+        expect(bidSpy).toHaveBeenCalledWith(expect.objectContaining({ outcome: "rejected", refusal }));
     });
 });

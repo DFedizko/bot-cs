@@ -7,10 +7,12 @@ import { ItemApprovedInAuctionEvent } from "./item-approved-in-auction.event";
 import { ItemApprovedOffAuctionEvent } from "./item-approved-off-auction.event";
 import { AccountId } from "@/contexts/shared-kernel/domain/account-id";
 import { MarketHashName } from "@/contexts/shared-kernel/domain/market-hash-name";
+import type { ItemVerdict } from "@/contexts/shared-kernel/events/item-judged.event";
+import type { EvaluationNews } from "./evaluation-news";
 import type { EvaluationTally } from "./evaluation-tally";
 import type { AuctionJournal } from "../auction-journal";
 import { BIDDING_LOG_EVENTS } from "../bidding.log-events";
-import type { BidDecision } from "../../domain/wanted-item/wanted-item";
+import type { BidDecision, WantedItem } from "../../domain/wanted-item/wanted-item";
 
 export class EvaluateItemCommandHandler implements CommandHandler<EvaluateItemCommand> {
     constructor(
@@ -19,6 +21,7 @@ export class EvaluateItemCommandHandler implements CommandHandler<EvaluateItemCo
         private readonly eventBus: EventBus,
         private readonly tally: EvaluationTally,
         private readonly journal: AuctionJournal,
+        private readonly news: EvaluationNews,
     ) {}
 
     subscribedTo(): string {
@@ -31,12 +34,28 @@ export class EvaluateItemCommandHandler implements CommandHandler<EvaluateItemCo
             new AccountId(accountId),
             new MarketHashName(itemName),
         );
-        if (!wantedItem) return this.tally.record("unwanted");
+        if (!wantedItem) return this.passBy(command);
         const decision = wantedItem.evaluate({ value: price, referencePrice, aboveRecommendedPercentage });
+        this.tell(command, wantedItem, decision);
         if (decision.skipped) return this.logSkip(itemName, decision.failures);
         if (!decision.approved) return this.logRejection(command, decision);
         this.logApproval(command, decision);
         await this.eventBus.publish([this.approvalOf(command, decision)]);
+    }
+
+    private passBy(command: EvaluateItemCommand): void {
+        this.tally.record("unwanted");
+        this.news.unwanted(command);
+    }
+
+    private tell(command: EvaluateItemCommand, wantedItem: WantedItem, decision: BidDecision): void {
+        const { maxPrice } = decision;
+        this.news.judged(command, { verdict: this.verdictOf(decision), maxPrice, maxFor: wantedItem.getMaxFor() });
+    }
+
+    private verdictOf({ skipped, approved }: BidDecision): ItemVerdict {
+        if (skipped) return "skipped";
+        return approved ? "approved" : "rejected";
     }
 
     private logSkip(itemName: string, failures: string[]): void {

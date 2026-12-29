@@ -65,6 +65,12 @@ describe("AuctionGatewayCsgoempireAdapter", () => {
         expect(auction?.endsAt).toEqual(new Date(auctions.active_auctions[0].auction_ends_at * MS_PER_SECOND));
     });
 
+    it("Should read the item's name of an active auction", async () => {
+        const [auction] = await container.get(AUCTION_GATEWAY).getActiveAuctions();
+
+        expect(auction?.itemName).toBe(auctions.active_auctions[0].market_name);
+    });
+
     it("Should reject the bid when CSGOEmpire answers a bad request", async () => {
         const placing = container.get(AUCTION_GATEWAY).placeBid(UNKNOWN_AUCTION_ID, BID_VALUE);
 

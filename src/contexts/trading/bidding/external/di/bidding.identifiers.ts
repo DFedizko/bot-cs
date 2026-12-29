@@ -1,5 +1,6 @@
 import type { CommandBus } from "@/packages/application/command-bus";
 import type { EvaluationTallyLoggingAdapter } from "../../infrastructure/observability/evaluation-tally.logging-adapter";
+import type { EvaluationNews } from "../../application/evaluate-item/evaluation-news";
 import type { Announcer } from "../../application/announcer";
 import type { AuctionJournal } from "../../application/auction-journal";
 import type { Timer } from "@/packages/infrastructure/deferred-command/timer";
@@ -140,6 +141,7 @@ export const REMOVE_WANTED_ITEM_HANDLER =
 export const TOGGLE_WANTED_ITEM_HANDLER =
     identifier<CommandHandler<ToggleWantedItemCommand>>("ToggleWantedItemHandler");
 export const EVALUATION_TALLY = identifier<EvaluationTallyLoggingAdapter>("EvaluationTally");
+export const EVALUATION_NEWS = identifier<EvaluationNews>("EvaluationNews");
 export const AUCTION_JOURNAL = identifier<AuctionJournal>("AuctionJournal");
 export const ANNOUNCER = identifier<Announcer>("Announcer");
 export const ANNOUNCEMENT_TIMER = identifier<Timer>("AnnouncementTimer");

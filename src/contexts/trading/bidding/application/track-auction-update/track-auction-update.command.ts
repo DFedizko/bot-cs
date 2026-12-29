@@ -6,6 +6,7 @@ type CommandProps = {
     bidderId: number;
     value: number;
     endsAt: number;
+    numberOfBids?: number;
 };
 
 export class TrackAuctionUpdateCommand extends Command {
@@ -15,6 +16,7 @@ export class TrackAuctionUpdateCommand extends Command {
     public readonly bidderId: number;
     public readonly value: number;
     public readonly endsAt: number;
+    public readonly numberOfBids?: number;
 
     constructor(props: CommandProps) {
         super();
@@ -23,5 +25,6 @@ export class TrackAuctionUpdateCommand extends Command {
         this.bidderId = props.bidderId;
         this.value = props.value;
         this.endsAt = props.endsAt;
+        this.numberOfBids = props.numberOfBids;
     }
 }
