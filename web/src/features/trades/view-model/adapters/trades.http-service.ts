@@ -32,7 +32,7 @@ export class TradesHttpService implements TradesService {
             origin,
             wearFloat: item.wearFloat,
             costCents: item.purchaseCents,
-            aboveRecommendedBps: item.aboveRecommendedBps,
+            aboveReferenceBps: item.aboveReferenceBps,
             saleCents,
             profitCents,
             returnBps,

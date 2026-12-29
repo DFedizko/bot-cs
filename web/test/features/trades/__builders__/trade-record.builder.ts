@@ -9,7 +9,7 @@ export const tradeRecordBuilder = (overrides: Partial<TradeRecord> = {}): TradeR
     origin: "bot",
     wearFloat: 0.266,
     costCents: 9200,
-    aboveRecommendedBps: -373,
+    aboveReferenceBps: -373,
     saleCents: 10500,
     profitCents: 1300,
     returnBps: 1413,

@@ -19,7 +19,7 @@ const convert = (coinCents: number | null, currency: Currency) =>
 const showIn = (record: MockTradeRecord, currency: Currency): MockTradeRecord => ({
     ...record,
     purchaseCents: convert(record.purchaseCents, currency),
-    recommendedCents: convert(record.recommendedCents, currency),
+    purchaseReferenceCents: convert(record.purchaseReferenceCents, currency),
     listedCents: convert(record.listedCents, currency),
     saleCents: convert(record.saleCents, currency),
     creditedCents: convert(record.creditedCents, currency),
