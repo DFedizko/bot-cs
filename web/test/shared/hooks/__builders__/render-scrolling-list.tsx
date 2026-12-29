@@ -8,6 +8,7 @@ import type { InfinitePage } from "@/shared/lib/infinite-scroll/infinite-page";
 import { infinitePageOptions } from "@/shared/lib/infinite-scroll/infinite-page-options";
 
 const ROW_HEIGHT = 64;
+const TALL_ROW_HEIGHT = 88;
 const OVERSCAN = 4;
 const MAX_PAGES = 4;
 const FIRST_KEY = "first";
@@ -17,6 +18,7 @@ type ScrollingListProps = { fetchPage: (page: number, key: string) => Promise<In
 
 function ScrollingList({ fetchPage }: ScrollingListProps) {
     const [resetKey, setResetKey] = useState(FIRST_KEY);
+    const [rowHeight, setRowHeight] = useState(ROW_HEIGHT);
     const { start, jumpTo } = useInfiniteStart(resetKey);
     const pages = useInfiniteQuery({
         queryKey: ["rows", resetKey, start.page, start.jump],
@@ -28,7 +30,7 @@ function ScrollingList({ fetchPage }: ScrollingListProps) {
             pages,
             resetKey,
             jumpTo,
-            rowHeight: ROW_HEIGHT,
+            rowHeight,
             overscan: OVERSCAN,
         });
     return (
@@ -38,6 +40,9 @@ function ScrollingList({ fetchPage }: ScrollingListProps) {
             </button>
             <button type="button" onClick={() => setResetKey(FIRST_KEY)}>
                 Back
+            </button>
+            <button type="button" onClick={() => setRowHeight(TALL_ROW_HEIGHT)}>
+                Taller rows
             </button>
             <output>{total}</output>
             <ul role="listbox" tabIndex={0} ref={listRef} onKeyDown={moveActiveRow}>

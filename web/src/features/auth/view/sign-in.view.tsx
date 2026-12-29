@@ -10,7 +10,7 @@ export function SignInView({ status, returnTo, isLeaving, problem, signIn }: Sig
     if (status === "checking") return null;
     if (status === "signed-in") return <Navigate to={returnTo} href={returnTo} replace />;
     return (
-        <div className="flex h-svh min-h-140">
+        <div className="flex h-svh min-h-140 safe-area">
             <main className="relative grid min-w-0 flex-1 place-items-center p-6">
                 <div className="absolute top-6 left-6">
                     <AppLogo />

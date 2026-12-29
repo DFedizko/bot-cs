@@ -6,7 +6,7 @@ export function PaginationStep({ className, ...props }: ComponentProps<"button">
         <button
             type="button"
             className={cn(
-                "inline-flex h-8 items-center gap-2 rounded-md border border-line px-3 text-sm font-medium text-ink outline-none hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:text-faint [&_svg]:size-4",
+                "touch-target relative inline-flex h-8 items-center gap-2 rounded-md border border-line px-2 text-sm font-medium text-ink outline-none hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:text-faint sm:px-3 [&_svg]:size-4",
                 className,
             )}
             {...props}

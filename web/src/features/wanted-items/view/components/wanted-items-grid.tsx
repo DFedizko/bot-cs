@@ -31,10 +31,7 @@ type WantedItemsGridProps = {
 
 export function WantedItemsGrid({ items, onToggle, onEdit, onRemove }: WantedItemsGridProps) {
     return (
-        <ul
-            aria-label="Wanted items"
-            className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 2xl:grid-cols-cards"
-        >
+        <ul aria-label="Wanted items" className="grid grid-cols-cards gap-3">
             {items.map((item) => (
                 <li key={item.name} className="min-w-0">
                     <WantedItemCard name={item.name} enabled={item.enabled}>
@@ -61,7 +58,7 @@ export function WantedItemsGrid({ items, onToggle, onEdit, onRemove }: WantedIte
                                 )}
                                 {item.kind ? (
                                     <span className="truncate">
-                                        {item.rarityName && "· "}
+                                        {item.rarityName && <span className="max-xl:hidden">· </span>}
                                         {item.kind}
                                     </span>
                                 ) : (

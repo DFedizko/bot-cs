@@ -4,12 +4,12 @@ import { validateWantedItemsSearch } from "@/features/wanted-items/model/validat
 import type { WantedItemsSearch } from "@/features/wanted-items/model/wanted-items-search";
 
 describe("validateWantedItemsSearch", () => {
-    it("Should start with every item, most recent first, on the first page of 18, as a grid", () => {
+    it("Should start with every item, most recent first, on the first page of 24, as a grid", () => {
         expect(validateWantedItemsSearch({})).toEqual({
             filter: "all",
             sort: "recent",
             page: 1,
-            pageSize: 18,
+            pageSize: 24,
             view: "grid",
             q: "",
         });
@@ -20,7 +20,7 @@ describe("validateWantedItemsSearch", () => {
             filter: "paused",
             sort: "name-desc",
             page: 3,
-            pageSize: 36,
+            pageSize: 48,
             view: "list",
             q: "redline ak",
         };
@@ -45,6 +45,10 @@ describe("validateWantedItemsSearch", () => {
         const search = { filter: "sold", sort: "price", page: -4, pageSize: 7, view: "table" };
 
         expect(validateWantedItemsSearch(search)).toEqual(DEFAULT_WANTED_ITEMS_SEARCH);
+    });
+
+    it.each([18, 36, 72])("Should fall back to the default for the old page size %p", (pageSize) => {
+        expect(validateWantedItemsSearch({ pageSize }).pageSize).toBe(DEFAULT_WANTED_ITEMS_SEARCH.pageSize);
     });
 
     it("Should fall back to the first page for a page that isn't whole", () => {

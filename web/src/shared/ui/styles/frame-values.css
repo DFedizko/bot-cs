@@ -12,7 +12,24 @@
 }
 
 @utility grid-cols-cards {
-    grid-template-columns: repeat(auto-fill, minmax(calc(var(--spacing) * 52), 1fr));
+    --card-columns: 2;
+    grid-template-columns: repeat(var(--card-columns), minmax(0, 1fr));
+
+    @container (width >= 474px) {
+        --card-columns: 3;
+    }
+
+    @container (width >= 636px) {
+        --card-columns: 4;
+    }
+
+    @container (width >= 960px) {
+        --card-columns: 6;
+    }
+
+    @container (width >= 1748px) {
+        --card-columns: 8;
+    }
 }
 
 @utility app-logo {

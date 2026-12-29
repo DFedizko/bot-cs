@@ -35,7 +35,7 @@ export function ForecastPanel(forecast: CapitalForecastViewModel) {
                 </h2>
                 {forecast.startingCapital && <ForecastFigures {...forecast} />}
                 <Segmented
-                    className="ml-auto"
+                    className="max-sm:w-full sm:ml-auto"
                     aria-label="Months to forecast"
                     value={forecast.months}
                     onValueChange={forecast.selectMonths}

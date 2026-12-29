@@ -1,4 +1,7 @@
+import { X } from "lucide-react";
+import { Button } from "@/shared/ui/components/button";
 import { Command, CommandInput, CommandList } from "@/shared/ui/components/command";
+import { DialogClose } from "@/shared/ui/components/dialog";
 import { Kbd } from "@/shared/ui/components/kbd";
 import type { CatalogSearchViewModel } from "../view-model/useCatalogSearchViewModel";
 import {
@@ -59,7 +62,12 @@ export function CatalogSearchView(viewModel: CatalogSearchViewModel) {
             className="p-0"
         >
             <CommandInput placeholder={`${SEARCH_LABEL}…`} value={text} onValueChange={changeText}>
-                <Kbd>esc</Kbd>
+                <Kbd className="pointer-coarse:hidden">esc</Kbd>
+                <DialogClose
+                    render={<Button variant="ghost" size="icon" aria-label="Close" className="pointer-fine:hidden" />}
+                >
+                    <X aria-hidden />
+                </DialogClose>
             </CommandInput>
             <CommandList ref={listRef}>
                 <CatalogSearchContent {...viewModel} />

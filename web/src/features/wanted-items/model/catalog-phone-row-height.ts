@@ -1,0 +1,1 @@
+export const CATALOG_PHONE_ROW_HEIGHT = 88;

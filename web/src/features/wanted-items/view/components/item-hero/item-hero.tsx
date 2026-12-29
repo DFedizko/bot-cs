@@ -23,12 +23,15 @@ export function ItemHero({ tone, imageUrl, rarity, title, detail, size = "lg", c
         <section aria-label={title} className={cn("flex min-w-0 items-center", large ? "gap-4" : "gap-3")}>
             <RarityTile
                 tone={tone}
-                className={cn("shrink-0 rounded-lg border border-line", large ? "h-32 w-40" : "h-16 w-22 rounded-md")}
+                className={cn(
+                    "shrink-0 rounded-lg border border-line",
+                    large ? "h-24 w-28 sm:h-32 sm:w-40" : "h-16 w-22 rounded-md",
+                )}
             >
                 <RarityTileImage
                     src={imageUrl}
                     size={HERO_IMAGE_SIZE[size]}
-                    className={large ? "h-28 w-36" : "h-14 w-20"}
+                    className={large ? "h-20 w-24 sm:h-28 sm:w-36" : "h-14 w-20"}
                 />
             </RarityTile>
             <span className="flex min-w-0 flex-col gap-1">

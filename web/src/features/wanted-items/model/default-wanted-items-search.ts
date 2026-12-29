@@ -4,7 +4,7 @@ export const DEFAULT_WANTED_ITEMS_SEARCH: WantedItemsSearch = {
     filter: "all",
     sort: "recent",
     page: 1,
-    pageSize: 18,
+    pageSize: 24,
     view: "grid",
     q: "",
 };

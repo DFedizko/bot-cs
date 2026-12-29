@@ -18,7 +18,7 @@ export function WantedItemsTextFilter({ inputRef, value, onValueChange, onClear 
         if (event.key === CLEAR_KEY && !event.nativeEvent.isComposing) onClear();
     };
     return (
-        <InputGroup className="basis-full sm:max-w-64 sm:min-w-44 sm:flex-1 sm:basis-0">
+        <InputGroup className="min-w-40 flex-1 basis-0 sm:max-w-64 sm:min-w-44">
             <InputGroupAddon>
                 <Search aria-hidden />
             </InputGroupAddon>

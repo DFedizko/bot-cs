@@ -10,7 +10,10 @@ export function AppSidebar({ className, ...props }: ComponentProps<typeof Sideba
             collapsible="icon"
             role="navigation"
             aria-label="Main"
-            className={cn("group-data-[side=left]:border-r-0 *:data-[slot=sidebar-inner]:p-3", className)}
+            className={cn(
+                "safe-area-rail group-data-[side=left]:border-r-0 *:data-[slot=sidebar-inner]:p-3",
+                className,
+            )}
             {...props}
         />
     );

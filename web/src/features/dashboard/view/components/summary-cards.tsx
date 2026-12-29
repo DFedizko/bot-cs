@@ -4,7 +4,7 @@ import { PanelError } from "./panel-error";
 import { SummaryCardItem } from "./summary-card-item";
 
 const CARD_COUNT = 6;
-const CARD_GRID = "grid shrink-0 grid-cols-3 gap-3 xl:grid-cols-6";
+const CARD_GRID = "grid shrink-0 grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6";
 
 export function SummaryCards({ status, items, retry }: DashboardViewModel["cards"]) {
     if (status === "loading")

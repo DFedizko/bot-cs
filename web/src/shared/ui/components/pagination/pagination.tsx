@@ -5,7 +5,7 @@ export function Pagination({ className, ...props }: ComponentProps<"nav">) {
     return (
         <nav
             aria-label="Pagination"
-            className={cn("flex items-center gap-3 text-sm text-muted", className)}
+            className={cn("flex flex-wrap items-center gap-3 text-sm text-muted", className)}
             {...props}
         />
     );

@@ -9,7 +9,7 @@ export function AppShellLayout({ children }: AppShellLayoutProps) {
     const defaultOpen = useSidebarPreference().readOpen();
     return (
         <TooltipProvider>
-            <SidebarProvider defaultOpen={defaultOpen} className="h-svh">
+            <SidebarProvider defaultOpen={defaultOpen} className="h-svh safe-area">
                 {children}
             </SidebarProvider>
         </TooltipProvider>

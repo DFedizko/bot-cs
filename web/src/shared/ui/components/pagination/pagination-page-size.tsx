@@ -11,7 +11,7 @@ export function PaginationPageSize({ value, options, onValueChange }: Pagination
         <Select value={value} onValueChange={(chosen) => chosen !== null && onValueChange(chosen)}>
             <SelectTrigger
                 aria-label="Items per page"
-                className="h-8 gap-2 rounded-md border-line bg-transparent px-3 text-sm text-faint"
+                className="h-8 gap-2 rounded-md border-line bg-transparent px-3 text-sm text-faint max-sm:ml-auto"
             >
                 Per page
                 <SelectValue className="font-mono font-medium text-ink" />

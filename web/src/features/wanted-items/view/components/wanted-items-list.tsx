@@ -9,6 +9,7 @@ import {
     WantedItemRow,
     WantedItemRowCaption,
     WantedItemRowCell,
+    WantedItemRowDetails,
     WantedItemRowImage,
     WantedItemRowName,
     WantedItemRowTile,
@@ -28,7 +29,7 @@ const NO_CATALOG = "No catalog data";
 
 export function WantedItemsList({ items, onToggle, onEdit, onRemove }: WantedItemsListProps) {
     return (
-        <ul aria-label="Wanted items" className="flex flex-col rounded-lg border border-b-0 border-line">
+        <ul aria-label="Wanted items" className="@container flex flex-col rounded-lg border border-b-0 border-line">
             {items.map((item) => (
                 <li key={item.name}>
                     <WantedItemRow name={item.name} enabled={item.enabled}>
@@ -41,19 +42,21 @@ export function WantedItemsList({ items, onToggle, onEdit, onRemove }: WantedIte
                                 {item.rarityName ?? item.kind ?? NO_CATALOG}
                             </WantedItemRowCaption>
                         </WantedItemRowName>
-                        <WantedItemRowCell className="w-30">
-                            {!item.enabled && <PausedMark />}
-                            <WantedItemTags stattrak={item.stattrak} souvenir={item.souvenir} />
-                        </WantedItemRowCell>
-                        <WantedItemRowCell className="w-35 group-data-[enabled=false]/item:opacity-45">
-                            {item.wear && <WearPill>{item.wear}</WearPill>}
-                        </WantedItemRowCell>
-                        <WantedItemRowCell className="w-42">
-                            <WantedItemMax max={item.max}>
-                                {item.max.relative && <MaxBadgeNote>vs rec.</MaxBadgeNote>}
-                            </WantedItemMax>
-                        </WantedItemRowCell>
-                        <WantedItemRowCell className="w-18">
+                        <WantedItemRowDetails>
+                            <WantedItemRowCell className="@4xl:w-30">
+                                {!item.enabled && <PausedMark />}
+                                <WantedItemTags stattrak={item.stattrak} souvenir={item.souvenir} />
+                            </WantedItemRowCell>
+                            <WantedItemRowCell className="group-data-[enabled=false]/item:opacity-45 @4xl:w-35">
+                                {item.wear && <WearPill>{item.wear}</WearPill>}
+                            </WantedItemRowCell>
+                            <WantedItemRowCell className="@4xl:w-42">
+                                <WantedItemMax max={item.max}>
+                                    {item.max.relative && <MaxBadgeNote>vs rec.</MaxBadgeNote>}
+                                </WantedItemMax>
+                            </WantedItemRowCell>
+                        </WantedItemRowDetails>
+                        <WantedItemRowCell className="@4xl:w-18">
                             <WantedItemSwitch name={item.name} enabled={item.enabled} onToggle={onToggle} />
                         </WantedItemRowCell>
                         <ItemActionsMenu

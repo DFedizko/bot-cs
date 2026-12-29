@@ -24,7 +24,7 @@ const STATUS_ITEMS = [
 export function TradesToolbar({ search, selectStatus, selectOrigin, searchSkins }: TradesToolbarProps) {
     return (
         <div className="flex flex-wrap items-center gap-2">
-            <InputGroup className="h-8 w-64">
+            <InputGroup className="h-8 min-w-0 max-md:flex-1 md:w-64">
                 <InputGroupAddon>
                     <Search aria-hidden />
                 </InputGroupAddon>
@@ -59,7 +59,7 @@ export function TradesToolbar({ search, selectStatus, selectOrigin, searchSkins 
                 aria-label="Filter by origin"
                 value={search.origin}
                 onValueChange={selectOrigin}
-                className="ml-auto"
+                className="lg:ml-auto"
             >
                 <FilterChip value={ALL_TRADES}>{ALL_ORIGINS_LABEL}</FilterChip>
                 {TRADE_ORIGINS.map((origin) => (

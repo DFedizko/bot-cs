@@ -11,7 +11,7 @@ export function WantedItemDialog({ open, onOpenChange, initialFocus, className, 
             <DialogContent
                 initialFocus={initialFocus}
                 className={cn(
-                    "max-h-screen w-11/12 max-w-lg gap-0 overflow-y-auto rounded-xl border border-line-strong bg-surface p-0 shadow-modal sm:max-w-lg",
+                    "max-h-screen w-11/12 max-w-lg gap-0 overflow-y-auto rounded-xl border border-line-strong bg-surface p-0 shadow-modal max-xl:max-h-dialog sm:max-w-lg",
                     className,
                 )}
             >

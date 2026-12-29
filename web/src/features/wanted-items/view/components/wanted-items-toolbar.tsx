@@ -50,7 +50,7 @@ export function WantedItemsToolbar({
                 onValueChange={changeFilterText}
                 onClear={clearFilterText}
             />
-            <p className="mr-2 ml-auto text-sm text-muted">
+            <p className="text-sm text-muted max-sm:order-last max-sm:basis-full sm:mr-2 sm:ml-auto">
                 {bidding && (
                     <>
                         Bot is bidding on{" "}

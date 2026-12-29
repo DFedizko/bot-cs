@@ -32,6 +32,7 @@ export function useVirtualRows({ count, activeIndex, resetKey, rowHeight, oversc
     useEffect(() => {
         if (hasRows) virtualizer.scrollToIndex(FIRST_ROW);
     }, [virtualizer, resetKey, hasRows]);
+    useEffect(() => virtualizer.measure(), [virtualizer, rowHeight]);
     const range = virtualizer.range;
     const nearby: RowSpan | null = range ? toNearbyRows(range, overscan, count) : null;
     const visible: RowSpan | null = range ? { first: range.startIndex, last: range.endIndex } : null;

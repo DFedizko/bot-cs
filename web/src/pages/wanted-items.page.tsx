@@ -31,7 +31,9 @@ export function WantedItemsPage() {
                     onClick={() => setPaletteOpen(true)}
                 >
                     <Plus data-icon="inline-start" aria-hidden />
-                    Add wanted item
+                    <span>
+                        Add<span className="max-sm:sr-only"> wanted item</span>
+                    </span>
                     <ShortcutKbd
                         aria-hidden
                         className="max-sm:hidden"

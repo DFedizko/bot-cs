@@ -7,7 +7,7 @@ export function CurrencyPickerView({ currency, choices, changeCurrency }: Curren
         <Select<Currency> value={currency} onValueChange={(chosen) => chosen !== null && changeCurrency(chosen)}>
             <SelectTrigger
                 aria-label="Currency"
-                className="h-9 gap-2 rounded-md border-line bg-transparent px-3 text-sm text-faint"
+                className="h-9 gap-2 rounded-md border-line bg-transparent px-3 text-sm text-faint max-sm:gap-1 max-sm:px-2"
             >
                 <span className="hidden sm:inline">Currency</span>
                 <SelectValue className="font-mono font-medium text-ink" />

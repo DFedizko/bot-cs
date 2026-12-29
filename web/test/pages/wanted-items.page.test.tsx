@@ -13,7 +13,8 @@ const PAUSED_ITEM = "AK-47 | Redline (Factory New)";
 const OTHER_ITEM = "★ Karambit | Doppler (Factory New)";
 const UNKNOWN_ITEM = "Name Tag";
 const FIRST_BY_NAME = "★ Karambit | Doppler (Battle-Scarred)";
-const PAGE_SIZE = 18;
+const PAGE_SIZE = 24;
+const WANTED_COUNT = 47;
 const SIZED_IMAGE = /\/256fx256f$/;
 const MAIN_ACCOUNT_ID = "9000003";
 const ALT_ACCOUNT_ID = "9000004";
@@ -122,15 +123,15 @@ describe("WantedItemsPage", () => {
 
         await user.click(screen.getByRole("button", { name: "Next page" }));
 
-        expect(await screen.findByText("Showing 19–36 of 47 items")).toBeInTheDocument();
+        expect(await screen.findByText("Showing 25–47 of 47 items")).toBeInTheDocument();
         expect(router.state.location.search).toMatchObject({ page: 2 });
     });
 
     it("Should open the page a link carries", async () => {
-        await renderWantedItems("?page=3");
+        await renderWantedItems("?page=2");
 
-        expect(await screen.findByText("Showing 37–47 of 47 items")).toBeInTheDocument();
-        expect(screen.getByRole("button", { name: "Page 3" })).toHaveAttribute("aria-current", "page");
+        expect(await screen.findByText("Showing 25–47 of 47 items")).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "Page 2" })).toHaveAttribute("aria-current", "page");
     });
 
     it("Should show more items per page", async () => {
@@ -138,10 +139,10 @@ describe("WantedItemsPage", () => {
         const { router } = await renderWantedItems();
 
         await user.click(screen.getByRole("combobox", { name: "Items per page" }));
-        await user.click(await screen.findByRole("option", { name: "36" }));
+        await user.click(await screen.findByRole("option", { name: "48" }));
 
-        await waitFor(async () => expect(await findItems()).toHaveLength(36));
-        expect(router.state.location.search).toMatchObject({ pageSize: 36 });
+        await waitFor(async () => expect(await findItems()).toHaveLength(WANTED_COUNT));
+        expect(router.state.location.search).toMatchObject({ pageSize: 48 });
     });
 
     it("Should show the items as rows in the list view", async () => {

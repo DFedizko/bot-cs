@@ -27,8 +27,11 @@ export function WantedItemsNoMatch({ search, onSearchCatalog, onClear }: WantedI
             </div>
             <div className="flex max-w-full flex-wrap items-center justify-center gap-2">
                 {toCatalogQuery(q) !== null && (
-                    <Button className="max-w-full" onClick={() => onSearchCatalog(q)}>
-                        <span className="truncate">Search the catalog for “{q}”</span>
+                    <Button
+                        className="max-w-full max-xl:h-auto max-xl:min-h-8 max-xl:py-1 max-xl:whitespace-normal"
+                        onClick={() => onSearchCatalog(q)}
+                    >
+                        <span className="min-w-0 wrap-break-word xl:truncate">Search the catalog for “{q}”</span>
                     </Button>
                 )}
                 <Button variant="ghost" onClick={onClear}>

@@ -21,7 +21,7 @@ export function WantedItemsSortMenu({ value, onValueChange }: WantedItemsSortMen
     const CurrentIcon = SORT_ICONS[value];
     return (
         <SortMenu>
-            <SortMenuTrigger>
+            <SortMenuTrigger className="max-sm:[&>span]:sr-only">
                 <CurrentIcon aria-hidden strokeWidth={ICON_STROKE} />
                 <span>{WANTED_ITEMS_SORT_OPTIONS[value].label}</span>
             </SortMenuTrigger>
