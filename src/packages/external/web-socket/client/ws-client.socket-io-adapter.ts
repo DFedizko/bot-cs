@@ -2,6 +2,7 @@ import { io, type SocketOptions, type ManagerOptions, type Socket } from "socket
 import type { WsClient } from "../../../infrastructure/web-socket/ws-client";
 
 export class WsClientSocketIoAdapter implements WsClient {
+    private static readonly RECONNECT_ATTEMPT = "reconnect_attempt";
     private readonly socket: Socket;
 
     constructor(url: string, options?: Partial<ManagerOptions & SocketOptions>) {
@@ -13,6 +14,11 @@ export class WsClientSocketIoAdapter implements WsClient {
     }
 
     on<T = unknown>(event: "connect" | string, callback: (data: T) => void): void {
+        if (event === WsClientSocketIoAdapter.RECONNECT_ATTEMPT)
+            return void this.socket.io.on(
+                WsClientSocketIoAdapter.RECONNECT_ATTEMPT,
+                callback as (attempt: number) => void,
+            );
         this.socket.on(event, callback);
     }
 

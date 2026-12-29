@@ -1,5 +1,15 @@
 import { ContainerModule, type ContainerModuleLoadOptions } from "inversify";
-import { ENV, HTTP_CLIENT_FACTORY, LOGGER, STOPWATCH } from "@/packages/external/di/packages.identifiers";
+import {
+    ASYNC_EVENT_BUS,
+    CLOCK,
+    ENV,
+    HTTP_CLIENT_FACTORY,
+    LOGGER,
+    STOPWATCH,
+} from "@/packages/external/di/packages.identifiers";
+import type { Clock } from "@/packages/application/clock";
+import type { EventBus } from "@/packages/application/event-bus";
+import { MarketConnectionWsController } from "../../infrastructure/controllers/market-connection.ws-controller";
 import type { Stopwatch } from "@/packages/application/stopwatch";
 import { HttpClientLoggingDecorator } from "@/packages/infrastructure/http/http-client.logging-decorator";
 import { CSG_LOG_EVENTS } from "../../infrastructure/csgoempire/csg.log-events";
@@ -19,6 +29,7 @@ import {
     CSG_WS_CLIENT,
     CSGOEMPIRE_HTTP_CLIENT,
     INIT_CSG_SESSION,
+    MARKET_CONNECTION,
     SOCKET_METADATA,
     SOCKET_METADATA_HTTP,
 } from "./trading-shared.identifiers";
@@ -44,6 +55,12 @@ export class TradingSharedModule extends ContainerModule {
         bind(CSG_WS_CLIENT).toResolvedValue(TradingSharedModule.createWsClient, [SOCKET_METADATA]).inSingletonScope();
         bind(INIT_CSG_SESSION)
             .toResolvedValue(TradingSharedModule.createSession, [CSG_WS_CLIENT, SOCKET_METADATA_HTTP, LOGGER])
+            .inSingletonScope();
+        bind(MARKET_CONNECTION)
+            .toResolvedValue(
+                (ws: CsgWsClient, bus: EventBus, clock: Clock) => new MarketConnectionWsController(ws, bus, clock),
+                [CSG_WS_CLIENT, ASYNC_EVENT_BUS, CLOCK],
+            )
             .inSingletonScope();
     }
 

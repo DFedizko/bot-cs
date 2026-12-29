@@ -51,6 +51,10 @@ export class CsgSocketFake implements CsgWsClient {
         this.trigger("disconnect", undefined);
     }
 
+    retry(attempt: number): void {
+        this.trigger("reconnect_attempt", attempt);
+    }
+
     receive(event: string, payload: unknown): void {
         if (!this.identified || (ITEM_EVENTS.includes(event) && !this.filtered)) return;
         const received = { event, payload: structuredClone(payload) };
