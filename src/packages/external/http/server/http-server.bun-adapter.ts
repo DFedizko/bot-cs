@@ -12,9 +12,12 @@ import { HttpErrorMapperByErrorClass } from "../../../infrastructure/http/http-e
 import { MalformedBodyError } from "../../../infrastructure/http/errors/malformed-body.error";
 import { ServerNotListeningError } from "../../../infrastructure/http/server-not-listening.error";
 
+const PULL_ONE_AT_A_TIME = { highWaterMark: 0 };
+
 type BunCallback = (req: Bun.BunRequest) => Promise<Response>;
 
 export class HttpServerBunAdapter implements HttpServer {
+    private static readonly STREAM_IDLE_SECONDS = 30;
     private routes: Record<string, Partial<Record<Bun.Serve.HTTPMethod, BunCallback>>> = {};
     private server?: Bun.Server<unknown>;
 
@@ -107,8 +110,31 @@ export class HttpServerBunAdapter implements HttpServer {
         this.setCookies(req, res);
         this.clearCookies(req, res);
         const init = { status: res.status ?? HttpStatus.OK, headers: res.headers };
+        if (res.stream) return new Response(this.openStream(req, res.stream), init);
         if (res.body === undefined) return new Response(null, init);
         return typeof res.body === "string" ? new Response(res.body, init) : Response.json(res.body, init);
+    }
+
+    private openStream(req: Bun.BunRequest, stream: AsyncIterable<string>): ReadableStream<Uint8Array> {
+        this.server?.timeout(req, HttpServerBunAdapter.STREAM_IDLE_SECONDS);
+        const chunks = stream[Symbol.asyncIterator]();
+        const encoder = new TextEncoder();
+        const pull = async (controller: ReadableStreamDefaultController<Uint8Array>): Promise<void> => {
+            const { done, value } = await this.pullChunk(chunks);
+            if (done) return controller.close();
+            controller.enqueue(encoder.encode(value));
+        };
+        const cancel = async (): Promise<void> => void (await chunks.return?.());
+        return new ReadableStream({ pull, cancel }, PULL_ONE_AT_A_TIME);
+    }
+
+    private async pullChunk(chunks: AsyncIterator<string>): Promise<IteratorResult<string>> {
+        try {
+            return await chunks.next();
+        } catch (error) {
+            this.errorMapper.map(error);
+            return { done: true, value: undefined };
+        }
     }
 
     private async readBody(req: Request): Promise<unknown> {

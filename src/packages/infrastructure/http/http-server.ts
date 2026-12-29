@@ -25,6 +25,7 @@ export type HttpRequest = {
 export type HttpResponse = {
     status?: HttpStatus;
     body?: unknown;
+    stream?: AsyncIterable<string>;
     headers?: HttpHeaders;
     cookies?: Record<string, Cookie>;
     clearCookies?: string[];
