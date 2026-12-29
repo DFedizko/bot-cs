@@ -4,5 +4,11 @@
 @import "./shadcn-theme.css";
 @import "./typography.css";
 @import "./effects.css";
+@import "./action-motions/shared.css";
+@import "./action-motions/buying.css";
+@import "./action-motions/outcomes.css";
+@import "./action-motions/receiving.css";
+@import "./action-motions/selling.css";
+@import "./action-motions/still.css";
 @import "./small-screens.css";
 @import "./base.css";

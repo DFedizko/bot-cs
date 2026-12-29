@@ -1,0 +1,157 @@
+@keyframes action-ring-close {
+    from {
+        transform: scale(1.35) rotate(-45deg);
+        opacity: 0;
+    }
+}
+
+@utility action-ring-close {
+    transform-origin: 60px 50px;
+    animation: action-ring-close 0.38s var(--ease-settle) both;
+}
+
+@utility action-target-enter {
+    --from-x: 38px;
+    animation: action-slide 0.3s var(--ease-settle) both;
+}
+
+@utility action-match-check {
+    --from-scale: 0.5;
+    transform-origin: 98px 22px;
+    animation: action-pop 0.18s var(--ease-settle) 0.32s both;
+}
+
+@keyframes action-gavel-strike {
+    0% {
+        transform: rotate(-38deg);
+        animation-timing-function: ease-out;
+    }
+    35% {
+        transform: rotate(-50deg);
+        animation-timing-function: --theme(--ease-strike inline);
+    }
+    66% {
+        transform: rotate(0);
+    }
+    80% {
+        transform: rotate(-5deg);
+    }
+    100% {
+        transform: none;
+    }
+}
+
+@utility action-gavel-strike {
+    transform-origin: 24px 62px;
+    animation: action-gavel-strike 0.5s both;
+}
+
+@utility action-bid-impact {
+    --from-y: -4px;
+    animation: action-slide 0.06s ease 0.32s both;
+}
+
+@utility action-bid-tick {
+    --from-y: 18px;
+    animation: action-move 0.18s var(--ease-settle) 0.32s both;
+}
+
+@keyframes action-gavel-knock {
+    0% {
+        transform: rotate(0);
+        animation-timing-function: cubic-bezier(0.1, 0.7, 0.3, 1);
+    }
+    62% {
+        transform: rotate(-88deg);
+        animation-timing-function: ease-in-out;
+    }
+    100% {
+        transform: rotate(-76deg);
+    }
+}
+
+@utility action-gavel-knock {
+    transform-origin: 24px 62px;
+    transform: rotate(-76deg);
+    animation: action-gavel-knock 0.6s both;
+}
+
+@utility action-knock-arrow {
+    animation: action-fade 0.24s ease 0.18s both;
+}
+
+@utility action-outbid-tick {
+    --from-y: 16px;
+    animation: action-move 0.24s cubic-bezier(0.1, 0.7, 0.3, 1) both;
+}
+
+@keyframes action-gavel-counter {
+    0% {
+        transform: rotate(-76deg);
+        animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.5);
+    }
+    50% {
+        transform: rotate(0);
+    }
+    70% {
+        transform: rotate(-8deg);
+    }
+    100% {
+        transform: none;
+    }
+}
+
+@utility action-gavel-counter {
+    transform-origin: 24px 62px;
+    animation: action-gavel-counter 0.4s both;
+}
+
+@utility action-counter-swing {
+    animation: action-fade 0.14s ease both;
+}
+
+@utility action-counter-impact {
+    --from-y: -4px;
+    animation: action-slide 0.056s ease 0.192s both;
+}
+
+@utility action-counter-tick {
+    --from-y: 16px;
+    animation: action-slide 0.208s var(--ease-settle) 0.192s both;
+}
+
+@keyframes action-gavel-stop {
+    0% {
+        transform: rotate(-48deg);
+        animation-timing-function: --theme(--ease-strike inline);
+    }
+    46% {
+        transform: rotate(-17deg);
+    }
+    62% {
+        transform: rotate(-23deg);
+    }
+    80% {
+        transform: rotate(-18deg);
+    }
+    100% {
+        transform: rotate(-19deg);
+    }
+}
+
+@utility action-gavel-stop {
+    transform-origin: 24px 62px;
+    transform: rotate(-19deg);
+    animation: action-gavel-stop 0.5s both;
+}
+
+@utility action-stop-line {
+    transform-origin: 79px 67px;
+    animation: action-stretch 0.13s var(--ease-settle) 0.09s both;
+}
+
+@utility action-stop-sign {
+    --from-scale: 0.6;
+    transform-origin: 104px 26px;
+    animation: action-pop 0.15s ease 0.25s both;
+}

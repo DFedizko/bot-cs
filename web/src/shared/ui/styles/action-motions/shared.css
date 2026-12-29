@@ -1,0 +1,37 @@
+@theme static {
+    --ease-strike: cubic-bezier(0.6, 0, 0.9, 0.4);
+    --ease-settle: cubic-bezier(0.2, 0.7, 0.3, 1);
+    --ease-travel: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@keyframes action-move {
+    from {
+        transform: translate(var(--from-x, 0px), var(--from-y, 0px));
+    }
+}
+
+@keyframes action-slide {
+    from {
+        transform: translate(var(--from-x, 0px), var(--from-y, 0px));
+        opacity: 0;
+    }
+}
+
+@keyframes action-pop {
+    from {
+        transform: scale(var(--from-scale));
+        opacity: 0;
+    }
+}
+
+@keyframes action-fade {
+    from {
+        opacity: 0;
+    }
+}
+
+@keyframes action-stretch {
+    from {
+        transform: scaleX(0);
+    }
+}
