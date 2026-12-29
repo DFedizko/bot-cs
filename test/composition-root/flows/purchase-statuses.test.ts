@@ -34,131 +34,138 @@ const arriveLate = async (act: () => void, arrange: Arrange): Promise<void> => {
 const strangersOffer = (assetId: string) =>
     sellerOffers(world, skinLot(), { from: STRANGER_STEAM_ID, gives: [steamItem(skinLot(), assetId)] });
 
-describe("Purchase that starts as Processing (201)", () => {
-    beforeEach(async () => {
-        world = await LiveWorld.open();
-        world.market.purchases.startsProcessing = true;
-        await buyNow(world, skinLot());
-    });
+describe("Purchase statuses seen in production", () => {
+    describe("Purchase that starts as Processing (201)", () => {
+        beforeEach(async () => {
+            world = await LiveWorld.open();
+            world.market.purchases.startsProcessing = true;
+            await buyNow(world, skinLot());
+        });
 
-    afterEach(() => world.close());
+        afterEach(() => world.close());
 
-    it("Should keep the coins and accept nothing while it is still Processing", async () => {
-        const unrelated = strangersOffer("35000000001");
-        await world.pass(4 * MINUTE);
+        it("Should keep the coins and accept nothing while it is still Processing", async () => {
+            const unrelated = strangersOffer("35000000001");
+            await world.pass(4 * MINUTE);
 
-        expect(await world.availableCoins()).toBe(PAID.total);
-        expect(unrelated.state).toBe(ACTIVE);
-        expect([world.market.purchases.disputes, world.alerts()]).toEqual([[], []]);
-    });
+            expect(await world.availableCoins()).toBe(PAID.total);
+            expect(unrelated.state).toBe(ACTIVE);
+            expect([world.market.purchases.disputes, world.alerts()]).toEqual([[], []]);
+        });
 
-    it("Should keep the coins of a purchase still Processing after a restart", async () => {
-        await world.restart(MINUTE);
-        await world.pass(MINUTE);
+        it("Should keep the coins of a purchase still Processing after a restart", async () => {
+            await world.restart(MINUTE);
+            await world.pass(MINUTE);
 
-        expect(await world.availableCoins()).toBe(PAID.total);
-    });
+            expect(await world.availableCoins()).toBe(PAID.total);
+        });
 
-    it("Should receive the item once and pay once, from Processing to the end", async () => {
-        await world.pass(10 * SECOND);
-        world.market.purchases.sellerConfirms(LOT_ID);
-        await world.pass(MINUTE);
-        const offer = sellerSends(world, skinLot());
-        await world.pass(2 * MINUTE);
-
-        expect(offer.state).toBe(ACCEPTED);
-        expect(ourItems(world)).toEqual([MARKET_NAME]);
-        expect(world.market.purchases.receipts).toHaveLength(1);
-        expect(await statusOf(world, skinLot())).toBe(TRADE_LOCKED);
-        expect(await world.coins()).toEqual(PAID);
-        expect(world.alerts()).toEqual([]);
-    });
-
-    it.each(ARRIVALS)("Should receive the item once when its messages come late and %s", async (_, arrange) => {
-        const offer = sellerOffers(world, skinLot());
-        await arriveLate(() => {
+        it("Should receive the item once and pay once, from Processing to the end", async () => {
+            await world.pass(10 * SECOND);
             world.market.purchases.sellerConfirms(LOT_ID);
-            world.market.purchases.sellerSends(LOT_ID);
-        }, arrange);
-        expect(await world.coins()).toEqual(PAID);
-        await world.pass(15 * MINUTE);
+            await world.pass(MINUTE);
+            const offer = sellerSends(world, skinLot());
+            await world.pass(2 * MINUTE);
 
-        expect(offer.state).toBe(ACCEPTED);
-        expect(ourItems(world)).toEqual([MARKET_NAME]);
-        expect(world.market.purchases.receipts).toHaveLength(1);
-        expect(await statusOf(world, skinLot())).toBe(TRADE_LOCKED);
+            expect(offer.state).toBe(ACCEPTED);
+            expect(ourItems(world)).toEqual([MARKET_NAME]);
+            expect(world.market.purchases.receipts).toHaveLength(1);
+            expect(await statusOf(world, skinLot())).toBe(TRADE_LOCKED);
+            expect(await world.coins()).toEqual(PAID);
+            expect(world.alerts()).toEqual([]);
+        });
+
+        it.each(ARRIVALS)("Should receive the item once when its messages come late and %s", async (_, arrange) => {
+            const offer = sellerOffers(world, skinLot());
+            await arriveLate(() => {
+                world.market.purchases.sellerConfirms(LOT_ID);
+                world.market.purchases.sellerSends(LOT_ID);
+            }, arrange);
+            expect(await world.coins()).toEqual(PAID);
+            await world.pass(15 * MINUTE);
+
+            expect(offer.state).toBe(ACCEPTED);
+            expect(ourItems(world)).toEqual([MARKET_NAME]);
+            expect(world.market.purchases.receipts).toHaveLength(1);
+            expect(await statusOf(world, skinLot())).toBe(TRADE_LOCKED);
+        });
+
+        it.each(ARRIVALS)(
+            "Should free the coins once when the seller fails, with late messages %s",
+            async (_, arrange) => {
+                await arriveLate(() => {
+                    world.market.purchases.sellerConfirms(LOT_ID);
+                    world.market.purchases.fails(LOT_ID, PURCHASE_ENDINGS.sellerFailed);
+                }, arrange);
+                expect(await world.coins()).toEqual(FREE);
+                await world.pass(15 * MINUTE);
+
+                expect(await statusOf(world, skinLot())).toBe(CANCELLED);
+            },
+        );
     });
 
-    it.each(ARRIVALS)("Should free the coins once when the seller fails, with late messages %s", async (_, arrange) => {
-        await arriveLate(() => {
-            world.market.purchases.sellerConfirms(LOT_ID);
+    describe("Endings of a purchase, seen in production", () => {
+        beforeEach(async () => {
+            world = await LiveWorld.open();
+            await buyNow(world, skinLot());
+        });
+
+        afterEach(() => world.close());
+
+        it("Should not accept the offer of a seller who sends after the purchase failed", async () => {
             world.market.purchases.fails(LOT_ID, PURCHASE_ENDINGS.sellerFailed);
-        }, arrange);
-        expect(await world.coins()).toEqual(FREE);
-        await world.pass(15 * MINUTE);
+            await world.pass(MINUTE);
+            const late = sellerOffers(world, skinLot());
+            expect(await world.coins()).toEqual(FREE);
+            await world.pass(HOUR, 10 * SECOND);
 
-        expect(await statusOf(world, skinLot())).toBe(CANCELLED);
-    });
-});
+            expect(late.state).toBe(ACTIVE);
+        });
 
-describe("Endings of a purchase, seen in production", () => {
-    beforeEach(async () => {
-        world = await LiveWorld.open();
-        await buyNow(world, skinLot());
-    });
+        it("Should stop waiting and free the coins once when it was never sent", async () => {
+            world.market.purchases.sellerSends(LOT_ID);
+            await world.pass(HOUR, 10 * SECOND);
+            world.market.purchases.fails(LOT_ID, PURCHASE_ENDINGS.neverSent);
+            world.market.purchases.repeatEndings(world.account);
+            await world.pass(MINUTE);
+            world.market.purchases.repeatEndings(world.account);
+            await world.pass(MINUTE);
 
-    afterEach(() => world.close());
+            expect(world.market.purchases.disputes).toHaveLength(1);
+            expect(await statusOf(world, skinLot())).toBe(CANCELLED);
+            expect(await world.coins()).toEqual(FREE);
+        });
 
-    it("Should not accept the offer of a seller who sends after the purchase failed", async () => {
-        world.market.purchases.fails(LOT_ID, PURCHASE_ENDINGS.sellerFailed);
-        await world.pass(MINUTE);
-        const late = sellerOffers(world, skinLot());
-        await world.pass(HOUR, 10 * SECOND);
+        it("Should count the coins once when the automation finishes it and says so again and again", async () => {
+            const offer = sellerSends(world, skinLot());
+            await world.pass(2 * MINUTE);
+            world.market.purchases.completes(LOT_ID, PURCHASE_ENDINGS.byAutomation);
+            world.market.purchases.repeatEndings(world.account);
+            world.market.purchases.repeatEndings(world.account);
+            await world.pass(MINUTE);
 
-        expect(late.state).toBe(ACTIVE);
-        expect(await world.coins()).toEqual(FREE);
-    });
+            expect(offer.state).toBe(ACCEPTED);
+            expect(ourItems(world)).toHaveLength(1);
+            expect(await statusOf(world, skinLot())).toBe(TRADE_LOCKED);
+            expect(await world.coins()).toEqual(PAID);
+            expect(world.alerts()).toEqual([]);
+        });
 
-    it("Should stop waiting and free the coins once when it was never sent", async () => {
-        world.market.purchases.sellerSends(LOT_ID);
-        await world.pass(HOUR, 10 * SECOND);
-        world.market.purchases.fails(LOT_ID, PURCHASE_ENDINGS.neverSent);
-        world.market.purchases.repeatEndings(world.account);
-        await world.pass(MINUTE);
-        world.market.purchases.repeatEndings(world.account);
-        await world.pass(MINUTE);
+        it("Should accept only the seller's offer among unrelated ones that stay in the list", async () => {
+            const unrelated = Array.from({ length: UNRELATED_OFFERS }, (_, index) =>
+                strangersOffer(`3500000000${index}`),
+            );
+            world.market.purchases.sellerSends(LOT_ID);
+            await world.pass(5 * MINUTE);
+            expect(await statusOf(world, skinLot())).toBe(RECEIVING);
+            const offer = sellerOffers(world, skinLot());
+            await world.pass(2 * MINUTE);
 
-        expect(world.market.purchases.disputes).toHaveLength(1);
-        expect(await statusOf(world, skinLot())).toBe(CANCELLED);
-        expect(await world.coins()).toEqual(FREE);
-    });
-
-    it("Should count the coins once when the automation finishes it and says so again and again", async () => {
-        const offer = sellerSends(world, skinLot());
-        await world.pass(2 * MINUTE);
-        world.market.purchases.completes(LOT_ID, PURCHASE_ENDINGS.byAutomation);
-        world.market.purchases.repeatEndings(world.account);
-        world.market.purchases.repeatEndings(world.account);
-        await world.pass(MINUTE);
-
-        expect(offer.state).toBe(ACCEPTED);
-        expect(ourItems(world)).toHaveLength(1);
-        expect(await statusOf(world, skinLot())).toBe(TRADE_LOCKED);
-        expect(await world.coins()).toEqual(PAID);
-        expect(world.alerts()).toEqual([]);
-    });
-
-    it("Should accept only the seller's offer among unrelated ones that stay in the list", async () => {
-        const unrelated = Array.from({ length: UNRELATED_OFFERS }, (_, index) => strangersOffer(`3500000000${index}`));
-        world.market.purchases.sellerSends(LOT_ID);
-        await world.pass(5 * MINUTE);
-        expect(await statusOf(world, skinLot())).toBe(RECEIVING);
-        const offer = sellerOffers(world, skinLot());
-        await world.pass(2 * MINUTE);
-
-        expect(offer.state).toBe(ACCEPTED);
-        expect(unrelated.map(({ state }) => state)).toEqual(unrelated.map(() => ACTIVE));
-        expect(ourItems(world)).toEqual([MARKET_NAME]);
-        expect(world.market.purchases.disputes).toEqual([]);
+            expect(offer.state).toBe(ACCEPTED);
+            expect(unrelated.map(({ state }) => state)).toEqual(unrelated.map(() => ACTIVE));
+            expect(ourItems(world)).toEqual([MARKET_NAME]);
+            expect(world.market.purchases.disputes).toEqual([]);
+        });
     });
 });

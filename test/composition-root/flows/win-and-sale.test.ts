@@ -18,6 +18,8 @@ import {
 } from "./__builders__/selling.builder";
 
 const { ACCEPTED } = STEAM_OFFER_STATE;
+const BEFORE_ACCOUNT_SYNC = MINUTE;
+const WITHOUT_THE_WIN = { total: 10_000 - LOT_PRICE, reserved: 0 };
 const AUCTION_AND_LATE_PURCHASE = 6 * MINUTE;
 const ARRIVALS: [string, (held: CsgEvent[]) => CsgEvent[]][] = [
     ["in order", (held) => held],
@@ -36,6 +38,7 @@ const winWhileSelling = async (): Promise<void> => {
 describe("Win and sale at the same time", () => {
     beforeEach(async () => {
         world = await LiveWorld.open();
+        world.market.auctions.purchaseAppearsMs = BEFORE_ACCOUNT_SYNC;
         ownItem(world);
         await world.wants(MARKET_NAME, 1_200);
         saleId = await listItem(world);
@@ -55,6 +58,8 @@ describe("Win and sale at the same time", () => {
             buyerAccepts(world, saleId);
             await world.pass(10 * SECOND);
             world.account.socket.releaseEvents(arrange);
+            await world.pass(BEFORE_ACCOUNT_SYNC);
+            expect(await world.coins()).toEqual(WITHOUT_THE_WIN);
             await world.pass(SALE_TIME);
 
             expect(offeredAssets(world)).toEqual([rightOffer()]);
@@ -65,7 +70,6 @@ describe("Win and sale at the same time", () => {
             );
             expect((await saleRecord(world, saleId))?.status).toBe(TradeRecordStatus.REVERSIBLE);
             expect(await statusOf(world, skinLot())).toBe(TradeRecordStatus.TRADE_LOCKED);
-            expect(await world.coins()).toEqual({ total: 10_000 - LOT_PRICE, reserved: 0 });
             expect(world.alerts()).toEqual([]);
         },
     );
@@ -77,6 +81,10 @@ describe("Win and sale at the same time", () => {
         await world.pass(SALE_TIME);
         await world.pass(7 * DAY + HOUR, HOUR);
 
+        expect(await saleRecord(world, saleId)).toMatchObject({
+            status: TradeRecordStatus.CREDITED,
+            creditedCents: LISTING_PRICE,
+        });
         expect(await world.coins()).toEqual({ total: 10_000 - LOT_PRICE + LISTING_PRICE, reserved: 0 });
     });
 
@@ -84,9 +92,10 @@ describe("Win and sale at the same time", () => {
         await winWhileSelling();
         world.market.purchases.fails(LOT_ID);
         buyerAccepts(world, saleId);
+        await world.pass(BEFORE_ACCOUNT_SYNC);
+        expect(await world.coins()).toEqual({ total: 10_000, reserved: 0 });
         await world.pass(SALE_TIME);
 
-        expect(await world.coins()).toEqual({ total: 10_000, reserved: 0 });
         expect(await statusOf(world, skinLot())).toBe(TradeRecordStatus.CANCELLED);
         expect((await saleRecord(world, saleId))?.status).toBe(TradeRecordStatus.REVERSIBLE);
         expect(offeredAssets(world)).toEqual([rightOffer()]);
@@ -97,10 +106,11 @@ describe("Win and sale at the same time", () => {
         await world.restart(10 * SECOND);
         const received = sellerSends(world, skinLot());
         buyerAccepts(world, saleId);
+        await world.pass(BEFORE_ACCOUNT_SYNC);
+        expect(await world.coins()).toEqual(WITHOUT_THE_WIN);
         await world.pass(SALE_TIME);
 
         expect(offeredAssets(world)).toEqual([rightOffer()]);
         expect(received.state).toBe(ACCEPTED);
-        expect(await world.coins()).toEqual({ total: 10_000 - LOT_PRICE, reserved: 0 });
     });
 });
