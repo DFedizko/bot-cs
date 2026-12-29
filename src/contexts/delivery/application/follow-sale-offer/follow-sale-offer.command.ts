@@ -1,5 +1,8 @@
 import type { SaleOfferIdentity } from "@/contexts/shared-kernel/events/sale-offer-identity";
+import type { SaleTradeDTO } from "../sale-trades.gateway";
 import { DeliveryStepCommand } from "../delivery-step.command";
+
+export type KnownTrade = Pick<SaleTradeDTO, "phase" | "expiresAt">;
 
 export class FollowSaleOfferCommand extends DeliveryStepCommand {
     static readonly COMMAND_NAME = "follow_sale_offer";
@@ -8,7 +11,10 @@ export class FollowSaleOfferCommand extends DeliveryStepCommand {
     readonly depositId: number;
     readonly tradeOfferId: string;
 
-    constructor(offer: SaleOfferIdentity) {
+    constructor(
+        offer: SaleOfferIdentity,
+        readonly knownTrade?: KnownTrade,
+    ) {
         super();
         this.tradeId = offer.depositId;
         this.accountId = offer.accountId;
