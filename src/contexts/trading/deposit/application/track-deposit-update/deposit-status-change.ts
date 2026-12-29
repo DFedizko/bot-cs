@@ -4,6 +4,7 @@ export type DepositStatusChange = {
     status?: number;
     statusMessage?: string;
     coinValue?: number;
+    recommendedCents?: number | null;
     assetId?: string;
     marketName?: string;
     reversalWindowEndsAt?: number;

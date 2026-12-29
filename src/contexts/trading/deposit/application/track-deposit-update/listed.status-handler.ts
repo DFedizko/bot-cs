@@ -7,7 +7,7 @@ export class ListedStatusHandler implements StrategyHandler<DepositStatusChange>
     constructor(private readonly eventBus: EventBus) {}
 
     async handle(change: DepositStatusChange): Promise<void> {
-        const { accountId, depositId, assetId, marketName, coinValue, reportedAt } = change;
+        const { accountId, depositId, assetId, marketName, coinValue, recommendedCents, reportedAt } = change;
         if (assetId === undefined || marketName === undefined || coinValue === undefined) return;
         await this.eventBus.publish([
             new ItemDepositedEvent({
@@ -16,6 +16,7 @@ export class ListedStatusHandler implements StrategyHandler<DepositStatusChange>
                 assetId,
                 marketHashName: marketName,
                 priceCents: coinValue,
+                recommendedCents: recommendedCents ?? null,
                 reportedAt: reportedAt ?? null,
             }),
         ]);

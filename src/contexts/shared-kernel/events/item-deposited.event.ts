@@ -6,6 +6,7 @@ export type ItemDepositedPayload = {
     assetId: string;
     marketHashName: string;
     priceCents: number;
+    recommendedCents: number | null;
     reportedAt: number | null;
 };
 

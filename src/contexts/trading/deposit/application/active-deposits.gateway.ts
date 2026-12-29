@@ -5,6 +5,7 @@ export type ActiveDepositDTO = {
     appId: number;
     marketHashName: string;
     coinValue: number;
+    recommendedCents: number | null;
     status: number;
     statusMessage?: string;
     tradeOfferId?: number;

@@ -23,6 +23,7 @@ const MISSING_SALE_DATA: Unsafety = {
 
 export class PublishItemSoldCommandHandler implements CommandHandler<PublishItemSoldCommand> {
     static readonly REANNOUNCE_AFTER_MS = 120_000;
+    static readonly SALE_PRICE_FRESH_MS = 300_000;
 
     constructor(
         private readonly ownAccount: OwnAccount,
@@ -104,7 +105,13 @@ export class PublishItemSoldCommandHandler implements CommandHandler<PublishItem
             tradeUrl: deposit.tradeUrl,
             deadline: new Date(deposit.deadline).toISOString(),
             coinValue: deposit.coinValue,
+            recommendedCents: this.isJustSold(deposit) ? deposit.recommendedCents : null,
             reportedAt: deposit.reportedAt ?? null,
         });
+    }
+
+    private isJustSold({ reportedAt }: DeliverableSale): boolean {
+        if (reportedAt === undefined) return false;
+        return this.clock.now() - reportedAt <= PublishItemSoldCommandHandler.SALE_PRICE_FRESH_MS;
     }
 }

@@ -11,7 +11,7 @@ import { givenSale } from "./__builders__/selling-scenario.builder";
 
 const DISPATCH_FAILED = "HTTP error 500";
 
-const itemSold = (): ItemSoldEvent => new ItemSoldEvent({ ...saleProps(), reportedAt: null });
+const itemSold = (): ItemSoldEvent => new ItemSoldEvent({ ...saleProps(), recommendedCents: null, reportedAt: null });
 
 let container: Container;
 

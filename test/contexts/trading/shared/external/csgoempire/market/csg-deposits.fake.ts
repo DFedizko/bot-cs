@@ -76,6 +76,10 @@ export class CsgDepositsFake {
         return [...this.sales.values()].filter((sale) => sale.seller === seller);
     }
 
+    recommend(id: number, cents: number): void {
+        this.saleOf(id).recommendedCents = cents;
+    }
+
     buyerBids(id: number, buyer: CsgAccountFake, cents: number): void {
         const sale = this.saleOf(id);
         Object.assign(sale, { bids: sale.bids + 1, priceCents: cents, buyer });

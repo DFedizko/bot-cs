@@ -23,6 +23,7 @@ export class CsgSaleFake {
     readonly offerId: number;
     bids = 0;
     priceCents: number;
+    recommendedCents: number;
     buyer?: CsgAccountFake;
     deadline = Number.POSITIVE_INFINITY;
     protectionEndsAt = 0;
@@ -40,6 +41,7 @@ export class CsgSaleFake {
     ) {
         this.offerId = id + 1;
         this.priceCents = priceCents;
+        this.recommendedCents = item.market_value;
     }
 
     isAuction(): boolean {
@@ -106,7 +108,9 @@ export class CsgSaleFake {
     active(): ActiveDeposit {
         const { id, market_name, market_value } = this.item;
         const example = activeDeposit();
-        const item = { ...example.item, id, market_name, market_value, asset_id: this.item.asset_id };
+        const suggested_price = market_value / CENTS_PER_COIN;
+        const seen = { id, market_name, market_value, suggested_price, asset_id: this.item.asset_id };
+        const item = { ...example.item, ...seen };
         const known = { status_message: this.statusMessage, metadata: structuredClone(this.metadata), item };
         return { ...example, ...this.commonFields(), ...known, status: this.status } as ActiveDeposit;
     }
@@ -116,7 +120,7 @@ export class CsgSaleFake {
             id: this.id,
             item_id: this.item.id,
             total_value: this.priceCents,
-            suggested_price: this.item.market_value,
+            suggested_price: this.recommendedCents,
             created_at: csgDate(this.listedAt),
             updated_at: csgDate(this.updatedAt),
             tradeoffer_id: this.buyer ? this.offerId : undefined,
