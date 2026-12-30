@@ -48,6 +48,10 @@ export function toTerminalLine(entry: ActivityEntry): TerminalLine {
                 text: "Marketplace not answering",
                 value: entry.attempt ? `try ${entry.attempt}` : NO_VALUE,
             };
+        case "bidding_paused":
+            return { tag: "pause", tone: "against", text: "Bidding paused", value: NO_VALUE };
+        case "bidding_resumed":
+            return { tag: "resume", tone: "good", text: "Bidding resumed", value: NO_VALUE };
         case "approved":
             return { tag: "match", tone: "plain", text: nameOf(entry), value: formatCoins(entry.priceCents) };
         case "rejected":

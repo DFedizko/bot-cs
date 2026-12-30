@@ -6,6 +6,7 @@ import {
     connectionEntry,
     decidedEntry,
     highestBidEntry,
+    pauseEntry,
     seenEntry,
     tradeEntry,
 } from "@/features/auctions/__builders__/activity-entries.builder";
@@ -25,6 +26,8 @@ const ENTRIES = [
     tradeEntry("held", { until: NOW }),
     seenEntry(),
     connectionEntry("offline", { attempt: 2 }),
+    pauseEntry("bidding_paused"),
+    pauseEntry("bidding_resumed"),
 ];
 
 const read = (name: string, data: unknown) => readActivityMessage({ id: ID, name, data: JSON.stringify(data) });
@@ -76,6 +79,7 @@ describe("readActivityMessage", () => {
         ["an unknown reason", "bid_refused", { ...bidRefusedEntry(), reason: "bad_mood" }],
         ["a kind that isn't its name", "leading", highestBidEntry("outbid")],
         ["a state without its totals", "state", { ...presentStateBuilder(), today: null }],
+        ["a state that doesn't say if bidding is paused", "state", { ...presentStateBuilder(), bidding: undefined }],
         ["a heartbeat without a time", "heartbeat", {}],
         ["no object at all", "seen", null],
     ])("Should ignore a message with %s", (_problem, name, data) => {

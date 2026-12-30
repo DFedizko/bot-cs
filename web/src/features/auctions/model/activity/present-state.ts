@@ -1,4 +1,5 @@
 import type { LoggedEntry } from "./activity-entry";
+import type { BiddingPause } from "../pause/bidding-pause";
 import type { FinishedSkin } from "./finished-skin";
 import type { SkinInProgress } from "./skin-in-progress";
 
@@ -10,6 +11,7 @@ export type PresentState = {
     now: number;
     startedAt: number;
     connection: Connection | null;
+    bidding: BiddingPause;
     skins: ReadonlyArray<SkinInProgress>;
     finished: ReadonlyArray<FinishedSkin>;
     today: TodayTotals;

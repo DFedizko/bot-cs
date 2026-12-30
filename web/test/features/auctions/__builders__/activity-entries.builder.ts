@@ -5,6 +5,7 @@ import type {
     ConnectionEntry,
     DecidedEntry,
     HighestBidEntry,
+    PauseEntry,
     SeenEntry,
     TradeEntry,
 } from "@/features/auctions/model/activity/activity-entry";
@@ -95,6 +96,13 @@ export const seenEntry = (overrides: Partial<SeenEntry> = {}): SeenEntry => ({
     kind: "seen",
     count: 4,
     latestName: "P250 | Sand Dune (Field-Tested)",
+    ...overrides,
+});
+
+export const pauseEntry = (kind: Kind<PauseEntry>, overrides: Partial<PauseEntry> = {}): PauseEntry => ({
+    accountId: item.accountId,
+    at: NOW,
+    kind,
     ...overrides,
 });
 

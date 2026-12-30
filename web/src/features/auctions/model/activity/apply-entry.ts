@@ -1,4 +1,11 @@
-import type { ActivityEntry, AuctionEndedEntry, ConnectionEntry, DecidedEntry, TradeEntry } from "./activity-entry";
+import type {
+    ActivityEntry,
+    AuctionEndedEntry,
+    ConnectionEntry,
+    DecidedEntry,
+    PauseEntry,
+    TradeEntry,
+} from "./activity-entry";
 import type { ActivityState } from "./activity-state";
 import { advanceSkin } from "./advance-skin";
 import { countOutcome } from "./count-outcome";
@@ -18,6 +25,11 @@ const changeConnection = (state: ActivityState, { kind, at, attempt }: Connectio
     const isConnected = kind === "online";
     const isSame = state.connection?.isConnected === isConnected;
     return { ...state, connection: { isConnected, attempt, since: isSame ? (state.connection?.since ?? at) : at } };
+};
+
+const changePause = (state: ActivityState, { kind, at }: PauseEntry): ActivityState => {
+    const paused = kind === "bidding_paused";
+    return { ...state, bidding: { paused, since: paused ? at : null } };
 };
 
 const applyDecision = (state: ActivityState, entry: DecidedEntry): ActivityState => {
@@ -50,6 +62,9 @@ export function applyEntry(state: ActivityState, entry: ActivityEntry): Activity
         case "online":
         case "offline":
             return changeConnection(state, entry);
+        case "bidding_paused":
+        case "bidding_resumed":
+            return changePause(state, entry);
         case "approved":
         case "rejected":
         case "skipped":

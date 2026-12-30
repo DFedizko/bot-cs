@@ -6,6 +6,7 @@ import {
     connectionEntry,
     decidedEntry,
     highestBidEntry,
+    pauseEntry,
     seenEntry,
     tradeEntry,
 } from "@/features/auctions/__builders__/activity-entries.builder";
@@ -30,6 +31,8 @@ describe("toTerminalLine", () => {
         ],
         [connectionEntry("online"), ["online", "Marketplace connected", ""]],
         [connectionEntry("offline", { attempt: 3 }), ["lost", "Marketplace not answering", "try 3"]],
+        [pauseEntry("bidding_paused"), ["pause", "Bidding paused", ""]],
+        [pauseEntry("bidding_resumed"), ["resume", "Bidding resumed", ""]],
         [decidedEntry("approved"), ["match", NAME, "171.00"]],
         [
             decidedEntry("rejected", { priceCents: 21_600, maxCents: 20_000, overMaxCents: 1_600 }),

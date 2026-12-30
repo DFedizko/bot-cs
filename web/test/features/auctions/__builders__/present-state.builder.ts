@@ -5,6 +5,7 @@ export const presentStateBuilder = (overrides: Partial<PresentState> = {}): Pres
     now: NOW,
     startedAt: STARTED_AT,
     connection: { isConnected: true, since: STARTED_AT, attempt: null },
+    bidding: { paused: false, since: null },
     skins: [],
     finished: [],
     today: { won: 0, lost: 0, left: 0, sold: 0, lostAndLeftSince: STARTED_AT },

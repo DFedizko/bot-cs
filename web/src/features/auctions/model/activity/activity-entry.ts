@@ -7,6 +7,7 @@ type ItemEntry = AccountEntry & { itemId: string; itemName: string | null };
 
 export type SeenEntry = AccountEntry & { kind: "seen"; count: number; latestName: string };
 export type ConnectionEntry = AccountEntry & { kind: "online" | "offline"; attempt: number | null };
+export type PauseEntry = AccountEntry & { kind: "bidding_paused" | "bidding_resumed" };
 
 export type DecidedEntry = ItemEntry & {
     kind: "approved" | "rejected" | "skipped";
@@ -56,6 +57,7 @@ export type TradeEntry = ItemEntry & {
 export type ActivityEntry =
     | SeenEntry
     | ConnectionEntry
+    | PauseEntry
     | DecidedEntry
     | BidPlacedEntry
     | BidRefusedEntry
