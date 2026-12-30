@@ -52,9 +52,14 @@ export const mp7BoughtByBot = (): TradeRecord =>
         factOf(`purchase:${MP7_PURCHASE_ID}:opened`, MP7_BOUGHT_AT),
     );
 
-export const mp7Listed = (): TradeRecord => {
+export const mp7Received = (): TradeRecord => {
     const record = mp7BoughtByBot();
     record.receive(factOf(`purchase:${MP7_PURCHASE_ID}:received`, MP7_RECEIVED_AT), null);
+    return record;
+};
+
+export const mp7Listed = (): TradeRecord => {
+    const record = mp7Received();
     record.list(factOf(`deposit:${MP7_DEPOSIT_ID}:listed:${MP7_LISTED_AT}`, MP7_LISTED_AT), {
         depositId: MP7_DEPOSIT_ID,
         assetId: String(MP7_ASSET_ID),

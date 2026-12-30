@@ -57,14 +57,16 @@ describe("Trade lock of a bought item", () => {
         expect(await outcome()).toEqual({ status: TradeRecordStatus.TRADABLE, unlocks: [LOCK_ENDS_AT] });
     });
 
-    it("Should ask CSGOEmpire for nothing more about the lock once it knows its end", async () => {
-        await receiveItem();
-        await world.pass(NEXT_RUN);
+    it("Should read the active trades only once per run, before and after it knows the lock's end", async () => {
         const askSpy = jest.spyOn(world.bot.get(CSG_TRADE_HISTORY_HTTP), "getActiveTrades");
+        const runsBefore = world.events(TRADE_RECORD_LOG_EVENTS.RECONCILED).length;
+        await receiveItem();
 
-        await world.pass(DAY, HOUR);
+        await world.pass(HOUR);
 
-        expect(askSpy).not.toHaveBeenCalled();
+        const runs = world.events(TRADE_RECORD_LOG_EVENTS.RECONCILED).length - runsBefore;
+        expect(runs).toBeGreaterThan(1);
+        expect(askSpy).toHaveBeenCalledTimes(runs);
     });
 
     it.each([
@@ -79,7 +81,7 @@ describe("Trade lock of a bought item", () => {
         await world.pass(NEXT_RUN);
 
         expect(await world.recordOf(LOT_ID)).toMatchObject({ tradeLockEndsAt: LOCK_ENDS_AT });
-        expect(world.events(TRADE_RECORD_LOG_EVENTS.LOCK_ENDS_FAILED)).toHaveLength(1);
+        expect(world.events(TRADE_RECORD_LOG_EVENTS.ACTIVE_TRADES_FAILED)).toHaveLength(1);
     });
 
     it("Should unlock at startup what ended while the bot was off, even when CSGOEmpire's history fails", async () => {

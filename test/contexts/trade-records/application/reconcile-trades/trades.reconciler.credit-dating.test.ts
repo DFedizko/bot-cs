@@ -32,6 +32,7 @@ const READ_AFTER_CREDIT_AT = MP7_CREDITED_AT + 5 * MINUTE_MS;
 const COMPLETED_AT = Date.parse("2026-10-30T10:44:29Z");
 const SALE_DAY_TEXT = new Date(SALE_DAY).toISOString().slice(0, 19).replace("T", " ");
 const NO_WINDOW = { metadata: { ...mp7Deposit().metadata, trade_protection_end_at: undefined } };
+const NEVER_ACCEPTED = { ...mp7Deposit().metadata, verified_as_accepted_by_automation: false };
 
 const UNPAID = [
     { status: 5, status_message: "Sent" },
@@ -39,6 +40,8 @@ const UNPAID = [
     { status: 99, status_message: "Something New" },
 ];
 const ENDED = [
+    { status: 8, status_message: "Canceled", recordStatus: TradeRecordStatus.TRADABLE, metadata: NEVER_ACCEPTED },
+    { status: 9, status_message: "Timed Out", recordStatus: TradeRecordStatus.TRADABLE, metadata: NEVER_ACCEPTED },
     { status: 11, status_message: "Disputed", recordStatus: TradeRecordStatus.DISPUTED },
     { status: 14, status_message: "Trade Reversed", recordStatus: TradeRecordStatus.REVERSED },
 ];
@@ -50,6 +53,7 @@ const reconcileAt = async (now: number, transactions: Transaction[], deposits: T
     history.knowDeposits(...deposits);
     await container.get(TRADES_RECONCILER).reconcile(ACCOUNT_ID);
 };
+const syncedUntil = async () => (await container.get(TRADE_RECORD_SYNC_CURSORS_DAO).find(ACCOUNT_ID))?.lastSyncedAt;
 const recorded = async () => (await projectionOf(container))[0];
 
 let container: Container;
@@ -86,8 +90,7 @@ describe("TradesReconciler credit dating", () => {
         it("Should keep the cursor at the invoice until it is credited", async () => {
             await reconcileAt(READ_IN_WINDOW_AT, [completeSaleInvoice(SALE_DAY), newerTip()], [stillReversible()]);
 
-            const cursor = await container.get(TRADE_RECORD_SYNC_CURSORS_DAO).find(ACCOUNT_ID);
-            expect(cursor?.lastSyncedAt).toBe(SALE_DAY);
+            expect(await syncedUntil()).toBe(SALE_DAY);
         });
     });
 
@@ -95,8 +98,7 @@ describe("TradesReconciler credit dating", () => {
         it.each(UNPAID)("Should wait for the credit while the deposit is $status_message", async (state) => {
             await reconcileAt(READ_IN_WINDOW_AT, [completeSaleInvoice(SALE_DAY), newerTip()], [mp7Deposit(state)]);
 
-            const cursor = await container.get(TRADE_RECORD_SYNC_CURSORS_DAO).find(ACCOUNT_ID);
-            expect([(await recorded()).creditedAt, cursor?.lastSyncedAt]).toEqual([null, SALE_DAY]);
+            expect([(await recorded()).creditedAt, await syncedUntil()]).toEqual([null, SALE_DAY]);
         });
 
         it.each(ENDED)("Should record how it ended, and move on, when it was $status_message", async (ended) => {
@@ -105,8 +107,15 @@ describe("TradesReconciler credit dating", () => {
 
             await reconcileAt(READ_IN_WINDOW_AT, transactions, [mp7Deposit(state)]);
 
-            const cursor = await container.get(TRADE_RECORD_SYNC_CURSORS_DAO).find(ACCOUNT_ID);
-            expect([(await recorded()).status, cursor?.lastSyncedAt]).toEqual([recordStatus, SALE_DAY + MINUTE_MS]);
+            expect([(await recorded()).status, await syncedUntil()]).toEqual([recordStatus, SALE_DAY + MINUTE_MS]);
+        });
+
+        it("Should show no sale while the buyer never accepted it, and keep waiting", async () => {
+            const unaccepted = mp7Deposit({ status: 13, metadata: NEVER_ACCEPTED });
+            await reconcileAt(READ_IN_WINDOW_AT, [completeSaleInvoice(SALE_DAY), newerTip()], [unaccepted]);
+
+            expect(await recorded()).toMatchObject({ status: TradeRecordStatus.LISTED, soldAt: null });
+            expect(await syncedUntil()).toBe(SALE_DAY);
         });
 
         it("Should wait for the end of a known window when the deposit cannot be found", async () => {

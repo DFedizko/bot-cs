@@ -19,6 +19,18 @@ import type { HeldTimerFakeAdapter } from "../../external/scheduling/held-timer.
 const ACCOUNT_ID = 303119;
 const settle = () => new Promise((resolve) => setImmediate(resolve));
 const timer = () => container.get(TRADE_RECONCILIATION_TIMER) as HeldTimerFakeAdapter;
+const holdRuns = () => {
+    const { promise, resolve } = Promise.withResolvers<void>();
+    let [runs, running, highest] = [0, 0, 0];
+    jest.spyOn(container.get(TRADES_RECONCILER), "reconcile").mockImplementation(async () => {
+        runs += 1;
+        running += 1;
+        highest = Math.max(highest, running);
+        await promise;
+        running -= 1;
+    });
+    return { runs: () => runs, highest: () => highest, release: resolve };
+};
 
 let container: Container;
 
@@ -131,7 +143,7 @@ describe("TradeReconciliationStartup", () => {
         {
             what: "reading the lock ends",
             failing: () => jest.spyOn(container.get(TRADE_LOCK_ENDS_RECONCILER), "reconcile"),
-            events: [TRADE_RECORD_LOG_EVENTS.LOCK_ENDS_FAILED],
+            events: [TRADE_RECORD_LOG_EVENTS.ACTIVE_TRADES_FAILED],
         },
         {
             what: "scheduling the lock ends",
@@ -153,6 +165,46 @@ describe("TradeReconciliationStartup", () => {
             events: [...events],
             checks: [[ACCOUNT_ID, true]],
             delays: [TradeReconciliationStartup.INTERVAL_MS],
+        });
+    });
+
+    describe("When it is asked to run soon", () => {
+        it("Should run once a while later, however often it was asked", async () => {
+            const reconcileSpy = jest.spyOn(container.get(TRADES_RECONCILER), "reconcile").mockResolvedValue();
+            const startup = container.get(TRADE_RECONCILIATION_STARTUP);
+            startup.runSoon(ACCOUNT_ID);
+            startup.runSoon(ACCOUNT_ID);
+            expect({ runs: reconcileSpy.mock.calls.length, delays: timer().delays }).toEqual({
+                runs: 0,
+                delays: [TradeReconciliationStartup.SOON_MS],
+            });
+
+            timer().runNext();
+            await settle();
+
+            expect({ runs: reconcileSpy.mock.calls, delays: timer().delays }).toEqual({
+                runs: [[ACCOUNT_ID]],
+                delays: [],
+            });
+        });
+
+        it("Should run after the run in progress, never both at once", async () => {
+            const { runs, highest, release } = holdRuns();
+            const startup = container.get(TRADE_RECONCILIATION_STARTUP);
+            const first = startup.start(ACCOUNT_ID);
+            startup.runSoon(ACCOUNT_ID);
+            timer().runNext();
+            await settle();
+            expect(runs()).toBe(1);
+
+            release();
+            await first;
+
+            expect({ runs: runs(), highest: highest(), delays: timer().delays }).toEqual({
+                runs: 2,
+                highest: 1,
+                delays: [TradeReconciliationStartup.INTERVAL_MS],
+            });
         });
     });
 });

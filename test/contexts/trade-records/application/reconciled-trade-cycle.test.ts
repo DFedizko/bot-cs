@@ -2,6 +2,7 @@ import { logged } from "@/__builders__/logged.builder";
 import type { Container } from "inversify";
 import { ASYNC_EVENT_BUS, ASYNC_EVENT_LISTENER, QUERY_BUS } from "@/packages/external/di/packages.identifiers";
 import {
+    CSG_TRADE_HISTORY_HTTP,
     TRADE_RECORD_COMMAND_QUEUE,
     TRADE_RECORD_REPOSITORY,
     TRADE_RECORD_SYNC_CURSORS_DAO,
@@ -22,6 +23,7 @@ import {
 } from "../../trading/deposit/external/ws/csgoempire/csg-deposit.ws-client.fake-adapter";
 import { projectionOf } from "./__builders__/saved-trade-record.builder";
 import { withHistory } from "./reconcile-trades/__builders__/reconciled-records.builder";
+import type { CsgTradeHistoryHttpFakeAdapter } from "../external/http/csgoempire/csg-trade-history.http.fake-adapter";
 import {
     MP7_SENDING_AT,
     mp7ActiveDeposit,
@@ -85,11 +87,7 @@ const replayCaptures = async (captures: unknown[]) => {
 };
 
 const recordWholeCycle = async (captures = mp7CapturedTradeStatuses()) => {
-    const history = withHistory(container, {
-        transactions: [purchaseTransaction()],
-        withdrawals: [mp7Withdrawal()],
-        deposits: [mp7Deposit()],
-    });
+    const history = container.get(CSG_TRADE_HISTORY_HTTP) as CsgTradeHistoryHttpFakeAdapter;
     const reconciler = container.get(TRADES_RECONCILER);
     await reconciler.reconcile(DEPOSITOR_ACCOUNT_ID);
     await replayCaptures(captures);
@@ -99,6 +97,11 @@ const recordWholeCycle = async (captures = mp7CapturedTradeStatuses()) => {
 
 const cycleContainer = async (deposits: ReturnType<typeof mp7ActiveDeposit>[]) => {
     const cycle = depositTestContainer({ deposits });
+    withHistory(cycle, {
+        transactions: [purchaseTransaction()],
+        withdrawals: [mp7Withdrawal()],
+        deposits: [mp7Deposit()],
+    });
     cycle.get(ASYNC_EVENT_BUS).addSubscribers(cycle.getAll(ASYNC_EVENT_LISTENER));
     await cycle
         .get(TRADE_RECORD_SYNC_CURSORS_DAO)
