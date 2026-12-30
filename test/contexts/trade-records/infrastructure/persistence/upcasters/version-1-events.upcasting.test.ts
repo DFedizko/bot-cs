@@ -33,4 +33,10 @@ describe("Trade record events stored as version 1", () => {
 
         expect(payload[field]).toBeNull();
     });
+
+    it("Should read a receipt stored before its Steam offer was kept with the offer unknown", () => {
+        const { "trade_record.received": received } = payloadsByType();
+
+        expect(received.steamOfferId).toBeNull();
+    });
 });

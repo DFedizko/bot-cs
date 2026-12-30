@@ -28,7 +28,7 @@ const lockedWithoutEnd = () => [
     ...HISTORY.receiving(),
     new TradeRecordReceivedEvent(
         RECORD_ID,
-        { factKey: `purchase:${PURCHASE_ID}:received`, tradeLockEndsAt: null },
+        { factKey: `purchase:${PURCHASE_ID}:received`, tradeLockEndsAt: null, steamOfferId: null },
         RECEIVED_AT,
     ),
 ];

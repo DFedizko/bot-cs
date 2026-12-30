@@ -1,5 +1,6 @@
 import type { ContainerModuleLoadOptions } from "inversify";
-import { CLOCK, COMMAND_HANDLER, LOGGER } from "@/packages/external/di/packages.identifiers";
+import { ASYNC_EVENT_BUS, CLOCK, COMMAND_HANDLER, LOGGER } from "@/packages/external/di/packages.identifiers";
+import type { EventBus } from "@/packages/application/event-bus";
 import type { Logger } from "@/packages/application/logger";
 import type { Clock } from "@/packages/application/clock";
 import type { TradeRecordRepository } from "../../application/trade-record.repository";
@@ -11,6 +12,8 @@ import { RecordPurchaseReversalCommandHandler } from "../../application/record-p
 import { RecordReceiptCommandHandler } from "../../application/record-receipt/record-receipt.command-handler";
 import { RecordTradeLockEndCommandHandler } from "../../application/record-trade-lock-end/record-trade-lock-end.command-handler";
 import { EndTradeLockCommandHandler } from "../../application/end-trade-lock/end-trade-lock.command-handler";
+import { TradeLockEndAnnouncer } from "../../application/end-trade-lock/trade-lock-end.announcer";
+import { RecordInspectionCommandHandler } from "../../application/record-inspection/record-inspection.command-handler";
 import { RecordListingCommandHandler } from "../../application/record-listing/record-listing.command-handler";
 import { RecordSaleCommandHandler } from "../../application/record-sale/record-sale.command-handler";
 import { RecordDeliveryCommandHandler } from "../../application/record-delivery/record-delivery.command-handler";
@@ -41,11 +44,13 @@ import {
     RECORD_CREDIT_HANDLER,
     RECORD_DELIVERY_HANDLER,
     RECORD_DEPOSIT_ENDING_HANDLER,
+    RECORD_INSPECTION_HANDLER,
     RECORD_LISTING_HANDLER,
     RECORD_PURCHASE_HANDLER,
     RECORD_RECEIPT_HANDLER,
     RECORD_REVERSAL_WINDOW_HANDLER,
     RECORD_SALE_HANDLER,
+    TRADE_LOCK_END_ANNOUNCER,
     TRADE_LOCK_END_HANDLER,
     TRADE_RECORD_REPOSITORY,
 } from "./trade-records.identifiers";
@@ -53,12 +58,11 @@ import {
 type RecordingHandler = new (repository: TradeRecordRepository) => object;
 
 const RECORDING_HANDLERS: [symbol, RecordingHandler][] = [
-    [RECORD_LISTING_HANDLER, RecordListingCommandHandler],
     [ABOVE_REFERENCE_HANDLER, RecordAboveReferenceCommandHandler],
     [PURCHASE_REVERSAL_HANDLER, RecordPurchaseReversalCommandHandler],
     [RECORD_RECEIPT_HANDLER, RecordReceiptCommandHandler],
     [TRADE_LOCK_END_HANDLER, RecordTradeLockEndCommandHandler],
-    [END_TRADE_LOCK_HANDLER, EndTradeLockCommandHandler],
+    [RECORD_INSPECTION_HANDLER, RecordInspectionCommandHandler],
     [RECORD_SALE_HANDLER, RecordSaleCommandHandler],
     [RECORD_DELIVERY_HANDLER, RecordDeliveryCommandHandler],
     [RECORD_REVERSAL_WINDOW_HANDLER, RecordReversalWindowCommandHandler],
@@ -79,6 +83,29 @@ const OPENING_HANDLERS: [symbol, OpeningHandler][] = [
     [RECORD_PURCHASE_HANDLER, RecordPurchaseCommandHandler],
     [PURCHASE_CANCEL_HANDLER, RecordPurchaseCancellationCommandHandler],
 ];
+
+type UnlockingHandler = new (repository: TradeRecordRepository, lockEnds: TradeLockEndAnnouncer) => object;
+
+const UNLOCKING_HANDLERS: [symbol, UnlockingHandler][] = [
+    [END_TRADE_LOCK_HANDLER, EndTradeLockCommandHandler],
+    [RECORD_LISTING_HANDLER, RecordListingCommandHandler],
+];
+
+const bindUnlocking = ({ bind }: ContainerModuleLoadOptions): void => {
+    bind(TRADE_LOCK_END_ANNOUNCER)
+        .toResolvedValue((bus: EventBus) => new TradeLockEndAnnouncer(bus), [ASYNC_EVENT_BUS])
+        .inSingletonScope();
+    UNLOCKING_HANDLERS.forEach(([id, Handler]) => {
+        bind(id as never)
+            .toResolvedValue(
+                (repository: TradeRecordRepository, lockEnds: TradeLockEndAnnouncer) =>
+                    new Handler(repository, lockEnds),
+                [TRADE_RECORD_REPOSITORY, TRADE_LOCK_END_ANNOUNCER],
+            )
+            .inSingletonScope();
+        bind(COMMAND_HANDLER).toService(id as never);
+    });
+};
 
 const bindPurchaseOrigins = ({ bind }: ContainerModuleLoadOptions): void => {
     bind(PURCHASE_ATTEMPTS_DAO)
@@ -113,6 +140,7 @@ const bindPurchaseOrigins = ({ bind }: ContainerModuleLoadOptions): void => {
 export const bindTradeRecordCommands = (options: ContainerModuleLoadOptions): void => {
     const { bind } = options;
     bindPurchaseOrigins(options);
+    bindUnlocking(options);
     bind(REBUILD_PROJECTION_HANDLER)
         .toResolvedValue(
             (rebuilder: ProjectionRebuilder) => new RebuildProjectionCommandHandler(rebuilder),

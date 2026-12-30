@@ -3,6 +3,7 @@ import type { FactPayload, TradeRecordEvent } from "../../domain/trade-record/ev
 import { TradeRecordOpenedEvent } from "../../domain/trade-record/events/trade-record-opened.event";
 import { TradeRecordAboveReferenceReportedEvent } from "../../domain/trade-record/events/trade-record-above-reference-reported.event";
 import { TradeRecordItemDescribedEvent } from "../../domain/trade-record/events/trade-record-item-described.event";
+import { TradeRecordItemInspectedEvent } from "../../domain/trade-record/events/trade-record-item-inspected.event";
 import { TradeRecordReceivingStartedEvent } from "../../domain/trade-record/events/trade-record-receiving-started.event";
 import { TradeRecordReceivedEvent } from "../../domain/trade-record/events/trade-record-received.event";
 import { TradeRecordLockEndReportedEvent } from "../../domain/trade-record/events/trade-record-lock-end-reported.event";
@@ -29,6 +30,7 @@ const CLASSES: readonly TradeRecordEventClass[] = [
     TradeRecordOpenedEvent,
     TradeRecordAboveReferenceReportedEvent,
     TradeRecordItemDescribedEvent,
+    TradeRecordItemInspectedEvent,
     TradeRecordReceivingStartedEvent,
     TradeRecordReceivedEvent,
     TradeRecordLockEndReportedEvent,

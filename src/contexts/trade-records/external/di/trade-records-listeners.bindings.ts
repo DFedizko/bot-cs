@@ -5,6 +5,7 @@ import { OnPurchaseAttemptedRecord } from "../../application/record-purchase-att
 import { OnPurchaseConfirmedRecord } from "../../application/record-purchase/on-purchase-confirmed-record";
 import { OnPurchaseEndedRecordCancellation } from "../../application/record-purchase-cancellation/on-purchase-ended-record-cancellation";
 import { OnItemReceivedRecord } from "../../application/record-receipt/on-item-received-record";
+import { OnItemInspectedRecord } from "../../application/record-inspection/on-item-inspected-record";
 import { OnItemDepositedRecord } from "../../application/record-listing/on-item-deposited-record";
 import { OnItemSoldRecord } from "../../application/record-sale/on-item-sold-record";
 import { OnSaleOfferAcceptedRecord } from "../../application/record-delivery/on-sale-offer-accepted-record";
@@ -18,6 +19,7 @@ const FACT_LISTENERS = [
     OnPurchaseAttemptedRecord,
     OnPurchaseConfirmedRecord,
     OnItemReceivedRecord,
+    OnItemInspectedRecord,
     OnItemDepositedRecord,
     OnItemSoldRecord,
     OnSaleOfferAcceptedRecord,

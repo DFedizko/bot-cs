@@ -11,7 +11,7 @@ import type { FailedPurchasesDao } from "./failed-purchases.dao";
 import type { HistoricalPurchase, PurchaseInvoice, PurchaseRefund, TradeHistoryGateway } from "./trade-history.gateway";
 
 export class MissingPurchaseFacts {
-    private static readonly UNKNOWN_TRADE_LOCK_END = null;
+    private static readonly UNKNOWN_RECEIPT = { tradeLockEndsAt: null, steamOfferId: null };
     private readonly purchaseIds = new Map<number, number>();
     private readonly refunded = new Map<number, HistoricalPurchase>();
 
@@ -119,7 +119,7 @@ export class MissingPurchaseFacts {
 
     private receiptOf({ purchaseId, receivedAt }: HistoricalPurchase): Command[] {
         if (receivedAt === null) return [];
-        const tradeLockEndsAt = MissingPurchaseFacts.UNKNOWN_TRADE_LOCK_END;
-        return [new RecordReceiptCommand({ purchaseId, tradeLockEndsAt, at: receivedAt })];
+        const receipt = { purchaseId, ...MissingPurchaseFacts.UNKNOWN_RECEIPT, at: receivedAt };
+        return [new RecordReceiptCommand(receipt)];
     }
 }

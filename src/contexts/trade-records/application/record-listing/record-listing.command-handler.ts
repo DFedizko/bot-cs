@@ -2,6 +2,7 @@ import type { CommandHandler } from "@/packages/building-blocks/command-handler"
 import { TradeRecord } from "../../domain/trade-record/trade-record";
 import { FactKeys } from "../fact-keys";
 import type { TradeRecordRepository } from "../trade-record.repository";
+import type { TradeLockEndAnnouncer } from "../end-trade-lock/trade-lock-end.announcer";
 import { RecordListingCommand } from "./record-listing.command";
 
 type Records = TradeRecordRepository.FindByDepositId &
@@ -14,7 +15,10 @@ export class RecordListingCommandHandler implements CommandHandler<RecordListing
     private static readonly DISCOVERED = "discovered";
     private static readonly UNKNOWN_FLOAT = null;
 
-    constructor(private readonly repository: Records) {}
+    constructor(
+        private readonly repository: Records,
+        private readonly lockEnds: TradeLockEndAnnouncer,
+    ) {}
 
     subscribedTo(): string {
         return RecordListingCommand.COMMAND_NAME;
@@ -24,8 +28,10 @@ export class RecordListingCommandHandler implements CommandHandler<RecordListing
         const { depositId, assetId, listedCents, listedReferenceCents, at } = command;
         const fact = FactKeys.ofDeposit(depositId, `${RecordListingCommandHandler.LISTED}:${at}`, at);
         const record = await this.findOrDiscover(command);
+        const status = record.getStatus();
         record.list(fact, { depositId, assetId, listedCents, listedReferenceCents });
         await this.repository.save(record);
+        await this.lockEnds.announce(status, record);
     }
 
     private async findOrDiscover(command: RecordListingCommand): Promise<TradeRecord> {

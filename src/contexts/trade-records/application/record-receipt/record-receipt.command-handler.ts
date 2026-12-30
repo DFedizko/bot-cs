@@ -14,10 +14,10 @@ export class RecordReceiptCommandHandler implements CommandHandler<RecordReceipt
         return RecordReceiptCommand.COMMAND_NAME;
     }
 
-    async handle({ purchaseId, tradeLockEndsAt, at }: RecordReceiptCommand): Promise<void> {
+    async handle({ purchaseId, tradeLockEndsAt, steamOfferId, at }: RecordReceiptCommand): Promise<void> {
         const fact = FactKeys.ofPurchase(purchaseId, RecordReceiptCommandHandler.STEP, at);
         const record = await this.repository.getByPurchaseId(purchaseId);
-        record.receive(fact, tradeLockEndsAt);
+        record.receive(fact, tradeLockEndsAt, steamOfferId);
         await this.repository.save(record);
     }
 }
