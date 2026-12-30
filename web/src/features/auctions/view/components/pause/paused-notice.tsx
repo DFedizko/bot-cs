@@ -7,6 +7,7 @@ import { describePauseStart } from "../../../model/pause/describe-pause-start";
 type PausedNoticeProps = { since: number | null; finishingCount: number | null; isLastKnown: boolean; clock: Ticker };
 
 const LABEL = "Bidding paused";
+const LAST_KNOWN_LABEL = "Last known pause";
 const STILL_RUNNING = "Deliveries and sales continue.";
 const LAST_KNOWN = "Bidding was paused when this page last heard from the bot";
 const NEVER_STOPPED = "Pausing never stops deliveries or sales.";
@@ -15,7 +16,7 @@ export function PausedNotice({ since, finishingCount, isLastKnown, clock }: Paus
     const title = useTicking(clock, (now) => describePauseStart(since, now));
     return (
         <section
-            aria-label={LABEL}
+            aria-label={isLastKnown ? LAST_KNOWN_LABEL : LABEL}
             className="flex gap-3 rounded-lg border border-warning/50 bg-warning/10 px-4 py-3 text-warning"
         >
             <Pause aria-hidden className="size-4 shrink-0" />

@@ -6,18 +6,19 @@ import type { PauseControl } from "../../../model/pause/pause-control";
 
 type PauseButtonProps = { control: PauseControl; reasonId: string | undefined };
 
+const ENTER = "Enter";
 const SAME_PRESS_MS = 400;
 
 const ignoreHeldKey = (event: KeyboardEvent) => {
-    if (event.repeat) event.preventDefault();
+    if (event.repeat && event.key === ENTER) event.preventDefault();
 };
 
 export function PauseButton({ control, reasonId }: PauseButtonProps) {
     const { pause, isChanging, isBotLost, change } = control;
     const Icon = pause?.paused ? Play : Pause;
     const lastPressAt = useRef(-SAME_PRESS_MS);
-    const changeOncePerPress = ({ timeStamp }: MouseEvent) => {
-        const isSamePress = timeStamp - lastPressAt.current < SAME_PRESS_MS;
+    const changeOncePerPress = ({ timeStamp, detail }: MouseEvent) => {
+        const isSamePress = detail > 1 || timeStamp - lastPressAt.current < SAME_PRESS_MS;
         lastPressAt.current = timeStamp;
         if (!isSamePress) change();
     };

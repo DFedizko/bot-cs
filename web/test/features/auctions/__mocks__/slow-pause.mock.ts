@@ -7,8 +7,8 @@ export function slowPauseMock(pauses: MockBiddingPauses) {
     const handler = botApiHttp.patch("/accounts/{accountId}/bidding", async ({ params, request, response }) => {
         const paused = (await request.json())?.paused ?? false;
         asked.push(paused);
-        await answer.promise;
         pauses.change(params.accountId, paused);
+        await answer.promise;
         return response(200).empty();
     });
     return { handler, asked, answer: answer.resolve };
