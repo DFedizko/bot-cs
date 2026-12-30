@@ -1,11 +1,12 @@
 # docs
 
-Business rules that the official documentation doesn't tell: how CSGOEmpire really behaves, and what makes a CS2 item rare. Contracts, endpoints and fields that the official docs already explain don't belong here.
+Business rules that the official documentation doesn't tell: how CSGOEmpire really behaves, what makes a CS2 item rare, and how our own bot must behave. Contracts, endpoints and fields that the official docs already explain don't belong here.
 
-| Folder        | Holds                                                |
-| ------------- | ---------------------------------------------------- |
-| `csgoempire/` | How the marketplace behaves beyond its API docs      |
-| `cs2/`        | Knowledge about the game's items, such as rare seeds |
+| Folder        | Holds                                                            |
+| ------------- | ---------------------------------------------------------------- |
+| `csgoempire/` | How the marketplace behaves beyond its API docs                  |
+| `cs2/`        | Knowledge about the game's items, such as rare seeds             |
+| `bot-rules/`  | How our bot must behave, and why: the owner's business decisions |
 
 ## How to write a rule
 

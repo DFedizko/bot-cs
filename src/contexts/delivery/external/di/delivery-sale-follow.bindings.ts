@@ -14,6 +14,7 @@ import type { SaleOffersGateway } from "../../application/sale-offers.gateway";
 import type { SaleClock } from "../../application/sale-clock";
 import { CheckSaleOfferCommandHandler } from "../../application/check-sale-offer/check-sale-offer.command-handler";
 import { SaleResender } from "../../application/check-sale-offer/sale-resender";
+import { ResumeSalesCommandHandler } from "../../application/resume-sales/resume-sales.command-handler";
 import type { SaleOfferWatch } from "../../application/sale-offer-watch";
 import { FollowSaleOfferCommandHandler } from "../../application/follow-sale-offer/follow-sale-offer.command-handler";
 import { OnSaleOfferSentFollow } from "../../application/follow-sale-offer/on-sale-offer-sent-follow";
@@ -27,6 +28,7 @@ import {
     CSG_DELIVERY_WS_CLIENT,
     SALE_TRADE_STATUS_CONTROLLER,
     SALE_OFFERS_STARTUP_CONTROLLER,
+    RESUME_SALES_HANDLER,
     CLOCK,
     DELIVERY_COMMAND_BUS,
     SALE_CLOCK,
@@ -44,9 +46,11 @@ export class DeliverySaleFollowBindings {
         DeliverySaleFollowBindings.bindWatch(options);
         DeliverySaleFollowBindings.bindFollow(options);
         DeliverySaleFollowBindings.bindCheck(options);
+        DeliverySaleFollowBindings.bindResume(options);
         DeliverySaleFollowBindings.bindControllers(options);
         options.bind(COMMAND_HANDLER).toService(FOLLOW_SALE_OFFER_HANDLER);
         options.bind(COMMAND_HANDLER).toService(CHECK_SALE_OFFER_HANDLER);
+        options.bind(COMMAND_HANDLER).toService(RESUME_SALES_HANDLER);
         options.bind(ASYNC_EVENT_LISTENER).toService(ON_SALE_OFFER_SENT);
     }
 
@@ -74,15 +78,26 @@ export class DeliverySaleFollowBindings {
             .inSingletonScope();
         bind(SALE_OFFERS_STARTUP_CONTROLLER)
             .toResolvedValue(
-                (
-                    trades: SaleTradesGateway,
-                    offers: SaleOffersGateway,
-                    clock: SaleClock,
-                    scheduler: Scheduler,
-                    commandBus: CommandBus,
-                    logger: Logger,
-                ) => new SaleOffersStartupController({ trades, offers, clock, scheduler }, commandBus, logger),
-                [SALE_TRADES, SALE_OFFERS, SALE_CLOCK, SCHEDULER, DELIVERY_COMMAND_BUS, LOGGER],
+                (scheduler: Scheduler, commandBus: CommandBus, logger: Logger) =>
+                    new SaleOffersStartupController(scheduler, commandBus, logger),
+                [SCHEDULER, DELIVERY_COMMAND_BUS, LOGGER],
+            )
+            .inSingletonScope();
+    }
+
+    private static bindResume({ bind }: ContainerModuleLoadOptions): void {
+        bind(RESUME_SALES_HANDLER)
+            .toDynamicValue(
+                (context: ResolutionContext) =>
+                    new ResumeSalesCommandHandler(
+                        {
+                            trades: context.get(SALE_TRADES),
+                            offers: context.get(SALE_OFFERS),
+                            clock: context.get(SALE_CLOCK),
+                        },
+                        () => context.get(DELIVERY_COMMAND_BUS),
+                        context.get(LOGGER),
+                    ),
             )
             .inSingletonScope();
     }

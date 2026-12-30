@@ -66,6 +66,7 @@ export class SteamSaleOffersDryRunAdapter implements SaleOffersGateway, SaleInve
             status: SentOfferStatus.NEEDS_CONFIRMATION,
             itemsToGive: [{ ...offer.item }],
             itemsToReceive: [],
+            createdAt: SteamSaleOffersDryRunAdapter.NEVER_ON_STEAM,
             updatedAt: SteamSaleOffersDryRunAdapter.NEVER_ON_STEAM,
         };
     }

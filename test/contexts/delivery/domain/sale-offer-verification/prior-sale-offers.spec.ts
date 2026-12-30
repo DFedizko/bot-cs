@@ -2,7 +2,7 @@ import { PriorSaleOffers } from "@/contexts/delivery/domain/sale-offer-verificat
 import { PriorOfferBlock } from "@/contexts/delivery/domain/sale-offer-verification/prior-offer-block";
 import { SentOfferStatus } from "@/contexts/delivery/domain/sale-offer-verification/sent-offer-status";
 import type { SentOffer } from "@/contexts/delivery/domain/sale-offer-verification/sent-offer";
-import { sale, STRANGER_STEAM_ID } from "../__builders__/sale.builder";
+import { BUYER_STEAM_ID, sale, STRANGER_STEAM_ID } from "../__builders__/sale.builder";
 import {
     OTHER_SENT_OFFER_ID,
     SENT_OFFER_ID,
@@ -11,7 +11,14 @@ import {
     UNRELATED_ASSET_ID,
 } from "../__builders__/sent-offer.builder";
 
-const priorOffers = (offers: SentOffer[]): PriorSaleOffers => PriorSaleOffers.of(sale(), offers);
+const LISTED_AT = Date.parse("2025-02-24T20:50:00.000Z");
+const NOW = LISTED_AT + 60_000;
+const BEFORE_LISTING = LISTED_AT - 1;
+const AFTER_LISTING = LISTED_AT + 1;
+const { ACCEPTED, ACTIVE, CANCELLED, CLOSED, DECLINED } = SentOfferStatus;
+
+const priorOffers = (offers: SentOffer[], replacedOfferId?: string): PriorSaleOffers =>
+    PriorSaleOffers.of(sale().withListing(LISTED_AT), offers, NOW, replacedOfferId);
 const unrelatedOffer = (): SentOffer =>
     sentOffer({ id: OTHER_SENT_OFFER_ID, itemsToGive: [soldItem({ assetId: UNRELATED_ASSET_ID })] });
 
@@ -108,7 +115,7 @@ describe("PriorSaleOffers", () => {
 
     describe("When re-sending a declined offer", () => {
         const resending = (offers: SentOffer[], replacedOfferId = SENT_OFFER_ID): PriorSaleOffers =>
-            PriorSaleOffers.of(sale(), offers, replacedOfferId);
+            priorOffers(offers, replacedOfferId);
         const declined = (id: string): SentOffer => sentOffer({ id, status: SentOfferStatus.DECLINED });
         const declinedOffers = (count: number): SentOffer[] =>
             Array.from({ length: count }, (_unused, index) => declined(index === 0 ? SENT_OFFER_ID : `${index}`));
@@ -156,6 +163,82 @@ describe("PriorSaleOffers", () => {
             ]);
 
             expect(offers.getBlock()).toBe(PriorOfferBlock.PREVIOUS_OFFER_CLOSED);
+        });
+    });
+
+    describe("When the item was already sold and listed again", () => {
+        const declinedAt = (createdAt: number, count: number): SentOffer[] =>
+            Array.from({ length: count }, (_unused, index) =>
+                sentOffer({ id: `${createdAt}${index}`, status: DECLINED, createdAt }),
+            );
+
+        it.each([
+            [CANCELLED, BUYER_STEAM_ID],
+            [CANCELLED, STRANGER_STEAM_ID],
+            [CLOSED, BUYER_STEAM_ID],
+            [CLOSED, STRANGER_STEAM_ID],
+            [DECLINED, BUYER_STEAM_ID],
+            [DECLINED, STRANGER_STEAM_ID],
+        ])("Should ignore an earlier sale's %s offer to %s", (status, partnerSteamId) => {
+            const offers = priorOffers([sentOffer({ status, partnerSteamId, createdAt: BEFORE_LISTING })]);
+
+            expect(offers.isClear()).toBe(true);
+            expect(offers.getBlock()).toBeUndefined();
+        });
+
+        it.each([
+            [ACCEPTED, BUYER_STEAM_ID, PriorOfferBlock.ALREADY_DELIVERED],
+            [ACCEPTED, STRANGER_STEAM_ID, PriorOfferBlock.SUSPICIOUS_OFFER],
+            [ACTIVE, STRANGER_STEAM_ID, PriorOfferBlock.SUSPICIOUS_OFFER],
+        ])("Should still block on an old %s offer to %s", (status, partnerSteamId, block) => {
+            const offers = priorOffers([sentOffer({ status, partnerSteamId, createdAt: BEFORE_LISTING })]);
+
+            expect(offers.getBlock()).toBe(block);
+        });
+
+        it("Should resume, and never add to, an old offer still open to the same buyer", () => {
+            const offers = priorOffers([sentOffer({ status: ACTIVE, createdAt: BEFORE_LISTING })]);
+
+            expect(offers.getResumable()?.getId()).toBe(SENT_OFFER_ID);
+        });
+
+        it.each([
+            [CANCELLED, BUYER_STEAM_ID, PriorOfferBlock.PREVIOUS_OFFER_CLOSED],
+            [CLOSED, BUYER_STEAM_ID, PriorOfferBlock.PREVIOUS_OFFER_CLOSED],
+            [DECLINED, BUYER_STEAM_ID, PriorOfferBlock.PREVIOUS_OFFER_DECLINED],
+            [CANCELLED, STRANGER_STEAM_ID, PriorOfferBlock.SUSPICIOUS_OFFER],
+        ])("Should block on the current sale's %s offer to %s", (status, partnerSteamId, block) => {
+            const offers = priorOffers([
+                sentOffer({ id: OTHER_SENT_OFFER_ID, status: CANCELLED, createdAt: BEFORE_LISTING }),
+                sentOffer({ status, partnerSteamId, createdAt: AFTER_LISTING }),
+            ]);
+
+            expect(offers.getBlock()).toBe(block);
+        });
+
+        it("Should block when the marketplace doesn't say when the item was listed", () => {
+            const cancelled = sentOffer({ status: CANCELLED, createdAt: BEFORE_LISTING });
+
+            const offers = PriorSaleOffers.of(sale(), [cancelled], NOW);
+
+            expect(offers.getBlock()).toBe(PriorOfferBlock.PREVIOUS_OFFER_CLOSED);
+        });
+
+        it("Should not count an earlier sale's declines for the resend limit", () => {
+            const current = declinedAt(AFTER_LISTING, PriorSaleOffers.MAX_RESENDS);
+            const earlier = declinedAt(BEFORE_LISTING, PriorSaleOffers.MAX_RESENDS);
+
+            const offers = priorOffers([...earlier, ...current], current[0].getId());
+
+            expect(offers.getBlock()).toBeUndefined();
+        });
+
+        it("Should still count every decline of the current sale for the resend limit", () => {
+            const current = declinedAt(AFTER_LISTING, PriorSaleOffers.MAX_RESENDS + 1);
+
+            const offers = priorOffers([...declinedAt(BEFORE_LISTING, 1), ...current], current[0].getId());
+
+            expect(offers.getBlock()).toBe(PriorOfferBlock.RESEND_LIMIT_REACHED);
         });
     });
 

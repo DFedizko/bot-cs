@@ -17,9 +17,9 @@ export class PriorSaleOffers {
         private readonly replacedOfferId?: string,
     ) {}
 
-    static of(sale: Sale, offers: readonly SentOffer[], replacedOfferId?: string): PriorSaleOffers {
+    static of(sale: Sale, offers: readonly SentOffer[], nowMs: number, replacedOfferId?: string): PriorSaleOffers {
         return new PriorSaleOffers(
-            offers.filter((offer) => offer.givesItemOf(sale)),
+            offers.filter((offer) => offer.givesItemOf(sale) && !offer.isFromEarlierSale(sale.getListedAt(), nowMs)),
             SaleOfferVerificationPolicy.forSale(sale),
             replacedOfferId,
         );

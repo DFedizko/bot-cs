@@ -27,6 +27,7 @@ type SaleValue = {
     buyer: SteamId;
     tradeUrl: TradeUrl;
     deadlineMs: number;
+    listedAt?: number;
 };
 
 const CS_CONTEXT_ID = "2";
@@ -66,6 +67,10 @@ export class Sale extends ValueObject<SaleValue> {
         return { assetId: this.value.assetId.getValue(), appId: CS_APP_ID, contextId: CS_CONTEXT_ID };
     }
 
+    getListedAt(): number | undefined {
+        return this.value.listedAt;
+    }
+
     isTradeUrlOfBuyer(): boolean {
         return this.value.tradeUrl.getPartnerSteamId() === this.getBuyerSteamId();
     }
@@ -79,6 +84,10 @@ export class Sale extends ValueObject<SaleValue> {
             ...this.value,
             deadlineMs: Math.min(this.value.deadlineMs, Sale.parseDeadline(deadline)),
         });
+    }
+
+    withListing(listedAt: number | undefined): Sale {
+        return new Sale({ ...this.value, listedAt });
     }
 
     isConfirmedBy(trade: MarketplaceTrade): boolean {

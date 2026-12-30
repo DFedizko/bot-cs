@@ -23,5 +23,6 @@ export const mapLibraryOffer = (offer: SteamLibraryOffer): SteamTradeOffer => ({
     isOurOffer: offer.isOurOffer,
     isGlitched: offer.isGlitched(),
     escrowEndsAt: offer.escrowEnds ? offer.escrowEnds.getTime() : null,
+    createdAt: offer.created ? offer.created.getTime() : null,
     updatedAt: offer.updated ? offer.updated.getTime() : null,
 });

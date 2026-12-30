@@ -86,7 +86,7 @@ export class SendSaleOfferCommandHandler implements CommandHandler<SendSaleOffer
         if (trade?.phase !== SaleTradePhase.AWAITING_OFFER || trade.expiresAt === undefined)
             return this.refusal(SaleOfferNotSentReason.TRADE_NOT_WAITING);
         if (!sale.isConfirmedBy(trade)) return this.refusal(SaleOfferNotSentReason.TRADE_MISMATCH);
-        const bounded = sale.withDeadline(trade.expiresAt);
+        const bounded = sale.withDeadline(trade.expiresAt).withListing(trade.listedAt);
         if (bounded.isTooLateToSend(this.ports.clock.now()))
             return this.refusal(SaleOfferNotSentReason.DEADLINE_PASSED);
         return bounded;
@@ -99,7 +99,12 @@ export class SendSaleOfferCommandHandler implements CommandHandler<SendSaleOffer
     private async resumeOrSend(sale: Sale, replacesOfferId?: string): Promise<string | Refusal> {
         const sentBefore = this.sentOfferIds.get(sale.getDepositId());
         if (sentBefore !== undefined && sentBefore !== replacesOfferId) return sentBefore;
-        const prior = PriorSaleOffers.of(sale, await this.listPriorOffers(sale), replacesOfferId);
+        const prior = PriorSaleOffers.of(
+            sale,
+            await this.listPriorOffers(sale),
+            this.ports.clock.now(),
+            replacesOfferId,
+        );
         const block = prior.getBlock();
         if (block !== undefined) return this.refusal(BLOCK_REASONS[block]);
         return prior.getResumable()?.getId() ?? this.sendNewOffer(sale);

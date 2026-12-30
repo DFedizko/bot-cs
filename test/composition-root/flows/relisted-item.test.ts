@@ -1,4 +1,3 @@
-import { SALE_LOG_EVENTS } from "@/contexts/delivery/application/sale.log-events";
 import type { CsgEvent } from "@/contexts/trading/shared/external/csgoempire/market/csg-socket.fake";
 import { TradeRecordStatus } from "@/contexts/trade-records/domain/trade-record/trade-record-status";
 import { DAY, HOUR, LiveWorld, MINUTE, OUR_STEAM_ID, SECOND } from "./__builders__/live-world.builder";
@@ -142,11 +141,11 @@ describe("Item listed again right after a cancel", () => {
             await world.pass(SALE_TIME);
         });
 
-        it("Should alert when it does not send the item", () => {
-            expect(world.alerts().map(({ event }) => event)).toContain(SALE_LOG_EVENTS.OFFER_NOT_SENT);
+        it("Should alert nothing", () => {
+            expect(world.alerts()).toEqual([]);
         });
 
-        it.failing("Should send the item to the new sale", () => {
+        it("Should send the item to the new sale", () => {
             expect(openOffers(world)).toHaveLength(1);
         });
     });

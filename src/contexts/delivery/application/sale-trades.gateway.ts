@@ -6,6 +6,7 @@ export type SaleTradeDTO = {
     marketHashName: string;
     buyerSteamId: string;
     tradeUrl: string;
+    listedAt?: number;
     expiresAt?: string;
     phase: SaleTradePhase;
 };

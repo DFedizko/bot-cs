@@ -38,5 +38,6 @@ export interface SteamTradeOffer {
     isOurOffer: boolean;
     isGlitched: boolean;
     escrowEndsAt: number | null;
+    createdAt: number | null;
     updatedAt: number | null;
 }

@@ -19,6 +19,7 @@ import {
 
 const OTHER_DEPOSIT_ID = 1;
 const EXPIRES_AT = "2025-02-24T21:30:00.000Z";
+const LISTED_AT = Date.parse("2025-02-24T20:50:00.000Z");
 const IN_PROGRESS_STATUSES: TradeStatus[] = [-1, 0, 1, 2, 4, 5, 7, 11, 14];
 const PHASES_BY_STATUS: [TradeStatus, SaleTradePhase][] = [
     [6, SaleTradePhase.COMPLETED],
@@ -51,9 +52,30 @@ describe("SaleTradesGatewayAdapter", () => {
             marketHashName: MARKET_NAME,
             buyerSteamId: BUYER_STEAM_ID,
             tradeUrl: BUYER_TRADE_URL,
+            listedAt: LISTED_AT,
             expiresAt: EXPIRES_AT,
             phase: SaleTradePhase.AWAITING_OFFER,
         });
+    });
+
+    it.each([undefined, null, "", "not a date", "0000-00-00 00:00:00"])(
+        "Should not know when the item was listed when the marketplace says %p",
+        async (created_at) => {
+            withDeposits({ ...tradeDeposit(), created_at } as ReturnType<typeof tradeDeposit>);
+
+            const trade = await container.get(SALE_TRADES).findSaleTrade(DEPOSIT_ID);
+
+            expect(trade).toMatchObject({ listedAt: undefined, phase: SaleTradePhase.AWAITING_OFFER });
+        },
+    );
+
+    it("Should go by the deposit's creation, not by the item's", async () => {
+        const item = { ...tradeDeposit().item, created_at: "2024-01-01 00:00:00" };
+        withDeposits(tradeDeposit({ item }));
+
+        const trade = await container.get(SALE_TRADES).findSaleTrade(DEPOSIT_ID);
+
+        expect(trade?.listedAt).toBe(LISTED_AT);
     });
 
     it("Should list the sale trade of every active deposit", async () => {

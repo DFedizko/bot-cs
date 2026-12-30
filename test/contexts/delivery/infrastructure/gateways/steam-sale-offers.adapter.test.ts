@@ -8,6 +8,7 @@ import { ACCOUNT_ID, ASSET_ID } from "../../domain/__builders__/delivery.builder
 import { BUYER_STEAM_ID, BUYER_TRADE_URL } from "../../domain/__builders__/sale.builder";
 import { soldItem, UNRELATED_ASSET_ID } from "../../domain/__builders__/sent-offer.builder";
 import {
+    STEAM_OFFER_CREATED_AT,
     STEAM_OFFER_UPDATED_AT,
     steamEconItem,
     steamTradeOffer,
@@ -71,6 +72,7 @@ describe("SteamSaleOffersAdapter", () => {
             status: SentOfferStatus.ACTIVE,
             itemsToGive: [soldItem()],
             itemsToReceive: [],
+            createdAt: STEAM_OFFER_CREATED_AT,
             updatedAt: STEAM_OFFER_UPDATED_AT,
         });
     });

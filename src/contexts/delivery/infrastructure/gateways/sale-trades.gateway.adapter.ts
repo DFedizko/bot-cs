@@ -7,6 +7,7 @@ import { CSG_ENDED_PHASES } from "./csg-ended-phases";
 
 const SENDING: TradeStatus = 3;
 const MS_IN_SECOND = 1000;
+const UTC_SUFFIX = "Z";
 const NO_BUYER = "";
 const NO_TRADE_URL = "";
 
@@ -31,9 +32,14 @@ export class SaleTradesGatewayAdapter implements SaleTradesGateway {
             marketHashName: deposit.item.market_name,
             buyerSteamId: partner?.steam_id ?? NO_BUYER,
             tradeUrl: trade_url ?? NO_TRADE_URL,
+            listedAt: this.timeOf(deposit.created_at),
             expiresAt: this.toIsoDate(expires_at),
             phase: this.phaseOf(deposit),
         };
+    }
+
+    private timeOf(reported: string): number | undefined {
+        return Date.parse(`${reported}${UTC_SUFFIX}`) || undefined;
     }
 
     private toIsoDate(epochSeconds: number | undefined): string | undefined {

@@ -7,6 +7,7 @@ export type SentOfferDTO = {
     status: SentOfferStatus;
     itemsToGive: SaleItem[];
     itemsToReceive: SaleItem[];
+    createdAt: number | null;
     updatedAt: number | null;
 };
 

@@ -30,7 +30,13 @@ export type SteamLibraryScenario = {
     offersFailWith?: string;
 };
 
-export type FakeOfferProps = { id?: string; escrowEnds?: Date | null; state?: number; item?: SteamLibraryItem };
+export type FakeOfferProps = {
+    id?: string;
+    created?: Date | null;
+    escrowEnds?: Date | null;
+    state?: number;
+    item?: SteamLibraryItem;
+};
 
 export class FakeSteamLibraryOffer implements SteamLibraryOffer {
     readonly id: string;
@@ -39,6 +45,7 @@ export class FakeSteamLibraryOffer implements SteamLibraryOffer {
     readonly itemsToGive: SteamLibraryItem[] = [];
     readonly itemsToReceive: SteamLibraryItem[];
     readonly isOurOffer = false;
+    readonly created: Date | null;
     readonly updated = null;
     readonly escrowEnds: Date | null;
     state: number;
@@ -47,6 +54,7 @@ export class FakeSteamLibraryOffer implements SteamLibraryOffer {
 
     constructor(props: FakeOfferProps = {}) {
         this.id = props.id ?? OFFER_ID;
+        this.created = props.created ?? null;
         this.escrowEnds = props.escrowEnds ?? null;
         this.itemsToReceive = [props.item ?? steamEconItem()];
         this.state = props.state ?? STEAM_OFFER_STATE.ACTIVE;
