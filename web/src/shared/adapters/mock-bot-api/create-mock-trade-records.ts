@@ -3,7 +3,7 @@ import type { MockCatalogItem } from "./mock-catalog-item";
 import type { MockTradeRecord } from "./mock-trade-record";
 import { MOCK_TRADE_RECORD_EXAMPLES } from "./mock-trade-record-examples";
 
-const FILLER_COUNT = 19;
+const FILLER_COUNT = 18;
 const FILLER_NAMES = [
     "AK-47 | Redline (Field-Tested)",
     "M4A1-S | Printstream (Minimal Wear)",

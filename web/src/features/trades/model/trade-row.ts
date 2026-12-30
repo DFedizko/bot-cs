@@ -15,6 +15,8 @@ export type TradeRow = {
     origin: string;
     phase: DopplerPhase | null;
     wearFloat: string | null;
+    patternNumber: number | null;
+    rarePatterns: ReadonlyArray<string>;
     aboveReference: string | null;
     cost: FormattedMoney | null;
     sale: FormattedMoney | null;

@@ -43,6 +43,8 @@ export function toTradeRow(record: TradeRecord, now: number): TradeRow {
         origin: TRADE_ORIGIN_LABELS[record.origin],
         phase: record.phase,
         wearFloat: known(record.wearFloat, formatWearFloat),
+        patternNumber: record.patternNumber,
+        rarePatterns: record.rarePatterns,
         cost: known(record.costCents, toMoney(currency)),
         aboveReference: known(record.aboveReferenceBps, toAboveReference),
         sale: known(record.saleCents, toMoney(currency)),

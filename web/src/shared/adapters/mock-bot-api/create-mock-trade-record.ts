@@ -14,6 +14,7 @@ export const createMockTradeRecord = (seed: MockTradeRecordSeed): MockTradeRecor
     charms: null,
     patternNumber: null,
     paintIndex: null,
+    rarePatterns: [],
     origin: "bot",
     status: "bought",
     purchaseId: null,

@@ -13,6 +13,8 @@ export type TradeRecord = {
     origin: TradeOrigin;
     phase: DopplerPhase | null;
     wearFloat: number | null;
+    patternNumber: number | null;
+    rarePatterns: ReadonlyArray<string>;
     costCents: number | null;
     aboveReferenceBps: number | null;
     saleCents: number | null;
