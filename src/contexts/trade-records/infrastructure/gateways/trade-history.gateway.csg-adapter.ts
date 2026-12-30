@@ -1,6 +1,7 @@
 import { DepositEnding } from "@/contexts/shared-kernel/events/deposit-ending";
 import { TRADE_RECORD_ALERT, TRADE_RECORD_LOG_EVENTS } from "../../application/trade-record.log-events";
 import { CsgItemDetails } from "./csg-item-details";
+import { CsgTradeTime } from "./csg-trade-time";
 import { CsgInvoices } from "./csg-invoices";
 import { CsgInvoiceStatuses } from "./csg-invoice-statuses";
 import type {
@@ -39,9 +40,15 @@ export class TradeHistoryGatewayCsgAdapter implements TradeHistoryGateway {
     private static readonly TRADE_DISPUTED = 11;
     private static readonly TRADE_REVERSED = 14;
     private static readonly SALE_ENDINGS = new Map<number, DepositEnding>([
+        [TradeHistoryGatewayCsgAdapter.TRADE_CANCELED, DepositEnding.CANCELLED],
+        [TradeHistoryGatewayCsgAdapter.TRADE_TIMED_OUT, DepositEnding.TIMED_OUT],
         [TradeHistoryGatewayCsgAdapter.TRADE_DISPUTED, DepositEnding.DISPUTED],
         [TradeHistoryGatewayCsgAdapter.TRADE_REVERSED, DepositEnding.REVERSED],
     ]);
+    private static readonly CALLED_OFF: number[] = [
+        TradeHistoryGatewayCsgAdapter.TRADE_CANCELED,
+        TradeHistoryGatewayCsgAdapter.TRADE_TIMED_OUT,
+    ];
     private static readonly TIMED_OUT_REVERSIBLE = 15;
     private static readonly CANCELLED_TRADES: number[] = [
         TradeHistoryGatewayCsgAdapter.TRADE_ERROR,
@@ -51,7 +58,6 @@ export class TradeHistoryGatewayCsgAdapter implements TradeHistoryGateway {
         TradeHistoryGatewayCsgAdapter.TRADE_REVERSED,
         TradeHistoryGatewayCsgAdapter.TIMED_OUT_REVERSIBLE,
     ];
-    private static readonly MS_PER_SECOND = 1000;
     private static readonly BASIS_POINTS_PER_PERCENT = 100;
     private static readonly PURCHASE_TYPES = ["P2P Withdrawal", "P2P Auction Bid"];
 
@@ -91,26 +97,38 @@ export class TradeHistoryGatewayCsgAdapter implements TradeHistoryGateway {
         return {
             depositId: trade.id,
             saleCents: trade.total_value,
-            soldAt: this.millisecondsOf(trade.metadata.seller_clicked_send_at),
-            reversibleAt: this.millisecondsOf(trade.metadata.completed_but_reversible_at),
-            reversalWindowEndsAt: this.millisecondsOf(trade.metadata.trade_protection_end_at),
+            soldAt: CsgTradeTime.ofSeconds(trade.metadata.seller_clicked_send_at),
+            reversibleAt: this.handedOverAtOf(trade),
+            reversalWindowEndsAt: CsgTradeTime.ofSeconds(trade.metadata.trade_protection_end_at),
             completedAt: this.completedAtOf(trade),
             paid: this.isPaid(trade),
+            unaccepted: this.isUnaccepted(trade),
             ending: this.endingOf(trade),
         };
     }
 
+    private handedOverAtOf({ status, metadata }: Trade): number | null {
+        const mayBeUnsaid = !TradeHistoryGatewayCsgAdapter.CALLED_OFF.includes(status);
+        const isAccepted = metadata.verified_as_accepted_by_automation ?? mayBeUnsaid;
+        return isAccepted ? CsgTradeTime.ofSeconds(metadata.completed_but_reversible_at) : null;
+    }
+
     private completedAtOf(trade: Trade): number | null {
-        return this.isPaid(trade) ? this.timeOf(trade.updated_at) : null;
+        return this.isPaid(trade) ? CsgTradeTime.ofDate(trade.updated_at) : null;
     }
 
     private isPaid({ status }: Trade): boolean {
         return TradeHistoryGatewayCsgAdapter.PAID_TRADES.includes(status);
     }
 
+    private isUnaccepted({ status, metadata }: Trade): boolean {
+        const isCompleted = status === TradeHistoryGatewayCsgAdapter.TRADE_REVERSIBLE;
+        return isCompleted && metadata.verified_as_accepted_by_automation !== true;
+    }
+
     private endingOf(trade: Trade): SaleEnding | null {
         const ending = TradeHistoryGatewayCsgAdapter.SALE_ENDINGS.get(trade.status);
-        return ending === undefined ? null : { as: ending, at: this.timeOf(trade.updated_at) };
+        return ending === undefined ? null : { as: ending, at: CsgTradeTime.ofDate(trade.updated_at) };
     }
 
     private purchaseOf(trade: Trade, depositId: number): HistoricalPurchase {
@@ -122,7 +140,7 @@ export class TradeHistoryGatewayCsgAdapter implements TradeHistoryGateway {
             itemDetails: CsgItemDetails.of(trade.item),
             purchaseCents: trade.total_value,
             purchaseReferenceCents: RecommendedPrice.centsFromCoins(trade.item.suggested_price, trade.total_value),
-            boughtAt: this.timeOf(trade.created_at),
+            boughtAt: CsgTradeTime.ofDate(trade.created_at),
             receivedAt: this.receivedAtOf(trade),
             cancelledAt: this.cancelledAtOf(trade),
         };
@@ -185,7 +203,7 @@ export class TradeHistoryGatewayCsgAdapter implements TradeHistoryGateway {
     }
 
     private isRefundedAfterAuction(payments: WithdrawalInvoiceTransaction[]): boolean {
-        const endsAt = this.millisecondsOf(payments[0].data.metadata.auction_ends_at);
+        const endsAt = CsgTradeTime.ofSeconds(payments[0].data.metadata.auction_ends_at);
         return endsAt === null || this.lastPaidAt(payments) > endsAt;
     }
 
@@ -251,22 +269,14 @@ export class TradeHistoryGatewayCsgAdapter implements TradeHistoryGateway {
 
     private receivedAtOf(trade: Trade): number | null {
         if (trade.metadata.verified_as_accepted_by_automation === false) return null;
-        const handedOverAt = this.millisecondsOf(trade.metadata.completed_but_reversible_at);
+        const handedOverAt = CsgTradeTime.ofSeconds(trade.metadata.completed_but_reversible_at);
         if (trade.status === TradeHistoryGatewayCsgAdapter.TRADE_REVERSIBLE) return handedOverAt;
         if (trade.status !== TradeHistoryGatewayCsgAdapter.TRADE_COMPLETED) return null;
-        return handedOverAt ?? this.timeOf(trade.updated_at);
+        return handedOverAt ?? CsgTradeTime.ofDate(trade.updated_at);
     }
 
     private cancelledAtOf(trade: Trade): number | null {
         if (!TradeHistoryGatewayCsgAdapter.CANCELLED_TRADES.includes(trade.status)) return null;
-        return this.timeOf(trade.updated_at);
-    }
-
-    private timeOf(reported: string): number {
-        return Date.parse(`${reported.replace(" ", "T")}Z`);
-    }
-
-    private millisecondsOf(seconds: number | null | undefined): number | null {
-        return seconds === undefined || seconds === null ? null : seconds * TradeHistoryGatewayCsgAdapter.MS_PER_SECOND;
+        return CsgTradeTime.ofDate(trade.updated_at);
     }
 }

@@ -101,7 +101,7 @@ describe("Sale without news from CSGOEmpire", () => {
                 expect(world.market.deposits.markedAsSent).toEqual([]);
             });
 
-            it.failing("Should record that the item is ours to sell again", async () => {
+            it("Should record that the item is ours to sell again", async () => {
                 expect((await saleRecord(world, id))?.status).toBe(TradeRecordStatus.TRADABLE);
             });
         });
@@ -112,6 +112,7 @@ describe("Sale without news from CSGOEmpire", () => {
             await world.pass(MINUTE);
             world.account.socket.disconnect();
             await world.pass(7 * DAY + 3 * HOUR, HOUR);
+            await world.pass(20 * MINUTE);
 
             expect(await saleRecord(world, id)).toMatchObject({
                 status: TradeRecordStatus.CREDITED,
@@ -140,7 +141,7 @@ describe("Sale without news from CSGOEmpire", () => {
             expect(world.market.deposits.markedAsSent).toEqual([id]);
         });
 
-        it.failing("Should record the sale", async () => {
+        it("Should record the sale", async () => {
             expect((await saleRecord(world, id))?.status).toBe(TradeRecordStatus.SOLD);
         });
     });

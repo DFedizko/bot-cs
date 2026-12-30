@@ -14,6 +14,7 @@ import { activeTradesFound, tradeFound, tradeNotFound } from "./__mocks__/trades
 import { transactionsPage } from "./__mocks__/transactions.mock";
 
 const LOCKED_STATUS = 13;
+const ACTIVE_DEPOSITS = [2, 3, 4, 5, 13];
 
 export type CsgTradeHistoryScenario = {
     transactions?: Transaction[];
@@ -80,7 +81,8 @@ export class CsgTradeHistoryHttpFakeAdapter implements CsgTradeHistoryHttp {
     async getActiveTrades(): Promise<GetActiveTrades.Response> {
         this.answer("active_trades");
         const locked = [...this.withdrawals.values()].filter(({ status }) => status === LOCKED_STATUS);
-        return structuredClone(activeTradesFound(locked));
+        const deposits = [...this.deposits.values()].filter(({ status }) => ACTIVE_DEPOSITS.includes(status));
+        return structuredClone(activeTradesFound(locked, deposits));
     }
 
     private answer(call: string): void {

@@ -15,7 +15,7 @@ import {
 } from "./__builders__/selling.builder";
 
 const NEW_PRICE = LISTING_PRICE - 100;
-const RETRIES = 10 * MINUTE;
+const RETRIES = 20 * MINUTE;
 
 type Arrange = (held: CsgEvent[]) => CsgEvent[];
 
@@ -123,7 +123,7 @@ describe("Item listed again right after a cancel", () => {
         expect(world.market.deposits.markedAsSent).toEqual([listed]);
     });
 
-    it.failing("Should record the sale of an item listed again while the connection was lost", async () => {
+    it("Should record the sale of an item listed again while the connection was lost", async () => {
         const listed = await sellWhatWasListedOffline();
 
         expect((await saleRecord(world, listed))?.status).toBe(TradeRecordStatus.SOLD);

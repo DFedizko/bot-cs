@@ -47,7 +47,7 @@ import {
     TRADE_RECORDS_REBUILDER,
 } from "./trade-records.identifiers";
 
-const MAX_ATTEMPTS = 6;
+const MAX_ATTEMPTS = 10;
 const BASE_RETRY_DELAY_MS = 2_000;
 
 export class TradeRecordsModule extends ContainerModule {

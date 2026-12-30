@@ -3,6 +3,7 @@ import { LiveWorld, MINUTE, SECOND } from "./__builders__/live-world.builder";
 import { LOT_ID, LOT_PRICE, skinLot } from "./__builders__/lots.builder";
 
 const ACCOUNT_CHECK = /^GET \/trading\/user\/trades$/;
+const STARTUP_READS = 15 * SECOND;
 
 let world: LiveWorld;
 
@@ -68,6 +69,7 @@ describe("Connection lost during an auction", () => {
 
     it("Should check the account only a few times when the connection keeps dropping", async () => {
         await bidOnLongAuction();
+        await world.pass(STARTUP_READS);
         const before = world.http.bodiesOf(ACCOUNT_CHECK).length;
         await flap(20);
 

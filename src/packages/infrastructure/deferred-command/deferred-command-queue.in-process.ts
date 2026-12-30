@@ -10,14 +10,15 @@ import type { Timer } from "./timer";
 
 type Attempt = { deferred: DeferredCommand; number: number; logFields: LogFields; firstFailedAt?: number };
 type FailedAttempt = Attempt & { firstFailedAt: number };
+type IdleWaiter = { eventName: string | undefined; resolve: () => void };
 
 export class DeferredCommandQueueInProcess implements DeferredCommandQueue {
     private static readonly NOW = 0;
     private static readonly FIRST = 1;
     private readonly pending: Attempt[] = [];
-    private readonly idleWaiters: (() => void)[] = [];
+    private readonly unsettled = new Set<DeferredCommand>();
+    private idleWaiters: IdleWaiter[] = [];
     private draining = false;
-    private scheduledRetries = 0;
 
     constructor(
         private readonly commandBus: CommandBus,
@@ -29,14 +30,20 @@ export class DeferredCommandQueueInProcess implements DeferredCommandQueue {
         private readonly context: LogContext,
     ) {}
 
-    enqueue(deferred: DeferredCommand): void {
+    enqueue(received: DeferredCommand): void {
+        const deferred = { ...received };
+        this.unsettled.add(deferred);
         const logFields = { ...this.context.fields(), [CAUSED_BY]: deferred.eventName };
         this.push({ deferred, number: DeferredCommandQueueInProcess.FIRST, logFields });
     }
 
-    whenIdle(): Promise<void> {
-        if (this.isIdle()) return Promise.resolve();
-        return new Promise((resolve) => this.idleWaiters.push(resolve));
+    whenIdle(eventName?: string): Promise<void> {
+        if (this.isIdle(eventName)) return Promise.resolve();
+        return new Promise((resolve) => this.idleWaiters.push({ eventName, resolve }));
+    }
+
+    private isIdle(eventName?: string): boolean {
+        return ![...this.unsettled].some((deferred) => eventName === undefined || deferred.eventName === eventName);
     }
 
     private push(attempt: Attempt): void {
@@ -48,33 +55,32 @@ export class DeferredCommandQueueInProcess implements DeferredCommandQueue {
 
     private async drain(): Promise<void> {
         const next = this.pending.shift();
-        if (!next) return this.stopDraining();
+        if (!next) {
+            this.draining = false;
+            return;
+        }
         await this.context.restore(next.logFields, () =>
-            this.process(next).catch((error: unknown) => this.logLost(next, error)),
+            this.process(next).catch((error: unknown) => this.loseCommand(next, error)),
         );
         return this.drain();
     }
 
-    private logLost({ deferred }: Attempt, error: unknown): void {
+    private loseCommand({ deferred }: Attempt, error: unknown): void {
         this.logger.error(PACKAGES_LOG_EVENTS.DEFERRED_COMMAND_LOST, { eventName: deferred.eventName }, error);
+        this.settle(deferred);
     }
 
-    private reasonOf(error: unknown): string {
-        return error instanceof Error ? error.message : String(error);
-    }
-
-    private stopDraining(): void {
-        this.draining = false;
-        if (this.isIdle()) this.idleWaiters.splice(0).forEach((resolve) => resolve());
-    }
-
-    private isIdle(): boolean {
-        return !this.draining && this.pending.length === 0 && this.scheduledRetries === 0;
+    private settle(deferred: DeferredCommand): void {
+        this.unsettled.delete(deferred);
+        const idle = this.idleWaiters.filter(({ eventName }) => this.isIdle(eventName));
+        this.idleWaiters = this.idleWaiters.filter((waiter) => !idle.includes(waiter));
+        idle.forEach(({ resolve }) => resolve());
     }
 
     private async process(attempt: Attempt): Promise<void> {
         try {
             await this.commandBus.dispatch(attempt.deferred.command);
+            this.settle(attempt.deferred);
         } catch (error: unknown) {
             await this.handleFailure({ ...attempt, firstFailedAt: attempt.firstFailedAt ?? this.clock.now() }, error);
         }
@@ -83,14 +89,16 @@ export class DeferredCommandQueueInProcess implements DeferredCommandQueue {
     private async handleFailure(attempt: FailedAttempt, error: unknown): Promise<void> {
         if (this.policy.allowsAnotherAttemptAfter(attempt.number)) return this.retryLater(attempt);
         await this.handOver(attempt, this.reasonOf(error));
+        this.settle(attempt.deferred);
     }
 
     private retryLater(attempt: FailedAttempt): void {
-        this.scheduledRetries += 1;
-        this.timer.defer(() => {
-            this.scheduledRetries -= 1;
-            this.push({ ...attempt, number: attempt.number + 1 });
-        }, this.policy.delayAfter(attempt.number));
+        const next = { ...attempt, number: attempt.number + 1 };
+        this.timer.defer(() => this.push(next), this.policy.delayAfter(attempt.number));
+    }
+
+    private reasonOf(error: unknown): string {
+        return error instanceof Error ? error.message : String(error);
     }
 
     private handOver({ deferred, number, firstFailedAt }: FailedAttempt, reason: string): Promise<void> {

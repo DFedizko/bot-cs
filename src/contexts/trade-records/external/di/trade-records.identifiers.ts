@@ -1,5 +1,6 @@
 import type { PurchaseRecordOpener } from "../../application/record-purchase/purchase-record.opener";
 import type { RecordPurchaseCancellationCommand } from "../../application/record-purchase-cancellation/record-purchase-cancellation.command";
+import type { MarketConnectionChangedEvent } from "@/contexts/shared-kernel/events/market-connection-changed.event";
 import type { PurchaseEndedEvent } from "@/contexts/shared-kernel/events/purchase-ended.event";
 import type { EventListener } from "@/packages/application/event-listener";
 import { identifier } from "@/packages/external/di/identifier";
@@ -29,7 +30,10 @@ import type { AwaitedCreditsDao } from "../../application/alert-late-credits/awa
 import type { LateCreditsWatcher } from "../../application/alert-late-credits/late-credits.watcher";
 import type { TradesReconciler } from "../../application/reconcile-trades/trades.reconciler";
 import type { TradeLockEndsReconciler } from "../../application/reconcile-trades/trade-lock-ends.reconciler";
-import type { TradeLockEndsGateway } from "../../application/reconcile-trades/trade-lock-ends.gateway";
+import type { ActiveTradesGateway } from "../../application/reconcile-trades/active-trades.gateway";
+import type { ActiveTradesReconciler } from "../../application/reconcile-trades/active-trades.reconciler";
+import type { MissedSalesReconciler } from "../../application/reconcile-trades/missed-sales.reconciler";
+import type { OpenSalesDao } from "../../application/reconcile-trades/open-sales.dao";
 import type { TradeLocksDao } from "../../application/trade-locks.dao";
 import type { TradeLockEndScheduler } from "../../infrastructure/controllers/trade-lock-end.scheduler";
 import type { TradeReconciliationStartup } from "../../infrastructure/controllers/trade-reconciliation.startup";
@@ -106,7 +110,13 @@ export const WRITE_NOTES_HANDLER = identifier<CommandHandler<WriteNotesCommand>>
 export const CSG_TRADE_HISTORY_HTTP = identifier<CsgTradeHistoryHttp>("CsgTradeHistoryHttp");
 export const PACED_TRADE_HISTORY_HTTP = identifier<CsgTradeHistoryHttp>("PacedTradeHistoryHttp");
 export const TRADE_RECORD_LOCKS_DAO = identifier<TradeLocksDao>("TradeRecordLocksDao");
-export const TRADE_LOCK_ENDS_GATEWAY = identifier<TradeLockEndsGateway>("TradeLockEndsGateway");
+export const ACTIVE_TRADES_GATEWAY = identifier<ActiveTradesGateway>("TradeRecordActiveTradesGateway");
+export const ACTIVE_TRADES_RECONCILER = identifier<ActiveTradesReconciler>("ActiveTradesReconciler");
+export const MISSED_SALES_RECONCILER = identifier<MissedSalesReconciler>("MissedSalesReconciler");
+export const ON_CONNECTION_CHANGED_RECONCILE = identifier<EventListener<MarketConnectionChangedEvent>>(
+    "OnMarketConnectionChangedReconcile",
+);
+export const TRADE_RECORD_OPEN_SALES_DAO = identifier<OpenSalesDao>("TradeRecordOpenSalesDao");
 export const TRADE_LOCK_ENDS_RECONCILER = identifier<TradeLockEndsReconciler>("TradeLockEndsReconciler");
 export const TRADE_LOCK_END_SCHEDULER = identifier<TradeLockEndScheduler>("TradeLockEndScheduler");
 export const TRADE_HISTORY_GATEWAY = identifier<TradeHistoryGateway>("TradeHistoryGateway");

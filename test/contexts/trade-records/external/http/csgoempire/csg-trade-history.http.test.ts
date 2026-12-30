@@ -20,6 +20,8 @@ const UNKNOWN_ID = 1;
 const manyPurchases = () =>
     Array.from({ length: MORE_THAN_A_PAGE }, (_, index) => purchaseTransaction({ at: index + 1 }));
 
+const ACTIVE_STATUSES = [2, 3, 4, 5, 13];
+
 describe("CsgTradeHistoryHttpFakeAdapter", () => {
     describe("getTransactions", () => {
         it("Should answer a page of the documented shape", async () => {
@@ -104,6 +106,15 @@ describe("CsgTradeHistoryHttpFakeAdapter", () => {
 
             expectTypeOf(response).toEqualTypeOf<GetActiveTrades.Response>();
             expect(response).toEqual({ success: true, data: { deposits: [], withdrawals: [wonWithdrawal()] } });
+        });
+
+        it("Should list the deposits still in progress, not the ended ones", async () => {
+            const active = ACTIVE_STATUSES.map((status) => mp7Deposit({ id: MP7_DEPOSIT_ID + status, status }));
+            const fake = new CsgTradeHistoryHttpFakeAdapter({ deposits: [mp7Deposit(), ...active] });
+
+            const response = await fake.getActiveTrades();
+
+            expect(response.data.deposits).toEqual(active);
         });
 
         it("Should answer 429 while CSGOEmpire rate limits the account", async () => {

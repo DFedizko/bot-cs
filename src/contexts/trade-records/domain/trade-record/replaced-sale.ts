@@ -10,6 +10,10 @@ export class ReplacedSale {
         return isUndelivered && soldAt !== null && soldAt < listing.getAt().getValue();
     }
 
+    static isEndedBy(ending: Fact, { listedAt }: TradeRecordState): boolean {
+        return listedAt !== null && ending.getAt().getValue() < listedAt;
+    }
+
     static endingAt(listing: Fact, { depositId }: TradeRecordState): Fact {
         return Fact.of({ key: `deposit:${depositId}:${ReplacedSale.ENDED}`, at: listing.getAt().getValue() });
     }

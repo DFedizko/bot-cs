@@ -138,7 +138,7 @@ describe("Sale the buyer never accepts before its deadline", () => {
             page.close();
         });
 
-        it.failing("Should be listed again at startup when the item was listed while the bot was off", async () => {
+        it("Should be listed again at startup when the item was listed while the bot was off", async () => {
             world.account.socket.disconnect();
             const listed = await listItem(world, NEW_PRICE);
             await world.restart();

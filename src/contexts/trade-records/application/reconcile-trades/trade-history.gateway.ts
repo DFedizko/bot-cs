@@ -71,6 +71,7 @@ export type HistoricalSale = {
     reversalWindowEndsAt: number | null;
     completedAt: number | null;
     paid: boolean;
+    unaccepted: boolean;
     ending: SaleEnding | null;
 };
 

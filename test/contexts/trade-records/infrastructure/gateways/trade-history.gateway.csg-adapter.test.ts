@@ -257,6 +257,7 @@ describe("TradeHistoryGatewayCsgAdapter", () => {
                 reversalWindowEndsAt: MP7_REVERSAL_WINDOW_ENDS_AT,
                 completedAt: MP7_COMPLETED_AT,
                 paid: true,
+                unaccepted: false,
                 ending: null,
             });
         });
