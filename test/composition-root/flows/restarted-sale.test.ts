@@ -134,7 +134,7 @@ describe("Restart during a sale", () => {
         expect(new Set(world.market.deposits.markedAsSent)).toEqual(new Set([id]));
     });
 
-    it.failing("Should record the acceptance when old messages come after a restart", async () => {
+    it("Should record the acceptance when old messages come after a restart", async () => {
         const id = await hearTheSaleAfterRestart(true);
 
         expect((await saleRecord(world, id))?.status).toBe(TradeRecordStatus.REVERSIBLE);

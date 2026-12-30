@@ -138,11 +138,11 @@ describe("Sale the buyer never accepts before its deadline", () => {
             page.close();
         });
 
-        it.failing("Should be listed again at startup when the item was listed while the bot was off", async () => {
+        it("Should be listed again at startup when the item was listed while the bot was off", async () => {
             world.account.socket.disconnect();
             const listed = await listItem(world, NEW_PRICE);
             await world.restart();
-            await world.pass(MINUTE);
+            await world.pass(SALE_TIME);
 
             expect(await rows()).toMatchObject([{ status: TradeRecordStatus.LISTED, depositId: listed }]);
         });
