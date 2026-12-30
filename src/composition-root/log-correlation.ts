@@ -5,7 +5,6 @@ export const LOG_CORRELATION: LogCorrelation = {
     auctionId: "depositId",
     itemId: "depositId",
     depositId: "depositId",
-    invoiceId: "invoiceId",
     tradeId: "tradeId",
     tradeOfferId: "tradeOfferId",
     offerId: "tradeOfferId",

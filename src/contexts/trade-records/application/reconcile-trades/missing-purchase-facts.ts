@@ -31,16 +31,13 @@ export class MissingPurchaseFacts {
     }
 
     async ofRefund(accountId: number, refund: PurchaseRefund): Promise<Command[]> {
-        const { invoiceId, depositId, refundedAt } = refund;
         const purchase = await this.refundedPurchase(refund);
         if (!purchase) return [];
         const record = await this.records.findByPurchaseId(purchase.purchaseId);
         if (record && !HELD_STATUSES.includes(record.getStatus())) return [];
-        if (purchase.cancelledAt !== null)
-            return this.cancellationOf(accountId, purchase, purchase.cancelledAt, invoiceId);
+        if (purchase.cancelledAt !== null) return this.cancellationOf(accountId, purchase, purchase.cancelledAt);
         if (!record || !refund.reversed) return [];
-        const { purchaseId } = purchase;
-        return [new RecordPurchaseReversalCommand({ purchaseId, depositId, invoiceId, at: refundedAt })];
+        return [new RecordPurchaseReversalCommand({ purchaseId: purchase.purchaseId, at: refund.refundedAt })];
     }
 
     async ofOverdue(accountId: number, purchaseId: number): Promise<Command[]> {
@@ -62,15 +59,9 @@ export class MissingPurchaseFacts {
         return purchase;
     }
 
-    private async cancellationOf(
-        accountId: number,
-        purchase: HistoricalPurchase,
-        at: number,
-        invoiceId?: number,
-    ): Promise<Command[]> {
+    private async cancellationOf(accountId: number, purchase: HistoricalPurchase, at: number): Promise<Command[]> {
         if (await this.failedPurchases.holds(purchase.purchaseId)) return [];
-        const props = this.propsOf(accountId, purchase, purchase.boughtAt);
-        return [new RecordPurchaseCancellationCommand(props, at, invoiceId)];
+        return [new RecordPurchaseCancellationCommand(this.propsOf(accountId, purchase, purchase.boughtAt), at)];
     }
 
     private async lookUp(accountId: number, invoice: PurchaseInvoice): Promise<Command[]> {
@@ -81,7 +72,7 @@ export class MissingPurchaseFacts {
         return [
             ...(record ? [] : [this.purchaseOf(accountId, purchase, invoice)]),
             ...this.aboveReferenceOf(record, purchase.purchaseId, invoice),
-            ...(this.awaitsReceipt(record) ? this.receiptOf(purchase, invoice.invoiceId) : []),
+            ...(this.awaitsReceipt(record) ? this.receiptOf(purchase) : []),
         ];
     }
 
@@ -91,10 +82,9 @@ export class MissingPurchaseFacts {
         return purchase;
     }
 
-    private purchaseOf(accountId: number, purchase: HistoricalPurchase, invoice: PurchaseInvoice): Command {
+    private purchaseOf(accountId: number, purchase: HistoricalPurchase, { boughtAt }: PurchaseInvoice): Command {
         const { itemDetails } = purchase;
-        const { invoiceId, boughtAt } = invoice;
-        return new RecordPurchaseCommand({ ...this.propsOf(accountId, purchase, boughtAt), itemDetails, invoiceId });
+        return new RecordPurchaseCommand({ ...this.propsOf(accountId, purchase, boughtAt), itemDetails });
     }
 
     private propsOf(accountId: number, purchase: HistoricalPurchase, at: number): RecordPurchaseProps {
@@ -113,11 +103,10 @@ export class MissingPurchaseFacts {
     private aboveReferenceOf(
         record: TradeRecord | undefined,
         purchaseId: number,
-        { invoiceId, depositId, aboveReferenceBps, boughtAt }: PurchaseInvoice,
+        { aboveReferenceBps, boughtAt }: PurchaseInvoice,
     ): Command[] {
         if (aboveReferenceBps === null || this.knowsAboveReference(record)) return [];
-        const reported = { purchaseId, depositId, invoiceId, aboveReferenceBps, at: boughtAt };
-        return [new RecordAboveReferenceCommand(reported)];
+        return [new RecordAboveReferenceCommand({ purchaseId, aboveReferenceBps, at: boughtAt })];
     }
 
     private knowsAboveReference(record: TradeRecord | undefined): boolean {
@@ -128,9 +117,9 @@ export class MissingPurchaseFacts {
         return !record || ARRIVING_STATUSES.includes(record.getStatus());
     }
 
-    private receiptOf({ purchaseId, depositId, receivedAt }: HistoricalPurchase, invoiceId?: number): Command[] {
+    private receiptOf({ purchaseId, receivedAt }: HistoricalPurchase): Command[] {
         if (receivedAt === null) return [];
         const tradeLockEndsAt = MissingPurchaseFacts.UNKNOWN_TRADE_LOCK_END;
-        return [new RecordReceiptCommand({ purchaseId, depositId, invoiceId, tradeLockEndsAt, at: receivedAt })];
+        return [new RecordReceiptCommand({ purchaseId, tradeLockEndsAt, at: receivedAt })];
     }
 }

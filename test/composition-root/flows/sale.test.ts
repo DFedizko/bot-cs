@@ -1,3 +1,4 @@
+import { TRADE_RECORD_LOG_EVENTS } from "@/contexts/trade-records/application/trade-record.log-events";
 import type { CsgEvent } from "@/contexts/trading/shared/external/csgoempire/market/csg-socket.fake";
 import type { DepositTradeStatusUpdate } from "@/contexts/trading/deposit/infrastructure/ws/csgoempire/deposit-trade-status";
 import { TradeRecordStatus } from "@/contexts/trade-records/domain/trade-record/trade-record-status";
@@ -50,6 +51,16 @@ describe("Sale", () => {
         });
         expect(world.steam.itemsOf(OUR_STEAM_ID)).toEqual([]);
         expect(await world.coins()).toEqual({ total: 10_000 + LISTING_PRICE, reserved: 0 });
+    });
+
+    it("Should log once which deposit the transaction of a sale followed live belongs to", async () => {
+        const id = await sellItem(world);
+        await world.pass(SALE_TIME);
+        buyerAccepts(world, id);
+        await world.pass(7 * DAY + HOUR, 10 * MINUTE);
+
+        const read = world.events(TRADE_RECORD_LOG_EVENTS.INVOICE_READ);
+        expect(read.map(({ fields }) => fields.depositId)).toEqual([id]);
     });
 
     it("Should deliver to the highest bidder when the auction ends", async () => {

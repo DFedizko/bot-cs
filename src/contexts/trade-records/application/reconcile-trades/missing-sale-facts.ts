@@ -43,13 +43,13 @@ export class MissingSaleFacts {
         const sale = { depositId, credit, found: await this.history.findSale(depositId), reading };
         const untilWindow = [...this.saleOf(record, sale), ...this.reversalOf(record, sale)];
         const ending = sale.found?.ending;
-        if (ending) return { commands: [...untilWindow, this.endingOf(sale, ending)] };
+        if (ending) return { commands: [...untilWindow, this.endingOf(depositId, ending)] };
         if (this.isUnpaid(record, sale)) return { commands: untilWindow, awaitedCreditAt: credit.datedAt };
         return { commands: [...untilWindow, this.creditOf(record, sale)] };
     }
 
-    private endingOf({ depositId, credit }: Sale, { as: ending, at }: SaleEnding): Command {
-        return new RecordDepositEndingCommand({ depositId, invoiceId: credit.invoiceId, ending, at });
+    private endingOf(depositId: number, { as: ending, at }: SaleEnding): Command {
+        return new RecordDepositEndingCommand({ depositId, ending, at });
     }
 
     private isUnpaid(record: TradeRecord, { found, reading }: Sale): boolean {
@@ -58,11 +58,10 @@ export class MissingSaleFacts {
         return reversalWindowEndsAt !== null && !this.earliestCreditOf(record, found).allows(reading.readAt);
     }
 
-    private alertUnknown({ invoiceId, assetId, marketHashName }: HistoricalCredit): SaleFindings {
+    private alertUnknown({ assetId, marketHashName }: HistoricalCredit): SaleFindings {
         if (this.alertedAssetIds.has(assetId)) return { commands: [] };
         this.alertedAssetIds.add(assetId);
         this.logger.error(TRADE_RECORD_LOG_EVENTS.UNKNOWN_CREDIT, {
-            invoiceId,
             assetId,
             marketHashName,
             alert: TRADE_RECORD_ALERT,
@@ -76,7 +75,6 @@ export class MissingSaleFacts {
         return [
             new RecordSaleCommand({
                 depositId,
-                invoiceId: credit.invoiceId,
                 saleCents: found?.saleCents ?? null,
                 saleReferenceCents: MissingSaleFacts.UNKNOWN_REFERENCE,
                 at,
@@ -84,14 +82,13 @@ export class MissingSaleFacts {
         ];
     }
 
-    private reversalOf(record: TradeRecord, { depositId, credit, found }: Sale): Command[] {
+    private reversalOf(record: TradeRecord, { depositId, found }: Sale): Command[] {
         if (!MissingSaleFacts.BEFORE_REVERSAL_WINDOW.includes(record.getStatus())) return [];
         if (!found || found.reversibleAt === null) return [];
         const at = found.reversibleAt;
-        const { invoiceId } = credit;
         return [
-            new RecordDeliveryCommand({ depositId, invoiceId, at }),
-            new RecordReversalWindowCommand({ depositId, invoiceId, endsAt: found.reversalWindowEndsAt, at }),
+            new RecordDeliveryCommand({ depositId, at }),
+            new RecordReversalWindowCommand({ depositId, endsAt: found.reversalWindowEndsAt, at }),
         ];
     }
 
@@ -99,7 +96,6 @@ export class MissingSaleFacts {
         const { depositId, credit } = sale;
         return new RecordCreditCommand({
             depositId,
-            invoiceId: credit.invoiceId,
             creditedCents: credit.creditedCents,
             at: this.creditedAtOf(record, sale),
         });

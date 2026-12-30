@@ -12,14 +12,13 @@ export type RecordPurchaseProps = {
     at: number;
 };
 
-export type DescribedPurchaseProps = RecordPurchaseProps & { itemDetails: ItemDetails; invoiceId?: number };
+export type DescribedPurchaseProps = RecordPurchaseProps & { itemDetails: ItemDetails };
 
 export class RecordPurchaseCommand extends Command {
     static readonly COMMAND_NAME = "record_purchase";
     readonly accountId: number;
     readonly purchaseId: number;
     readonly depositId: number;
-    readonly invoiceId?: number;
     readonly marketHashName: string;
     readonly purchaseCents: number;
     readonly purchaseReferenceCents: number | null;
@@ -32,7 +31,6 @@ export class RecordPurchaseCommand extends Command {
         this.accountId = props.accountId;
         this.purchaseId = props.purchaseId;
         this.depositId = props.depositId;
-        this.invoiceId = props.invoiceId;
         this.marketHashName = props.marketHashName;
         this.purchaseCents = props.purchaseCents;
         this.purchaseReferenceCents = props.purchaseReferenceCents;
