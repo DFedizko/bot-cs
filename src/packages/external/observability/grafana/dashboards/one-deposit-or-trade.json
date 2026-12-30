@@ -16,7 +16,7 @@
             {
                 "name": "invoiceId",
                 "label": "CSGOEmpire transaction (#)",
-                "description": "The # number of a transaction on CSGOEmpire's site, with or without the #. Finds bids, and the purchases and sales the bot recorded from CSGOEmpire's history. Can't be found: a sale recorded as it happened, and any transaction from before the bot logged this number.",
+                "description": "The # number of a transaction on CSGOEmpire's site, with or without the #. Finds bids, and the purchases and sales the bot recorded from CSGOEmpire's history. May not be found: a sale or a direct purchase recorded as it happened, and any transaction from before the bot logged this number.",
                 "type": "textbox",
                 "query": "",
                 "current": {
