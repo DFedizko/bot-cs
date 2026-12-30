@@ -31,13 +31,16 @@ export class MissingPurchaseFacts {
     }
 
     async ofRefund(accountId: number, refund: PurchaseRefund): Promise<Command[]> {
+        const { invoiceId, depositId, refundedAt } = refund;
         const purchase = await this.refundedPurchase(refund);
         if (!purchase) return [];
         const record = await this.records.findByPurchaseId(purchase.purchaseId);
         if (record && !HELD_STATUSES.includes(record.getStatus())) return [];
-        if (purchase.cancelledAt !== null) return this.cancellationOf(accountId, purchase, purchase.cancelledAt);
+        if (purchase.cancelledAt !== null)
+            return this.cancellationOf(accountId, purchase, purchase.cancelledAt, invoiceId);
         if (!record || !refund.reversed) return [];
-        return [new RecordPurchaseReversalCommand({ purchaseId: purchase.purchaseId, at: refund.refundedAt })];
+        const { purchaseId } = purchase;
+        return [new RecordPurchaseReversalCommand({ purchaseId, depositId, invoiceId, at: refundedAt })];
     }
 
     async ofOverdue(accountId: number, purchaseId: number): Promise<Command[]> {
@@ -59,9 +62,15 @@ export class MissingPurchaseFacts {
         return purchase;
     }
 
-    private async cancellationOf(accountId: number, purchase: HistoricalPurchase, at: number): Promise<Command[]> {
+    private async cancellationOf(
+        accountId: number,
+        purchase: HistoricalPurchase,
+        at: number,
+        invoiceId?: number,
+    ): Promise<Command[]> {
         if (await this.failedPurchases.holds(purchase.purchaseId)) return [];
-        return [new RecordPurchaseCancellationCommand(this.propsOf(accountId, purchase, purchase.boughtAt), at)];
+        const props = this.propsOf(accountId, purchase, purchase.boughtAt);
+        return [new RecordPurchaseCancellationCommand(props, at, invoiceId)];
     }
 
     private async lookUp(accountId: number, invoice: PurchaseInvoice): Promise<Command[]> {

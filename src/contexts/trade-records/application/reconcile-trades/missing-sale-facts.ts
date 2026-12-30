@@ -43,13 +43,13 @@ export class MissingSaleFacts {
         const sale = { depositId, credit, found: await this.history.findSale(depositId), reading };
         const untilWindow = [...this.saleOf(record, sale), ...this.reversalOf(record, sale)];
         const ending = sale.found?.ending;
-        if (ending) return { commands: [...untilWindow, this.endingOf(depositId, ending)] };
+        if (ending) return { commands: [...untilWindow, this.endingOf(sale, ending)] };
         if (this.isUnpaid(record, sale)) return { commands: untilWindow, awaitedCreditAt: credit.datedAt };
         return { commands: [...untilWindow, this.creditOf(record, sale)] };
     }
 
-    private endingOf(depositId: number, { as: ending, at }: SaleEnding): Command {
-        return new RecordDepositEndingCommand({ depositId, ending, at });
+    private endingOf({ depositId, credit }: Sale, { as: ending, at }: SaleEnding): Command {
+        return new RecordDepositEndingCommand({ depositId, invoiceId: credit.invoiceId, ending, at });
     }
 
     private isUnpaid(record: TradeRecord, { found, reading }: Sale): boolean {
