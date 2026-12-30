@@ -19,6 +19,7 @@ export const TRADE_RECORD_EXAMPLE = {
     wearFloat: 0.37012344598770142,
     ...ITEM_DETAILS_EXAMPLE,
     ...ITEM_INSPECTION_EXAMPLE,
+    rarePatterns: [],
     origin: TradeRecordOrigin.MANUAL,
     status: TradeRecordStatus.CREDITED,
     purchaseId: PURCHASE_ID,

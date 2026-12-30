@@ -12,7 +12,7 @@ export class TradeRecordReturns {
     static showing(
         include: readonly TradeRecordReturn[],
         { dailyReturnPpm, ...record }: TradeRecordReading,
-    ): TradeRecordDto {
+    ): Omit<TradeRecordDto, "rarePatterns"> {
         return {
             ...record,
             ...(include.includes(TradeRecordReturns.DAILY) && { dailyReturnPpm }),

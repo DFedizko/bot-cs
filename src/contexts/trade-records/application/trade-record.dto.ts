@@ -40,4 +40,5 @@ export type TradeRecordReading = ItemDetails & {
 export type TradeRecordDto = Omit<TradeRecordReading, "dailyReturnPpm"> & {
     dailyReturnPpm?: number | null;
     annualizedReturnPpm?: number | null;
+    rarePatterns: string[];
 };
