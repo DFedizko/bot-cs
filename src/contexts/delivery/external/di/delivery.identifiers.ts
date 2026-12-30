@@ -16,6 +16,10 @@ import type { CommandBus } from "@/packages/application/command-bus";
 import type { CancelTradeOfferCommand } from "../../application/cancel-trade-offer/cancel-trade-offer.command";
 import type { ConfirmTradeOfferCommand } from "../../application/confirm-trade-offer/confirm-trade-offer.command";
 import type { MarkDeliveryReceivedCommand } from "../../application/mark-delivery-received/mark-delivery-received.command";
+import type { InspectItemCommand } from "../../application/inspect-item/inspect-item.command";
+import type { ItemInspectionGateway } from "../../application/inspect-item/item-inspection.gateway";
+import type { ItemReceivedEvent } from "@/contexts/shared-kernel/events/item-received.event";
+import type { TradeLockEndedEvent } from "@/contexts/shared-kernel/events/trade-lock-ended.event";
 import type { DisputeDeliveryCommand } from "../../application/dispute-delivery/dispute-delivery.command";
 import type { TradeOfferAcceptedEvent } from "../../domain/delivery/events/trade-offer-accepted.event";
 import type { DeliveryConfirmedEvent } from "../../domain/delivery/events/delivery-confirmed.event";
@@ -94,6 +98,11 @@ export const CONFIRM_OFFER_HANDLER = identifier<CommandHandler<ConfirmTradeOffer
 export const MARK_RECEIVED_HANDLER =
     identifier<CommandHandler<MarkDeliveryReceivedCommand>>("MarkDeliveryReceivedHandler");
 export const DISPUTE_DELIVERY_HANDLER = identifier<CommandHandler<DisputeDeliveryCommand>>("DisputeDeliveryHandler");
+
+export const ITEM_INSPECTION = identifier<ItemInspectionGateway>("ItemInspectionGateway");
+export const INSPECT_ITEM_HANDLER = identifier<CommandHandler<InspectItemCommand>>("InspectItemHandler");
+export const ON_RECEIVED_INSPECT = identifier<EventListener<ItemReceivedEvent>>("OnItemReceivedInspect");
+export const ON_LOCK_ENDED_INSPECT = identifier<EventListener<TradeLockEndedEvent>>("OnTradeLockEndedInspect");
 
 export const DELIVERY_COMMAND_BUS = identifier<CommandBus>("DeliveryCommandBus");
 export const ON_SCAM_OFFERS_FOUND = identifier<EventListener<ScamOffersFoundEvent>>("OnScamOffersFoundCancelOffers");

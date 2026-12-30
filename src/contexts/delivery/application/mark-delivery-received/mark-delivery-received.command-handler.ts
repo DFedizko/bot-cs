@@ -81,6 +81,7 @@ export class MarkDeliveryReceivedCommandHandler implements CommandHandler<MarkDe
             accountId: delivery.getAccountId(),
             purchaseId: delivery.getTradeId(),
             tradeLockEndsAt: MarkDeliveryReceivedCommandHandler.UNKNOWN_TRADE_LOCK_END,
+            steamOfferId: delivery.getAcceptedOfferId() ?? null,
         });
     }
 }
