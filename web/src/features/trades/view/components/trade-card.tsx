@@ -4,6 +4,7 @@ import { TradeField } from "./trade-field";
 import { TradeMoney } from "./trade-money";
 import { TradeSkin } from "./trade-skin";
 import { TradeText } from "./trade-text";
+import { TradeTimeLeft } from "./trade-time-left";
 import { TradeTonedText } from "./trade-toned-text";
 
 type TradeCardProps = { row: TradeRow };
@@ -24,7 +25,10 @@ export function TradeCard({ row }: TradeCardProps) {
                     className="min-w-0"
                     nameClassName="whitespace-normal"
                 />
-                <p className="shrink-0 rounded-full border border-line px-2 py-1 text-xs text-muted">{row.status}</p>
+                <div className="flex shrink-0 flex-col items-end gap-1">
+                    <p className="rounded-full border border-line px-2 py-1 text-xs text-muted">{row.status}</p>
+                    <TradeTimeLeft lock={row.tradeLock} className="px-2" />
+                </div>
             </header>
             <dl className="grid grid-cols-2 gap-x-6 gap-y-1">
                 <TradeField label="Cost">

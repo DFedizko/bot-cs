@@ -15,13 +15,23 @@ import {
 } from "@/contexts/trade-records/application/trade-record.log-events";
 
 type Transformation = { options: { include?: { names: string[] } } };
-type Panel = { description?: string; targets?: { expr: string }[]; transformations?: Transformation[] };
+type FieldLink = { url: string };
+type FieldOverride = { properties: { id: string; value: unknown }[] };
+type Panel = {
+    fieldConfig?: { overrides: FieldOverride[] };
+    description?: string;
+    targets?: { expr: string }[];
+    transformations?: Transformation[];
+};
 type ComposeFile = { services: { grafana: { ports: string[] } } };
 
 const HTTP_PORT = 3000;
 const WITHOUT_DOCS = false;
 const REFUSED_BIDS_QUERY = `{service="bot-cs"} | event=~"bid.rejected|bid.failed"`;
 const NEXT_BID_FIELD = "nextBid";
+const TRIMMED_INVOICE = `trimAll "# " "\${invoiceId}"`;
+const LINKS_PROPERTY = "links";
+const DEPOSIT_LINK = "/d/bot-cs-trace?var-depositId=${__value.raw}&";
 const LOCALHOST = "127.0.0.1";
 const GRAFANA_CONTAINER_PORT = 3000;
 const EVENT_FILTER = /\bevent=~?"([^"]+)"/g;
@@ -44,6 +54,13 @@ const eventsIn = (panels: Panel[]): string[] =>
         .flatMap(({ expr }) => [...expr.matchAll(EVENT_FILTER)])
         .flatMap(([, events]) => events.split(EVENT_SEPARATOR));
 
+const linksIn = ({ fieldConfig }: Panel): string[] =>
+    (fieldConfig?.overrides ?? [])
+        .flatMap(({ properties }) => properties)
+        .filter(({ id }) => id === LINKS_PROPERTY)
+        .flatMap(({ value }) => value as FieldLink[])
+        .map(({ url }) => url);
+
 describe("Grafana dashboards", () => {
     it("Should query only events the bot logs", () => {
         const queried = eventsIn([...overview.panels, ...oneDeposit.panels] as Panel[]);
@@ -59,6 +76,16 @@ describe("Grafana dashboards", () => {
 
         expect(names).toContain(NEXT_BID_FIELD);
         expect(table?.targets?.[0]?.expr).toContain(`${NEXT_BID_FIELD}="${NEXT_BID_FIELD}"`);
+    });
+
+    it("Should lead from a CSGOEmpire transaction number, with or without its #, to its deposit", () => {
+        const finder = (oneDeposit.panels as Panel[]).find(({ targets }) =>
+            targets?.some(({ expr }) => expr.includes(TRIMMED_INVOICE)),
+        );
+
+        const links = finder ? linksIn(finder) : [];
+
+        expect(links).toEqual([expect.stringContaining(DEPOSIT_LINK)]);
     });
 
     it("Should show the facts of each sale", () => {

@@ -5,6 +5,7 @@ import { TradeRecordAboveReferenceReportedEvent } from "../../domain/trade-recor
 import { TradeRecordItemDescribedEvent } from "../../domain/trade-record/events/trade-record-item-described.event";
 import { TradeRecordReceivingStartedEvent } from "../../domain/trade-record/events/trade-record-receiving-started.event";
 import { TradeRecordReceivedEvent } from "../../domain/trade-record/events/trade-record-received.event";
+import { TradeRecordLockEndReportedEvent } from "../../domain/trade-record/events/trade-record-lock-end-reported.event";
 import { TradeRecordUnlockedEvent } from "../../domain/trade-record/events/trade-record-unlocked.event";
 import { TradeRecordListedEvent } from "../../domain/trade-record/events/trade-record-listed.event";
 import { TradeRecordRelistedEvent } from "../../domain/trade-record/events/trade-record-relisted.event";
@@ -30,6 +31,7 @@ const CLASSES: readonly TradeRecordEventClass[] = [
     TradeRecordItemDescribedEvent,
     TradeRecordReceivingStartedEvent,
     TradeRecordReceivedEvent,
+    TradeRecordLockEndReportedEvent,
     TradeRecordUnlockedEvent,
     TradeRecordListedEvent,
     TradeRecordRelistedEvent,

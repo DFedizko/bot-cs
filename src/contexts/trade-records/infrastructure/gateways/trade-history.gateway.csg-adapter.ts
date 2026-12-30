@@ -1,18 +1,17 @@
 import { DepositEnding } from "@/contexts/shared-kernel/events/deposit-ending";
 import { TRADE_RECORD_ALERT, TRADE_RECORD_LOG_EVENTS } from "../../application/trade-record.log-events";
 import { CsgItemDetails } from "./csg-item-details";
-import { CsgInvoiceStatuses, type InvoiceTransaction } from "./csg-invoice-statuses";
-import {
-    InvoiceKind,
-    type HistoricalCredit,
-    type HistoricalPurchase,
-    type HistoricalSale,
-    type PurchaseInvoice,
-    type PurchaseRefund,
-    type TradeHistory,
-    type TradeHistoryGateway,
-    type SaleEnding,
-    type UnknownInvoice,
+import { CsgInvoices } from "./csg-invoices";
+import { CsgInvoiceStatuses } from "./csg-invoice-statuses";
+import type {
+    HistoricalCredit,
+    HistoricalPurchase,
+    HistoricalSale,
+    PurchaseInvoice,
+    PurchaseRefund,
+    TradeHistory,
+    TradeHistoryGateway,
+    SaleEnding,
 } from "../../application/reconcile-trades/trade-history.gateway";
 import type { CsgTradeHistoryHttp } from "../http/csgoempire/csg-trade-history.http";
 import type { Logger } from "@/packages/application/logger";
@@ -21,11 +20,8 @@ import type { GetTrade, Trade } from "../http/csgoempire/get-trade";
 import type {
     DepositInvoiceTransaction,
     Transaction,
-    TransactionItem,
     WithdrawalInvoiceTransaction,
 } from "../http/csgoempire/get-transactions";
-
-type InvoiceSubject = Pick<UnknownInvoice, "kind" | "depositId" | "assetId" | "marketHashName">;
 
 export class TradeHistoryGatewayCsgAdapter implements TradeHistoryGateway {
     private static readonly FIRST_PAGE = 1;
@@ -71,7 +67,8 @@ export class TradeHistoryGatewayCsgAdapter implements TradeHistoryGateway {
             purchases,
             refunds: this.refundsIn(transactions, purchases),
             credits: this.creditsIn(transactions),
-            unknownInvoices: this.unknownInvoicesIn(transactions),
+            invoices: CsgInvoices.allIn(transactions),
+            unknownInvoices: CsgInvoices.unknownIn(transactions),
             syncedUntil: this.syncedUntil(transactions, since),
         };
     }
@@ -235,28 +232,6 @@ export class TradeHistoryGatewayCsgAdapter implements TradeHistoryGateway {
         const pending = transactions.filter((transaction) => CsgInvoiceStatuses.isPending(transaction));
         if (pending.length > 0) return Math.min(...pending.map((transaction) => transaction.timestamp_raw));
         return Math.max(since, ...times);
-    }
-
-    private unknownInvoicesIn(transactions: Transaction[]): UnknownInvoice[] {
-        return transactions
-            .filter((transaction) => CsgInvoiceStatuses.isInvoice(transaction))
-            .filter((invoice) => !CsgInvoiceStatuses.isKnown(invoice))
-            .map((invoice) => ({
-                ...this.subjectOf(invoice),
-                invoiceId: invoice.data.id,
-                status: invoice.data.status,
-                statusName: invoice.data.status_name,
-            }));
-    }
-
-    private subjectOf(invoice: InvoiceTransaction): InvoiceSubject {
-        if (CsgInvoiceStatuses.isWithdrawal(invoice)) {
-            const depositId = invoice.data.metadata.deposit_id ?? null;
-            return { kind: InvoiceKind.WITHDRAWAL, depositId, assetId: null, marketHashName: null };
-        }
-        const item = invoice.data.metadata.item as TransactionItem | undefined;
-        const assetId = item ? String(item.asset_id) : null;
-        return { kind: InvoiceKind.DEPOSIT, depositId: null, assetId, marketHashName: item?.market_name ?? null };
     }
 
     private tradeOf(response: GetTrade.Response | GetTrade.NotFoundResponse): Trade | undefined {

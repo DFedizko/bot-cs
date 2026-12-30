@@ -7,6 +7,8 @@ import type { Container } from "inversify";
 import { testContainer } from "@/__builders__/test-container.builder";
 import {
     LATE_CREDITS_WATCHER,
+    TRADE_LOCK_END_SCHEDULER,
+    TRADE_LOCK_ENDS_RECONCILER,
     TRADE_RECONCILIATION_STARTUP,
     TRADE_RECONCILIATION_TIMER,
     TRADES_RECONCILER,
@@ -99,6 +101,57 @@ describe("TradeReconciliationStartup", () => {
                     error: new Error("CSGOEmpire down"),
                 },
             ],
+            delays: [TradeReconciliationStartup.INTERVAL_MS],
+        });
+    });
+
+    it("Should schedule the lock ends before reading CSGOEmpire, and again with the dates it just read", async () => {
+        const order: string[] = [];
+        const follow = (step: string) => async () => void order.push(step);
+        jest.spyOn(container.get(TRADES_RECONCILER), "reconcile").mockImplementation(follow("reconciled"));
+        jest.spyOn(container.get(TRADE_LOCK_ENDS_RECONCILER), "reconcile").mockImplementation(follow("dated"));
+        jest.spyOn(container.get(TRADE_LOCK_END_SCHEDULER), "schedule").mockImplementation(follow("scheduled"));
+
+        await container.get(TRADE_RECONCILIATION_STARTUP).start(ACCOUNT_ID);
+
+        expect(order).toEqual(["scheduled", "reconciled", "dated", "scheduled"]);
+    });
+
+    it("Should still read the lock ends and schedule them when the reconciliation fails", async () => {
+        jest.spyOn(container.get(TRADES_RECONCILER), "reconcile").mockRejectedValue(new Error("CSGOEmpire down"));
+        const datedSpy = jest.spyOn(container.get(TRADE_LOCK_ENDS_RECONCILER), "reconcile").mockResolvedValue();
+        const scheduleSpy = jest.spyOn(container.get(TRADE_LOCK_END_SCHEDULER), "schedule").mockResolvedValue();
+
+        await container.get(TRADE_RECONCILIATION_STARTUP).start(ACCOUNT_ID);
+
+        expect([datedSpy.mock.calls.length, scheduleSpy.mock.calls.length]).toEqual([1, 2]);
+    });
+
+    it.each([
+        {
+            what: "reading the lock ends",
+            failing: () => jest.spyOn(container.get(TRADE_LOCK_ENDS_RECONCILER), "reconcile"),
+            events: [TRADE_RECORD_LOG_EVENTS.LOCK_ENDS_FAILED],
+        },
+        {
+            what: "scheduling the lock ends",
+            failing: () => jest.spyOn(container.get(TRADE_LOCK_END_SCHEDULER), "schedule"),
+            events: [TRADE_RECORD_LOG_EVENTS.UNLOCK_CHECK_FAILED, TRADE_RECORD_LOG_EVENTS.UNLOCK_CHECK_FAILED],
+        },
+    ])("Should alert and do the rest of the run when $what fails", async ({ failing, events }) => {
+        jest.spyOn(container.get(TRADES_RECONCILER), "reconcile").mockResolvedValue();
+        failing().mockRejectedValue(new Error("no answer"));
+        const checkSpy = jest.spyOn(container.get(LATE_CREDITS_WATCHER), "check").mockResolvedValue();
+
+        await container.get(TRADE_RECONCILIATION_STARTUP).start(ACCOUNT_ID);
+
+        expect({
+            events: alertsOf(container, TRADE_RECORD_ALERT).map(({ event }) => event),
+            checks: checkSpy.mock.calls,
+            delays: timer().delays,
+        }).toEqual({
+            events: [...events],
+            checks: [[ACCOUNT_ID, true]],
             delays: [TradeReconciliationStartup.INTERVAL_MS],
         });
     });

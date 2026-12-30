@@ -17,7 +17,8 @@ import {
     UserCalendarProvider,
 } from "@/features/dashboard";
 import type { UserCalendar } from "@/features/dashboard";
-import { TradesHttpService, TradesServiceProvider } from "@/features/trades";
+import { BrowserClock, ClockProvider, TradesHttpService, TradesServiceProvider } from "@/features/trades";
+import type { Clock } from "@/features/trades";
 import {
     AddWantedItemStoreProvider,
     CatalogHttpService,
@@ -51,6 +52,7 @@ export type AppDependencies = {
     httpClient: HttpClient;
     shortcutPlatform?: ShortcutPlatform;
     userCalendar?: UserCalendar;
+    clock?: Clock;
     externalNavigator?: ExternalNavigator;
 };
 
@@ -60,6 +62,7 @@ const sidebarPreference = { readOpen: () => readSidebarCookie() };
 const browserShortcutPlatform: ShortcutPlatform = { readModifier: () => readShortcutModifier() };
 const keyboardShortcuts = createWindowKeyboardShortcuts();
 const browserUserCalendar = new BrowserUserCalendar();
+const browserClock = new BrowserClock();
 const browserExternalNavigator = new BrowserExternalNavigator();
 
 export function AppProviders({
@@ -67,6 +70,7 @@ export function AppProviders({
     httpClient,
     shortcutPlatform = browserShortcutPlatform,
     userCalendar = browserUserCalendar,
+    clock = browserClock,
     externalNavigator = browserExternalNavigator,
     children,
 }: AppProvidersProps) {
@@ -100,7 +104,9 @@ export function AppProviders({
                                                                                 <ExternalNavigatorProvider
                                                                                     value={externalNavigator}
                                                                                 >
-                                                                                    {children}
+                                                                                    <ClockProvider value={clock}>
+                                                                                        {children}
+                                                                                    </ClockProvider>
                                                                                 </ExternalNavigatorProvider>
                                                                             </SessionServiceProvider>
                                                                         </UserCalendarProvider>

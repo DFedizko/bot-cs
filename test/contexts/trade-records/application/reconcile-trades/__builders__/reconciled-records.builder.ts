@@ -12,12 +12,14 @@ import {
     MP7_PURCHASE_ID,
     MP7_RECEIVED_AT,
     MP7_REFERENCE_CENTS,
+    MP7_REVERSIBLE_AT,
     MP7_WEAR,
 } from "../../../external/http/csgoempire/__mocks__/trades.mock";
 import {
     ACCOUNT_ID,
     MP7_ASSET_ID,
     MP7_BOUGHT_AT,
+    MP7_CREDITED_AT,
     MP7_EXPECTED_PRICE,
     MP7_NAME,
     MP7_PURCHASE_CENTS,
@@ -59,6 +61,14 @@ export const mp7Listed = (): TradeRecord => {
         listedCents: MP7_EXPECTED_PRICE,
         listedReferenceCents: null,
     });
+    return record;
+};
+
+export const mp7Credited = (): TradeRecord => {
+    const record = mp7Listed();
+    record.sell(factOf(`deposit:${MP7_DEPOSIT_ID}:sold`, MP7_REVERSIBLE_AT), MP7_EXPECTED_PRICE, null);
+    record.startReversalWindow(factOf(`deposit:${MP7_DEPOSIT_ID}:reversible`, MP7_REVERSIBLE_AT), null);
+    record.credit(factOf(`deposit:${MP7_DEPOSIT_ID}:credited`, MP7_CREDITED_AT), MP7_EXPECTED_PRICE);
     return record;
 };
 

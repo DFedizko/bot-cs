@@ -10,6 +10,7 @@ const SETTLED = { isPending: false, isError: false, isPlaceholderData: false };
 describe("toTradesStatus", () => {
     it.each([
         [{ ...SETTLED, isError: true, total: undefined, query: ALL }, "error"],
+        [{ ...SETTLED, isError: true, total: 3, query: ALL }, "ready"],
         [{ ...SETTLED, isPending: true, total: undefined, query: ALL }, "loading"],
         [{ ...SETTLED, total: 0, query: ALL }, "empty"],
         [{ ...SETTLED, total: 0, query: FILTERED }, "no-match"],

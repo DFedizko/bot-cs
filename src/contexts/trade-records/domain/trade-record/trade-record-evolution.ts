@@ -9,6 +9,7 @@ import { TradeRecordAboveReferenceReportedEvent } from "./events/trade-record-ab
 import { TradeRecordItemDescribedEvent } from "./events/trade-record-item-described.event";
 import { TradeRecordReceivingStartedEvent } from "./events/trade-record-receiving-started.event";
 import { TradeRecordReceivedEvent } from "./events/trade-record-received.event";
+import { TradeRecordLockEndReportedEvent } from "./events/trade-record-lock-end-reported.event";
 import { TradeRecordUnlockedEvent } from "./events/trade-record-unlocked.event";
 import { TradeRecordListedEvent } from "./events/trade-record-listed.event";
 import { TradeRecordRelistedEvent } from "./events/trade-record-relisted.event";
@@ -62,6 +63,10 @@ export class TradeRecordEvolution {
             status: TradeRecordStatus.TRADE_LOCKED,
             receivedAt: at,
             tradeLockEndsAt: event.payload.tradeLockEndsAt,
+        }),
+        [TradeRecordLockEndReportedEvent.EVENT_NAME]: (state, { payload }: TradeRecordLockEndReportedEvent) => ({
+            ...state,
+            tradeLockEndsAt: payload.tradeLockEndsAt,
         }),
         [TradeRecordUnlockedEvent.EVENT_NAME]: (state, _event, at) => ({
             ...state,

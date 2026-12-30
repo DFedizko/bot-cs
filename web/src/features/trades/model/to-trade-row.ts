@@ -7,6 +7,7 @@ import { formatSignedPercent } from "@/shared/model/percent/format-signed-percen
 import { formatTradeDate } from "./format-trade-date";
 import type { TonedText } from "./toned-value";
 import { toValueTone } from "@/shared/model/tone/to-value-tone";
+import { toTradeLock } from "./to-trade-lock";
 import { TRADE_ORIGIN_LABELS } from "./trade-origin-labels";
 import type { TradeRecord } from "./trade-record";
 import type { TradeRow } from "./trade-row";
@@ -27,7 +28,7 @@ const toAboveReference = (bps: number) => formatSignedPercent(bps / BASIS_POINTS
 
 const toMoney = (currency: Currency) => (minorUnits: number) => formatMoney(minorUnits, currency);
 
-export function toTradeRow(record: TradeRecord): TradeRow {
+export function toTradeRow(record: TradeRecord, now: number): TradeRow {
     const { catalog, currency } = record;
     const rarity = catalog?.rarity ?? null;
     return {
@@ -37,6 +38,7 @@ export function toTradeRow(record: TradeRecord): TradeRow {
         rarityName: rarity,
         tone: known(rarity, toRarityTone),
         status: TRADE_STATUS_LABELS[record.status],
+        tradeLock: toTradeLock(record, now),
         origin: TRADE_ORIGIN_LABELS[record.origin],
         phase: record.phase,
         wearFloat: known(record.wearFloat, String),

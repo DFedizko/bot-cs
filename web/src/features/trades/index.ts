@@ -1,5 +1,8 @@
 export { TradesScreen } from "./trades.screen";
 export { TradesHttpService } from "./view-model/adapters/trades.http-service";
+export { BrowserClock } from "./view-model/adapters/browser-clock";
+export { ClockProvider } from "./view-model/ports/clock";
+export type { Clock } from "./view-model/ports/clock";
 export { TradesServiceProvider } from "./view-model/ports/trades.service";
 export type { TradesService } from "./view-model/ports/trades.service";
 export { validateTradesSearch } from "./model/validate-trades-search";

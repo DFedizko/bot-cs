@@ -3,6 +3,7 @@ import type { TradeRow } from "../../model/trade-row";
 import { TradeMoney } from "./trade-money";
 import { TradeSkin } from "./trade-skin";
 import { TradeText } from "./trade-text";
+import { TradeTimeLeft } from "./trade-time-left";
 import { TradeTonedText } from "./trade-toned-text";
 
 type TradeTableRowProps = { row: TradeRow };
@@ -12,7 +13,10 @@ const NUMBER_CELL = "text-right";
 export function TradeTableRow({ row }: TradeTableRowProps) {
     return (
         <TableRow className="group/trade">
-            <TableCell className="text-muted">{row.status}</TableCell>
+            <TableCell className="text-muted">
+                {row.status}
+                <TradeTimeLeft lock={row.tradeLock} className="block" />
+            </TableCell>
             <TableCell className="transition-colors max-xl:sticky max-xl:left-0 max-xl:z-10 max-xl:bg-surface max-xl:group-hover/trade:bg-surface-2">
                 <TradeSkin
                     name={row.name}

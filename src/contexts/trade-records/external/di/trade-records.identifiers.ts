@@ -8,6 +8,8 @@ import type { RecordPurchaseCommand } from "../../application/record-purchase/re
 import type { RecordPurchaseReversalCommand } from "../../application/record-purchase-reversal/record-purchase-reversal.command";
 import type { RecordAboveReferenceCommand } from "../../application/record-above-reference/record-above-reference.command";
 import type { RecordReceiptCommand } from "../../application/record-receipt/record-receipt.command";
+import type { RecordTradeLockEndCommand } from "../../application/record-trade-lock-end/record-trade-lock-end.command";
+import type { EndTradeLockCommand } from "../../application/end-trade-lock/end-trade-lock.command";
 import type { RecordListingCommand } from "../../application/record-listing/record-listing.command";
 import type { RecordSaleCommand } from "../../application/record-sale/record-sale.command";
 import type { RecordDeliveryCommand } from "../../application/record-delivery/record-delivery.command";
@@ -24,6 +26,10 @@ import type { SyncCursorsDao } from "../../application/reconcile-trades/sync-cur
 import type { AwaitedCreditsDao } from "../../application/alert-late-credits/awaited-credits.dao";
 import type { LateCreditsWatcher } from "../../application/alert-late-credits/late-credits.watcher";
 import type { TradesReconciler } from "../../application/reconcile-trades/trades.reconciler";
+import type { TradeLockEndsReconciler } from "../../application/reconcile-trades/trade-lock-ends.reconciler";
+import type { TradeLockEndsGateway } from "../../application/reconcile-trades/trade-lock-ends.gateway";
+import type { TradeLocksDao } from "../../application/trade-locks.dao";
+import type { TradeLockEndScheduler } from "../../infrastructure/controllers/trade-lock-end.scheduler";
 import type { TradeReconciliationStartup } from "../../infrastructure/controllers/trade-reconciliation.startup";
 import type { RebuildProjectionCommand } from "../../application/rebuild-projection/rebuild-projection.command";
 import type { QueryHandler } from "@/packages/building-blocks/query-handler";
@@ -77,6 +83,9 @@ export const PURCHASE_REVERSAL_HANDLER = identifier<CommandHandler<RecordPurchas
     "RecordPurchaseReversalHandler",
 );
 export const RECORD_RECEIPT_HANDLER = identifier<CommandHandler<RecordReceiptCommand>>("RecordReceiptHandler");
+export const TRADE_LOCK_END_HANDLER =
+    identifier<CommandHandler<RecordTradeLockEndCommand>>("RecordTradeLockEndHandler");
+export const END_TRADE_LOCK_HANDLER = identifier<CommandHandler<EndTradeLockCommand>>("EndTradeLockHandler");
 export const RECORD_LISTING_HANDLER = identifier<CommandHandler<RecordListingCommand>>("RecordListingHandler");
 export const RECORD_SALE_HANDLER = identifier<CommandHandler<RecordSaleCommand>>("RecordSaleHandler");
 export const RECORD_DELIVERY_HANDLER = identifier<CommandHandler<RecordDeliveryCommand>>("RecordDeliveryHandler");
@@ -91,6 +100,11 @@ export const PURCHASE_ATTEMPTS_DAO = identifier<PurchaseAttemptsDao>("TradeRecor
 export const SET_COST_HANDLER = identifier<CommandHandler<SetCostCommand>>("SetCostHandler");
 export const WRITE_NOTES_HANDLER = identifier<CommandHandler<WriteNotesCommand>>("WriteNotesHandler");
 export const CSG_TRADE_HISTORY_HTTP = identifier<CsgTradeHistoryHttp>("CsgTradeHistoryHttp");
+export const PACED_TRADE_HISTORY_HTTP = identifier<CsgTradeHistoryHttp>("PacedTradeHistoryHttp");
+export const TRADE_RECORD_LOCKS_DAO = identifier<TradeLocksDao>("TradeRecordLocksDao");
+export const TRADE_LOCK_ENDS_GATEWAY = identifier<TradeLockEndsGateway>("TradeLockEndsGateway");
+export const TRADE_LOCK_ENDS_RECONCILER = identifier<TradeLockEndsReconciler>("TradeLockEndsReconciler");
+export const TRADE_LOCK_END_SCHEDULER = identifier<TradeLockEndScheduler>("TradeLockEndScheduler");
 export const TRADE_HISTORY_GATEWAY = identifier<TradeHistoryGateway>("TradeHistoryGateway");
 export const TRADE_RECORD_SYNC_CURSORS_DAO = identifier<SyncCursorsDao>("TradeRecordSyncCursorsDao");
 export const TRADES_RECONCILER = identifier<TradesReconciler>("TradesReconciler");

@@ -11,4 +11,5 @@ export type AuctionDTO = {
     numberOfBids: number;
     aboveRecommendedPercentage: string;
     endsAt: Date;
+    invoiceId?: number;
 };

@@ -3,6 +3,7 @@ import { TRADE_RECORD_LOG_EVENTS } from "../trade-record.log-events";
 import type { Command } from "@/packages/building-blocks/command";
 import type { Clock } from "@/packages/application/clock";
 import type { FactQueue } from "./fact-queue";
+import type { InvoicesLog } from "./invoices.log";
 import type { MissingPurchaseFacts } from "./missing-purchase-facts";
 import type { HistoryReading, MissingSaleFacts, SaleFindings } from "./missing-sale-facts";
 import type { OverduePurchasesDao } from "./overdue-purchases.dao";
@@ -16,6 +17,7 @@ export type ReconcilePorts = {
     purchases: MissingPurchaseFacts;
     overdue: OverduePurchasesDao;
     sales: MissingSaleFacts;
+    invoices: InvoicesLog;
     unknownInvoices: UnknownInvoicesAlarm;
     queue: FactQueue;
     clock: Clock;
@@ -36,6 +38,7 @@ export class TradesReconciler {
         const cursor = await this.ports.cursors.find(accountId);
         const since = cursor?.lastSyncedAt ?? readAt - TradesReconciler.FIRST_LOOKBACK_MS;
         const history = await this.ports.history.readSince(since);
+        await this.ports.invoices.note(accountId, history.invoices);
         await this.ports.unknownInvoices.raise(accountId, history.unknownInvoices);
         const purchaseFacts = await this.purchaseFactsIn(accountId, history);
         const sales = await this.saleFindingsIn(history, { readAt, previousReadAt: cursor?.readAt });

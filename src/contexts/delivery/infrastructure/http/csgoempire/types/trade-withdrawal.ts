@@ -53,6 +53,8 @@ export interface TradeWithdrawalMetadata {
     expires_at: number;
     partner?: TradePartner;
     auction_number_of_bids?: number;
+    completed_but_reversible_at?: number;
+    trade_protection_end_at?: number;
 }
 
 export interface TradeWithdrawal {

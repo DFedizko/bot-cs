@@ -47,10 +47,16 @@ export type UnknownInvoice = {
     statusName: string;
 };
 
+export type HistoricalInvoice = Pick<
+    UnknownInvoice,
+    "kind" | "invoiceId" | "depositId" | "assetId" | "marketHashName"
+> & { datedAt: number };
+
 export type TradeHistory = {
     purchases: PurchaseInvoice[];
     refunds: PurchaseRefund[];
     credits: HistoricalCredit[];
+    invoices: HistoricalInvoice[];
     unknownInvoices: UnknownInvoice[];
     syncedUntil: number;
 };
