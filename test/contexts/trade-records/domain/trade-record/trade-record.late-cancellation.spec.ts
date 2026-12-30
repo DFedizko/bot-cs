@@ -1,4 +1,5 @@
 import type { TradeRecord } from "@/contexts/trade-records/domain/trade-record/trade-record";
+import { Fact } from "@/packages/building-blocks/fact";
 import { TradeRecordStatus } from "@/contexts/trade-records/domain/trade-record/trade-record-status";
 import { InvalidTradeRecordTransitionError } from "@/contexts/trade-records/domain/trade-record/errors/invalid-trade-record-transition.error";
 import {
@@ -177,5 +178,16 @@ describe("TradeRecord of a sale that became reversible although the buyer never 
             soldAt: SOLD_AT,
             reversalWindowEndsAt: REVERSAL_WINDOW_ENDS_AT,
         });
+    });
+
+    it.each([
+        { when: "before the listing", at: LISTED_AT - 1, status: TradeRecordStatus.LISTED },
+        { when: "when it was listed", at: LISTED_AT, status: TradeRecordStatus.TRADABLE },
+    ])("Should be $status after an end dated $when", ({ at, status }) => {
+        const record = given(HISTORY.listed());
+
+        record.cancelListing(Fact.of({ key: "old offer cancelled", at }), CANCELLED);
+
+        expect(record.getStatus()).toBe(status);
     });
 });

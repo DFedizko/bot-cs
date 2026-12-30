@@ -140,7 +140,7 @@ export class TradeRecord extends EventSourcedAggregateRoot<TradeRecordId, TradeR
     }
 
     cancelListing(fact: Fact, reason: string): void {
-        if (this.hasListingEnded() || this.isLostToTheBuyer()) return;
+        if (this.hasListingEnded() || this.isLostToTheBuyer() || ReplacedSale.isEndedBy(fact, this.state)) return;
         if (this.wasDelivered()) return this.dispute(fact);
         this.transition(fact, TradeRecordStatus.TRADABLE, () => {
             return new TradeRecordListingCancelledEvent(
