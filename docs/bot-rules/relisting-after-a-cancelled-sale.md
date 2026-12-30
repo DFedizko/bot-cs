@@ -21,11 +21,11 @@ The old offer had nothing to do with the new sale, but the bot couldn't tell.
 
 ## The rules
 
-| Rule                                                                                                                                         | Source                              | Date and hour        |
-| -------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- | -------------------- |
-| When the deadline ends and the buyer hasn't accepted, the bot cancels the Steam offer at once                                                | Owner's decision                    | 2026-12-29 18:46 UTC |
-| An offer that ended without delivering the item, and was **created before the current deposit was listed**, is of an earlier sale: ignore it | Owner's decision                    | 2026-12-29 23:24 UTC |
-| The deposit's own `created_at` is when the item was listed. It stays the same when the item is sold and sent. `item.created_at` is not that  | Production, one sale followed to 13 | 2026-10-23 10:24 UTC |
+| Rule                                                                                                                                         | Source                                | Date and hour        |
+| -------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- | -------------------- |
+| When the deadline ends and the buyer hasn't accepted, the bot cancels the Steam offer at once                                                | Owner's decision                      | 2026-12-29 18:46 UTC |
+| An offer that ended without delivering the item, and was **created before the current deposit was listed**, is of an earlier sale: ignore it | Owner's decision                      | 2026-12-29 23:24 UTC |
+| The deposit's own `created_at` is when the item was listed. It stays the same when the item is sold and sent. `item.created_at` is not that  | Production, live messages of one sale | 2026-10-23 10:24 UTC |
 
 ## What happens, step by step
 
@@ -39,7 +39,7 @@ It works the same when the owner cancelled the first offer by hand.
 
 ## Which old offers count
 
-Only offers that carry the sold item matter.
+The bot looks only at the offers with the sold item that are still open, or that **changed in the last 24 hours**. An older one that already ended is never seen, so it never blocks.
 
 | The old offer                              | Created before the listing                                                                           | Created after the listing, or at the same second                     |
 | ------------------------------------------ | ---------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
@@ -49,14 +49,16 @@ Only offers that carry the sold item matter.
 | Still open, to another person              | **Blocks**, with an alert                                                                            | **Blocks**, with an alert                                            |
 | Still open, to the same buyer, and correct | Used again; no second offer                                                                          | Used again; no second offer                                          |
 
+Two open offers with the item, or an open one with other items in it, also **block**, with an alert. An open offer is used again only when no other offer blocks.
+
 When either time is missing, invalid or, for the listing, in the future, the bot treats the offer as one of the current sale. When in doubt, it blocks.
 
-After a restart the bot uses the same rule to choose which offer to follow, so it doesn't mistake an old cancelled offer for a scam in the new sale.
+After a restart the bot uses the same rule to choose which offer to follow, so it doesn't mistake an old cancelled offer for a scam in the new sale. If CSGOEmpire still lists the cancelled sale beside the new one, the new sale's offer is never taken for the old sale's.
 
 ### Why compare these two dates
 
 - **Not the offer's last change.** A cancel can come after the new listing, from a scammer or from us. What says which sale an offer belongs to is when it was created.
-- **Not the time of the sale.** The listing always comes before the sale, and an offer for this sale can't exist before the listing. It is the safest line to draw: nothing from the current sale can fall before it.
+- **Not the time of the sale.** The listing always comes before the sale, and an offer for this sale can't exist before the listing. It is the safest line to draw: nothing from the current sale can fall before it. One date is Steam's and the other CSGOEmpire's, so this trusts both clocks to be right within the minute or so between a listing and our offer.
 
 ## Alternatives refused
 
