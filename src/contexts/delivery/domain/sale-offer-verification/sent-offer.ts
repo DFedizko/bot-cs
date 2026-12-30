@@ -59,8 +59,12 @@ export class SentOffer extends ValueObject<SentOfferProps> {
     }
 
     isFromEarlierSale(listedAt: number | undefined, nowMs: number): boolean {
-        const { createdAt, status } = this.value;
-        if (!createdAt || !listedAt || !UNDELIVERED_STATUSES.includes(status)) return false;
+        return UNDELIVERED_STATUSES.includes(this.value.status) && this.wasCreatedBefore(listedAt, nowMs);
+    }
+
+    wasCreatedBefore(listedAt: number | undefined, nowMs: number): boolean {
+        const { createdAt } = this.value;
+        if (!createdAt || !listedAt) return false;
         return createdAt < listedAt && listedAt <= nowMs;
     }
 

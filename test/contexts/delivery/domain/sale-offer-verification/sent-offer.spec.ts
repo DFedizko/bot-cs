@@ -4,7 +4,7 @@ import { sentOffer, soldItem, UNRELATED_ASSET_ID } from "../__builders__/sent-of
 import { sale } from "../__builders__/sale.builder";
 
 const OTHER_APP_ID = 440;
-const LISTED_AT = Date.parse("2026-10-23T10:17:48.000Z");
+const LISTED_AT = Date.parse("2026-03-04T09:00:00.000Z");
 const NOW = LISTED_AT + 60_000;
 const STEAM_UPDATED_AT = Date.parse("2026-10-23T10:24:09.000Z");
 

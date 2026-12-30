@@ -1,7 +1,7 @@
 import { mapLibraryOffer } from "@/contexts/delivery/external/steam/steam-library-mapping";
 import { FakeSteamLibraryOffer } from "./steam-libraries.fake-adapter";
 
-const CREATED = new Date("2026-10-23T10:21:31.000Z");
+const CREATED = new Date("2026-03-04T09:00:00.000Z");
 
 describe("mapLibraryOffer", () => {
     it("Should tell when Steam created the offer", () => {

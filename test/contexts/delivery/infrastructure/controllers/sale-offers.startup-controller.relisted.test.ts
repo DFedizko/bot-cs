@@ -1,0 +1,92 @@
+import type { Container } from "inversify";
+import { alertsOf } from "@/__builders__/alerts.builder";
+import { testContainer } from "@/__builders__/test-container.builder";
+import { COMMAND_BUS } from "@/packages/external/di/packages.identifiers";
+import { SALE_ALERT, SALE_LOG_EVENTS } from "@/contexts/delivery/application/sale.log-events";
+import { SALE_OFFER_WATCH, SALE_OFFERS_STARTUP_CONTROLLER } from "@/contexts/delivery/external/di/delivery.identifiers";
+import type { TradeStatus } from "@/contexts/delivery/infrastructure/http/csgoempire/types/trade-status";
+import type { GetActiveTradesDeposit } from "@/contexts/delivery/infrastructure/http/csgoempire/get-active-trades";
+import { STEAM_OFFER_STATE, type SteamTradeOffer } from "@/contexts/delivery/infrastructure/steam/steam-trade-offer";
+import { ACCOUNT_ID } from "@/contexts/delivery/domain/__builders__/delivery.builder";
+import { DEPOSIT_ID } from "@/contexts/delivery/domain/__builders__/sale.builder";
+import { DEPOSIT_EXPIRES_AT_SECONDS, tradeDeposit } from "../../external/http/csgoempire/__mocks__/trade-deposit.mock";
+import { sentOffers } from "../../application/__builders__/delivery-scenario.builder";
+import { givenSale } from "../../application/send-sale-offer/__builders__/selling-scenario.builder";
+import { depositIn, ourSaleOffer } from "../../application/check-sale-offer/__builders__/followed-sale.builder";
+import { OTHER_DEPOSIT_ID, SALE_OFFER_ID } from "../../application/__mocks__/sale-offer.mock";
+import { moveClockTo } from "../../__builders__/tracking.builder";
+
+const SENT: TradeStatus = 5;
+const CANCELED: TradeStatus = 8;
+const NEWER_ID = "7555000900";
+const LISTED_AT = Date.parse(`${tradeDeposit().created_at}Z`);
+
+const restartWith = async (deposits: GetActiveTradesDeposit[], offers: SteamTradeOffer[]): Promise<void> => {
+    givenSale(container, { deposits, offers });
+    await container.getAsync(COMMAND_BUS);
+    moveClockTo(container, DEPOSIT_EXPIRES_AT_SECONDS * 1000);
+};
+const resume = async (): Promise<void> => (await container.getAsync(SALE_OFFERS_STARTUP_CONTROLLER)).resume(ACCOUNT_ID);
+const ourOfferState = async (id = SALE_OFFER_ID): Promise<number | undefined> =>
+    (await sentOffers(container)).find((offer) => offer.id === id)?.state;
+
+let container: Container;
+
+describe("SaleOffersStartupController with an item listed again", () => {
+    const cancelledAt = (createdAt: number | null): SteamTradeOffer =>
+        ourSaleOffer({ state: STEAM_OFFER_STATE.CANCELED, createdAt });
+
+    beforeEach(() => {
+        container = testContainer();
+    });
+
+    it("Should not follow it as the current sale's", async () => {
+        await restartWith([depositIn(SENT)], [cancelledAt(LISTED_AT - 1)]);
+
+        await resume();
+
+        expect(container.get(SALE_OFFER_WATCH).find(DEPOSIT_ID)).toBeUndefined();
+        expect(alertsOf(container, SALE_ALERT)).toEqual([]);
+    });
+
+    describe("When the marketplace still lists the cancelled sale", () => {
+        const LISTED_AGAIN_AT = LISTED_AT + 60_000;
+        const listedAgain = (): GetActiveTradesDeposit => ({
+            ...depositIn(SENT),
+            id: OTHER_DEPOSIT_ID,
+            created_at: new Date(LISTED_AGAIN_AT).toISOString().slice(0, -1),
+        });
+
+        it("Should keep the new sale's offer open and follow it", async () => {
+            const offers = [cancelledAt(LISTED_AT + 1), ourSaleOffer({ id: NEWER_ID, createdAt: LISTED_AGAIN_AT })];
+            await restartWith([depositIn(CANCELED), listedAgain()], offers);
+
+            await resume();
+
+            expect(await ourOfferState(NEWER_ID)).toBe(STEAM_OFFER_STATE.ACTIVE);
+            expect(container.get(SALE_OFFER_WATCH).find(OTHER_DEPOSIT_ID)?.tradeOfferId).toBe(NEWER_ID);
+            expect(alertsOf(container, SALE_ALERT)).toEqual([]);
+        });
+
+        it("Should still cancel the open offer of the cancelled sale", async () => {
+            await restartWith([depositIn(CANCELED), listedAgain()], [ourSaleOffer({ createdAt: LISTED_AT + 1 })]);
+
+            await resume();
+
+            expect(await ourOfferState()).toBe(STEAM_OFFER_STATE.CANCELED);
+        });
+    });
+
+    it.each([
+        ["was created after the listing", LISTED_AT + 1],
+        ["has an unknown creation", null],
+    ])("Should still raise the security alert for a cancelled offer that %s", async (_case, createdAt) => {
+        await restartWith([depositIn(SENT)], [cancelledAt(createdAt)]);
+
+        await resume();
+
+        expect(alertsOf(container, SALE_ALERT).map(({ event }) => event)).toEqual([
+            SALE_LOG_EVENTS.CANCELLED_BY_UNKNOWN,
+        ]);
+    });
+});

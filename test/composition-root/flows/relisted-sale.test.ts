@@ -1,4 +1,5 @@
 import { SALE_ALERT, SALE_LOG_EVENTS } from "@/contexts/delivery/application/sale.log-events";
+import { SaleOfferNotSentReason } from "@/contexts/delivery/application/send-sale-offer/sale-offer-not-sent-reason";
 import { Sale } from "@/contexts/delivery/domain/sale-offer/sale";
 import { ACCOUNT_ID } from "@/contexts/delivery/domain/__builders__/delivery.builder";
 import {
@@ -13,7 +14,9 @@ import { LiveWorld, MINUTE, SECOND } from "./__builders__/live-world.builder";
 import { listItem, offeredAssets, ownItem, SALE_TIME, sentOffers, SOLD_ASSET } from "./__builders__/selling.builder";
 
 const { ACTIVE, CANCELED } = STEAM_OFFER_STATE;
+const { PREVIOUS_OFFER_CLOSED } = SaleOfferNotSentReason;
 const BALANCE = 10_000;
+const STILL_SENDING = 10 * SECOND;
 
 let world: LiveWorld;
 let anotherBuyer: CsgAccountFake;
@@ -78,13 +81,16 @@ describe("Item listed again after a cancelled sale", () => {
             expectOneNewOfferTo(BUYER_STEAM_ID);
         });
 
-        it("Should keep the one offer, with no alert, when the bot restarts after sending it", async () => {
-            await listAndSell(anotherBuyer);
+        it.each([
+            ["another buyer", () => anotherBuyer, STRANGER_STEAM_ID],
+            ["the same buyer", () => world.buyer, BUYER_STEAM_ID],
+        ])("Should keep the one offer to %s, with no alert, after a restart", async (_who, buyer, steamId) => {
+            await listAndSell(buyer());
             await world.pass(SALE_TIME);
             await world.restart();
             await world.pass(SALE_TIME);
 
-            expectOneNewOfferTo(STRANGER_STEAM_ID);
+            expectOneNewOfferTo(steamId);
             expect(saleAlerts()).toEqual([]);
         });
 
@@ -125,6 +131,19 @@ describe("Item listed again after a cancelled sale", () => {
             expect(world.events(SALE_LOG_EVENTS.CANCELLED_BY_UNKNOWN)).toHaveLength(1);
             expect(offerStates()).toEqual([CANCELED, CANCELED]);
         });
+    });
+
+    it("Should refuse to send when the second offer was cancelled while the sale still waits for it", async () => {
+        await missTheDeadline();
+        await supportCancels();
+        await listAndSell(anotherBuyer);
+        await world.pass(STILL_SENDING);
+        world.steam.settle(sentOffers(world).at(-1)!, CANCELED);
+        await world.restart();
+
+        const refusals = world.events(SALE_LOG_EVENTS.OFFER_NOT_SENT).map(({ fields }) => fields);
+        expect(refusals).toMatchObject([{ reason: PREVIOUS_OFFER_CLOSED, alert: SALE_ALERT }]);
+        expect(offerStates()).toEqual([CANCELED, CANCELED]);
     });
 
     it("Should send one offer to another buyer when the owner cancelled the first one by hand", async () => {
