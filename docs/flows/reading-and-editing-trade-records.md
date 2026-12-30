@@ -12,9 +12,11 @@ sequenceDiagram
     participant U as Frontend
     participant T as Trade records
     participant S as Database
+    participant C as Catalog
     U->>T: read a list, a record or the dashboard
     T->>T: ListTradeRecordsQuery, GetTradeRecordQuery, SummarizeTradesQuery, ShowProfitOverTimeQuery or ForecastCapitalQuery
     T->>S: read the projection
+    T->>C: for a list or a record, ask the names of its rare patterns
     T-->>U: the answer
     U->>T: set the cost or write notes
     T->>T: SetCostCommand or WriteNotesCommand
