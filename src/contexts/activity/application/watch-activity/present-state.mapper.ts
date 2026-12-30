@@ -1,14 +1,14 @@
 import type { BiddingState } from "../account-activity/account-activity";
 import { CheckedItems, type CheckedMinute } from "../account-activity/checked-items";
 import type { Outcome, OutcomeResult } from "../account-activity/outcomes";
-import type { ActivitySnapshot } from "./activity-feed";
+import type { CompleteSnapshot } from "./details-completer";
 import type { PresentState, QuietScreen, TodayTotals } from "./watch-activity.response";
 
 export class PresentStateMapper {
     private static readonly HOUR_MS = 3_600_000;
     private static readonly DAY_FORMAT = "en-CA";
 
-    static toPresentState(snapshot: ActivitySnapshot, now: number, timeZone: string): PresentState {
+    static toPresentState(snapshot: CompleteSnapshot, now: number, timeZone: string): PresentState {
         const { startedAt, latest } = snapshot;
         const { connection, bidding, skins, finished, outcomes, checked, lastMatchAt } = snapshot.activity;
         return {

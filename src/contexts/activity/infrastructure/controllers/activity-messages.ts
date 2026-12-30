@@ -1,9 +1,11 @@
-import type { ActivityEntry } from "../../application/watch-activity/activity-entry";
-import type { PresentState, WatchActivityResponse } from "../../application/watch-activity/watch-activity.response";
+import type {
+    PresentState,
+    ShownEntry,
+    WatchActivityResponse,
+} from "../../application/watch-activity/watch-activity.response";
 
 export type ActivityMessage =
-    | { id: string; name: "state"; data: PresentState }
-    | { id: string; name: ActivityEntry["kind"]; data: ActivityEntry };
+    { id: string; name: "state"; data: PresentState } | { id: string; name: ShownEntry["kind"]; data: ShownEntry };
 
 export class ActivityMessages implements AsyncIterableIterator<ActivityMessage> {
     private present: WatchActivityResponse["present"];
