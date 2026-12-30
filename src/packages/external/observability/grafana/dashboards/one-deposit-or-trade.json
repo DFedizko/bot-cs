@@ -14,6 +14,17 @@
     "templating": {
         "list": [
             {
+                "name": "invoiceId",
+                "label": "CSGOEmpire transaction (#)",
+                "description": "The # number of a transaction on CSGOEmpire's site, with or without the #. Transactions from before the bot logged this number can't be found.",
+                "type": "textbox",
+                "query": "",
+                "current": {
+                    "text": "",
+                    "value": ""
+                }
+            },
+            {
                 "name": "depositId",
                 "label": "Deposit id",
                 "type": "textbox",
@@ -57,12 +68,157 @@
     ],
     "panels": [
         {
+            "id": 3,
+            "type": "table",
+            "title": "Deposit of the CSGOEmpire transaction",
+            "gridPos": {
+                "x": 0,
+                "y": 0,
+                "w": 24,
+                "h": 5
+            },
+            "datasource": {
+                "type": "loki",
+                "uid": "loki"
+            },
+            "targets": [
+                {
+                    "refId": "A",
+                    "datasource": {
+                        "type": "loki",
+                        "uid": "loki"
+                    },
+                    "expr": "{service=\"bot-cs\"} | invoiceId!=\"\" | label_format wanted=`{{ trimAll \"# \" \"${invoiceId}\" }}` | label_format found=`{{ eq .invoiceId .wanted }}` | found=\"true\" | json bidValue=\"bidValue\", fact=\"fact\"",
+                    "queryType": "range",
+                    "maxLines": 1000
+                }
+            ],
+            "fieldConfig": {
+                "defaults": {
+                    "custom": {
+                        "align": "left",
+                        "filterable": true
+                    },
+                    "noValue": ""
+                },
+                "overrides": [
+                    {
+                        "matcher": {
+                            "id": "byName",
+                            "options": "Time"
+                        },
+                        "properties": [
+                            {
+                                "id": "custom.width",
+                                "value": 190
+                            }
+                        ]
+                    },
+                    {
+                        "matcher": {
+                            "id": "byName",
+                            "options": "Event"
+                        },
+                        "properties": [
+                            {
+                                "id": "custom.width",
+                                "value": 240
+                            }
+                        ]
+                    },
+                    {
+                        "matcher": {
+                            "id": "byName",
+                            "options": "Deposit"
+                        },
+                        "properties": [
+                            {
+                                "id": "custom.width",
+                                "value": 160
+                            },
+                            {
+                                "id": "links",
+                                "value": [
+                                    {
+                                        "title": "Everything about this depositId",
+                                        "url": "/d/bot-cs-trace?var-depositId=${__value.raw}&var-tradeId=&var-traceId=&var-invoiceId=${invoiceId:percentencode}&from=now-14d&to=now"
+                                    }
+                                ]
+                            }
+                        ]
+                    },
+                    {
+                        "matcher": {
+                            "id": "byName",
+                            "options": "Bid (cents)"
+                        },
+                        "properties": [
+                            {
+                                "id": "custom.width",
+                                "value": 120
+                            }
+                        ]
+                    }
+                ]
+            },
+            "options": {
+                "cellHeight": "sm",
+                "showHeader": true,
+                "sortBy": [
+                    {
+                        "displayName": "Time",
+                        "desc": false
+                    }
+                ]
+            },
+            "description": "The lines the bot logged with this transaction number. A bid and its refund share one number. Click the deposit to see its whole story below.",
+            "transformations": [
+                {
+                    "id": "extractFields",
+                    "options": {
+                        "source": "labels",
+                        "format": "json",
+                        "replace": false,
+                        "keepTime": false
+                    }
+                },
+                {
+                    "id": "filterFieldsByName",
+                    "options": {
+                        "include": {
+                            "names": ["Time", "event", "depositId", "bidValue", "fact"]
+                        }
+                    }
+                },
+                {
+                    "id": "organize",
+                    "options": {
+                        "indexByName": {
+                            "Time": 0,
+                            "event": 1,
+                            "depositId": 2,
+                            "bidValue": 3,
+                            "fact": 4
+                        },
+                        "renameByName": {
+                            "Time": "Time",
+                            "event": "Event",
+                            "depositId": "Deposit",
+                            "bidValue": "Bid (cents)",
+                            "fact": "Fact"
+                        },
+                        "excludeByName": {}
+                    }
+                }
+            ]
+        },
+        {
             "id": 1,
             "type": "table",
             "title": "What happened, in order",
             "gridPos": {
                 "x": 0,
-                "y": 0,
+                "y": 5,
                 "w": 24,
                 "h": 12
             },
@@ -178,7 +334,7 @@
                                 "value": [
                                     {
                                         "title": "Everything about this depositId",
-                                        "url": "/d/bot-cs-trace?var-depositId=${__value.raw}&var-tradeId=&var-traceId=&from=now-14d&to=now"
+                                        "url": "/d/bot-cs-trace?var-depositId=${__value.raw}&var-tradeId=&var-traceId=&var-invoiceId=&from=now-14d&to=now"
                                     }
                                 ]
                             }
@@ -199,7 +355,7 @@
                                 "value": [
                                     {
                                         "title": "Everything about this tradeId",
-                                        "url": "/d/bot-cs-trace?var-tradeId=${__value.raw}&var-depositId=&var-traceId=&from=now-14d&to=now"
+                                        "url": "/d/bot-cs-trace?var-tradeId=${__value.raw}&var-depositId=&var-traceId=&var-invoiceId=&from=now-14d&to=now"
                                     }
                                 ]
                             }
@@ -220,7 +376,7 @@
                                 "value": [
                                     {
                                         "title": "Everything about this traceId",
-                                        "url": "/d/bot-cs-trace?var-traceId=${__value.raw}&var-depositId=&var-tradeId=&from=now-14d&to=now"
+                                        "url": "/d/bot-cs-trace?var-traceId=${__value.raw}&var-depositId=&var-tradeId=&var-invoiceId=&from=now-14d&to=now"
                                     }
                                 ]
                             }
@@ -306,7 +462,7 @@
             "title": "Every line in full",
             "gridPos": {
                 "x": 0,
-                "y": 12,
+                "y": 17,
                 "w": 24,
                 "h": 16
             },
