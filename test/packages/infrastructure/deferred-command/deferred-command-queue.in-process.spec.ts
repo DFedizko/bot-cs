@@ -5,6 +5,7 @@ import { PACKAGES_LOG_EVENTS } from "@/packages/application/log-events";
 import { CAUSED_BY } from "@/packages/application/deferred-command-queue";
 import { DeferredCommandQueueInProcess } from "@/packages/infrastructure/deferred-command/deferred-command-queue.in-process";
 import { RetryPolicy } from "@/packages/infrastructure/deferred-command/retry-policy";
+import type { Timer } from "@/packages/infrastructure/deferred-command/timer";
 import { ClockFakeAdapter } from "../../external/clock/clock.fake-adapter";
 import { TimerFakeAdapter } from "../../external/scheduling/timer.fake-adapter";
 import { deferredShipment } from "./__stubs__/ship-order.command";
@@ -17,6 +18,7 @@ const BASE_DELAY_MS = 1000;
 const REASON = "warehouse closed";
 const TRADE_ID = 111;
 const DEPOSIT_ID = 9;
+const OTHER_EVENT = "other_event";
 const NEVER = new Promise<void>(() => {});
 
 const busStub = () => ({ dispatch: jest.fn(async () => {}), register: jest.fn() }) satisfies CommandBus;
@@ -26,7 +28,7 @@ const loggerStub = () => new LoggerInMemory();
 const queueWith = (
     bus: CommandBus,
     failures = failuresStub(),
-    timer = new TimerFakeAdapter(),
+    timer: Timer = new TimerFakeAdapter(),
     logger = loggerStub(),
     context = new LogContextAlsAdapter(),
 ) =>
@@ -70,6 +72,19 @@ describe("DeferredCommandQueueInProcess", () => {
         await queue.whenIdle();
 
         expect(timer.delays.filter((delay) => delay > 0)).toEqual([BASE_DELAY_MS, 2 * BASE_DELAY_MS]);
+    });
+
+    it("Should wait only for the commands of one event, not for another's retry", async () => {
+        const bus = busStub();
+        bus.dispatch.mockRejectedValueOnce(new Error("too early"));
+        const timer = { defer: (run: () => void, delayMs: number) => void (delayMs === 0 && queueMicrotask(run)) };
+        const queue = queueWith(bus, failuresStub(), timer);
+        queue.enqueue(deferredShipment());
+        queue.enqueue({ ...deferredShipment(), eventName: OTHER_EVENT });
+
+        await queue.whenIdle(OTHER_EVENT);
+
+        expect(bus.dispatch).toHaveBeenCalledTimes(2);
     });
 
     describe("Given a command that keeps failing", () => {
