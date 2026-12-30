@@ -13,7 +13,7 @@ The **delivery** bounded context owns the Steam side of every trade: **receiving
 - For a sold item (`ItemSold`): send the buyer one trade offer carrying exactly that item, confirm it with the mobile authenticator, and announce it (`SaleOfferSent`).
 - Follow each sale offer: accepted → `SaleOfferAccepted`; declined by the buyer → re-send safely; cancelled by someone we don't know → security alert and stop; the marketplace cancelled or timed out the trade, or completed it and the deadline passed without the buyer accepting → cancel the Steam offer and announce it (`SaleOfferCancelled`).
 - Renew the marketplace's trade-tracking token every day (CSGOEmpire pays sellers only while it can track their trades).
-- **Inspect** each received item in our own Steam inventory and announce its pattern number, full float and paint index (`ItemInspected`).
+- **Inspect** each received item in our own Steam inventory and announce its pattern number, exact float and paint index (`ItemInspected`).
 
 Out of scope: evaluating items, bidding, balances and reservations (`trading/bidding`), and listing, pricing, cancelling or marking deposits as sent (`trading/deposit`).
 
