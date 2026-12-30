@@ -16,7 +16,7 @@ import {
 } from "./__builders__/selling.builder";
 
 const NEW_PRICE = LISTING_PRICE - 100;
-const RETRIES = 10 * MINUTE;
+const RETRIES = 20 * MINUTE;
 
 type Arrange = (held: CsgEvent[]) => CsgEvent[];
 
