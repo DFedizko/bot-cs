@@ -16,7 +16,7 @@ import { listItem, offeredAssets, ownItem, SALE_TIME, sentOffers, SOLD_ASSET } f
 const { ACTIVE, CANCELED } = STEAM_OFFER_STATE;
 const { PREVIOUS_OFFER_CLOSED } = SaleOfferNotSentReason;
 const BALANCE = 10_000;
-const STILL_SENDING = 10 * SECOND;
+const STILL_SENDING = 5 * SECOND;
 
 let world: LiveWorld;
 let anotherBuyer: CsgAccountFake;
