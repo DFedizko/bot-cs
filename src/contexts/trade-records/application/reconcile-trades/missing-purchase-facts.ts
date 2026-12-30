@@ -81,7 +81,7 @@ export class MissingPurchaseFacts {
         return [
             ...(record ? [] : [this.purchaseOf(accountId, purchase, invoice)]),
             ...this.aboveReferenceOf(record, purchase.purchaseId, invoice),
-            ...(this.awaitsReceipt(record) ? this.receiptOf(purchase) : []),
+            ...(this.awaitsReceipt(record) ? this.receiptOf(purchase, invoice.invoiceId) : []),
         ];
     }
 
@@ -113,10 +113,11 @@ export class MissingPurchaseFacts {
     private aboveReferenceOf(
         record: TradeRecord | undefined,
         purchaseId: number,
-        { aboveReferenceBps, boughtAt }: PurchaseInvoice,
+        { invoiceId, depositId, aboveReferenceBps, boughtAt }: PurchaseInvoice,
     ): Command[] {
         if (aboveReferenceBps === null || this.knowsAboveReference(record)) return [];
-        return [new RecordAboveReferenceCommand({ purchaseId, aboveReferenceBps, at: boughtAt })];
+        const reported = { purchaseId, depositId, invoiceId, aboveReferenceBps, at: boughtAt };
+        return [new RecordAboveReferenceCommand(reported)];
     }
 
     private knowsAboveReference(record: TradeRecord | undefined): boolean {
@@ -127,9 +128,9 @@ export class MissingPurchaseFacts {
         return !record || ARRIVING_STATUSES.includes(record.getStatus());
     }
 
-    private receiptOf({ purchaseId, receivedAt }: HistoricalPurchase): Command[] {
+    private receiptOf({ purchaseId, depositId, receivedAt }: HistoricalPurchase, invoiceId?: number): Command[] {
         if (receivedAt === null) return [];
         const tradeLockEndsAt = MissingPurchaseFacts.UNKNOWN_TRADE_LOCK_END;
-        return [new RecordReceiptCommand({ purchaseId, tradeLockEndsAt, at: receivedAt })];
+        return [new RecordReceiptCommand({ purchaseId, depositId, invoiceId, tradeLockEndsAt, at: receivedAt })];
     }
 }

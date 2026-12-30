@@ -5,7 +5,13 @@ import { TRADE_RECORD_LOG_EVENTS } from "@/contexts/trade-records/application/tr
 import { TRADES_RECONCILER } from "@/contexts/trade-records/external/di/trade-records.identifiers";
 import { CLOCK } from "@/packages/external/di/packages.identifiers";
 import { saved } from "../__builders__/saved-trade-record.builder";
-import { mp7Listed, withHistory, wonByBot, wonOnItsWay } from "./__builders__/reconciled-records.builder";
+import {
+    mp7BoughtByBot,
+    mp7Listed,
+    withHistory,
+    wonByBot,
+    wonOnItsWay,
+} from "./__builders__/reconciled-records.builder";
 import { MP7_DEPOSIT_ID, mp7Deposit, mp7Withdrawal } from "../../external/http/csgoempire/__mocks__/trades.mock";
 import {
     cancelledWithdrawal,
@@ -50,18 +56,37 @@ describe("TradesReconciler", () => {
             });
         });
 
-        it("Should log a credit found in the history with its invoice, beside its deposit", async () => {
-            const transaction = creditTransaction();
-            withHistory(container, { transactions: [transaction], deposits: [mp7Deposit()] });
-            await saved(container, mp7Listed());
+        it.each(["above_recommended_reported", "received"])(
+            "Should log the %s fact of a purchase it already knew with its invoice, beside its deposit",
+            async (fact) => {
+                const transaction = purchaseTransaction({ at: MP7_CREDITED_AT });
+                withHistory(container, { transactions: [transaction], withdrawals: [mp7Withdrawal()] });
+                await saved(container, mp7BoughtByBot());
 
-            await reconcile();
+                await reconcile();
 
-            expect(factNamed("credited")).toMatchObject({
-                invoiceId: transaction.data.id,
-                depositId: MP7_DEPOSIT_ID,
-            });
-        });
+                expect(factNamed(fact)).toMatchObject({
+                    invoiceId: transaction.data.id,
+                    depositId: MP7_ITEM_ID_WHEN_BOUGHT,
+                });
+            },
+        );
+
+        it.each(["sold", "delivered", "reversal_window_started", "credited"])(
+            "Should log the %s fact of a sale found in the history with its invoice, beside its deposit",
+            async (fact) => {
+                const transaction = creditTransaction();
+                withHistory(container, { transactions: [transaction], deposits: [mp7Deposit()] });
+                await saved(container, mp7Listed());
+
+                await reconcile();
+
+                expect(factNamed(fact)).toMatchObject({
+                    invoiceId: transaction.data.id,
+                    depositId: MP7_DEPOSIT_ID,
+                });
+            },
+        );
 
         it("Should log a disputed sale found in the history with its invoice, beside its deposit", async () => {
             const transaction = creditTransaction();

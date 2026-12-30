@@ -76,6 +76,7 @@ export class MissingSaleFacts {
         return [
             new RecordSaleCommand({
                 depositId,
+                invoiceId: credit.invoiceId,
                 saleCents: found?.saleCents ?? null,
                 saleReferenceCents: MissingSaleFacts.UNKNOWN_REFERENCE,
                 at,
@@ -83,13 +84,14 @@ export class MissingSaleFacts {
         ];
     }
 
-    private reversalOf(record: TradeRecord, { depositId, found }: Sale): Command[] {
+    private reversalOf(record: TradeRecord, { depositId, credit, found }: Sale): Command[] {
         if (!MissingSaleFacts.BEFORE_REVERSAL_WINDOW.includes(record.getStatus())) return [];
         if (!found || found.reversibleAt === null) return [];
         const at = found.reversibleAt;
+        const { invoiceId } = credit;
         return [
-            new RecordDeliveryCommand({ depositId, at }),
-            new RecordReversalWindowCommand({ depositId, endsAt: found.reversalWindowEndsAt, at }),
+            new RecordDeliveryCommand({ depositId, invoiceId, at }),
+            new RecordReversalWindowCommand({ depositId, invoiceId, endsAt: found.reversalWindowEndsAt, at }),
         ];
     }
 
