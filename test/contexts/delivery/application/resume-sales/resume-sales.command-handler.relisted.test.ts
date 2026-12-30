@@ -2,18 +2,19 @@ import type { Container } from "inversify";
 import { alertsOf } from "@/__builders__/alerts.builder";
 import { testContainer } from "@/__builders__/test-container.builder";
 import { COMMAND_BUS } from "@/packages/external/di/packages.identifiers";
+import { ResumeSalesCommand } from "@/contexts/delivery/application/resume-sales/resume-sales.command";
 import { SALE_ALERT, SALE_LOG_EVENTS } from "@/contexts/delivery/application/sale.log-events";
-import { SALE_OFFER_WATCH, SALE_OFFERS_STARTUP_CONTROLLER } from "@/contexts/delivery/external/di/delivery.identifiers";
+import { SALE_OFFER_WATCH, RESUME_SALES_HANDLER } from "@/contexts/delivery/external/di/delivery.identifiers";
 import type { TradeStatus } from "@/contexts/delivery/infrastructure/http/csgoempire/types/trade-status";
 import type { GetActiveTradesDeposit } from "@/contexts/delivery/infrastructure/http/csgoempire/get-active-trades";
 import { STEAM_OFFER_STATE, type SteamTradeOffer } from "@/contexts/delivery/infrastructure/steam/steam-trade-offer";
 import { ACCOUNT_ID } from "@/contexts/delivery/domain/__builders__/delivery.builder";
 import { BUYER_STEAM_ID, DEPOSIT_ID, STRANGER_STEAM_ID } from "@/contexts/delivery/domain/__builders__/sale.builder";
 import { DEPOSIT_EXPIRES_AT_SECONDS, tradeDeposit } from "../../external/http/csgoempire/__mocks__/trade-deposit.mock";
-import { sentOffers } from "../../application/__builders__/delivery-scenario.builder";
-import { givenSale } from "../../application/send-sale-offer/__builders__/selling-scenario.builder";
-import { depositIn, ourSaleOffer } from "../../application/check-sale-offer/__builders__/followed-sale.builder";
-import { OTHER_DEPOSIT_ID, SALE_OFFER_ID } from "../../application/__mocks__/sale-offer.mock";
+import { sentOffers } from "../__builders__/delivery-scenario.builder";
+import { givenSale } from "../send-sale-offer/__builders__/selling-scenario.builder";
+import { depositIn, ourSaleOffer } from "../check-sale-offer/__builders__/followed-sale.builder";
+import { OTHER_DEPOSIT_ID, SALE_OFFER_ID } from "../__mocks__/sale-offer.mock";
 import { moveClockTo } from "../../__builders__/tracking.builder";
 
 const SENDING: TradeStatus = 3;
@@ -28,13 +29,14 @@ const restartWith = async (deposits: GetActiveTradesDeposit[], offers: SteamTrad
     await container.getAsync(COMMAND_BUS);
     moveClockTo(container, DEPOSIT_EXPIRES_AT_SECONDS * 1000 - TEN_MINUTES_MS);
 };
-const resume = async (): Promise<void> => (await container.getAsync(SALE_OFFERS_STARTUP_CONTROLLER)).resume(ACCOUNT_ID);
+const resume = async (): Promise<void> =>
+    (await container.getAsync(RESUME_SALES_HANDLER)).handle(new ResumeSalesCommand(ACCOUNT_ID));
 const ourOfferState = async (id = SALE_OFFER_ID): Promise<number | undefined> =>
     (await sentOffers(container)).find((offer) => offer.id === id)?.state;
 
 let container: Container;
 
-describe("SaleOffersStartupController with an item listed again", () => {
+describe("ResumeSalesCommandHandler with an item listed again", () => {
     const cancelledAt = (createdAt: number | null): SteamTradeOffer =>
         ourSaleOffer({ state: STEAM_OFFER_STATE.CANCELED, createdAt });
 
