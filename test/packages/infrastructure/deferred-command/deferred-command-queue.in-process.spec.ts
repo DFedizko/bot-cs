@@ -87,6 +87,17 @@ describe("DeferredCommandQueueInProcess", () => {
         expect(bus.dispatch).toHaveBeenCalledTimes(2);
     });
 
+    it("Should wait through the retries of the event's own command", async () => {
+        const bus = busStub();
+        bus.dispatch.mockRejectedValueOnce(new Error("too early"));
+        const queue = queueWith(bus);
+        queue.enqueue({ ...deferredShipment(), eventName: OTHER_EVENT });
+
+        await queue.whenIdle(OTHER_EVENT);
+
+        expect(bus.dispatch).toHaveBeenCalledTimes(2);
+    });
+
     describe("Given a command that keeps failing", () => {
         it("Should hand the failure over after the last attempt, with its reason and timing", async () => {
             const bus = busStub();
