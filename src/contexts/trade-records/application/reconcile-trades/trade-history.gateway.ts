@@ -29,6 +29,7 @@ export type HistoricalPurchase = {
 };
 
 export type HistoricalCredit = {
+    invoiceId: number;
     assetId: string;
     marketHashName: string;
     creditedCents: number;

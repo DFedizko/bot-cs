@@ -41,6 +41,7 @@ import {
     MP7_ITEM_ID_WHEN_BOUGHT,
     MP7_NAME,
     MP7_PURCHASE_CENTS,
+    MP7_CREDIT_INVOICE_ID,
     MP7_PURCHASE_INVOICE_ID,
     outbidTransaction,
     partialCreditTransaction,
@@ -104,6 +105,7 @@ describe("TradeHistoryGatewayCsgAdapter", () => {
 
             expect(credits).toEqual([
                 {
+                    invoiceId: MP7_CREDIT_INVOICE_ID,
                     assetId: String(MP7_ASSET_ID),
                     marketHashName: MP7_NAME,
                     creditedCents: MP7_EXPECTED_PRICE,

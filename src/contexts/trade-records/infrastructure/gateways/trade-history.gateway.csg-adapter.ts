@@ -223,6 +223,7 @@ export class TradeHistoryGatewayCsgAdapter implements TradeHistoryGateway {
             payment.timestamp_raw > latest.timestamp_raw ? payment : latest,
         );
         return {
+            invoiceId: last.data.id,
             assetId: String(last.data.metadata.item.asset_id),
             marketHashName: last.data.metadata.item.market_name,
             creditedCents: last.data.metadata.expected_price,

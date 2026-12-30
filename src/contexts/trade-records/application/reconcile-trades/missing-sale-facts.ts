@@ -58,10 +58,11 @@ export class MissingSaleFacts {
         return reversalWindowEndsAt !== null && !this.earliestCreditOf(record, found).allows(reading.readAt);
     }
 
-    private alertUnknown({ assetId, marketHashName }: HistoricalCredit): SaleFindings {
+    private alertUnknown({ invoiceId, assetId, marketHashName }: HistoricalCredit): SaleFindings {
         if (this.alertedAssetIds.has(assetId)) return { commands: [] };
         this.alertedAssetIds.add(assetId);
         this.logger.error(TRADE_RECORD_LOG_EVENTS.UNKNOWN_CREDIT, {
+            invoiceId,
             assetId,
             marketHashName,
             alert: TRADE_RECORD_ALERT,
@@ -96,6 +97,7 @@ export class MissingSaleFacts {
         const { depositId, credit } = sale;
         return new RecordCreditCommand({
             depositId,
+            invoiceId: credit.invoiceId,
             creditedCents: credit.creditedCents,
             at: this.creditedAtOf(record, sale),
         });
