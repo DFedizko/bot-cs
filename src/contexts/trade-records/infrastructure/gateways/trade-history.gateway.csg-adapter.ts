@@ -39,6 +39,8 @@ export class TradeHistoryGatewayCsgAdapter implements TradeHistoryGateway {
     private static readonly TRADE_DISPUTED = 11;
     private static readonly TRADE_REVERSED = 14;
     private static readonly SALE_ENDINGS = new Map<number, DepositEnding>([
+        [TradeHistoryGatewayCsgAdapter.TRADE_CANCELED, DepositEnding.CANCELLED],
+        [TradeHistoryGatewayCsgAdapter.TRADE_TIMED_OUT, DepositEnding.TIMED_OUT],
         [TradeHistoryGatewayCsgAdapter.TRADE_DISPUTED, DepositEnding.DISPUTED],
         [TradeHistoryGatewayCsgAdapter.TRADE_REVERSED, DepositEnding.REVERSED],
     ]);
@@ -92,12 +94,18 @@ export class TradeHistoryGatewayCsgAdapter implements TradeHistoryGateway {
             depositId: trade.id,
             saleCents: trade.total_value,
             soldAt: this.millisecondsOf(trade.metadata.seller_clicked_send_at),
-            reversibleAt: this.millisecondsOf(trade.metadata.completed_but_reversible_at),
+            reversibleAt: this.handedOverAtOf(trade),
             reversalWindowEndsAt: this.millisecondsOf(trade.metadata.trade_protection_end_at),
             completedAt: this.completedAtOf(trade),
             paid: this.isPaid(trade),
+            unaccepted: this.isUnaccepted(trade),
             ending: this.endingOf(trade),
         };
+    }
+
+    private handedOverAtOf({ metadata }: Trade): number | null {
+        if (metadata.verified_as_accepted_by_automation === false) return null;
+        return this.millisecondsOf(metadata.completed_but_reversible_at);
     }
 
     private completedAtOf(trade: Trade): number | null {
@@ -106,6 +114,11 @@ export class TradeHistoryGatewayCsgAdapter implements TradeHistoryGateway {
 
     private isPaid({ status }: Trade): boolean {
         return TradeHistoryGatewayCsgAdapter.PAID_TRADES.includes(status);
+    }
+
+    private isUnaccepted({ status, metadata }: Trade): boolean {
+        const isCompleted = status === TradeHistoryGatewayCsgAdapter.TRADE_REVERSIBLE;
+        return isCompleted && metadata.verified_as_accepted_by_automation !== true;
     }
 
     private endingOf(trade: Trade): SaleEnding | null {
