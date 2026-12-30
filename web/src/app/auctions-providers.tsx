@@ -2,6 +2,8 @@ import { useState } from "react";
 import type { ReactNode } from "react";
 import {
     ActivityStreamProvider,
+    BiddingPauseHttpService,
+    BiddingPauseServiceProvider,
     BrowserPageClock,
     BrowserPageVisibility,
     EventSourceActivityStream,
@@ -34,6 +36,7 @@ export function AuctionsProviders({
     children,
 }: AuctionsProvidersProps) {
     const [watchedItemsService] = useState(() => new WatchedItemsHttpService(httpClient));
+    const [biddingPauseService] = useState(() => new BiddingPauseHttpService(httpClient));
     const [activityStream] = useState(
         () =>
             new EventSourceActivityStream(botApiUrl, {
@@ -46,7 +49,9 @@ export function AuctionsProviders({
         <PageClockProvider value={pageClock}>
             <PageVisibilityProvider value={pageVisibility}>
                 <WatchedItemsServiceProvider value={watchedItemsService}>
-                    <ActivityStreamProvider value={activityStream}>{children}</ActivityStreamProvider>
+                    <BiddingPauseServiceProvider value={biddingPauseService}>
+                        <ActivityStreamProvider value={activityStream}>{children}</ActivityStreamProvider>
+                    </BiddingPauseServiceProvider>
                 </WatchedItemsServiceProvider>
             </PageVisibilityProvider>
         </PageClockProvider>

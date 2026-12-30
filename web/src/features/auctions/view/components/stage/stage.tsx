@@ -9,14 +9,15 @@ import { LostPanel } from "./lost-panel";
 import { QuietPanel } from "./quiet-panel";
 import { SectionHeading } from "./section-heading";
 
-type StageProps = Omit<AuctionsViewModel, "news" | "newsCount">;
+type StageProps = Omit<AuctionsViewModel, "news" | "newsCount" | "pauseControl"> & { isPaused: boolean };
 
 const TRADES = "Receiving and selling";
 const CONNECTING = "Connecting to live auctions";
 const ASKING_BOT = "Asking the bot what is happening now.";
 const AWAITING_MARKETPLACE = "The bot is opening its connection to the marketplace.";
 
-export function Stage({ status, activity, auctions, trades, playingId, watchedCount, clock }: StageProps) {
+export function Stage(props: StageProps) {
+    const { status, activity, auctions, trades, playingId, watchedCount, isPaused, clock } = props;
     const known = [...auctions, ...trades];
     const isLive = status.kind === "live" || status.kind === "returning";
     return (
@@ -30,7 +31,7 @@ export function Stage({ status, activity, auctions, trades, playingId, watchedCo
             )}
             {isLive && auctions.length > 0 && <LiveAuctions auctions={auctions} playingId={playingId} clock={clock} />}
             {isLive && auctions.length === 0 && activity && (
-                <QuietPanel quiet={activity.quiet} watchedCount={watchedCount} clock={clock} />
+                <QuietPanel quiet={activity.quiet} watchedCount={watchedCount} isPaused={isPaused} clock={clock} />
             )}
             {activity && <FinishedRow activity={activity} clock={clock} />}
             {status.kind !== "lost" && trades.length > 0 && (

@@ -32,6 +32,8 @@ const details = nullable(
 
 const connection = object({ kind: oneOf(["online", "offline"]), at: number, attempt: orNull.number });
 
+const pauseChange = object({ kind: oneOf(["bidding_paused", "bidding_resumed"]), at: number });
+
 const decided = object({
     ...itemOrNull,
     at: number,
@@ -69,6 +71,8 @@ export const ENTRY_SHAPES: Readonly<Record<string, (value: unknown) => boolean>>
     seen: object({ at: number, count: number, latestName: text }),
     online: connection,
     offline: connection,
+    bidding_paused: pauseChange,
+    bidding_resumed: pauseChange,
     approved: decided,
     rejected: decided,
     skipped: decided,
@@ -126,6 +130,7 @@ export const STATE_SHAPE = object({
     now: number,
     startedAt: number,
     connection: nullable(object({ isConnected: flag, since: number, attempt: orNull.number })),
+    bidding: object({ paused: flag, since: orNull.number }),
     skins: anyList,
     finished: anyList,
     today: object({ won: number, lost: number, left: number, sold: number, lostAndLeftSince: number }),

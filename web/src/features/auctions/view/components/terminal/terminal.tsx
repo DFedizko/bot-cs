@@ -13,6 +13,7 @@ type TerminalProps = {
     lines: ReadonlyArray<LoggedEntry>;
     status: PageStatus;
     watchedCount: number | null;
+    isPaused: boolean;
     clock: Ticker;
     isOpen: boolean;
     className?: string;
@@ -21,9 +22,9 @@ type TerminalProps = {
 const TITLE = "Terminal";
 const IN_TAB_ORDER = 0;
 
-export function Terminal({ lines, status, watchedCount, clock, isOpen, className }: TerminalProps) {
+export function Terminal({ lines, status, watchedCount, isPaused, clock, isOpen, className }: TerminalProps) {
     const { listRef, shown, isFollowing, noteScroll, showLatest } = useLatestLines(lines, isOpen);
-    const { dot, prompt, doing } = readTerminalStatus(status, watchedCount);
+    const { dot, prompt, doing } = readTerminalStatus(status, { watchedCount, isPaused });
     return (
         <section
             aria-label={TITLE}

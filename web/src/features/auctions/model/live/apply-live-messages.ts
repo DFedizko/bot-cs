@@ -6,6 +6,7 @@ import { chooseMotion } from "./choose-motion";
 import { createMoment } from "./create-moment";
 import { describeConnection } from "./describe-connection";
 import { describeNews } from "./describe-news";
+import { describePause } from "./describe-pause";
 import { hasTaken } from "./has-taken";
 import type { LivePage, PlayingMotion } from "./live-page";
 import type { Moment } from "./moment";
@@ -60,5 +61,9 @@ export function applyLiveMessages(page: LivePage, messages: ReadonlyArray<Activi
         link: openWithState(page, messages),
         moments: waitForTurn(next.moments, playing),
     };
-    return announce(shown, [...news, ...describeConnection(page.activity, next.activity)]);
+    return announce(shown, [
+        ...news,
+        ...describeConnection(page.activity, next.activity),
+        ...describePause(page.activity, next.activity),
+    ]);
 }

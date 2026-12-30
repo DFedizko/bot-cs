@@ -6,6 +6,9 @@ import { isCurrency } from "@/shared/model/currency/is-currency";
 import { convertMockAccount } from "./convert-mock-account";
 import { convertMockWantedItem } from "./convert-mock-wanted-item";
 import { createMockAuthHandlers } from "./create-mock-auth-handlers";
+import { createMockBiddingHandlers } from "./create-mock-bidding-handlers";
+import { createMockBiddingPauses } from "./create-mock-bidding-pauses";
+import type { MockBiddingPauses } from "./create-mock-bidding-pauses";
 import { createMockCatalog } from "./create-mock-catalog";
 import { createMockSession } from "./create-mock-session";
 import type { MockSession } from "./create-mock-session";
@@ -36,6 +39,7 @@ export type MockBotApiData = {
     catalog?: ReadonlyArray<MockCatalogItem>;
     tradeRecords?: ReadonlyArray<MockTradeRecord>;
     session?: MockSession;
+    biddingPauses?: MockBiddingPauses;
     latencyMs?: number;
 };
 
@@ -87,6 +91,7 @@ export function createMockBotApiHandlers(baseUrl: string, data: MockBotApiData =
 
     return [
         ...createMockAuthHandlers(baseUrl, data.session ?? createMockSession(), wait),
+        ...createMockBiddingHandlers(baseUrl, data.biddingPauses ?? createMockBiddingPauses(), wait),
         http.get("/accounts", async ({ query, response }) => {
             await wait();
             const currency = readCurrency(query.get("currency"));

@@ -1,12 +1,15 @@
 export { AuctionsScreen } from "./auctions.screen";
+export { PausedMarkScreen } from "./paused-mark.screen";
 export { ActivityStreamProvider } from "./view-model/ports/activity-stream";
 export type { ActivityStream } from "./view-model/ports/activity-stream";
 export { PageClockProvider } from "./view-model/ports/page-clock";
 export type { PageClock } from "./view-model/ports/page-clock";
 export { PageVisibilityProvider } from "./view-model/ports/page-visibility";
 export type { PageVisibility } from "./view-model/ports/page-visibility";
+export { BiddingPauseServiceProvider } from "./view-model/ports/bidding-pause.service";
 export { WatchedItemsServiceProvider } from "./view-model/ports/watched-items.service";
 export { EventSourceActivityStream } from "./view-model/adapters/event-source.activity-stream";
 export { BrowserPageClock } from "./view-model/adapters/browser-page-clock";
 export { BrowserPageVisibility } from "./view-model/adapters/browser-page-visibility";
+export { BiddingPauseHttpService } from "./view-model/adapters/bidding-pause.http-service";
 export { WatchedItemsHttpService } from "./view-model/adapters/watched-items.http-service";

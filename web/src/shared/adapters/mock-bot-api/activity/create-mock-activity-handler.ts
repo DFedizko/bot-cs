@@ -1,4 +1,5 @@
 import { sse } from "msw";
+import type { MockBiddingPauses } from "../create-mock-bidding-pauses";
 import { createMockActivityState } from "./create-mock-activity-state";
 import { MOCK_AUCTION_MS, MOCK_AUCTION_SCRIPT } from "./mock-activity-script";
 import type { MockActivityStep } from "./mock-activity-script";
@@ -7,6 +8,7 @@ import { MOCK_PASSING_ITEMS } from "./mock-passing-items";
 type MockEntry = { kind: string; [field: string]: unknown };
 type Send = (name: string, data: Record<string, unknown>) => void;
 
+const MATCH = "approved";
 const HEARTBEAT_MS = 10_000;
 const PASSING_ITEM_MS = 1_500;
 const PASSING_MAX_CENTS = 10_000;
@@ -44,17 +46,20 @@ const toEntry = ({ kind, fields }: MockActivityStep, startedAt: number): MockEnt
     };
 };
 
-const playAuction = (send: Send, itemId: string, accountId: number) => {
+type MockAuction = { itemId: string; accountId: number; isPaused: () => boolean };
+
+const playAuction = (send: Send, { itemId, accountId, isPaused }: MockAuction) => {
     const startedAt = Date.now();
-    MOCK_AUCTION_SCRIPT.forEach((step) =>
-        setTimeout(
-            () => send(step.kind, { ...toEntry(step, startedAt), at: Date.now(), itemId, accountId }),
-            step.afterMs,
-        ),
-    );
+    const auction = { isIgnored: false };
+    const play = (step: MockActivityStep) => {
+        if (step.kind === MATCH) auction.isIgnored = isPaused();
+        if (auction.isIgnored) return;
+        send(step.kind, { ...toEntry(step, startedAt), at: Date.now(), itemId, accountId });
+    };
+    MOCK_AUCTION_SCRIPT.forEach((step) => setTimeout(() => play(step), step.afterMs));
 };
 
-export const createMockActivityHandler = (baseUrl: string) =>
+export const createMockActivityHandler = (baseUrl: string, pauses: MockBiddingPauses) =>
     sse(`${baseUrl}/accounts/:accountId/activity`, ({ client, params }) => {
         const accountId = Number(params.accountId);
         const counts = { sent: 0, auctions: 0, passing: 0 };
@@ -64,15 +69,22 @@ export const createMockActivityHandler = (baseUrl: string) =>
                 new MessageEvent(event, { data: JSON.stringify(data), lastEventId: `mock-${counts.sent}` }),
             );
         };
+        const isPaused = () => pauses.read(String(accountId)).paused;
         const startAuction = () => {
             counts.auctions += 1;
-            playAuction(send, String(FIRST_AUCTION_ID + counts.auctions), accountId);
+            playAuction(send, { itemId: String(FIRST_AUCTION_ID + counts.auctions), accountId, isPaused });
         };
         const passItem = () => {
+            if (isPaused()) return;
             counts.passing += 1;
             sendPassingItem(send, counts.passing, accountId);
         };
-        send("state", createMockActivityState(Date.now()));
+        pauses.subscribe((changedId, { paused, since }) => {
+            if (changedId !== String(accountId)) return;
+            const kind = paused ? "bidding_paused" : "bidding_resumed";
+            send(kind, { kind, at: since ?? Date.now(), accountId });
+        });
+        send("state", createMockActivityState(Date.now(), pauses.read(String(accountId))));
         startAuction();
         setInterval(startAuction, MOCK_AUCTION_MS);
         setInterval(passItem, PASSING_ITEM_MS);
