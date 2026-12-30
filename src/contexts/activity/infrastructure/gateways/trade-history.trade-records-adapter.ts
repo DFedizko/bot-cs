@@ -1,10 +1,12 @@
 import type { TradeStep, TradeStepName, TradeStepsReader } from "@/contexts/trade-records";
+import type { ItemDetails } from "@/contexts/shared-kernel/events/item-details";
 import type { PastTradeStep } from "../../application/account-activity/account-activity";
 import { PurchaseAliases } from "../../application/account-activity/purchase-aliases";
 import type { TradeStepName as ActivityStepName } from "../../application/account-activity/skin-step";
 import type { TradeHistory } from "../../application/recall-trades/trade-history";
 
 type StepNames = Partial<Readonly<Record<TradeStepName, ActivityStepName>>>;
+type RecordedDetails = Pick<TradeStep, "wearFloat" | "fadePercentage" | "bluePercentage" | "stickers">;
 
 export class TradeHistoryTradeRecordsAdapter implements TradeHistory {
     private static readonly LATEST_STEPS = 200;
@@ -45,6 +47,21 @@ export class TradeHistoryTradeRecordsAdapter implements TradeHistory {
         if (step === undefined) return [];
         const itemId = purchaseId === null ? String(depositId) : PurchaseAliases.idOf(purchaseId);
         const { at, marketHashName: itemName, priceCents, profitCents, until } = trade;
-        return [{ factKey, step, itemId, itemName, at, priceCents, profitCents, until }];
+        return [
+            { factKey, step, itemId, itemName, at, priceCents, profitCents, until, details: this.detailsOf(trade) },
+        ];
+    }
+
+    private detailsOf({ wearFloat, fadePercentage, bluePercentage, stickers }: RecordedDetails): ItemDetails {
+        return {
+            imageUrl: null,
+            type: null,
+            rarity: null,
+            wearName: null,
+            wearFloat,
+            stickers: stickers?.map(({ name, wear }) => ({ name, imageUrl: null, wear })) ?? null,
+            fadePercentage,
+            bluePercentage,
+        };
     }
 }

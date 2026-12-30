@@ -5,34 +5,15 @@ import type { PastTradeStep } from "@/contexts/activity/application/account-acti
 import { ACTIVITY_LOG_EVENTS } from "@/contexts/activity/application/activity.log-events";
 import { RecallTradesCommand } from "@/contexts/activity/application/recall-trades/recall-trades.command";
 import { TRADE_HISTORY } from "@/contexts/activity/external/di/activity.identifiers";
-import { START_OF_TEST_MS } from "@/packages/external/clock/clock.fake-adapter";
 import { happen, snapshot, toldEntries } from "../__builders__/activity.builder";
-import {
-    ACCOUNT_ID,
-    ended,
-    ITEM_ID,
-    ITEM_NAME,
-    LATER,
-    OPENING_PRICE,
-    purchase,
-    RIVAL_BID,
-    sale,
-} from "../__builders__/commands.builder";
+import { ACCOUNT_ID, ended, ITEM_NAME, LATER, OPENING_PRICE, purchase, sale } from "../__builders__/commands.builder";
+import { pastStep } from "./__builders__/past-step.builder";
 
 const MORE_THAN_FINISHED_KEEPS = 31;
 const PROFIT = 90;
 const PURCHASE = "purchase-7001";
 const RECALL = new RecallTradesCommand(ACCOUNT_ID);
 
-const pastStep = (past: Pick<PastTradeStep, "factKey" | "step"> & Partial<PastTradeStep>): PastTradeStep => ({
-    itemId: ITEM_ID,
-    itemName: ITEM_NAME,
-    at: START_OF_TEST_MS,
-    priceCents: RIVAL_BID,
-    profitCents: null,
-    until: null,
-    ...past,
-});
 const BOUGHT = pastStep({ factKey: "purchase:7001:opened", step: "bought", itemId: PURCHASE });
 const RECEIVED = pastStep({ factKey: "purchase:7001:received", step: "received", itemId: PURCHASE, priceCents: null });
 const BUYER_FOUND = pastStep({ factKey: "deposit:4:sold", step: "buyer_found" });

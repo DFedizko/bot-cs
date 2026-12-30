@@ -57,7 +57,7 @@ const skinSchema = z.object({
 const finishedSchema = z.object({
     itemId: z.string(),
     itemName: z.string().nullable(),
-    imageUrl: z.string().nullable(),
+    details: detailsSchema.nullable(),
     result: entryKindSchema,
     priceCents: cents("The last price").nullable(),
     profitCents: cents("The profit of a sale, null when unknown").nullable(),
