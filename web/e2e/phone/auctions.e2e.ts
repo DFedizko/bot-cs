@@ -1,0 +1,26 @@
+import { expect, test } from "@playwright/test";
+import { expectFitsTheScreen } from "../__steps__/expect-fits-the-screen";
+import { followAuctionToWin } from "../__steps__/follow-auction-to-win";
+import { openLiveAuctions } from "../__steps__/open-live-auctions";
+import { skipSkinPictures } from "../__steps__/skip-skin-pictures";
+
+test.beforeEach(({ page }) => skipSkinPictures(page));
+
+test("Should follow a skin from the match to the win on a phone", async ({ page }) => {
+    await openLiveAuctions(page);
+
+    await followAuctionToWin(page);
+});
+
+test("Should open the terminal in its own view and go back", async ({ page }) => {
+    await openLiveAuctions(page);
+
+    await page.getByRole("button", { name: "Open terminal" }).tap();
+    await expect(page.getByRole("log")).toBeVisible();
+    await expect(page.getByRole("list", { name: "First auction" })).toBeVisible();
+    await expectFitsTheScreen(page);
+    await page.getByRole("button", { name: "Close terminal" }).tap();
+
+    await expect(page.getByRole("log")).toBeHidden();
+    await expect(page.getByRole("button", { name: "Open terminal" })).toBeVisible();
+});

@@ -4,6 +4,7 @@
 @import "./shadcn-theme.css";
 @import "./typography.css";
 @import "./effects.css";
+@import "./auction-cards.css";
 @import "./action-motions/shared.css";
 @import "./action-motions/buying.css";
 @import "./action-motions/outcomes.css";

@@ -1,0 +1,164 @@
+@utility thin-line {
+    height: 2px;
+}
+
+@utility thin-cut {
+    width: 2px;
+}
+
+@utility ladder-rise {
+    width: 2px;
+    bottom: calc(var(--from) * 1%);
+    height: calc((var(--level) - var(--from)) * 1% + 2px);
+    transform-origin: bottom;
+}
+
+@utility ladder-run {
+    height: 2px;
+    bottom: calc(var(--level) * 1%);
+    transform-origin: left;
+}
+
+@utility ladder-price {
+    bottom: calc(var(--level) * 1% + 8px);
+}
+
+@utility ladder-who {
+    bottom: calc(var(--level) * 1% - 17px);
+}
+
+@utility ladder-dot {
+    right: -5px;
+    bottom: calc(var(--level) * 1% - 4px);
+}
+
+@keyframes ladder-pulse {
+    0% {
+        transform: scale(1);
+        opacity: 0.8;
+    }
+    70%,
+    100% {
+        transform: scale(2.6);
+        opacity: 0;
+    }
+}
+
+@utility ladder-pulse {
+    animation: ladder-pulse 2.4s cubic-bezier(0.2, 0.7, 0.3, 1) infinite;
+
+    @media (prefers-reduced-motion: reduce) {
+        animation: none;
+        opacity: 0;
+    }
+}
+
+@keyframes ladder-climb {
+    from {
+        transform: scaleY(0);
+    }
+}
+
+@keyframes ladder-advance {
+    from {
+        transform: scaleX(0);
+    }
+}
+
+@utility ladder-climb {
+    @media (prefers-reduced-motion: no-preference) {
+        animation: ladder-climb 0.22s cubic-bezier(0.3, 0, 0.2, 1) both;
+    }
+}
+
+@utility ladder-advance {
+    @media (prefers-reduced-motion: no-preference) {
+        animation: ladder-advance 0.28s 0.2s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+    }
+}
+
+@utility line-fill {
+    transform-origin: left;
+    transform: scaleX(calc(var(--fill) / 100));
+
+    @media (prefers-reduced-motion: no-preference) {
+        transition: transform 0.4s cubic-bezier(0.2, 0.7, 0.3, 1);
+    }
+}
+
+@utility wear-marker {
+    left: calc(var(--wear) * 100%);
+    box-shadow: 0 0 0 2px var(--color-surface-2);
+}
+
+@utility pattern-fade {
+    background-image: linear-gradient(
+        90deg,
+        var(--color-rarity-contraband),
+        var(--color-rarity-classified) 55%,
+        var(--color-rarity-restricted)
+    );
+}
+
+@utility pattern-blue {
+    background-image: linear-gradient(90deg, var(--color-rarity-milspec) 60%, var(--color-rarity-contraband) 60%);
+}
+
+@keyframes contour-wave {
+    0%,
+    100% {
+        opacity: 0.95;
+    }
+    50% {
+        opacity: 0.3;
+    }
+}
+
+@utility contour-wave {
+    opacity: 0.62;
+
+    @media (prefers-reduced-motion: no-preference) {
+        animation: contour-wave 7.5s ease-in-out infinite;
+        animation-delay: calc(var(--wave) * -2.5s);
+    }
+}
+
+@utility contour-mark {
+    filter: brightness(0) invert(0.94);
+}
+
+@keyframes won-ring {
+    from {
+        transform: scale(0.72);
+        opacity: 0;
+    }
+}
+
+@utility won-ring {
+    transform-box: fill-box;
+    transform-origin: center;
+    opacity: var(--ring-opacity);
+
+    @media (prefers-reduced-motion: no-preference) {
+        animation: won-ring 0.8s cubic-bezier(0.16, 0.7, 0.3, 1) both;
+        animation-delay: calc(var(--ring) * 0.15s);
+    }
+}
+
+@utility won-ring-still {
+    @media (prefers-reduced-motion: no-preference) {
+        animation: none;
+    }
+}
+
+@keyframes terminal-caret {
+    50% {
+        opacity: 0;
+    }
+}
+
+@utility terminal-caret {
+    @media (prefers-reduced-motion: no-preference) {
+        animation: terminal-caret 1.2s steps(1) infinite;
+    }
+}

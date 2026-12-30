@@ -5,7 +5,7 @@ const TYPOGRAPHY_CSS = "@/shared/ui/styles/typography.css";
 const TEXT_UTILITY = /@utility\s+text-([\w-]+)\s*\{([^}]*)\}/g;
 const FONT_SIZE = /font-size:\s*([^;]+);/;
 const FONT_FAMILY = /font-family:\s*([^;]+);/;
-const DOOP_FONT_SIZE = /^var\(--text-(xs|sm|base|lg|xl|2xl)\)$/;
+const DOOP_FONT_SIZE = /^var\(--text-(xs|sm|base|lg|xl|2xl|3xl|4xl)\)$/;
 const DOOP_FONT_FAMILY = /^var\(--font-(sans|mono)\)$/;
 
 type TextUtility = { name: string; body: string };

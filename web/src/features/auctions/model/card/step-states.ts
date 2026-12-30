@@ -1,0 +1,31 @@
+import type { StepName } from "../activity/skin-step";
+import type { CardState } from "./card-state";
+
+export const STEP_STATES: Readonly<Record<StepName, CardState>> = {
+    approved: { icon: "matched", label: "Match found", tone: "quiet" },
+    bid_placed: { icon: "counter", label: "Bid placed", tone: "us" },
+    bid_refused: { icon: "refused", label: "Bid refused", tone: "stopped" },
+    leading: { icon: "leading", label: "Leading", tone: "us" },
+    outbid: { icon: "outbid", label: "Outbid", tone: "against" },
+    lost: { icon: "lost", label: "Lost", tone: "quiet" },
+    left: { icon: "left", label: "Left", tone: "quiet" },
+    not_joined: { icon: "left", label: "Not joined", tone: "quiet" },
+    won: { icon: "won", label: "Won", tone: "us" },
+    bought: { icon: "direct", label: "Bought", tone: "us" },
+    awaiting_offer: { icon: "waiting", label: "Waiting", tone: "quiet" },
+    offer_accepted: { icon: "waiting", label: "Offer accepted", tone: "quiet" },
+    delivery_failed: { icon: "refused", label: "Not delivered", tone: "stopped" },
+    purchase_disputed: { icon: "refused", label: "Disputed", tone: "stopped" },
+    purchase_cancelled: { icon: "refused", label: "Cancelled", tone: "stopped" },
+    received: { icon: "won", label: "Received", tone: "us" },
+    listed: { icon: "sold", label: "Listed", tone: "quiet" },
+    buyer_found: { icon: "sold", label: "Buyer found", tone: "us" },
+    sale_offer_cancelled: { icon: "outbid", label: "Offer cancelled", tone: "against" },
+    sale_offer_sent: { icon: "waiting", label: "Offer sent", tone: "us" },
+    sale_accepted: { icon: "won", label: "Offer accepted", tone: "us" },
+    held: { icon: "waiting", label: "Money held", tone: "quiet" },
+    listing_cancelled: { icon: "outbid", label: "Unlisted", tone: "against" },
+    sale_disputed: { icon: "refused", label: "Disputed", tone: "stopped" },
+    sale_reversed: { icon: "outbid", label: "Reversed", tone: "stopped" },
+    credited: { icon: "sold", label: "Sold", tone: "profit" },
+};

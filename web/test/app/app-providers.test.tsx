@@ -17,7 +17,7 @@ const createWrapper = () => {
     const queryClient = new QueryClient();
     const httpClient = new HttpClientAxiosAdapter(TEST_BOT_API_URL);
     return ({ children }: { children: ReactNode }) => (
-        <AppProviders queryClient={queryClient} httpClient={httpClient}>
+        <AppProviders queryClient={queryClient} httpClient={httpClient} botApiUrl={TEST_BOT_API_URL}>
             {children}
         </AppProviders>
     );

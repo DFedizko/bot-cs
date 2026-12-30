@@ -1,7 +1,6 @@
 import { Link, useMatchRoute } from "@tanstack/react-router";
 import { ArrowLeftRight, ChartColumn, Gavel, LocateFixed } from "lucide-react";
 import { SidebarContent, SidebarGroup, SidebarGroupLabel, SidebarMenu } from "@/shared/ui/components/sidebar";
-import { AppSidebarItem } from "./app-sidebar-item";
 import { AppSidebarLink } from "./app-sidebar-link";
 import { NAV_ICON_STROKE } from "./nav-icon-stroke";
 
@@ -9,12 +8,14 @@ type AppSidebarNavigationProps = { accountId: string };
 
 const DASHBOARD_ROUTE = "/accounts/$accountId/dashboard";
 const WANTED_ITEMS_ROUTE = "/accounts/$accountId/wanted-items";
+const AUCTIONS_ROUTE = "/accounts/$accountId/auctions";
 const TRADES_ROUTE = "/accounts/$accountId/trades";
+
+type PageRoute = typeof DASHBOARD_ROUTE | typeof WANTED_ITEMS_ROUTE | typeof AUCTIONS_ROUTE | typeof TRADES_ROUTE;
 
 export function AppSidebarNavigation({ accountId }: AppSidebarNavigationProps) {
     const matchRoute = useMatchRoute();
-    const isCurrent = (to: typeof DASHBOARD_ROUTE | typeof WANTED_ITEMS_ROUTE | typeof TRADES_ROUTE) =>
-        Boolean(matchRoute({ to }));
+    const isCurrent = (to: PageRoute) => Boolean(matchRoute({ to }));
     return (
         <SidebarContent>
             <SidebarGroup className="p-0">
@@ -34,9 +35,13 @@ export function AppSidebarNavigation({ accountId }: AppSidebarNavigationProps) {
                     >
                         <LocateFixed aria-hidden strokeWidth={NAV_ICON_STROKE} />
                     </AppSidebarLink>
-                    <AppSidebarItem label="Auctions">
+                    <AppSidebarLink
+                        label="Auctions"
+                        isActive={isCurrent(AUCTIONS_ROUTE)}
+                        render={<Link to={AUCTIONS_ROUTE} params={{ accountId }} />}
+                    >
                         <Gavel aria-hidden strokeWidth={NAV_ICON_STROKE} />
-                    </AppSidebarItem>
+                    </AppSidebarLink>
                     <AppSidebarLink
                         label="Trades"
                         isActive={isCurrent(TRADES_ROUTE)}

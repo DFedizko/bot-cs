@@ -10,6 +10,7 @@ const PAGES = [
     { name: "wanted items list", path: "/wanted-items?view=list", ready: "Next page" },
     { name: "wanted items without a match", path: "/wanted-items?q=nothing%20has%20this%20name", ready: /^Search the/ },
     { name: "trades", path: "/trades", ready: "Next page" },
+    { name: "auctions", path: "/auctions", ready: "Open terminal" },
     { name: "dashboard", path: "/dashboard?period=this-year", ready: /^About/ },
     {
         name: "dashboard of a long period",
