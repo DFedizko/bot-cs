@@ -2,9 +2,9 @@
 
 Every step of a purchase and a sale becomes a fact in the trade records.
 
-| Starts when                                       | Repeats                                | Stops when                            |
-| ------------------------------------------------- | -------------------------------------- | ------------------------------------- |
-| Another context publishes one of the events below | 6 attempts, after 2, 4, 8, 16 and 32 s | The fact is saved, or attempt 6 fails |
+| Starts when                                       | Repeats                                                                             | Stops when                             |
+| ------------------------------------------------- | ----------------------------------------------------------------------------------- | -------------------------------------- |
+| Another context publishes one of the events below | 10 attempts: 2 s after the first, then twice as long each time, about 17 min in all | The fact is saved, or attempt 10 fails |
 
 ```mermaid
 sequenceDiagram
@@ -20,25 +20,26 @@ sequenceDiagram
         S-->>Q: next command
     else failed
         Q->>Q: try again later, without blocking the others
-        Q->>S: after attempt 6, keep it in trade_record_failed_events
+        Q->>S: after attempt 10, keep it in trade_record_failed_events
         Q->>Q: alert the owner
     end
 ```
 
-| Order | Event heard                                                  | Command                             | Fact saved                                                                                    |
-| ----- | ------------------------------------------------------------ | ----------------------------------- | --------------------------------------------------------------------------------------------- |
-| 1     | `PurchaseAttemptedEvent`                                     | `RecordPurchaseAttemptCommand`      | None: it only remembers that the bot tried                                                    |
-| 2     | `PurchaseConfirmedEvent`                                     | `RecordPurchaseCommand`             | `TradeRecordOpenedEvent`, `TradeRecordItemDescribedEvent`, `TradeRecordReceivingStartedEvent` |
-| 3     | `ItemReceivedEvent`                                          | `RecordReceiptCommand`              | `TradeRecordReceivedEvent`                                                                    |
-| 3     | `PurchaseEndedEvent`, only if cancelled                      | `RecordPurchaseCancellationCommand` | `TradeRecordCancelledEvent`, or `TradeRecordReversedEvent` after the receipt                  |
-| 4     | None: the timer of [trade-lock-end](trade-lock-end.md)       | `EndTradeLockCommand`               | `TradeRecordUnlockedEvent`                                                                    |
-| 5     | `ItemDepositedEvent`                                         | `RecordListingCommand`              | `TradeRecordListedEvent`, or `TradeRecordRelistedEvent`                                       |
-| 6     | `ItemSoldEvent`                                              | `RecordSaleCommand`                 | `TradeRecordSoldEvent`                                                                        |
-| 7     | `SaleOfferAcceptedEvent`                                     | `RecordDeliveryCommand`             | `TradeRecordDeliveredEvent`                                                                   |
-| 7     | `SaleOfferCancelledEvent`, `DepositEndedEvent`               | `RecordDepositEndingCommand`        | `TradeRecordListingCancelledEvent`, `TradeRecordDisputedEvent` or `TradeRecordReversedEvent`  |
-| 8     | `DepositReversibleEvent`                                     | `RecordReversalWindowCommand`       | `TradeRecordReversalWindowStartedEvent`                                                       |
-| 9     | `DepositCreditedEvent`                                       | `RecordCreditCommand`               | `TradeRecordCreditedEvent`                                                                    |
-| Any   | None: found by the [reconciler](trade-records-reconciler.md) | `RecordAboveReferenceCommand`       | `TradeRecordAboveReferenceReportedEvent`                                                      |
+| Order  | Event heard                                                  | Command                             | Fact saved                                                                                    |
+| ------ | ------------------------------------------------------------ | ----------------------------------- | --------------------------------------------------------------------------------------------- |
+| 1      | `PurchaseAttemptedEvent`                                     | `RecordPurchaseAttemptCommand`      | None: it only remembers that the bot tried                                                    |
+| 2      | `PurchaseConfirmedEvent`                                     | `RecordPurchaseCommand`             | `TradeRecordOpenedEvent`, `TradeRecordItemDescribedEvent`, `TradeRecordReceivingStartedEvent` |
+| 3      | `ItemReceivedEvent`                                          | `RecordReceiptCommand`              | `TradeRecordReceivedEvent`                                                                    |
+| 3      | `PurchaseEndedEvent`, only if cancelled                      | `RecordPurchaseCancellationCommand` | `TradeRecordCancelledEvent`, or `TradeRecordReversedEvent` after the receipt                  |
+| 3 or 4 | `ItemInspectedEvent`                                         | `RecordInspectionCommand`           | `TradeRecordItemInspectedEvent`                                                               |
+| 4      | None: the timer of [trade-lock-end](trade-lock-end.md)       | `EndTradeLockCommand`               | `TradeRecordUnlockedEvent`                                                                    |
+| 5      | `ItemDepositedEvent`                                         | `RecordListingCommand`              | `TradeRecordListedEvent`, or `TradeRecordRelistedEvent`                                       |
+| 6      | `ItemSoldEvent`                                              | `RecordSaleCommand`                 | `TradeRecordSoldEvent`                                                                        |
+| 7      | `SaleOfferAcceptedEvent`                                     | `RecordDeliveryCommand`             | `TradeRecordDeliveredEvent`                                                                   |
+| 7      | `SaleOfferCancelledEvent`, `DepositEndedEvent`               | `RecordDepositEndingCommand`        | `TradeRecordListingCancelledEvent`, `TradeRecordDisputedEvent` or `TradeRecordReversedEvent`  |
+| 8      | `DepositReversibleEvent`                                     | `RecordReversalWindowCommand`       | `TradeRecordReversalWindowStartedEvent`                                                       |
+| 9      | `DepositCreditedEvent`                                       | `RecordCreditCommand`               | `TradeRecordCreditedEvent`                                                                    |
+| Any    | None: found by the [reconciler](trade-records-reconciler.md) | `RecordAboveReferenceCommand`       | `TradeRecordAboveReferenceReportedEvent`                                                      |
 
 ## Good to know
 

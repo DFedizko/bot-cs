@@ -2,9 +2,9 @@
 
 Compares our records with CSGOEmpire's transaction history and adds the facts we missed.
 
-| Starts when    | Repeats                          | Stops when    |
-| -------------- | -------------------------------- | ------------- |
-| The bot starts | 10 min after the end of each run | The bot stops |
+| Starts when                                                            | Repeats                                    | Stops when    |
+| ---------------------------------------------------------------------- | ------------------------------------------ | ------------- |
+| The bot starts, or the connection with CSGOEmpire returns (30 s later) | 10 min after the end of each scheduled run | The bot stops |
 
 ```mermaid
 sequenceDiagram
@@ -13,6 +13,7 @@ sequenceDiagram
     participant R as Reconciler
     participant E as CSGOEmpire
     participant Q as Deferred queue
+    Note over J: startup, 10 min after a run, or 30 s after<br/>MarketConnectionChangedEvent (connected again)
     J->>R: run
     R->>R: schedule the trade locks that end soon
     R->>E: read the history since the last run
@@ -23,8 +24,14 @@ sequenceDiagram
     Note over Q: RecordSaleCommand, RecordDeliveryCommand,<br/>RecordReversalWindowCommand,<br/>RecordCreditCommand, RecordDepositEndingCommand
     R->>Q: wait until every fact is handled
     R->>R: save how far the history was read
-    R->>E: read the trade lock ends still unknown
-    R->>Q: RecordTradeLockEndCommand
+    R->>E: read the active trades, once
+    R->>Q: RecordTradeLockEndCommand, for locks without an end
+    opt the history was read
+        R->>E: look up each open sale whose status is behind
+        R->>Q: the missing steps of that sale
+        Note over Q: RecordSaleCommand, RecordDeliveryCommand,<br/>RecordReversalWindowCommand, RecordDepositEndingCommand
+        R->>Q: RecordListingCommand, for listings no record knows
+    end
     R->>R: schedule the trade locks again
     R->>R: check the late credits
     R->>J: run again in 10 min
@@ -32,6 +39,9 @@ sequenceDiagram
 
 ## Good to know
 
+- One run at a time: a run asked for during another starts right after it.
+- A sale that the buyer never accepted gets no sale and no profit.
+- It doesn't repair a missed reversal of a sale that was already accepted.
 - The first run ever reads the last 30 days.
 - A purchase still not received after 1 day is looked up on its own.
 - A credit still awaited holds the reading point back, so the next run reads it again.

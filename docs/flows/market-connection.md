@@ -13,6 +13,7 @@ sequenceDiagram
     participant W as Market connection
     participant A as Activity
     participant S as Account sync
+    participant R as Trade records reconciler
     E->>W: init, authenticated
     W-)A: MarketConnectionChangedEvent (connected)
     A->>A: ChangeConnectionCommand
@@ -26,6 +27,8 @@ sequenceDiagram
     E->>W: init, authenticated
     W-)A: MarketConnectionChangedEvent (connected)
     E->>S: init: ResynchronizeAccountCommand
+    W-)R: MarketConnectionChangedEvent (connected again)
+    Note over R: runs 30 s later
 ```
 
 ## Good to know

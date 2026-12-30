@@ -14,6 +14,7 @@ sequenceDiagram
     participant L as Lock scheduler
     participant Q as Deferred queue
     participant T as Trade record
+    participant I as Delivery
     R->>E: read the lock ends of records without one
     R->>Q: RecordTradeLockEndCommand
     Q->>T: TradeRecordLockEndReportedEvent
@@ -22,11 +23,16 @@ sequenceDiagram
     Note over L: one timer per lock, at its exact end
     L->>Q: EndTradeLockCommand
     Q->>T: TradeRecordUnlockedEvent
+    opt the item isn't inspected yet and its Steam offer is known
+        T-)I: TradeLockEndedEvent
+        Note over I: InspectItemCommand
+    end
 ```
 
 ## Good to know
 
 - A lock that ended while the bot was off is unlocked at once in the next run.
-- `TradeRecordLockEndReportedEvent` and `TradeRecordUnlockedEvent` are facts of the record. No other context hears them.
+- `TradeRecordLockEndReportedEvent` and `TradeRecordUnlockedEvent` are facts of the record. Other contexts hear only `TradeLockEndedEvent`.
+- Listing the item before its timer also unlocks it, and publishes `TradeLockEndedEvent` in the same way.
 
 **Code:** `src/contexts/trade-records/infrastructure/controllers/trade-lock-end.scheduler.ts`, `application/end-trade-lock/`, `application/reconcile-trades/trade-lock-ends.reconciler.ts`

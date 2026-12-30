@@ -26,6 +26,7 @@ One file per flow. Open only the one you need.
 | [auction-journal](auction-journal.md)             | Each auction's story, for the page and the log  |
 | [evaluation-summary](evaluation-summary.md)       | How many items passed and why they were refused |
 | [receiving-a-purchase](receiving-a-purchase.md)   | Accepting the seller's Steam offer              |
+| [item-inspection](item-inspection.md)             | Pattern number, exact float and paint index     |
 | [purchase-end](purchase-end.md)                   | CSGOEmpire closes the purchase                  |
 
 ## Selling
@@ -54,21 +55,21 @@ One file per flow. Open only the one you need.
 
 ## Everything that runs by itself
 
-| Runs                                                    | How often                               | Stops                     |
-| ------------------------------------------------------- | --------------------------------------- | ------------------------- |
-| [deposit-reconciler](deposit-reconciler.md)             | 60 s                                    | When no deposit is active |
-| [trade-records-reconciler](trade-records-reconciler.md) | 10 min after each run                   | With the bot              |
-| [late-credits-alert](late-credits-alert.md)             | With each run of the reconciler above   | With the bot              |
-| [trade-lock-end](trade-lock-end.md)                     | Once, at the end of each lock           | After it runs             |
-| [account-sync](account-sync.md)                         | 5 min                                   | With the bot              |
-| [participations-sweep](participations-sweep.md)         | 60 s                                    | With the bot              |
-| [evaluation-summary](evaluation-summary.md)             | 60 s for the log, 1 s for the page      | With the bot              |
-| [receiving-a-purchase](receiving-a-purchase.md)         | 45 s for each purchase                  | When that purchase ends   |
-| [sale-offer-follow-up](sale-offer-follow-up.md)         | 60 s, or 5 s right after a deadline     | When no offer is followed |
-| [trade-tracking-renewal](trade-tracking-renewal.md)     | 2 h before the token ends, at most 24 h | With the bot              |
-| [bid-retry](bid-retry.md)                               | 3 s or 61 s, 3 attempts in all          | When the bid is settled   |
-| [sales-resume](sales-resume.md)                         | 60 s, only while it fails               | When it works             |
-| [auction-journal](auction-journal.md)                   | Once per auction, 10 s after its end    | After it runs             |
+| Runs                                                    | How often                                            | Stops                     |
+| ------------------------------------------------------- | ---------------------------------------------------- | ------------------------- |
+| [deposit-reconciler](deposit-reconciler.md)             | 60 s                                                 | When no deposit is active |
+| [trade-records-reconciler](trade-records-reconciler.md) | 10 min after each run, and 30 s after a reconnection | With the bot              |
+| [late-credits-alert](late-credits-alert.md)             | With each run of the reconciler above                | With the bot              |
+| [trade-lock-end](trade-lock-end.md)                     | Once, at the end of each lock                        | After it runs             |
+| [account-sync](account-sync.md)                         | 5 min                                                | With the bot              |
+| [participations-sweep](participations-sweep.md)         | 60 s                                                 | With the bot              |
+| [evaluation-summary](evaluation-summary.md)             | 60 s for the log, 1 s for the page                   | With the bot              |
+| [receiving-a-purchase](receiving-a-purchase.md)         | 45 s for each purchase                               | When that purchase ends   |
+| [sale-offer-follow-up](sale-offer-follow-up.md)         | 60 s, or 5 s right after a deadline                  | When no offer is followed |
+| [trade-tracking-renewal](trade-tracking-renewal.md)     | 2 h before the token ends, at most 24 h              | With the bot              |
+| [bid-retry](bid-retry.md)                               | 3 s or 61 s, 3 attempts in all                       | When the bid is settled   |
+| [sales-resume](sales-resume.md)                         | 60 s, only while it fails                            | When it works             |
+| [auction-journal](auction-journal.md)                   | Once per auction, 10 s after its end                 | After it runs             |
 
 ## How to read a diagram
 

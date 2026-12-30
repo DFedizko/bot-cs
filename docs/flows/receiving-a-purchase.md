@@ -37,7 +37,7 @@ sequenceDiagram
             D->>D: MarkDeliveryReceivedCommand
             D->>E: mark as received
             D-)O: ItemReceivedEvent
-            Note over O: RecordReceiptCommand,<br/>RecordPurchaseStepCommand
+            Note over O: RecordReceiptCommand,<br/>RecordPurchaseStepCommand,<br/>InspectItemCommand
             D-)D: DeliveryReceivedEvent, then StopDeliveryTrackingCommand
             D-)D: DeliveryTrackingStoppedEvent
         end
@@ -62,4 +62,4 @@ sequenceDiagram
 
 **Code:** `src/contexts/delivery/infrastructure/controllers/withdrawal-tracking.dispatcher.ts`, `infrastructure/tracking/delivery-tracker.ts`, `application/`
 
-**Next:** [purchase-end](purchase-end.md), [trade-lock-end](trade-lock-end.md)
+**Next:** [purchase-end](purchase-end.md), [item-inspection](item-inspection.md), [trade-lock-end](trade-lock-end.md)
