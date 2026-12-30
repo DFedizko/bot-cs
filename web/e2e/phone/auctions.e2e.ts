@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import { expectFitsTheScreen } from "../__steps__/expect-fits-the-screen";
 import { followAuctionToWin } from "../__steps__/follow-auction-to-win";
 import { openLiveAuctions } from "../__steps__/open-live-auctions";
+import { pauseAndResume } from "../__steps__/pause-and-resume";
 import { skipSkinPictures } from "../__steps__/skip-skin-pictures";
 
 test.beforeEach(({ page }) => skipSkinPictures(page));
@@ -23,4 +24,14 @@ test("Should open the terminal in its own view and go back", async ({ page }) =>
 
     await expect(page.getByRole("log")).toBeHidden();
     await expect(page.getByRole("button", { name: "Open terminal" })).toBeVisible();
+});
+
+test("Should pause and resume bidding on a phone", async ({ page }) => {
+    await openLiveAuctions(page);
+    await pauseAndResume(page);
+
+    await page.getByRole("button", { name: "Pause bidding" }).tap();
+
+    await expect(page.getByRole("button", { name: "Resume bidding" })).toBeVisible();
+    await expectFitsTheScreen(page);
 });
