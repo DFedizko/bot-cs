@@ -29,7 +29,7 @@ const HTTP_PORT = 3000;
 const WITHOUT_DOCS = false;
 const REFUSED_BIDS_QUERY = `{service="bot-cs"} | event=~"bid.rejected|bid.failed"`;
 const NEXT_BID_FIELD = "nextBid";
-const INVOICE_VARIABLE = "${invoiceId}";
+const TRIMMED_INVOICE = `trimAll "# " "\${invoiceId}"`;
 const LINKS_PROPERTY = "links";
 const DEPOSIT_LINK = "/d/bot-cs-trace?var-depositId=${__value.raw}&";
 const LOCALHOST = "127.0.0.1";
@@ -78,9 +78,9 @@ describe("Grafana dashboards", () => {
         expect(table?.targets?.[0]?.expr).toContain(`${NEXT_BID_FIELD}="${NEXT_BID_FIELD}"`);
     });
 
-    it("Should lead from a CSGOEmpire transaction number to its deposit", () => {
+    it("Should lead from a CSGOEmpire transaction number, with or without its #, to its deposit", () => {
         const finder = (oneDeposit.panels as Panel[]).find(({ targets }) =>
-            targets?.some(({ expr }) => expr.includes(INVOICE_VARIABLE)),
+            targets?.some(({ expr }) => expr.includes(TRIMMED_INVOICE)),
         );
 
         const links = finder ? linksIn(finder) : [];

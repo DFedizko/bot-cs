@@ -16,7 +16,7 @@
             {
                 "name": "invoiceId",
                 "label": "CSGOEmpire transaction (#)",
-                "description": "The # number of a transaction on CSGOEmpire's site, with or without the #. Transactions from before the bot logged this number can't be found.",
+                "description": "The # number of a transaction on CSGOEmpire's site, with or without the #. Finds bids, and the purchases and sales the bot recorded from CSGOEmpire's history. Can't be found: a sale recorded as it happened, and any transaction from before the bot logged this number.",
                 "type": "textbox",
                 "query": "",
                 "current": {
@@ -171,7 +171,7 @@
                     }
                 ]
             },
-            "description": "The lines the bot logged with this transaction number. A bid and its refund share one number. Click the deposit to see its whole story below.",
+            "description": "The lines the bot logged with this transaction number. A bid and its refund share one number. Click the deposit to see its whole story below; the panels below change only then.",
             "transformations": [
                 {
                     "id": "extractFields",
