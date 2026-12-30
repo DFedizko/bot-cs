@@ -8,7 +8,7 @@ import type { TradeStatus } from "@/contexts/delivery/infrastructure/http/csgoem
 import type { GetActiveTradesDeposit } from "@/contexts/delivery/infrastructure/http/csgoempire/get-active-trades";
 import { STEAM_OFFER_STATE, type SteamTradeOffer } from "@/contexts/delivery/infrastructure/steam/steam-trade-offer";
 import { ACCOUNT_ID } from "@/contexts/delivery/domain/__builders__/delivery.builder";
-import { DEPOSIT_ID } from "@/contexts/delivery/domain/__builders__/sale.builder";
+import { BUYER_STEAM_ID, DEPOSIT_ID, STRANGER_STEAM_ID } from "@/contexts/delivery/domain/__builders__/sale.builder";
 import { DEPOSIT_EXPIRES_AT_SECONDS, tradeDeposit } from "../../external/http/csgoempire/__mocks__/trade-deposit.mock";
 import { sentOffers } from "../../application/__builders__/delivery-scenario.builder";
 import { givenSale } from "../../application/send-sale-offer/__builders__/selling-scenario.builder";
@@ -16,15 +16,17 @@ import { depositIn, ourSaleOffer } from "../../application/check-sale-offer/__bu
 import { OTHER_DEPOSIT_ID, SALE_OFFER_ID } from "../../application/__mocks__/sale-offer.mock";
 import { moveClockTo } from "../../__builders__/tracking.builder";
 
+const SENDING: TradeStatus = 3;
 const SENT: TradeStatus = 5;
 const CANCELED: TradeStatus = 8;
+const TEN_MINUTES_MS = 600_000;
 const NEWER_ID = "7555000900";
 const LISTED_AT = Date.parse(`${tradeDeposit().created_at}Z`);
 
 const restartWith = async (deposits: GetActiveTradesDeposit[], offers: SteamTradeOffer[]): Promise<void> => {
     givenSale(container, { deposits, offers });
     await container.getAsync(COMMAND_BUS);
-    moveClockTo(container, DEPOSIT_EXPIRES_AT_SECONDS * 1000);
+    moveClockTo(container, DEPOSIT_EXPIRES_AT_SECONDS * 1000 - TEN_MINUTES_MS);
 };
 const resume = async (): Promise<void> => (await container.getAsync(SALE_OFFERS_STARTUP_CONTROLLER)).resume(ACCOUNT_ID);
 const ourOfferState = async (id = SALE_OFFER_ID): Promise<number | undefined> =>
@@ -65,6 +67,26 @@ describe("SaleOffersStartupController with an item listed again", () => {
 
             expect(await ourOfferState(NEWER_ID)).toBe(STEAM_OFFER_STATE.ACTIVE);
             expect(container.get(SALE_OFFER_WATCH).find(OTHER_DEPOSIT_ID)?.tradeOfferId).toBe(NEWER_ID);
+            expect(alertsOf(container, SALE_ALERT)).toEqual([]);
+        });
+
+        it.each([
+            ["the old sale first, to the same buyer", BUYER_STEAM_ID, false],
+            ["the old sale first, to another buyer", STRANGER_STEAM_ID, false],
+            ["the new sale first, to the same buyer", BUYER_STEAM_ID, true],
+            ["the new sale first, to another buyer", STRANGER_STEAM_ID, true],
+        ])("Should replace the old offer still open, listing %s", async (_case, partner, newerFirst) => {
+            const deposits = [depositIn(CANCELED), { ...listedAgain(), status: SENDING }];
+            const oldOffer = ourSaleOffer({ partner, createdAt: LISTED_AT + 1 });
+            await restartWith(newerFirst ? deposits.toReversed() : deposits, [oldOffer]);
+
+            await resume();
+
+            const [old, sent, ...more] = await sentOffers(container);
+            expect(old.state).toBe(STEAM_OFFER_STATE.CANCELED);
+            expect(sent).toMatchObject({ partner: BUYER_STEAM_ID, state: STEAM_OFFER_STATE.ACTIVE });
+            expect(more).toEqual([]);
+            expect(container.get(SALE_OFFER_WATCH).find(OTHER_DEPOSIT_ID)?.tradeOfferId).toBe(sent.id);
             expect(alertsOf(container, SALE_ALERT)).toEqual([]);
         });
 

@@ -19,6 +19,9 @@ export type SaleStartupPorts = {
     scheduler: Scheduler;
 };
 
+const UNKNOWN_LISTING = 0;
+const SINGLE_TRADE = 1;
+
 export class SaleOffersStartupController {
     static readonly RETRY_MS = 60_000;
     private readonly retries = new Map<number, ScheduledTask>();
@@ -44,14 +47,17 @@ export class SaleOffersStartupController {
     }
 
     private async rebuild(accountId: number): Promise<void> {
-        const trades = await this.ports.trades.listSaleTrades();
+        const trades = (await this.ports.trades.listSaleTrades()).toSorted(this.byListing);
         const offers = await this.listSentOffers(accountId);
         await trades.reduce(
-            (previous, trade) =>
-                previous.then(() => this.resumeSale(accountId, trade, this.offersOf(trade, trades, offers))),
+            (previous, trade) => previous.then(() => this.resumeSale(accountId, trade, trades, offers)),
             Promise.resolve(),
         );
         this.alertOrphans(offers, trades);
+    }
+
+    private byListing(first: SaleTradeDTO, second: SaleTradeDTO): number {
+        return (first.listedAt ?? UNKNOWN_LISTING) - (second.listedAt ?? UNKNOWN_LISTING);
     }
 
     private async listSentOffers(accountId: number): Promise<SentOffer[]> {
@@ -60,22 +66,16 @@ export class SaleOffersStartupController {
         return offers.map((offer) => SentOffer.create(offer));
     }
 
-    private offersOf(trade: SaleTradeDTO, trades: SaleTradeDTO[], offers: SentOffer[]): SentOffer[] {
-        const nowMs = this.ports.clock.now();
-        const relistings = trades.filter((other) => this.isListedAgain(trade, other));
-        return offers
-            .filter((offer) => offer.givesAsset(trade.assetId) && !offer.isFromEarlierSale(trade.listedAt, nowMs))
-            .filter((offer) => relistings.every(({ listedAt }) => offer.wasCreatedBefore(listedAt, nowMs)));
-    }
-
-    private isListedAgain(trade: SaleTradeDTO, other: SaleTradeDTO): boolean {
-        if (!trade.listedAt || !other.listedAt) return false;
-        return other.assetId === trade.assetId && other.listedAt > trade.listedAt;
-    }
-
-    private async resumeSale(accountId: number, trade: SaleTradeDTO, offers: SentOffer[]): Promise<void> {
+    private async resumeSale(
+        accountId: number,
+        trade: SaleTradeDTO,
+        trades: SaleTradeDTO[],
+        offers: SentOffer[],
+    ): Promise<void> {
         if (trade.phase === SaleTradePhase.AWAITING_OFFER) await this.resumeSending(accountId, trade);
-        const offer = this.offerToFollow(offers);
+        const listedTwice = trades.filter(({ assetId }) => assetId === trade.assetId).length > SINGLE_TRADE;
+        const sent = listedTwice ? await this.listSentOffers(accountId) : offers;
+        const offer = this.offerToFollow(this.offersOf(trade, trades, sent));
         if (!offer) return;
         const identity = { accountId, depositId: trade.depositId, tradeOfferId: offer.getId() };
         await this.commandBus.dispatch(new FollowSaleOfferCommand(identity, trade));
@@ -96,6 +96,19 @@ export class SaleOffersStartupController {
                 deadline: trade.expiresAt,
             }),
         );
+    }
+
+    private offersOf(trade: SaleTradeDTO, trades: SaleTradeDTO[], offers: SentOffer[]): SentOffer[] {
+        const nowMs = this.ports.clock.now();
+        const relistings = trades.filter((other) => this.isListedAgain(trade, other));
+        return offers
+            .filter((offer) => offer.givesAsset(trade.assetId) && !offer.isFromEarlierSale(trade.listedAt, nowMs))
+            .filter((offer) => relistings.every(({ listedAt }) => offer.wasCreatedBefore(listedAt, nowMs)));
+    }
+
+    private isListedAgain(trade: SaleTradeDTO, other: SaleTradeDTO): boolean {
+        if (!trade.listedAt || !other.listedAt) return false;
+        return other.assetId === trade.assetId && other.listedAt > trade.listedAt;
     }
 
     private offerToFollow(offers: SentOffer[]): SentOffer | undefined {
