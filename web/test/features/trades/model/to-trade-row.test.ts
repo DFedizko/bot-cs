@@ -69,8 +69,10 @@ describe("toTradeRow", () => {
 
     it.each([
         [0.07, "0.07"],
-        [0.3712345678, "0.3712345678"],
-    ])("Should show the float %p with the precision CSGOEmpire gave", (wearFloat, shown) => {
+        [0.189, "0.189"],
+        [0.015625953674316406, "0.015626"],
+        [0.0000014, "0.000001"],
+    ])("Should show the float %p with at most 6 decimals, adding no zeros", (wearFloat, shown) => {
         expect(rowOf(tradeRecordBuilder({ wearFloat })).wearFloat).toBe(shown);
     });
 

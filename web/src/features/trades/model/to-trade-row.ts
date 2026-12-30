@@ -5,6 +5,7 @@ import { formatCycleTime } from "./format-cycle-time";
 import { formatSignedMoney } from "@/shared/model/currency/format-signed-money";
 import { formatSignedPercent } from "@/shared/model/percent/format-signed-percent";
 import { formatTradeDate } from "./format-trade-date";
+import { formatWearFloat } from "./format-wear-float";
 import type { TonedText } from "./toned-value";
 import { toValueTone } from "@/shared/model/tone/to-value-tone";
 import { toTradeLock } from "./to-trade-lock";
@@ -41,7 +42,7 @@ export function toTradeRow(record: TradeRecord, now: number): TradeRow {
         tradeLock: toTradeLock(record, now),
         origin: TRADE_ORIGIN_LABELS[record.origin],
         phase: record.phase,
-        wearFloat: known(record.wearFloat, String),
+        wearFloat: known(record.wearFloat, formatWearFloat),
         cost: known(record.costCents, toMoney(currency)),
         aboveReference: known(record.aboveReferenceBps, toAboveReference),
         sale: known(record.saleCents, toMoney(currency)),
