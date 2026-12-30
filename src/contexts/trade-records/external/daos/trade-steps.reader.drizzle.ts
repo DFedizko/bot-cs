@@ -19,7 +19,7 @@ import { tradeRecords as records } from "../persistence/trade-records.schema";
 type StepPayload = Partial<
     Record<"purchaseCents" | "listedCents" | "saleCents" | "creditedCents" | "tradeLockEndsAt" | "endsAt", number>
 >;
-type StepRow = Pick<TradeStep, "key" | "at" | "accountId" | "marketHashName" | "profitCents"> & {
+type StepRow = Omit<TradeStep, "step" | "purchaseId" | "depositId" | "priceCents" | "until"> & {
     eventType: string;
     payload: string;
 };
@@ -55,6 +55,10 @@ export class TradeStepsReaderDrizzle implements TradeStepsReader {
                 accountId: records.accountId,
                 marketHashName: records.marketHashName,
                 profitCents: records.profitCents,
+                wearFloat: records.wearFloat,
+                fadePercentage: records.fadePercentage,
+                bluePercentage: records.bluePercentage,
+                stickers: records.stickers,
             })
             .from(events)
             .innerJoin(records, eq(records.tradeRecordId, events.streamId))

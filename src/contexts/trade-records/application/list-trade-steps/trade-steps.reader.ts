@@ -1,3 +1,5 @@
+import type { AppliedSticker } from "@/contexts/shared-kernel/domain/item-details";
+
 export type TradeStepName =
     | "bought"
     | "received"
@@ -22,6 +24,10 @@ export type TradeStep = {
     priceCents: number | null;
     profitCents: number | null;
     until: number | null;
+    wearFloat: number | null;
+    fadePercentage: number | null;
+    bluePercentage: number | null;
+    stickers: AppliedSticker[] | null;
 };
 
 export interface TradeStepsReader {
