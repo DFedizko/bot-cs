@@ -2,6 +2,7 @@ import { cn } from "@/shared/lib/cn";
 import { ItemTag } from "@/shared/ui/components/item-tag";
 import { RarityTile, RarityTileImage } from "@/shared/ui/components/rarity-tile";
 import type { SkinInProgress } from "../../../model/activity/skin-in-progress";
+import { findPlayedAction } from "../../../model/live/find-played-action";
 import type { Moment } from "../../../model/live/moment";
 import { toPattern } from "../../../model/card/to-pattern";
 import type { SkinName } from "../../../model/card/to-skin-name";
@@ -13,7 +14,7 @@ type SkinTileProps = {
     details: SkinInProgress["details"];
     name: SkinName;
     moment?: Moment | null;
-    isPlaying?: boolean;
+    playingId?: string | null;
     isFaded?: boolean;
     isLarge?: boolean;
     className?: string;
@@ -24,8 +25,8 @@ const SMALL_IMAGE = 192;
 const LARGE_IMAGE = 512;
 
 export function SkinTile(props: SkinTileProps) {
-    const { details, name, moment, isPlaying = false, isFaded = false, isLarge = false, className } = props;
-    const playing = isPlaying ? moment : null;
+    const { details, name, moment = null, playingId = null, isFaded = false, isLarge = false, className } = props;
+    const playedAction = findPlayedAction(moment, playingId);
     const pattern = toPattern(details);
     const hasTags = name.isStatTrak || name.isSouvenir;
     const imageUrl = details?.imageUrl ?? null;
@@ -41,18 +42,18 @@ export function SkinTile(props: SkinTileProps) {
                     "absolute inset-2 m-auto max-h-full max-w-full object-contain",
                     isLarge ? "size-11/12" : "h-16 w-24",
                     !isLarge && hasTags && "top-6 h-12",
-                    (isFaded || playing) && "opacity-40",
+                    (isFaded || playedAction) && "opacity-40",
                 )}
             />
-            {imageUrl === null && !playing && <span className="text-note text-muted">{NO_PICTURE}</span>}
-            {playing && <ActionMotion key={playing.entryId} action={playing.action} className="relative w-20" />}
-            {!playing && (
+            {imageUrl === null && !playedAction && <span className="text-note text-muted">{NO_PICTURE}</span>}
+            {playedAction && <ActionMotion key={playingId} action={playedAction} className="relative w-20" />}
+            {!playedAction && (
                 <span className="absolute top-1 left-1 flex flex-wrap gap-1">
                     {name.isStatTrak && <ItemTag kind="stattrak">StatTrak™</ItemTag>}
                     {name.isSouvenir && <ItemTag kind="souvenir">Souvenir</ItemTag>}
                 </span>
             )}
-            {pattern && !playing && (
+            {pattern && !playedAction && (
                 <span className={cn("absolute", isLarge ? "bottom-2 left-2" : "bottom-1 left-1")}>
                     <PatternTag pattern={pattern} />
                 </span>

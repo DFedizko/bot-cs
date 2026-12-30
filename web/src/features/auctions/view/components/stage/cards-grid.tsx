@@ -1,5 +1,6 @@
 import { cn } from "@/shared/lib/cn";
 import type { Ticker } from "@/shared/lib/time/ticker";
+import { findPlayedAction } from "../../../model/live/find-played-action";
 import type { ShownSkin } from "../../../model/live/list-shown-skins";
 import { SkinCard } from "../card/skin-card";
 
@@ -20,7 +21,7 @@ export function CardsGrid({ label, cards, playingId, clock, isStale = false, cla
                     <SkinCard
                         skin={skin}
                         moment={moment}
-                        isPlaying={moment !== null && moment.entryId === playingId}
+                        playingId={findPlayedAction(moment, playingId) && playingId}
                         isStale={isStale}
                         clock={clock}
                     />

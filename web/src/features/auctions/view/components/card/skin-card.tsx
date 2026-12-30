@@ -22,7 +22,7 @@ import { WearBar } from "./wear-bar";
 export type SkinCardProps = {
     skin: SkinInProgress;
     moment: Moment | null;
-    isPlaying: boolean;
+    playingId: string | null;
     isStale: boolean;
     clock: Ticker;
 };
@@ -30,7 +30,7 @@ export type SkinCardProps = {
 const NO_PRICE = "–";
 const GONE = ["lost", "left", "not_joined"];
 
-export const SkinCard = memo(function SkinCardContent({ skin, moment, isPlaying, isStale, clock }: SkinCardProps) {
+export const SkinCard = memo(function SkinCardContent({ skin, moment, playingId, isStale, clock }: SkinCardProps) {
     const name = toSkinName(skin.itemName);
     const state = toCardState(skin, { moment, isStale });
     const time = toCardTime(skin);
@@ -50,7 +50,7 @@ export const SkinCard = memo(function SkinCardContent({ skin, moment, isPlaying,
                     details={skin.details}
                     name={name}
                     moment={isStale ? null : moment}
-                    isPlaying={isPlaying}
+                    playingId={playingId}
                     isFaded={GONE.includes(skin.step)}
                     className="h-21 w-28 shrink-0"
                 />

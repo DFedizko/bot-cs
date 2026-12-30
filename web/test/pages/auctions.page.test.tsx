@@ -216,6 +216,40 @@ describe("AuctionsPage", () => {
         expect(readTile(VULCAN)).toMatchObject({ hasDrawing: false, isFaded: false, hasTag: true });
     });
 
+    it("Should let a small card finish the outbid before it plays our quick answer", async () => {
+        const { present, tell, advance } = await renderAuctions();
+        const readDrawing = () => screen.getByRole("article", { name: VULCAN }).querySelector("[data-motion]");
+        present();
+        tell(...matchMany(1), matched);
+        advance(MOMENT_MS);
+
+        tell(highestBidEntry("outbid", { at: NOW + MOMENT_MS }));
+        const outbidDrawing = readDrawing();
+        tell(bidPlacedEntry({ at: NOW + MOMENT_MS, priceCents: 18_270, isCounterBid: true }));
+        const whileAnswered = readDrawing();
+        advance(MOTION_DURATIONS.outbid);
+        const counterDrawing = readDrawing();
+        advance(MOTION_DURATIONS.counter_bid);
+
+        expect(outbidDrawing).not.toBeNull();
+        expect(whileAnswered).toBe(outbidDrawing);
+        expect(counterDrawing).not.toBeNull();
+        expect(counterDrawing).not.toBe(outbidDrawing);
+        expect(readDrawing()).toBeNull();
+    });
+
+    it("Should keep the picture of a lost skin faded once its motion ends", async () => {
+        const { present, tell, advance } = await renderAuctions();
+        present();
+        tell(...matchMany(4));
+        advance(MOMENT_MS);
+
+        tell({ ...lose(4), at: NOW + MOMENT_MS });
+        advance(MOTION_DURATIONS.lost);
+
+        expect(readTile("AWP | Sample 4")).toMatchObject({ hasDrawing: false, isFaded: true });
+    });
+
     it("Should say in words every detail the bot doesn't know", async () => {
         const { present, tell } = await renderAuctions();
         present();
