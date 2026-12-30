@@ -9,6 +9,7 @@ import type { ListCatalogItemWearsQuery } from "../../application/list-catalog-i
 import type { ListCatalogItemWearsResponse } from "../../application/list-catalog-item-wears/list-catalog-item-wears.response";
 import type { CatalogItemWearsDao } from "../../application/list-catalog-item-wears/catalog-item-wears.dao";
 import type { CatalogLookup } from "../../application/look-up-catalog-items/catalog-lookup";
+import type { RarePatternLookup } from "../../application/look-up-rare-patterns/rare-pattern-lookup";
 import type { CatalogSource } from "../../infrastructure/sources/catalog.source";
 import type { CatalogItemsDaoMemoryCache } from "../../infrastructure/daos/catalog-items.dao.memory-cache";
 import type { ByMykelCatalogHttp } from "../../infrastructure/http/bymykel/bymykel-catalog.http";
@@ -32,6 +33,7 @@ export const CATALOG_SOURCE = identifier<CatalogSource>("CatalogSource");
 export const CATALOG_CACHE = identifier<CatalogItemsDaoMemoryCache>("CatalogCache");
 export const CATALOG_ITEMS_DAO = identifier<CatalogItemsDao>("CatalogItemsDao");
 export const CATALOG_LOOKUP = identifier<CatalogLookup>("CatalogLookup");
+export const RARE_PATTERN_LOOKUP = identifier<RarePatternLookup>("RarePatternLookup");
 
 export const SEARCH_CATALOG_ITEMS_HANDLER =
     identifier<QueryHandler<SearchCatalogItemsQuery, SearchCatalogItemsResponse>>("SearchCatalogItemsHandler");
