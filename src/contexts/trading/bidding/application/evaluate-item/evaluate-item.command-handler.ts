@@ -1,4 +1,5 @@
 import type { Logger } from "@/packages/application/logger";
+import type { BiddingPauseRepository } from "../bidding-pause.repository";
 import type { WantedItemRepository } from "../wanted-item.repository";
 import type { CommandHandler } from "@/packages/building-blocks/command-handler";
 import { EvaluateItemCommand } from "./evaluate-item.command";
@@ -16,6 +17,7 @@ import type { BidDecision, WantedItem } from "../../domain/wanted-item/wanted-it
 
 export class EvaluateItemCommandHandler implements CommandHandler<EvaluateItemCommand> {
     constructor(
+        private readonly pauses: BiddingPauseRepository.FindByAccountId,
         private readonly wantedItemRepository: WantedItemRepository.FindByName,
         private readonly logger: Logger,
         private readonly eventBus: EventBus,
@@ -30,10 +32,9 @@ export class EvaluateItemCommandHandler implements CommandHandler<EvaluateItemCo
 
     async handle(command: EvaluateItemCommand): Promise<void> {
         const { accountId, itemName, aboveRecommendedPercentage, price, referencePrice } = command;
-        const wantedItem = await this.wantedItemRepository.findByName(
-            new AccountId(accountId),
-            new MarketHashName(itemName),
-        );
+        const id = new AccountId(accountId);
+        if (this.pauses.findByAccountId(id).isActive()) return this.tally.record("paused");
+        const wantedItem = await this.wantedItemRepository.findByName(id, new MarketHashName(itemName));
         if (!wantedItem) return this.passBy(command);
         const decision = wantedItem.evaluate({ value: price, referencePrice, aboveRecommendedPercentage });
         this.tell(command, wantedItem, decision);

@@ -23,6 +23,7 @@ import type { CsgWsClient } from "@/contexts/trading/shared/infrastructure/csgoe
 import type { EventBus } from "@/packages/application/event-bus";
 import type { Logger } from "@/packages/application/logger";
 import type { HttpClient } from "@/packages/infrastructure/http/http-client";
+import type { BiddingPauseRepository } from "../../application/bidding-pause.repository";
 import type { WantedItemRepository } from "../../application/wanted-item.repository";
 import type { CsgoempireTradeHttp } from "../../infrastructure/http/csgoempire/csgoempire-trade.http";
 import { AddWantedItemCommandHandler } from "../../application/add-wanted-item/add-wanted-item.command-handler";
@@ -36,6 +37,7 @@ import { BidRetriesTimerAdapter } from "../../infrastructure/scheduling/bid-retr
 import { bindAuctionTracking } from "./bidding-tracking.bindings";
 import { ActiveTradesGatewayCsgAdapter } from "../../infrastructure/gateways/active-trades.gateway.csg-adapter";
 import { AccountRepositoryInMemory } from "../../infrastructure/repositories/account.repository.in-memory";
+import { bindBiddingPause } from "./bidding-pause.bindings";
 import { bindParticipations } from "./bidding-participations.bindings";
 import { WantedItemRepositoryCached } from "../../infrastructure/repositories/wanted-item.repository.cached";
 import { AccountStoreInMemory } from "../../infrastructure/stores/account.store.in-memory";
@@ -66,6 +68,7 @@ import {
     EVALUATION_NEWS,
     EVALUATION_TALLY,
     AUCTION_JOURNAL,
+    BIDDING_PAUSE_REPOSITORY,
     BID_RETRIES,
     BIDDING_CLOCK,
     BIDDING_TIMER,
@@ -110,6 +113,7 @@ export class BiddingModule extends ContainerModule {
         bindAccountBalance(options);
         bindBiddingObservability(options);
         bindParticipations(options);
+        bindBiddingPause(options);
         bindAuctionTracking(options);
         BiddingModule.bindControllers(options);
     }
@@ -192,14 +196,23 @@ export class BiddingModule extends ContainerModule {
         bind(EVALUATE_ITEM_HANDLER)
             .toResolvedValue(
                 (
+                    pauses: BiddingPauseRepository,
                     repo: WantedItemRepository.FindByName,
                     logger: Logger,
                     bus: EventBus,
                     tally: EvaluationTally,
                     journal: AuctionJournal,
                     news: EvaluationNews,
-                ) => new EvaluateItemCommandHandler(repo, logger, bus, tally, journal, news),
-                [WANTED_ITEM_REPOSITORY, LOGGER, EVENT_BUS, EVALUATION_TALLY, AUCTION_JOURNAL, EVALUATION_NEWS],
+                ) => new EvaluateItemCommandHandler(pauses, repo, logger, bus, tally, journal, news),
+                [
+                    BIDDING_PAUSE_REPOSITORY,
+                    WANTED_ITEM_REPOSITORY,
+                    LOGGER,
+                    EVENT_BUS,
+                    EVALUATION_TALLY,
+                    AUCTION_JOURNAL,
+                    EVALUATION_NEWS,
+                ],
             )
             .inSingletonScope();
     }

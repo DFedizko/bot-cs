@@ -16,7 +16,7 @@ export class ActivityLogInMemory implements ActivityLog, ActivityFeed {
     private position = 0;
 
     constructor(
-        clock: Clock,
+        private readonly clock: Clock,
         private readonly processId: string,
         private readonly activities: AccountActivitiesInMemory,
     ) {
@@ -36,7 +36,7 @@ export class ActivityLogInMemory implements ActivityLog, ActivityFeed {
         return {
             id: this.idOf(this.position),
             startedAt: this.startedAt,
-            activity: activity.toPrimitives(),
+            activity: activity.toPrimitives(this.clock.now()),
             latest: ofAccount.slice(-ActivityLogInMemory.LATEST_ENTRIES),
         };
     }

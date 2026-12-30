@@ -71,6 +71,12 @@ const stateSchema = z.object({
         .object({ isConnected: z.boolean(), since: instant("Since when"), attempt: z.number().int().nullable() })
         .nullable()
         .meta({ description: "The bot's connection to the marketplace, null until it is first known" }),
+    bidding: z
+        .object({
+            paused: z.boolean(),
+            since: instant("When the pause began, null when it isn't paused or isn't known").nullable(),
+        })
+        .meta({ description: "Whether the account's bidding is paused; what already started goes on" }),
     skins: z.array(skinSchema).meta({ description: "The skins in progress, oldest first" }),
     finished: z.array(finishedSchema).meta({ description: "The latest finished skins, newest first" }),
     today: z.object({
@@ -83,7 +89,7 @@ const stateSchema = z.object({
     quiet: z.object({
         lastMatchAt: instant("When an item last matched the wanted list").nullable(),
         checkedItems: count("How many items were checked since checkedSince"),
-        checkedSince: instant("One hour ago, or when the bot started if later"),
+        checkedSince: instant("One hour ago, or when the bot started if later; while paused, when the pause began"),
     }),
     entries: z
         .array(z.intersection(entrySchema, z.object({ id: messageId })))

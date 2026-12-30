@@ -45,6 +45,7 @@ export class EvaluationTallyLoggingAdapter implements EvaluationTally {
             rejected: this.countOf("rejected"),
             skipped: this.countOf("skipped"),
             unwanted: this.countOf("unwanted"),
+            paused: this.countOf("paused"),
             topFailures: this.rankFailures(),
         });
         this.verdicts = new Map();

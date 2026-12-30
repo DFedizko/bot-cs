@@ -78,6 +78,13 @@
             "when": 1798560566352,
             "tag": "0010_add_item_details",
             "breakpoints": true
+        },
+        {
+            "idx": 11,
+            "version": "6",
+            "when": 1798568342041,
+            "tag": "0011_create_bidding_pauses",
+            "breakpoints": true
         }
     ]
 }

@@ -3,6 +3,7 @@ import type { CommandBus } from "@/packages/application/command-bus";
 import type { Logger } from "@/packages/application/logger";
 import { ASYNC_EVENT_LISTENER, COMMAND_BUS, LOGGER } from "@/packages/external/di/packages.identifiers";
 import { OnMarketConnectionChangedChange } from "../../application/change-connection/on-market-connection-changed-change";
+import { OnBiddingPauseChangedChange } from "../../application/change-pause/on-bidding-pause-changed-change";
 import { OnAuctionEndedEnd } from "../../application/end-auction/on-auction-ended-end";
 import { OnAuctionChangedFollow } from "../../application/follow-auction/on-auction-changed-follow";
 import { OnItemsSeenNote } from "../../application/note-checked-items/on-items-seen-note";
@@ -24,6 +25,7 @@ import { OnSaleOfferSentRecord } from "../../application/record-sale-step/on-sal
 
 const ACTIVITY_LISTENERS = [
     OnMarketConnectionChangedChange,
+    OnBiddingPauseChangedChange,
     OnAuctionEndedEnd,
     OnAuctionChangedFollow,
     OnItemsSeenNote,

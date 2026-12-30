@@ -84,6 +84,20 @@ describe("CSGOEmpire failures", () => {
         expect(refusal).toEqual(csgRefusal(HttpStatus.BAD_REQUEST, bidAlreadyPlaced(1_020)));
     });
 
+    it.each([1, 2] as const)("Should end the message of a late bid with (%i) when a test asks", async (ending) => {
+        const { market, http } = openMarket();
+        market.auctions.lateBidEnding = ending;
+        market.auctions.list(lot());
+        market.auctions.rivalBids(LOT_ID, 1_010);
+
+        const refusal = (await refusalOf(http.post(BID_PATH, { body: { bid_value: 1_010 } }))) as HttpError;
+
+        expect(refusal.responseBody).toMatchObject({
+            message: `This item has already been bid on for a higher amount (${ending}).`,
+            data: { error_key: "bid_already_placed", next_bid: 1_020 },
+        });
+    });
+
     it.each([999, 1_001])("Should refuse a first bid of %i that is not the asking price", async (bid_value) => {
         const { market, http } = openMarket();
         market.auctions.list(lot());
@@ -104,7 +118,9 @@ describe("CSGOEmpire failures", () => {
     });
 
     it("Should refuse to sell an item somebody else bought", async () => {
-        const { http } = openMarket();
+        const { market, http } = openMarket();
+        market.auctions.list(lot({ endsAt: null }));
+        market.auctions.rivalBuys(LOT_ID);
 
         expect(await refusalOf(http.post(`/trading/deposit/${LOT_ID}/withdraw`))).toEqual(itemTaken());
     });

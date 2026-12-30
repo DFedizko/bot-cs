@@ -6,7 +6,7 @@ import type { Announcer } from "../../application/announcer";
 import type { EvaluateItemCommand } from "../../application/evaluate-item/evaluate-item.command";
 import type { EvaluationNews, ItemJudgement } from "../../application/evaluate-item/evaluation-news";
 
-type Seen = { count: number; latestName: string };
+type Seen = { count: number; latestName: string; at: number };
 
 export class EvaluationNewsAnnouncingAdapter implements EvaluationNews {
     private static readonly BETWEEN_SUMMARIES_MS = 1_000;
@@ -22,7 +22,7 @@ export class EvaluationNewsAnnouncingAdapter implements EvaluationNews {
         if (this.seen.size === 0)
             this.timer.defer(() => this.summarize(), EvaluationNewsAnnouncingAdapter.BETWEEN_SUMMARIES_MS);
         const count = (this.seen.get(accountId)?.count ?? 0) + 1;
-        this.seen.set(accountId, { count, latestName: itemName });
+        this.seen.set(accountId, { count, latestName: itemName, at: this.clock.now() });
     }
 
     judged(item: EvaluateItemCommand, { verdict, maxPrice, maxFor }: ItemJudgement): void {
@@ -46,8 +46,7 @@ export class EvaluationNewsAnnouncingAdapter implements EvaluationNews {
     }
 
     private summarize(): void {
-        const at = this.clock.now();
-        this.seen.forEach((seen, accountId) => this.announcer.announce(new ItemsSeenEvent({ accountId, ...seen, at })));
+        this.seen.forEach((seen, accountId) => this.announcer.announce(new ItemsSeenEvent({ accountId, ...seen })));
         this.seen = new Map();
     }
 }

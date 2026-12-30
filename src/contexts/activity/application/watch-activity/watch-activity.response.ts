@@ -1,4 +1,4 @@
-import type { Connection } from "../account-activity/account-activity";
+import type { BiddingState, Connection } from "../account-activity/account-activity";
 import type { FinishedSkin } from "../account-activity/finished-skins";
 import type { SkinInProgress } from "../account-activity/skin-card";
 import type { ActivityEntry, LoggedEntry } from "./activity-entry";
@@ -13,6 +13,7 @@ export type PresentState = {
     now: number;
     startedAt: number;
     connection: Connection | null;
+    bidding: BiddingState;
     skins: readonly ShownSkin[];
     finished: readonly ShownFinishedSkin[];
     today: TodayTotals;

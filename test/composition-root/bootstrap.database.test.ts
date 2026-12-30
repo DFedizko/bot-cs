@@ -5,6 +5,7 @@ import { HTTP_SERVER } from "@/packages/external/di/packages.identifiers";
 import { DATABASE_MIGRATOR, DATABASE_STARTUP } from "@/packages/external/database/database.identifiers";
 import { CSG_WS_CLIENT } from "@/contexts/trading/shared/external/di/trading-shared.identifiers";
 import {
+    BIDDING_PAUSE_CACHE,
     WANTED_ITEM_CACHE,
     WANTED_ITEM_REPO_DAO_IMPL,
 } from "@/contexts/trading/bidding/external/di/bidding.identifiers";
@@ -20,6 +21,7 @@ const MIGRATION_FAILURE = "broken migration";
 const NEW_ITEM_EVENT = "new_item";
 const DATABASE_READY = "database ready";
 const WANTED_ITEMS_LOADED = "wanted items loaded";
+const PAUSES_LOADED = "pauses loaded";
 const LISTENING_TO_NEW_ITEMS = "listening to new items";
 
 const storedAsiimov = () => buildWantedItem({ accountId: ACCOUNT_ID, name: ITEM_NAME, maxFor: maxForPercentage("-3") });
@@ -34,6 +36,10 @@ const recordStartupSteps = async (steps: string[]) => {
     jest.spyOn(container.get(WANTED_ITEM_CACHE), "load").mockImplementation(async () => {
         await load();
         steps.push(WANTED_ITEMS_LOADED);
+    });
+    jest.spyOn(container.get(BIDDING_PAUSE_CACHE), "load").mockImplementation(async () => {
+        await Promise.resolve();
+        steps.push(PAUSES_LOADED);
     });
     jest.spyOn(await container.getAsync(CSG_WS_CLIENT), "on").mockImplementation((event) => {
         if (event === NEW_ITEM_EVENT) steps.push(LISTENING_TO_NEW_ITEMS);
@@ -51,13 +57,13 @@ describe("Bootstrap database", () => {
         await container.get(HTTP_SERVER).close();
     });
 
-    it("Should prepare the database, then load the wanted items, before listening to new items", async () => {
+    it("Should prepare the database, then load the wanted items and the pauses, before listening to new items", async () => {
         const steps: string[] = [];
         await recordStartupSteps(steps);
 
         await new Bootstrap(container).run();
 
-        expect(steps).toEqual([DATABASE_READY, WANTED_ITEMS_LOADED, LISTENING_TO_NEW_ITEMS]);
+        expect(steps).toEqual([DATABASE_READY, WANTED_ITEMS_LOADED, PAUSES_LOADED, LISTENING_TO_NEW_ITEMS]);
     });
 
     it("Should serve the wanted items stored before it started", async () => {
