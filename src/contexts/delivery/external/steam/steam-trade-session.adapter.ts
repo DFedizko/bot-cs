@@ -43,6 +43,7 @@ const LOGIN_PAUSED = "paused after a refused login";
 const PARTNER_MISMATCH = "The trade url's partner is not the verified partner";
 const ITEM_NOT_ADDED = "The sold item could not be added to the offer";
 const NO_OFFER_ID = "Steam sent the offer without an id";
+const NO_OPEN_SESSION = "No Steam session is open";
 const NO_CUTOFF = null;
 const RATE_LIMITED = /429|rate ?limit|too many requests/i;
 
@@ -108,7 +109,7 @@ export class SteamTradeSessionAdapter implements SteamTradeSession {
     }
 
     async readReceivedProperties(offerId: string): Promise<readonly SteamAssetProperty[]> {
-        if (!this.session) return [];
+        if (!this.session) throw new SteamTradeError(NO_OPEN_SESSION);
         const scope = { isSingleTry: true, tradeOfferId: offerId };
         return this.withSession("readReceived", scope, async () =>
             this.inventory.readReceived(await this.offers.read(offerId)),

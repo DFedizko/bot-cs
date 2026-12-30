@@ -17,11 +17,12 @@ export class SteamItemProperties {
     }
 
     private static patternOf(value: string | undefined): number | null {
-        return value !== undefined && SteamItemProperties.WHOLE_NUMBER.test(value) ? Number(value) : null;
+        const pattern = SteamItemProperties.WHOLE_NUMBER.test(value ?? "") ? Number(value) : null;
+        return Number.isSafeInteger(pattern) ? pattern : null;
     }
 
     private static floatOf(value: string | undefined): number | null {
-        const float = Number.parseFloat(value ?? "");
+        const float = value ? Number(value) : Number.NaN;
         return float >= 0 && float <= SteamItemProperties.MAX_FLOAT ? float : null;
     }
 

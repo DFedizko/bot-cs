@@ -21,6 +21,7 @@ const NEXT_RUN = 11 * MINUTE;
 const LOCK = 8 * DAY;
 const INSPECTED = "trade_record.item_inspected";
 const INSPECTING = /^getExchangeDetails$/;
+const READING_STEPS = ["getExchangeDetails", "getInventoryContents"];
 const SECOND_LOT_ID = LOT_ID + 1;
 const FIRST = { patternNumber: 11, fullFloat: 0.125, paintIndex: 419 };
 const SECOND_COPY = { patternNumber: 22, fullFloat: 0.25, paintIndex: 419 };
@@ -76,6 +77,23 @@ describe("Inspecting the items we receive", () => {
 
         expect(await world.recordOf(LOT_ID)).toMatchObject({ status: TradeRecordStatus.TRADABLE, ...inspectedItem() });
         expect(readings()).toBe(2);
+    });
+
+    it("Should read items whose locks end together one after another", async () => {
+        const copy = skinLot({ depositId: SECOND_LOT_ID, assetId: "90000000999" });
+        world.steam.hidesArrivals = true;
+        await receive(skinLot(), inspectable(skinLot(), FIRST));
+        await receive(copy, inspectable(copy, SECOND_COPY));
+        await world.pass(NEXT_RUN);
+        world.steam.hidesArrivals = false;
+        world.steam.calls.length = 0;
+
+        await world.pass(LOCK, HOUR);
+
+        const steps = world.steam.calls.filter((call) => READING_STEPS.includes(call));
+        expect(steps).toEqual([...READING_STEPS, ...READING_STEPS]);
+        expect(await world.recordOf(LOT_ID)).toMatchObject(FIRST);
+        expect(await world.recordOf(SECOND_LOT_ID)).toMatchObject(SECOND_COPY);
     });
 
     it("Should never keep asking Steam about an item it doesn't show", async () => {

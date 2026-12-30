@@ -99,9 +99,9 @@ describe("SteamTradeSessionAdapter reading a received item's properties", () => 
         const { id } = accepted(skin());
         const session = realSteamSession(container, steam.librariesFor(US));
 
-        const properties = await session.readReceivedProperties(id);
+        await expect(session.readReceivedProperties(id)).rejects.toThrow("No Steam session is open");
 
-        expect({ properties, calls: steam.calls }).toEqual({ properties: [], calls: [] });
+        expect(steam.calls).toEqual([]);
     });
 
     it("Should ask only once and not log in again when the inventory fails", async () => {

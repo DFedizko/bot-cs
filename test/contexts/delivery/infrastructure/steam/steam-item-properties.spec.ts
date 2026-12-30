@@ -73,6 +73,13 @@ describe("SteamItemProperties", () => {
             ],
         },
         {
+            sent: "numbers followed by text or too long to be exact",
+            properties: [
+                { propertyid: 1, int_value: "12345678901234567890123" },
+                { propertyid: 2, float_value: "0.5abc" },
+            ],
+        },
+        {
             sent: "impossible values",
             properties: [
                 { propertyid: 1, int_value: "-3" },
