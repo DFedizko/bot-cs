@@ -56,8 +56,8 @@ describe("TradeHistoryGatewayCsgAdapter sale endings", () => {
         expect(sale?.unaccepted).toBe(unaccepted);
     });
 
-    it("Should read no handover for a cancelled sale the buyer never accepted", async () => {
-        const sale = await saleOf({ status: CANCELED, metadata: verified(false) });
+    it.each([false, undefined])("Should read no handover for a cancelled sale verified as %p", async (isVerified) => {
+        const sale = await saleOf({ status: CANCELED, metadata: verified(isVerified) });
 
         expect(sale?.reversibleAt).toBeNull();
     });

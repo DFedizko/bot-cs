@@ -45,6 +45,10 @@ export class TradeHistoryGatewayCsgAdapter implements TradeHistoryGateway {
         [TradeHistoryGatewayCsgAdapter.TRADE_DISPUTED, DepositEnding.DISPUTED],
         [TradeHistoryGatewayCsgAdapter.TRADE_REVERSED, DepositEnding.REVERSED],
     ]);
+    private static readonly CALLED_OFF: number[] = [
+        TradeHistoryGatewayCsgAdapter.TRADE_CANCELED,
+        TradeHistoryGatewayCsgAdapter.TRADE_TIMED_OUT,
+    ];
     private static readonly TIMED_OUT_REVERSIBLE = 15;
     private static readonly CANCELLED_TRADES: number[] = [
         TradeHistoryGatewayCsgAdapter.TRADE_ERROR,
@@ -103,9 +107,10 @@ export class TradeHistoryGatewayCsgAdapter implements TradeHistoryGateway {
         };
     }
 
-    private handedOverAtOf({ metadata }: Trade): number | null {
-        if (metadata.verified_as_accepted_by_automation === false) return null;
-        return CsgTradeTime.ofSeconds(metadata.completed_but_reversible_at);
+    private handedOverAtOf({ status, metadata }: Trade): number | null {
+        const mayBeUnsaid = !TradeHistoryGatewayCsgAdapter.CALLED_OFF.includes(status);
+        const isAccepted = metadata.verified_as_accepted_by_automation ?? mayBeUnsaid;
+        return isAccepted ? CsgTradeTime.ofSeconds(metadata.completed_but_reversible_at) : null;
     }
 
     private completedAtOf(trade: Trade): number | null {
