@@ -1,3 +1,4 @@
+import type { GetActiveTrades } from "@/contexts/trade-records/infrastructure/http/csgoempire/get-active-trades";
 import type { GetTrade, Trade } from "@/contexts/trade-records/infrastructure/http/csgoempire/get-trade";
 import {
     MP7_ASSET_ID,
@@ -81,3 +82,8 @@ export const mp7Deposit = (overrides: Partial<Trade> = {}): Trade => ({
 export const tradeFound = (data: Trade): GetTrade.Response => ({ success: true, data });
 
 export const tradeNotFound = (): GetTrade.NotFoundResponse => ({ success: true });
+
+export const activeTradesFound = (withdrawals: Trade[], deposits: Trade[] = []): GetActiveTrades.Response => ({
+    success: true,
+    data: { deposits, withdrawals },
+});

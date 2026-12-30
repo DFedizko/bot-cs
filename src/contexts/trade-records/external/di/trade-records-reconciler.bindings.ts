@@ -28,9 +28,15 @@ import { TradeRecordSyncCursorsDaoDrizzle } from "../daos/trade-record-sync-curs
 import { TimerTimeoutAdapter } from "@/packages/external/scheduling/timer.timeout-adapter";
 import { TradeRecordFailedPurchasesDaoDrizzle } from "../daos/trade-record-failed-purchases.dao.drizzle";
 import { CsgTradeHistoryHttpPaced } from "../../infrastructure/http/csgoempire/csg-trade-history.http.paced";
+import type { TradeLockEndsReconciler } from "../../application/reconcile-trades/trade-lock-ends.reconciler";
+import type { TradeLockEndScheduler } from "../../infrastructure/controllers/trade-lock-end.scheduler";
+import { bindTradeLocks } from "./trade-records-locks.bindings";
 import { TradeReconciliationStartup } from "../../infrastructure/controllers/trade-reconciliation.startup";
 import {
     LATE_CREDITS_WATCHER,
+    PACED_TRADE_HISTORY_HTTP,
+    TRADE_LOCK_END_SCHEDULER,
+    TRADE_LOCK_ENDS_RECONCILER,
     TRADE_HISTORY_PACE_TIMER,
     TRADE_RECORD_FAILED_PURCHASES_DAO,
     TRADE_RECORD_OVERDUE_DAO,
@@ -73,6 +79,7 @@ const createReconciler = (
 
 export const bindTradeRecordReconciler = (options: ContainerModuleLoadOptions): void => {
     bindTradeHistory(options);
+    bindTradeLocks(options);
     const { bind } = options;
     bind(TRADE_RECORD_SYNC_CURSORS_DAO)
         .toResolvedValue((database: DrizzleDatabase) => new TradeRecordSyncCursorsDaoDrizzle(database), [DATABASE])
@@ -100,9 +107,22 @@ export const bindTradeRecordReconciler = (options: ContainerModuleLoadOptions): 
         .inSingletonScope();
     bind(TRADE_RECONCILIATION_STARTUP)
         .toResolvedValue(
-            (reconciler: TradesReconciler, lateCredits: LateCreditsWatcher, timer: Timer, logger: Logger) =>
-                new TradeReconciliationStartup(reconciler, lateCredits, timer, logger),
-            [TRADES_RECONCILER, LATE_CREDITS_WATCHER, TRADE_RECONCILIATION_TIMER, LOGGER],
+            (
+                reconciler: TradesReconciler,
+                lockEnds: TradeLockEndsReconciler,
+                unlocks: TradeLockEndScheduler,
+                lateCredits: LateCreditsWatcher,
+                timer: Timer,
+                logger: Logger,
+            ) => new TradeReconciliationStartup(reconciler, lockEnds, unlocks, lateCredits, timer, logger),
+            [
+                TRADES_RECONCILER,
+                TRADE_LOCK_ENDS_RECONCILER,
+                TRADE_LOCK_END_SCHEDULER,
+                LATE_CREDITS_WATCHER,
+                TRADE_RECONCILIATION_TIMER,
+                LOGGER,
+            ],
         )
         .inSingletonScope();
 };
@@ -114,14 +134,17 @@ const bindTradeHistory = ({ bind }: ContainerModuleLoadOptions): void => {
     bind(TRADE_HISTORY_PACE_TIMER)
         .toResolvedValue(() => new TimerTimeoutAdapter())
         .inSingletonScope();
+    bind(PACED_TRADE_HISTORY_HTTP)
+        .toResolvedValue(
+            (http: CsgTradeHistoryHttp, clock: Clock, pace: Timer) =>
+                new CsgTradeHistoryHttpPaced(new CsgTradeHistoryHttpRateLimited(http, clock), pace),
+            [CSG_TRADE_HISTORY_HTTP, CLOCK, TRADE_HISTORY_PACE_TIMER],
+        )
+        .inSingletonScope();
     bind(TRADE_HISTORY_GATEWAY)
         .toResolvedValue(
-            (http: CsgTradeHistoryHttp, clock: Clock, pace: Timer, logger: Logger) =>
-                new TradeHistoryGatewayCsgAdapter(
-                    new CsgTradeHistoryHttpPaced(new CsgTradeHistoryHttpRateLimited(http, clock), pace),
-                    logger,
-                ),
-            [CSG_TRADE_HISTORY_HTTP, CLOCK, TRADE_HISTORY_PACE_TIMER, LOGGER],
+            (http: CsgTradeHistoryHttp, logger: Logger) => new TradeHistoryGatewayCsgAdapter(http, logger),
+            [PACED_TRADE_HISTORY_HTTP, LOGGER],
         )
         .inSingletonScope();
 };

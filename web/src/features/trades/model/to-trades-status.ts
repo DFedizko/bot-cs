@@ -22,7 +22,7 @@ export function toTradesStatus({
     total,
     query,
 }: TradesQueryState): TradesStatus {
-    if (isError) return "error";
+    if (isError && total === undefined) return "error";
     if (isPending || total === undefined) return "loading";
     if (total > NO_TRADES) return "ready";
     return isPlaceholderData || isFiltered(query) ? "no-match" : "empty";

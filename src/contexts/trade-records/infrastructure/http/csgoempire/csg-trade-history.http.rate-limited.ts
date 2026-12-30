@@ -2,6 +2,7 @@ import type { Clock } from "@/packages/application/clock";
 import { HttpError } from "@/packages/infrastructure/http/errors/http.error";
 import { HttpStatus } from "@/packages/infrastructure/http/http-status";
 import type { CsgTradeHistoryHttp } from "./csg-trade-history.http";
+import type { GetActiveTrades } from "./get-active-trades";
 import type { GetTrade } from "./get-trade";
 import type { GetTransactions } from "./get-transactions";
 
@@ -22,6 +23,10 @@ export class CsgTradeHistoryHttpRateLimited implements CsgTradeHistoryHttp {
 
     getTrade(request: GetTrade.Request): Promise<GetTrade.Response | GetTrade.NotFoundResponse> {
         return this.unlessBlocked(() => this.http.getTrade(request));
+    }
+
+    getActiveTrades(): Promise<GetActiveTrades.Response> {
+        return this.unlessBlocked(() => this.http.getActiveTrades());
     }
 
     private async unlessBlocked<T>(call: () => Promise<T>): Promise<T> {

@@ -1,9 +1,11 @@
+import type { GetActiveTrades } from "@/contexts/trade-records/infrastructure/http/csgoempire/get-active-trades";
 import type { GetTrade } from "@/contexts/trade-records/infrastructure/http/csgoempire/get-trade";
 import type { GetTransactions } from "@/contexts/trade-records/infrastructure/http/csgoempire/get-transactions";
 import { HttpError } from "@/packages/infrastructure/http/errors/http.error";
 import { HttpStatus } from "@/packages/infrastructure/http/http-status";
 import { CsgTradeHistoryHttpFakeAdapter } from "./csg-trade-history.http.fake-adapter";
 import { MP7_DEPOSIT_ID, mp7Deposit, mp7Withdrawal } from "./__mocks__/trades.mock";
+import { settledWithdrawal, wonWithdrawal } from "./__mocks__/auction-purchases.mock";
 import {
     creditTransaction,
     MP7_ITEM_ID_WHEN_BOUGHT,
@@ -90,6 +92,24 @@ describe("CsgTradeHistoryHttpFakeAdapter", () => {
             const response = await fake.getTrade({ id: UNKNOWN_ID, type: "deposit" });
 
             expect(response).toEqual({ success: true });
+        });
+    });
+
+    describe("getActiveTrades", () => {
+        it("Should list the received purchases still trade locked, not the settled ones", async () => {
+            const settled = { ...settledWithdrawal(), id: UNKNOWN_ID, item_id: UNKNOWN_ID };
+            const fake = new CsgTradeHistoryHttpFakeAdapter({ withdrawals: [wonWithdrawal(), settled] });
+
+            const response = await fake.getActiveTrades();
+
+            expectTypeOf(response).toEqualTypeOf<GetActiveTrades.Response>();
+            expect(response).toEqual({ success: true, data: { deposits: [], withdrawals: [wonWithdrawal()] } });
+        });
+
+        it("Should answer 429 while CSGOEmpire rate limits the account", async () => {
+            const fake = new CsgTradeHistoryHttpFakeAdapter({ rateLimitedCalls: 1 });
+
+            await expect(fake.getActiveTrades()).rejects.toMatchObject({ httpStatus: HttpStatus.TOO_MANY_REQUESTS });
         });
     });
 });

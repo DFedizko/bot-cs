@@ -17,6 +17,7 @@ export const tradeRecordBuilder = (overrides: Partial<TradeRecord> = {}): TradeR
     cycleTimeMs: 792_000_000,
     dailyReturnPpm: 14794,
     boughtAt: "2026-12-01T12:00:00.000Z",
+    tradeLockEndsAt: null,
     soldAt: "2026-12-06T12:00:00.000Z",
     catalog: { imageUrl: STEAM_IMAGE, rarity: "Covert" },
     currency: "COIN",

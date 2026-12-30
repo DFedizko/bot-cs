@@ -40,6 +40,7 @@ export class TradesHttpService implements TradesService {
             cycleTimeMs,
             dailyReturnPpm: item.dailyReturnPpm ?? null,
             boughtAt: item.boughtAt,
+            tradeLockEndsAt: item.tradeLockEndsAt,
             soldAt: item.soldAt,
             catalog: item.catalog,
             currency,

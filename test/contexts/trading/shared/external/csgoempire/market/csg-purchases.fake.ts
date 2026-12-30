@@ -1,6 +1,8 @@
 // Docs: https://docs.csgoempire.com/reference/websocket-events.md (trade_status withdrawal), mark-as-received.md,
 // dispute-trade.md and get-active-trades.md, checked 2026-12-25. Endings: production.
 // 201 as the first status and the item details that may be missing: production. That active trades list a 201: a guess.
+// Trade lock of a received purchase: real read-only responses, checked 2026-12-26. That it leaves the active trades
+// once the lock ends is not confirmed.
 // Item details (stickers with slots, keychains): real read-only responses, checked 2026-12-28.
 import type { TradeWithdrawal } from "@/contexts/delivery/infrastructure/http/csgoempire/types/trade-withdrawal";
 import type { DecimalCoins } from "@/contexts/delivery/infrastructure/http/csgoempire/types/decimal-coins";
@@ -16,7 +18,12 @@ type Purchase = { buyer: CsgAccountFake; lot: Lot; trade: TradeWithdrawal };
 const FIRST_TRADE_ID = 61_000_001;
 const FIRST_OFFER_ID = 91_000_001;
 const CENTS_PER_COIN = 100;
-const PROTECTION_MS = 7 * 24 * 60 * 60_000;
+const SECOND_MS = 1_000;
+const MINUTE_MS = 60 * SECOND_MS;
+const HOUR_MS = 60 * MINUTE_MS;
+const PROTECTION_MS = 7 * 24 * HOUR_MS;
+const LOCK_ENDS_PAST_HOUR_MS = 10 * MINUTE_MS;
+const LOCK_END_SHOWN_AFTER_MS = 65 * SECOND_MS;
 const SENDING_WINDOW_MS = 30 * 60_000;
 const PROCESSING = { status: 201, status_message: "Processing" } as const;
 const SENDING = { status: 3, status_message: "Sending" } as const;
@@ -103,7 +110,9 @@ export class CsgPurchasesFake {
     }
 
     activeOf(account: CsgAccountFake): TradeWithdrawal[] {
-        return this.tradesOf(account).filter(({ status }) => OPEN_STATUSES.includes(status));
+        return this.tradesOf(account).filter(
+            (trade) => OPEN_STATUSES.includes(trade.status) || this.isTradeLocked(trade),
+        );
     }
 
     tradeFor(account: CsgAccountFake, id: number): TradeWithdrawal | undefined {
@@ -117,7 +126,25 @@ export class CsgPurchasesFake {
     }
 
     tradesOf(account: CsgAccountFake): TradeWithdrawal[] {
-        return [...this.purchases.values()].filter(({ buyer }) => buyer === account).map(({ trade }) => trade);
+        return [...this.purchases.values()]
+            .filter(({ buyer }) => buyer === account)
+            .map(({ trade }) => this.withLockEnd(trade));
+    }
+
+    private isTradeLocked(trade: TradeWithdrawal): boolean {
+        return trade.status === REVERSIBLE.status && Date.now() < this.lockEndOf(trade);
+    }
+
+    private withLockEnd(trade: TradeWithdrawal): TradeWithdrawal {
+        const { completed_but_reversible_at: receivedAt } = trade.metadata;
+        if (!receivedAt || Date.now() < receivedAt * SECOND_MS + LOCK_END_SHOWN_AFTER_MS) return trade;
+        const trade_protection_end_at = secondsOf(this.lockEndOf(trade));
+        return { ...trade, metadata: { ...trade.metadata, trade_protection_end_at } };
+    }
+
+    private lockEndOf({ metadata }: TradeWithdrawal): number {
+        const weekLater = metadata.completed_but_reversible_at! * SECOND_MS + PROTECTION_MS;
+        return Math.ceil(weekLater / HOUR_MS) * HOUR_MS + LOCK_ENDS_PAST_HOUR_MS;
     }
 
     private purchaseOf(id: number): Purchase {
@@ -144,12 +171,8 @@ export class CsgPurchasesFake {
     }
 
     private complete(id: number, message: string): void {
-        const now = Date.now();
-        const protection = {
-            completed_but_reversible_at: secondsOf(now),
-            trade_protection_end_at: secondsOf(now + PROTECTION_MS),
-        };
-        const metadata = { ...this.purchaseOf(id).trade.metadata, ...protection };
+        const received = { completed_but_reversible_at: secondsOf(Date.now()) };
+        const metadata = { ...this.purchaseOf(id).trade.metadata, ...received };
         this.report(id, { ...REVERSIBLE, status_message: message, metadata });
     }
 

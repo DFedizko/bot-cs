@@ -12,6 +12,8 @@ export const TRADE_RECORD_LOG_EVENTS = {
     INVOICE_MISMATCH: "trade_record.invoice_mismatch",
     RECONCILED: "trade_record.reconciled",
     RECONCILE_FAILED: "trade_record.reconcile_failed",
+    LOCK_ENDS_FAILED: "trade_record.lock_ends_failed",
+    UNLOCK_CHECK_FAILED: "trade_record.unlock_check_failed",
     ATTEMPT_RECORDED: "trade_record.purchase_attempt_recorded",
     ORIGIN_DECIDED: "trade_record.origin_decided",
 } as const;

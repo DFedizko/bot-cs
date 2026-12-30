@@ -9,6 +9,8 @@ import { RecordPurchaseCancellationCommandHandler } from "../../application/reco
 import { RecordAboveReferenceCommandHandler } from "../../application/record-above-reference/record-above-reference.command-handler";
 import { RecordPurchaseReversalCommandHandler } from "../../application/record-purchase-reversal/record-purchase-reversal.command-handler";
 import { RecordReceiptCommandHandler } from "../../application/record-receipt/record-receipt.command-handler";
+import { RecordTradeLockEndCommandHandler } from "../../application/record-trade-lock-end/record-trade-lock-end.command-handler";
+import { EndTradeLockCommandHandler } from "../../application/end-trade-lock/end-trade-lock.command-handler";
 import { RecordListingCommandHandler } from "../../application/record-listing/record-listing.command-handler";
 import { RecordSaleCommandHandler } from "../../application/record-sale/record-sale.command-handler";
 import { RecordDeliveryCommandHandler } from "../../application/record-delivery/record-delivery.command-handler";
@@ -26,6 +28,7 @@ import type { ProjectionRebuilder } from "../../application/rebuild-projection/p
 import { RebuildProjectionCommandHandler } from "../../application/rebuild-projection/rebuild-projection.command-handler";
 import {
     ABOVE_REFERENCE_HANDLER,
+    END_TRADE_LOCK_HANDLER,
     PURCHASE_CANCEL_HANDLER,
     PURCHASE_RECORD_OPENER,
     PURCHASE_REVERSAL_HANDLER,
@@ -43,6 +46,7 @@ import {
     RECORD_RECEIPT_HANDLER,
     RECORD_REVERSAL_WINDOW_HANDLER,
     RECORD_SALE_HANDLER,
+    TRADE_LOCK_END_HANDLER,
     TRADE_RECORD_REPOSITORY,
 } from "./trade-records.identifiers";
 
@@ -53,6 +57,8 @@ const RECORDING_HANDLERS: [symbol, RecordingHandler][] = [
     [ABOVE_REFERENCE_HANDLER, RecordAboveReferenceCommandHandler],
     [PURCHASE_REVERSAL_HANDLER, RecordPurchaseReversalCommandHandler],
     [RECORD_RECEIPT_HANDLER, RecordReceiptCommandHandler],
+    [TRADE_LOCK_END_HANDLER, RecordTradeLockEndCommandHandler],
+    [END_TRADE_LOCK_HANDLER, EndTradeLockCommandHandler],
     [RECORD_SALE_HANDLER, RecordSaleCommandHandler],
     [RECORD_DELIVERY_HANDLER, RecordDeliveryCommandHandler],
     [RECORD_REVERSAL_WINDOW_HANDLER, RecordReversalWindowCommandHandler],

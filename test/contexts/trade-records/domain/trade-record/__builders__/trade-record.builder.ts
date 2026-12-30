@@ -43,11 +43,20 @@ export const receivingRecord = (): TradeRecord => {
     return record;
 };
 
-export const receivedRecord = (overrides: Partial<PurchaseProps> = {}, boughtAt = BOUGHT_AT): TradeRecord => {
-    const record = boughtRecord(overrides, boughtAt);
-    record.receive(fact(`purchase:${overrides.purchaseId ?? PURCHASE_ID}:received`, RECEIVED_AT), TRADE_LOCK_ENDS_AT);
+const receivedUntil = (tradeLockEndsAt: number | null, record: TradeRecord): TradeRecord => {
+    const { purchaseId } = record.toPrimitives();
+    record.receive(fact(`purchase:${purchaseId}:received`, RECEIVED_AT), tradeLockEndsAt);
     return record;
 };
+
+export const receivedRecord = (overrides: Partial<PurchaseProps> = {}, boughtAt = BOUGHT_AT): TradeRecord =>
+    receivedUntil(TRADE_LOCK_ENDS_AT, boughtRecord(overrides, boughtAt));
+
+export const lockedRecord = (
+    purchaseId = PURCHASE_ID,
+    tradeLockEndsAt: number | null = null,
+    accountId = ACCOUNT_ID,
+): TradeRecord => receivedUntil(tradeLockEndsAt, boughtRecord({ purchaseId, accountId }));
 
 export const listedRecord = (): TradeRecord => {
     const record = receivedRecord();
