@@ -1,10 +1,11 @@
 import type { Command } from "@/packages/building-blocks/command";
+import type { TradeRecordStatus } from "../../domain/trade-record/trade-record-status";
 import { RecordListingCommand } from "../record-listing/record-listing.command";
 import type { TradeRecordRepository } from "../trade-record.repository";
 import type { ActiveSale } from "./active-trades.gateway";
 import type { FactQueue } from "./fact-queue";
 import type { MissingSaleFacts } from "./missing-sale-facts";
-import type { OpenSale, OpenSalesDao } from "./open-sales.dao";
+import type { OpenSalesDao } from "./open-sales.dao";
 import { TradesReconciler } from "./trades.reconciler";
 
 type Records = TradeRecordRepository.FindByDepositId & TradeRecordRepository.FindByAssetId;
@@ -18,16 +19,13 @@ export class MissedSalesReconciler {
     ) {}
 
     async reconcile(accountId: number, active: ActiveSale[]): Promise<void> {
-        const statuses = new Map(active.map(({ depositId, status }) => [depositId, status]));
-        await this.repairOpen(accountId, ({ depositId }) => !statuses.has(depositId));
+        await this.repairOpen(accountId, new Map(active.map(({ depositId, status }) => [depositId, status])));
         await this.record(await this.missingListings(accountId, active));
-        await this.repairOpen(accountId, ({ depositId, status }) => {
-            return statuses.has(depositId) && statuses.get(depositId) !== status;
-        });
     }
 
-    private async repairOpen(accountId: number, isBehind: (sale: OpenSale) => boolean): Promise<void> {
-        const behind = (await this.openSales.findOpen(accountId)).filter(isBehind);
+    private async repairOpen(accountId: number, statuses: Map<number, TradeRecordStatus>): Promise<void> {
+        const open = await this.openSales.findOpen(accountId);
+        const behind = open.filter(({ depositId, status }) => statuses.get(depositId) !== status);
         await behind.reduce<Promise<void>>(async (previous, { depositId }) => {
             await previous;
             await this.record(await this.facts.ofOpen(depositId));

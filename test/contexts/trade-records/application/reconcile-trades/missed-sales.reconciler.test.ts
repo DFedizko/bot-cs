@@ -173,10 +173,12 @@ describe("MissedSalesReconciler", () => {
             ]);
         });
 
-        it("Should record the listing, the sale, the acceptance and the window it missed in one run", async () => {
+        it("Should record the listing, the sale, the acceptance and the window it missed in two runs", async () => {
             withHistory(container, { deposits: [mp7Deposit(REVERSIBLE)] });
             await saved(container, mp7Received());
 
+            await reconcile();
+            expect(await projectionOf(container)).toMatchObject([{ status: TradeRecordStatus.LISTED, soldAt: null }]);
             await reconcile();
 
             expect(await projectionOf(container)).toMatchObject([

@@ -24,6 +24,7 @@ import {
 const COST = 1_500;
 const SOON = 3 * MINUTE;
 const STARTUP_READS = 30 * SECOND;
+const LAST_RETRY = 18 * MINUTE;
 const NEXT_RUN = 12 * MINUTE;
 const ACTIVE_TRADES = /^GET \/trading\/user\/trades$/;
 const SALE_LOOKUP = /^GET \/trading\/user\/trade\/\d+\/deposit$/;
@@ -73,15 +74,18 @@ describe("Messages of a sale the bot missed", () => {
     });
 
     it.each([
-        { when: "it was off", offlineFor: MINUTE, comeBack: () => world.restart() },
-        { when: "the connection was lost for a while", offlineFor: MINUTE, comeBack: reconnect },
-        { when: "the connection was lost for a moment", offlineFor: 20 * SECOND, comeBack: reconnect },
-    ])("Should record a sale without an alert when $when", async ({ offlineFor, comeBack }) => {
+        { when: "it was off", quietFor: 2 * MINUTE, offlineFor: MINUTE, comeBack: () => world.restart() },
+        { when: "the connection was lost at startup", quietFor: 0, offlineFor: MINUTE, comeBack: reconnect },
+        { when: "the connection was lost a moment", quietFor: SOON, offlineFor: 20 * SECOND, comeBack: reconnect },
+        { when: "the connection was lost for minutes", quietFor: SOON, offlineFor: 2 * MINUTE, comeBack: reconnect },
+        { when: "the connection was lost for longer", quietFor: SOON, offlineFor: 9 * MINUTE, comeBack: reconnect },
+    ])("Should record a sale as it was, without an alert, when $when", async ({ quietFor, offlineFor, comeBack }) => {
+        await world.pass(quietFor);
         world.account.socket.disconnect();
         await sellItem(world);
         await world.pass(offlineFor);
         await comeBack();
-        await world.pass(SOON);
+        await world.pass(LAST_RETRY, MINUTE);
 
         expect(await rows()).toMatchObject([{ status: TradeRecordStatus.SOLD, saleReferenceCents: LOT_PRICE }]);
         expect(world.alerts()).toEqual([]);
