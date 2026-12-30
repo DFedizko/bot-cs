@@ -45,7 +45,7 @@ export const OTHER_GUNS_PATTERNS: readonly SkinPatterns[] = [
             { name: "Rat Handguard", seeds: [514, 510, 55, 570, 835, 777, 404, 552, 990, 939, 361, 572, 771] },
             { name: "Rat Over Trigger", seeds: [625, 450, 471, 640, 736, 44, 343] },
             { name: "Rat Silencer", seeds: [133, 297, 479, 979, 927, 590, 616, 174, 554, 424, 689, 845, 310] },
-            { name: "Rat Left Guard", seeds: [104, 66, 255, 558, 706, 298, 119, 899, 519, 379] },
+            { name: "Rat Left Guard (Inspect Only)", seeds: [104, 66, 255, 558, 706, 298, 119, 899, 519, 379] },
             {
                 name: "Mama Handguard",
                 seeds: [952, 182, 360, 234, 463, 103, 467, 773, 334, 546, 577, 598, 403, 605, 447, 124, 115],

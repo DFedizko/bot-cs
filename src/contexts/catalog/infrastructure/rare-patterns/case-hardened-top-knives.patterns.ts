@@ -30,7 +30,8 @@ export const CASE_HARDENED_TOP_KNIVES: readonly SkinPatterns[] = [
                     775, 418, 259, 284, 595, 490, 286, 928, 985, 655, 953, 791,
                 ],
             },
-            { name: "Gold Gem", seeds: [896, 231, 939, 388] },
+            { name: "Gold Gem Brightest", seeds: [896, 231] },
+            { name: "Gold Gem Clean", seeds: [939, 388] },
         ],
     },
     {
@@ -142,7 +143,9 @@ export const CASE_HARDENED_TOP_KNIVES: readonly SkinPatterns[] = [
                     956, 218, 75, 681, 927, 729, 780, 157,
                 ],
             },
-            { name: "Gold Gem", seeds: [834, 993, 757, 852, 802, 895, 119] },
+            { name: "Gold Gem Clean", seeds: [834, 993] },
+            { name: "Gold Gem Brightest", seeds: [757, 852, 802] },
+            { name: "Gold Gem Double-Sided", seeds: [895, 119] },
         ],
     },
     {

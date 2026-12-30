@@ -26,6 +26,10 @@ describe("RarePatternLookupInMemory", () => {
         ["AWP | PAW (Minimal Wear)", 41, "Gold Cat T1"],
         ["★ Sport Gloves | Pandora's Box (Well-Worn)", 0, "Fewest Well-Worn Scratches T1"],
         ["Desert Eagle | Emerald Jörmungandr (Factory New)", 34, "Hammer Heart"],
+        ["★ Talon Knife | Case Hardened (Field-Tested)", 895, "Gold Gem Double-Sided"],
+        ["★ Karambit | Case Hardened (Field-Tested)", 939, "Gold Gem Clean"],
+        ["MP5-SD | Lab Rats (Field-Tested)", 104, "Rat Left Guard (Inspect Only)"],
+        ["XM1014 | XOXO (Field-Tested)", 792, "W Graffiti"],
     ])("Should name the pattern of %p with seed %p", (marketHashName, seed, name) => {
         expect(namesOf(marketHashName, seed)).toEqual([name]);
     });
