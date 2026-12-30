@@ -23,8 +23,8 @@ const INSPECTED = "trade_record.item_inspected";
 const INSPECTING = /^getExchangeDetails$/;
 const READING_STEPS = ["getExchangeDetails", "getInventoryContents"];
 const SECOND_LOT_ID = LOT_ID + 1;
-const FIRST = { patternNumber: 11, fullFloat: 0.125, paintIndex: 419 };
-const SECOND_COPY = { patternNumber: 22, fullFloat: 0.25, paintIndex: 419 };
+const FIRST = { patternNumber: 11, wearFloat: 0.125, paintIndex: 419 };
+const SECOND_COPY = { patternNumber: 22, wearFloat: 0.25, paintIndex: 419 };
 
 let world: LiveWorld;
 
@@ -49,7 +49,7 @@ describe("Inspecting the items we receive", () => {
 
     afterEach(() => world.close());
 
-    it("Should save the pattern, the full float and the paint index when the item arrives", async () => {
+    it("Should save the pattern, the exact float and the paint index when the item arrives", async () => {
         await receive();
 
         expect(await world.recordOf(LOT_ID)).toMatchObject(inspectedItem());

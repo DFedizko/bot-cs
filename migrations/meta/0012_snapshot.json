@@ -1,7 +1,7 @@
 {
     "version": "6",
     "dialect": "sqlite",
-    "id": "91d610ef-5394-440b-95db-532a68a18218",
+    "id": "9e382441-9949-4e9b-8fce-f513cb8f8bd0",
     "prevId": "1630060e-c807-4500-9198-74f5608af8f2",
     "tables": {
         "trade_record_events": {
@@ -494,13 +494,6 @@
                 "pattern_number": {
                     "name": "pattern_number",
                     "type": "integer",
-                    "primaryKey": false,
-                    "notNull": false,
-                    "autoincrement": false
-                },
-                "full_float": {
-                    "name": "full_float",
-                    "type": "real",
                     "primaryKey": false,
                     "notNull": false,
                     "autoincrement": false

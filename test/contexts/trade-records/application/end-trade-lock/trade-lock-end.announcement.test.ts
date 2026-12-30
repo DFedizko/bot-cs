@@ -35,7 +35,7 @@ const received = (steamOfferId: string | null = OFFER_ID): TradeRecord => {
 };
 const inspected = (): TradeRecord => {
     const record = received();
-    record.inspectItem(fact(`purchase:${PURCHASE_ID}:inspected`, RECEIVED_AT), itemInspection());
+    record.inspectItem(fact(`purchase:${PURCHASE_ID}:inspected`, RECEIVED_AT), itemInspection({ patternNumber: null }));
     return record;
 };
 const endLock = (): Promise<void> =>

@@ -19,7 +19,11 @@ const inspectedRecord = (): TradeRecord => {
 };
 const ITEMS = [
     { item: "an inspected item", build: inspectedRecord, shown: itemInspection() },
-    { item: "an item never inspected", build: () => receivedRecord(), shown: notInspected() },
+    {
+        item: "an item never inspected",
+        build: () => receivedRecord(),
+        shown: { wearFloat: WEAR_FLOAT, ...notInspected() },
+    },
 ];
 
 const answerOf = async (path: string): Promise<unknown> => {
@@ -38,20 +42,20 @@ describe("Trade record routes with the item's inspection", () => {
         await container.get(HTTP_SERVER).close();
     });
 
-    it.each(ITEMS)("Should list $item next to its rounded float", async ({ build, shown }) => {
+    it.each(ITEMS)("Should list $item with the best float known", async ({ build, shown }) => {
         await saved(container, build());
 
         const page = await answerOf(TRADE_RECORDS_PATH);
 
         const { items } = listTradeRecordsResponseSchema.parse(page);
-        expect(items).toEqual([expect.objectContaining({ wearFloat: WEAR_FLOAT, ...shown })]);
+        expect(items).toEqual([expect.objectContaining(shown)]);
     });
 
-    it.each(ITEMS)("Should show $item next to its rounded float", async ({ build, shown }) => {
+    it.each(ITEMS)("Should show $item with the best float known", async ({ build, shown }) => {
         const record = await saved(container, build());
 
         const detail = await answerOf(recordPath(record.getId().getValue()));
 
-        expect(getTradeRecordResponseSchema.parse(detail).record).toMatchObject({ wearFloat: WEAR_FLOAT, ...shown });
+        expect(getTradeRecordResponseSchema.parse(detail).record).toMatchObject(shown);
     });
 });

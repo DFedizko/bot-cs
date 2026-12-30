@@ -1,5 +1,5 @@
 export type ItemInspection = {
     readonly patternNumber: number | null;
-    readonly fullFloat: number | null;
+    readonly wearFloat: number | null;
     readonly paintIndex: number | null;
 };

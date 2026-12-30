@@ -14,7 +14,6 @@ export class TradeRecordReadingMapper {
             stickers: row.stickers,
             charms: row.charms,
             patternNumber: row.patternNumber,
-            fullFloat: row.fullFloat,
             paintIndex: row.paintIndex,
             origin: row.origin,
             status: row.status,

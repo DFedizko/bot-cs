@@ -9,16 +9,18 @@ import {
 } from "@/contexts/trade-records/external/di/trade-records.identifiers";
 import { RecordInspectionCommand } from "@/contexts/trade-records/application/record-inspection/record-inspection.command";
 import { TradeRecordNotFoundError } from "@/contexts/trade-records/application/trade-record-not-found.error";
-import { PURCHASE_ID, RECEIVED_AT } from "../../domain/trade-record/__builders__/trade-record-history.builder";
+import {
+    PURCHASE_ID,
+    RECEIVED_AT,
+    WEAR_FLOAT,
+} from "../../domain/trade-record/__builders__/trade-record-history.builder";
 import { receivedRecord } from "../../domain/trade-record/__builders__/trade-record.builder";
 import { projectionOf, saved } from "../__builders__/saved-trade-record.builder";
 
-const recordInspection = (): Promise<void> =>
+const recordInspection = (inspection = itemInspection()): Promise<void> =>
     container
         .get(RECORD_INSPECTION_HANDLER)
-        .handle(
-            new RecordInspectionCommand({ purchaseId: PURCHASE_ID, inspection: itemInspection(), at: RECEIVED_AT }),
-        );
+        .handle(new RecordInspectionCommand({ purchaseId: PURCHASE_ID, inspection, at: RECEIVED_AT }));
 const factKeys = async () =>
     (await container.get(TRADE_RECORD_EVENTS_DAO).readAll())
         .filter(({ eventType }) => eventType === "trade_record.item_inspected")
@@ -31,7 +33,7 @@ describe("RecordInspectionCommandHandler", () => {
         container = testContainer();
     });
 
-    it("Should save the pattern, the full float and the paint index of the trade", async () => {
+    it("Should save the pattern, the exact float and the paint index of the trade", async () => {
         await saved(container, receivedRecord());
 
         await recordInspection();
@@ -48,9 +50,23 @@ describe("RecordInspectionCommandHandler", () => {
         expect(await factKeys()).toEqual([`purchase:${PURCHASE_ID}:inspected`]);
     });
 
-    it("Should rebuild the same record from the events alone", async () => {
+    it.each([
+        { brings: "the exact float", inspection: itemInspection(), wearFloat: itemInspection().wearFloat },
+        { brings: "no float", inspection: itemInspection({ wearFloat: null }), wearFloat: WEAR_FLOAT },
+    ])("Should save the best float known when the inspection brings $brings", async ({ inspection, wearFloat }) => {
         await saved(container, receivedRecord());
-        await recordInspection();
+
+        await recordInspection(inspection);
+
+        expect((await projectionOf(container))[0].wearFloat).toBe(wearFloat);
+    });
+
+    it.each([
+        { brings: "the exact float", inspection: itemInspection() },
+        { brings: "no float", inspection: itemInspection({ wearFloat: null }) },
+    ])("Should rebuild the same record when the inspection brought $brings", async ({ inspection }) => {
+        await saved(container, receivedRecord());
+        await recordInspection(inspection);
         const projected = await projectionOf(container);
         await container.get(TRADE_RECORDS_PROJECTION_DAO).replaceAll([]);
 

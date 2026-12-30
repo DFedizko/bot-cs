@@ -39,7 +39,7 @@ export const tradeRecordSchemaIn = (unit: string) => {
                 .nullable()
                 .meta({
                     description:
-                        "The item's float as CSGOEmpire gives it, null when unknown or when the item has none, such as a case, a sticker or an agent",
+                        "The item's float, the best known: the exact one once the bot reads it from Steam, until then the rounded one CSGOEmpire gives; null when unknown or when the item has none, such as a case, a sticker or an agent",
                     examples: [EXAMPLE.wearFloat],
                 }),
             ...itemDetailsFields,

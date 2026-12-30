@@ -16,7 +16,6 @@ export class TradeRecordProjectionMapper {
             stickers: record.stickers,
             charms: record.charms,
             patternNumber: record.patternNumber,
-            fullFloat: record.fullFloat,
             paintIndex: record.paintIndex,
             origin: record.origin,
             status: record.status,

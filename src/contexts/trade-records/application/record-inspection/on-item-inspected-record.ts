@@ -8,8 +8,8 @@ export class OnItemInspectedRecord extends DeferredCommandListener<ItemInspected
     }
 
     protected toCommand({ payload }: ItemInspectedEvent, at: number): RecordInspectionCommand {
-        const { purchaseId, patternNumber, fullFloat, paintIndex } = payload;
-        return new RecordInspectionCommand({ purchaseId, inspection: { patternNumber, fullFloat, paintIndex }, at });
+        const { purchaseId, patternNumber, wearFloat, paintIndex } = payload;
+        return new RecordInspectionCommand({ purchaseId, inspection: { patternNumber, wearFloat, paintIndex }, at });
     }
 
     protected happenedAtOf(): number | null {

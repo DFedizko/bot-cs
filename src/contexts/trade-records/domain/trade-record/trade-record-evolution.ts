@@ -1,5 +1,4 @@
 import type { ItemDetails } from "@/contexts/shared-kernel/domain/item-details";
-import type { ItemInspection } from "@/contexts/shared-kernel/domain/item-inspection";
 import { TradeRecordOrigin } from "./trade-record-origin";
 import type { TradeRecordState } from "./trade-record-state";
 import { TradeRecordStatus } from "./trade-record-status";
@@ -45,7 +44,7 @@ const NOT_DESCRIBED: ItemDetails = {
     phase: null,
 };
 
-const NOT_INSPECTED: ItemInspection = { patternNumber: null, fullFloat: null, paintIndex: null };
+const NOT_INSPECTED = { patternNumber: null, paintIndex: null, isInspected: false };
 
 export class TradeRecordEvolution {
     private static readonly STEPS: Record<string, Evolve<never>> = {
@@ -64,8 +63,9 @@ export class TradeRecordEvolution {
         [TradeRecordItemInspectedEvent.EVENT_NAME]: (state, { payload }: TradeRecordItemInspectedEvent) => ({
             ...state,
             patternNumber: payload.patternNumber,
-            fullFloat: payload.fullFloat,
+            wearFloat: payload.wearFloat ?? state.wearFloat,
             paintIndex: payload.paintIndex,
+            isInspected: true,
         }),
         [TradeRecordReceivingStartedEvent.EVENT_NAME]: (state) => ({ ...state, status: TradeRecordStatus.RECEIVING }),
         [TradeRecordReceivedEvent.EVENT_NAME]: (state, event: TradeRecordReceivedEvent, at) => ({

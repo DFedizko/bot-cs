@@ -102,7 +102,7 @@ export class TradeRecord extends EventSourcedAggregateRoot<TradeRecordId, TradeR
     }
 
     inspectItem(fact: Fact, inspection: ItemInspection): void {
-        if (this.hasRecorded(fact) || InspectedItem.isKnown(this.state)) return;
+        if (this.hasRecorded(fact) || this.state.isInspected) return;
         this.recordThat(InspectedItem.record(this.id, fact, inspection));
     }
 

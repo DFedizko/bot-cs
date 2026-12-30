@@ -22,13 +22,13 @@ export const certificateProperty = (certificate: string): SteamAssetProperty => 
 
 export const inspectedItem = (overrides: Partial<ItemInspection> = {}): ItemInspection => ({
     patternNumber: 412,
-    fullFloat: 0.015625953674316406,
+    wearFloat: 0.015625953674316406,
     paintIndex: 419,
     ...overrides,
 });
 
 export const steamProperties = (overrides: Partial<{ [Fact in keyof ItemInspection]: number }> = {}) => {
-    const { patternNumber, fullFloat, paintIndex } = { ...inspectedItem(), ...overrides } as Record<string, number>;
-    const certificate = steamCertificate({ patternNumber, wearRating: fullFloat, paintIndex });
-    return [patternProperty(patternNumber), wearProperty(fullFloat), certificateProperty(certificate)];
+    const { patternNumber, wearFloat, paintIndex } = { ...inspectedItem(), ...overrides } as Record<string, number>;
+    const certificate = steamCertificate({ patternNumber, wearRating: wearFloat, paintIndex });
+    return [patternProperty(patternNumber), wearProperty(wearFloat), certificateProperty(certificate)];
 };

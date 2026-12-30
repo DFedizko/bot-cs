@@ -9,11 +9,11 @@ export class SteamItemProperties {
     static read(properties: readonly SteamAssetProperty[]): ItemInspection | undefined {
         const valueOf = (id: number) => properties.find(({ propertyid }) => propertyid === id);
         const patternNumber = SteamItemProperties.patternOf(valueOf(STEAM_ASSET_PROPERTY.PATTERN_NUMBER)?.int_value);
-        const fullFloat = SteamItemProperties.floatOf(valueOf(STEAM_ASSET_PROPERTY.FULL_FLOAT)?.float_value);
-        if (patternNumber === null && fullFloat === null) return undefined;
+        const wearFloat = SteamItemProperties.floatOf(valueOf(STEAM_ASSET_PROPERTY.FULL_FLOAT)?.float_value);
+        if (patternNumber === null && wearFloat === null) return undefined;
         const certificate = valueOf(STEAM_ASSET_PROPERTY.CERTIFICATE)?.string_value;
-        const paintIndex = SteamItemProperties.paintIndexOf(certificate, patternNumber, fullFloat);
-        return { patternNumber, fullFloat, paintIndex };
+        const paintIndex = SteamItemProperties.paintIndexOf(certificate, patternNumber, wearFloat);
+        return { patternNumber, wearFloat, paintIndex };
     }
 
     private static patternOf(value: string | undefined): number | null {
@@ -29,11 +29,11 @@ export class SteamItemProperties {
     private static paintIndexOf(
         text: string | undefined,
         patternNumber: number | null,
-        fullFloat: number | null,
+        wearFloat: number | null,
     ): number | null {
         const certified = SteamItemCertificate.read(text ?? "");
-        if (!certified || fullFloat === null) return null;
-        const isSameItem = certified.patternNumber === patternNumber && certified.wearRating === Math.fround(fullFloat);
+        if (!certified || wearFloat === null) return null;
+        const isSameItem = certified.patternNumber === patternNumber && certified.wearRating === Math.fround(wearFloat);
         return isSameItem ? certified.paintIndex : null;
     }
 }

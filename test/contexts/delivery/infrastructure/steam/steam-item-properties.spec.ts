@@ -16,7 +16,7 @@ const CERTIFICATE = steamCertificate({ patternNumber: PATTERN, wearRating: FLOAT
 const NO_PAINT = inspectedItem({ paintIndex: null });
 
 describe("SteamItemProperties", () => {
-    it("Should read the pattern, the full float and the paint index", () => {
+    it("Should read the pattern, the exact float and the paint index", () => {
         const inspection = SteamItemProperties.read(steamProperties());
 
         expect(inspection).toEqual(inspectedItem());
@@ -25,16 +25,16 @@ describe("SteamItemProperties", () => {
     it("Should keep a pattern numbered 0", () => {
         const inspection = SteamItemProperties.read([patternProperty(0)]);
 
-        expect(inspection).toEqual({ patternNumber: 0, fullFloat: null, paintIndex: null });
+        expect(inspection).toEqual({ patternNumber: 0, wearFloat: null, paintIndex: null });
     });
 
     it.each([
         { only: "the pattern", properties: [patternProperty(PATTERN)], known: { patternNumber: PATTERN } },
-        { only: "the float", properties: [wearProperty(FLOAT)], known: { fullFloat: FLOAT } },
+        { only: "the float", properties: [wearProperty(FLOAT)], known: { wearFloat: FLOAT } },
     ])("Should leave the rest unknown when Steam sends only $only", ({ properties, known }) => {
         const inspection = SteamItemProperties.read(properties);
 
-        expect(inspection).toEqual({ patternNumber: null, fullFloat: null, paintIndex: null, ...known });
+        expect(inspection).toEqual({ patternNumber: null, wearFloat: null, paintIndex: null, ...known });
     });
 
     it.each([

@@ -26,7 +26,7 @@ describe("InspectItemCommandHandler", () => {
         container = testContainer();
     });
 
-    it("Should announce the pattern, the full float and the paint index Steam shows", async () => {
+    it("Should announce the pattern, the exact float and the paint index Steam shows", async () => {
         const publishSpy = jest.spyOn(container.get(ASYNC_EVENT_BUS), "publish");
 
         await inspectItem({ itemProperties: steamProperties() });
