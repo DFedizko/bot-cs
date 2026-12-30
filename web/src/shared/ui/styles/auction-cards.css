@@ -104,25 +104,6 @@
     background-image: linear-gradient(90deg, var(--color-rarity-milspec) 60%, var(--color-rarity-contraband) 60%);
 }
 
-@keyframes contour-wave {
-    0%,
-    100% {
-        opacity: 0.95;
-    }
-    50% {
-        opacity: 0.3;
-    }
-}
-
-@utility contour-wave {
-    opacity: 0.62;
-
-    @media (prefers-reduced-motion: no-preference) {
-        animation: contour-wave 7.5s ease-in-out infinite;
-        animation-delay: calc(var(--wave) * -2.5s);
-    }
-}
-
 @utility contour-mark {
     filter: brightness(0) invert(0.94);
 }

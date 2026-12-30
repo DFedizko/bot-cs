@@ -1,7 +1,7 @@
 import { Skeleton } from "@/shared/ui/components/skeleton";
 import type { AuctionsViewModel } from "../../../view-model/useAuctionsViewModel";
 import { CardsGrid } from "./cards-grid";
-import { ContourPanel } from "./contour-panel";
+import { IdlePanel } from "./idle-panel";
 import { FinishedRow } from "./finished-row";
 import { LastKnown } from "./last-known";
 import { LiveAuctions } from "./live-auctions";
@@ -27,7 +27,7 @@ export function Stage(props: StageProps) {
                 <LastKnown cards={known} since={status.since} clock={clock} />
             )}
             {status.kind === "connecting" && (
-                <ContourPanel title={CONNECTING} note={activity ? AWAITING_MARKETPLACE : ASKING_BOT} />
+                <IdlePanel title={CONNECTING} note={activity ? AWAITING_MARKETPLACE : ASKING_BOT} />
             )}
             {isLive && auctions.length > 0 && <LiveAuctions auctions={auctions} playingId={playingId} clock={clock} />}
             {isLive && auctions.length === 0 && activity && (
