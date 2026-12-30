@@ -11,7 +11,7 @@ type LogEvent = (typeof TRADE_RECORD_LOG_EVENTS)[keyof typeof TRADE_RECORD_LOG_E
 
 export class TradeReconciliationStartup implements TradesReconciliation {
     static readonly INTERVAL_MS = 10 * 60_000;
-    static readonly SOON_MS = 60_000;
+    static readonly SOON_MS = 30_000;
     private isRunExpected = false;
     private isRunning = false;
     private isAskedAgain = false;

@@ -62,6 +62,6 @@ export class MissedSalesReconciler {
 
     private async record(commands: Command[]): Promise<void> {
         commands.forEach((command) => this.queue.enqueue({ eventName: TradesReconciler.FACT_SOURCE, command }));
-        await this.queue.whenIdle();
+        await this.queue.whenIdle(TradesReconciler.FACT_SOURCE);
     }
 }

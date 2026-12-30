@@ -44,7 +44,7 @@ export class TradesReconciler {
         const sales = await this.saleFindingsIn(history, { readAt, previousReadAt: cursor?.readAt });
         const missing = [...purchaseFacts, ...sales.flatMap(({ commands }) => commands)];
         missing.forEach((command) => this.ports.queue.enqueue({ eventName: TradesReconciler.FACT_SOURCE, command }));
-        await this.ports.queue.whenIdle();
+        await this.ports.queue.whenIdle(TradesReconciler.FACT_SOURCE);
         const syncedUntil = this.syncedUntil(history, sales);
         await this.ports.cursors.save({ accountId, lastSyncedAt: syncedUntil, readAt });
         this.logRun(accountId, since, { ...history, syncedUntil }, missing.length);

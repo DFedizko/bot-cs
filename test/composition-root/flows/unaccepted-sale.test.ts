@@ -142,7 +142,7 @@ describe("Sale the buyer never accepts before its deadline", () => {
             world.account.socket.disconnect();
             const listed = await listItem(world, NEW_PRICE);
             await world.restart();
-            await world.pass(SALE_TIME);
+            await world.pass(MINUTE);
 
             expect(await rows()).toMatchObject([{ status: TradeRecordStatus.LISTED, depositId: listed }]);
         });

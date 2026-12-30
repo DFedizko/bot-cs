@@ -14,7 +14,7 @@ export class TradeLockEndsReconciler {
     async reconcile(accountId: number, reported: DatedTradeLock[]): Promise<void> {
         const missing = new Set(await this.locks.findWithoutEnd(accountId));
         reported.filter(({ purchaseId }) => missing.has(purchaseId)).forEach((lock) => this.enqueue(lock));
-        await this.queue.whenIdle();
+        await this.queue.whenIdle(TradesReconciler.FACT_SOURCE);
     }
 
     private enqueue({ purchaseId, endsAt }: DatedTradeLock): void {

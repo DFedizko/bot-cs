@@ -10,6 +10,7 @@ import {
     serverError,
 } from "@/contexts/trading/shared/external/csgoempire/market/__mocks__/csg-failures.mock";
 import { DAY, HOUR, LiveWorld, MINUTE, SECOND } from "./__builders__/live-world.builder";
+import { LOT_PRICE } from "./__builders__/lots.builder";
 import {
     buyerAccepts,
     LISTING_PRICE,
@@ -69,6 +70,21 @@ describe("Messages of a sale the bot missed", () => {
         await reconnect();
 
         expect(await rows()).toMatchObject([{ status: TradeRecordStatus.REVERSIBLE, depositId: id }]);
+    });
+
+    it.each([
+        { when: "it was off", offlineFor: MINUTE, comeBack: () => world.restart() },
+        { when: "the connection was lost for a while", offlineFor: MINUTE, comeBack: reconnect },
+        { when: "the connection was lost for a moment", offlineFor: 20 * SECOND, comeBack: reconnect },
+    ])("Should record a sale without an alert when $when", async ({ offlineFor, comeBack }) => {
+        world.account.socket.disconnect();
+        await sellItem(world);
+        await world.pass(offlineFor);
+        await comeBack();
+        await world.pass(SOON);
+
+        expect(await rows()).toMatchObject([{ status: TradeRecordStatus.SOLD, saleReferenceCents: LOT_PRICE }]);
+        expect(world.alerts()).toEqual([]);
     });
 
     it("Should show the right profit when the credit comes after the repair", async () => {
