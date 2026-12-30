@@ -1,5 +1,6 @@
 import type { QueryHandler } from "@/packages/building-blocks/query-handler";
 import { withDefaultPage } from "@/packages/building-blocks/pagination";
+import type { RarePatternLookup } from "@/contexts/catalog";
 import { TradeRecordReturns, type TradeRecordReturn } from "../trade-record-returns";
 import type { TradeRecordReading } from "../trade-record.dto";
 import type { CatalogDetailsByName, CatalogDetailsGateway } from "./catalog-details.gateway";
@@ -14,6 +15,7 @@ export class ListTradeRecordsQueryHandler implements QueryHandler<ListTradeRecor
         private readonly dao: TradeRecordsDao,
         private readonly catalog: CatalogDetailsGateway,
         private readonly amounts: TradeRecordAmountsConverter,
+        private readonly rarePatterns: RarePatternLookup,
     ) {}
 
     subscribedTo(): string {
@@ -39,7 +41,11 @@ export class ListTradeRecordsQueryHandler implements QueryHandler<ListTradeRecor
         include: readonly TradeRecordReturn[],
         details: CatalogDetailsByName,
     ): TradeRecordListItemDto {
-        return { ...TradeRecordReturns.showing(include, record), catalog: details.get(record.marketHashName) ?? null };
+        return {
+            ...TradeRecordReturns.showing(include, record),
+            rarePatterns: this.rarePatterns.findNames(record),
+            catalog: details.get(record.marketHashName) ?? null,
+        };
     }
 
     private showIn(page: ListTradeRecordsResponse, currency: UserCurrency): ListTradeRecordsResponse {

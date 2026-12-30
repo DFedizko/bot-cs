@@ -32,6 +32,8 @@ export class TradesHttpService implements TradesService {
             origin,
             phase: item.phase,
             wearFloat: item.wearFloat,
+            patternNumber: item.patternNumber,
+            rarePatterns: item.rarePatterns,
             costCents: item.purchaseCents,
             aboveReferenceBps: item.aboveReferenceBps,
             saleCents,

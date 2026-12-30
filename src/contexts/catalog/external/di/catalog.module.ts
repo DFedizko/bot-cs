@@ -19,6 +19,7 @@ import type { CatalogFileSource } from "../../infrastructure/gateways/catalog-so
 import type { ByMykelItemEntry } from "../../infrastructure/http/bymykel/types/bymykel-item-entry";
 import { byMykelItemEntrySchema } from "../validation/bymykel-item-entry.schema";
 import { CatalogItemsDaoMemoryCache } from "../../infrastructure/daos/catalog-items.dao.memory-cache";
+import { RarePatternLookupInMemory } from "../../infrastructure/rare-patterns/rare-pattern-lookup.in-memory";
 import { CatalogLoadingStartupController } from "../../infrastructure/controllers/catalog-loading.startup-controller";
 import { ByMykelCatalogHttpAdapter } from "../http/bymykel/bymykel-catalog.http.adapter";
 import { byMykelSkinEntrySchema } from "../validation/bymykel-skin-entry.schema";
@@ -34,6 +35,7 @@ import {
     CATALOG_LOOKUP,
     CATALOG_SOURCE,
     ITEM_WEARS_HANDLER,
+    RARE_PATTERN_LOOKUP,
     SEARCH_CATALOG_ITEMS_HANDLER,
 } from "./catalog.identifiers";
 
@@ -96,6 +98,7 @@ export class CatalogModule extends ContainerModule {
         bind(CATALOG_ITEMS_DAO).toService(CATALOG_CACHE);
         bind(CATALOG_LOOKUP).toService(CATALOG_CACHE);
         bind(CATALOG_ITEM_WEARS_DAO).toService(CATALOG_CACHE);
+        bind(RARE_PATTERN_LOOKUP).toConstantValue(new RarePatternLookupInMemory());
     }
 
     private static bindHandlers({ bind }: ContainerModuleLoadOptions): void {

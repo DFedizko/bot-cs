@@ -18,13 +18,7 @@ export function TradeTableRow({ row }: TradeTableRowProps) {
                 <TradeTimeLeft lock={row.tradeLock} className="block" />
             </TableCell>
             <TableCell className="transition-colors max-xl:sticky max-xl:left-0 max-xl:z-10 max-xl:bg-surface max-xl:group-hover/trade:bg-surface-2">
-                <TradeSkin
-                    name={row.name}
-                    imageUrl={row.imageUrl}
-                    rarityName={row.rarityName}
-                    tone={row.tone}
-                    phase={row.phase}
-                />
+                <TradeSkin row={row} />
             </TableCell>
             <TableCell className={NUMBER_CELL}>
                 <TradeText text={row.wearFloat} />

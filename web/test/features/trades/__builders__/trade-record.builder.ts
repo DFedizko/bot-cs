@@ -9,6 +9,8 @@ export const tradeRecordBuilder = (overrides: Partial<TradeRecord> = {}): TradeR
     origin: "bot",
     phase: null,
     wearFloat: 0.266,
+    patternNumber: null,
+    rarePatterns: [],
     costCents: 9200,
     aboveReferenceBps: -373,
     saleCents: 10500,

@@ -16,15 +16,7 @@ export function TradeCard({ row }: TradeCardProps) {
             className="flex flex-col gap-3 rounded-lg border border-line bg-surface-2 p-3 text-sm"
         >
             <header className="flex items-start justify-between gap-3">
-                <TradeSkin
-                    name={row.name}
-                    imageUrl={row.imageUrl}
-                    rarityName={row.rarityName}
-                    tone={row.tone}
-                    phase={row.phase}
-                    className="min-w-0"
-                    nameClassName="whitespace-normal"
-                />
+                <TradeSkin row={row} className="min-w-0" nameClassName="whitespace-normal" />
                 <div className="flex shrink-0 flex-col items-end gap-1">
                     <p className="rounded-full border border-line px-2 py-1 text-xs text-muted">{row.status}</p>
                     <TradeTimeLeft lock={row.tradeLock} className="px-2" />

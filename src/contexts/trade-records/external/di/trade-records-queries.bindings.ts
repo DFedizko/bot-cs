@@ -3,8 +3,8 @@ import { QUERY_HANDLER } from "@/packages/external/di/packages.identifiers";
 import { DATABASE } from "@/packages/external/database/database.identifiers";
 import type { UpcasterRegistry } from "@/packages/infrastructure/event-sourcing/upcaster-registry";
 import type { DrizzleDatabase } from "@/packages/external/database/drizzle-database";
-import type { CatalogLookup } from "@/contexts/catalog";
-import { CATALOG_LOOKUP } from "@/contexts/catalog/external/di/catalog.identifiers";
+import type { CatalogLookup, RarePatternLookup } from "@/contexts/catalog";
+import { CATALOG_LOOKUP, RARE_PATTERN_LOOKUP } from "@/contexts/catalog/external/di/catalog.identifiers";
 import type { TradeRecordsDao } from "../../application/list-trade-records/trade-records.dao";
 import type { CatalogDetailsGateway } from "../../application/list-trade-records/catalog-details.gateway";
 import { CurrencyConverter } from "@/contexts/shared-kernel/domain/currency-converter";
@@ -43,9 +43,19 @@ export const bindTradeRecordQueries = ({ bind }: ContainerModuleLoadOptions): vo
     bind(COIN_CENTS_CONVERTER).toConstantValue(new CoinCentsConverter(new CurrencyConverter()));
     bind(LIST_TRADE_RECORDS_HANDLER)
         .toResolvedValue(
-            (dao: TradeRecordsDao, catalog: CatalogDetailsGateway, coinCents: CoinCentsConverter) =>
-                new ListTradeRecordsQueryHandler(dao, catalog, new TradeRecordAmountsConverter(coinCents)),
-            [TRADE_RECORDS_DAO, TRADE_RECORD_CATALOG, COIN_CENTS_CONVERTER],
+            (
+                dao: TradeRecordsDao,
+                catalog: CatalogDetailsGateway,
+                coinCents: CoinCentsConverter,
+                rarePatterns: RarePatternLookup,
+            ) =>
+                new ListTradeRecordsQueryHandler(
+                    dao,
+                    catalog,
+                    new TradeRecordAmountsConverter(coinCents),
+                    rarePatterns,
+                ),
+            [TRADE_RECORDS_DAO, TRADE_RECORD_CATALOG, COIN_CENTS_CONVERTER, RARE_PATTERN_LOOKUP],
         )
         .inSingletonScope();
     bind(TRADE_RECORD_DETAIL_DAO)
@@ -56,7 +66,11 @@ export const bindTradeRecordQueries = ({ bind }: ContainerModuleLoadOptions): vo
         )
         .inSingletonScope();
     bind(GET_TRADE_RECORD_HANDLER)
-        .toResolvedValue((dao: TradeRecordDetailDao) => new GetTradeRecordQueryHandler(dao), [TRADE_RECORD_DETAIL_DAO])
+        .toResolvedValue(
+            (dao: TradeRecordDetailDao, rarePatterns: RarePatternLookup) =>
+                new GetTradeRecordQueryHandler(dao, rarePatterns),
+            [TRADE_RECORD_DETAIL_DAO, RARE_PATTERN_LOOKUP],
+        )
         .inSingletonScope();
     QUERY_HANDLERS.forEach((handler) => bind(QUERY_HANDLER).toService(handler));
 };

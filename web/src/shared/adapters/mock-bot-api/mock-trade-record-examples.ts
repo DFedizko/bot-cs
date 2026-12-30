@@ -31,6 +31,17 @@ export const MOCK_TRADE_RECORD_EXAMPLES: ReadonlyArray<MockTradeRecord> = [
         listedAt: "2026-12-08T12:00:00.000Z",
     }),
     createMockTradeRecord({
+        id: "019ae0f4-0008-7000-8000-000000000008",
+        marketHashName: "★ Flip Knife | Marble Fade (Factory New)",
+        status: "tradable",
+        wearFloat: 0.012,
+        patternNumber: 16,
+        rarePatterns: ["Fire & Ice 2nd Max"],
+        purchaseCents: 98000,
+        aboveReferenceBps: 120,
+        boughtAt: "2026-12-02T12:00:00.000Z",
+    }),
+    createMockTradeRecord({
         id: "019ae0f4-0001-7000-8000-000000000001",
         marketHashName: "AWP | Asiimov (Field-Tested)",
         status: "credited",

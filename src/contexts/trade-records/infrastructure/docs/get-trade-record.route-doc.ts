@@ -14,7 +14,7 @@ import {
 export const getTradeRecordDoc = (body: Validator<unknown>): HttpRouteDoc => ({
     summary: "Show a trade record and its timeline",
     description:
-        "Shows one trade record, with what makes its item special (fade, blue, stickers, charms and Doppler phase), its pattern number and paint index as Steam showed them (`patternNumber` and `paintIndex`, null when unknown), its best float known (`wearFloat`: the exact one from Steam, else the rounded one CSGOEmpire sent), its daily and annualized returns, and its timeline: every event of its stream, in the order the bot recorded them, with when it happened, when the bot recorded it and the fact that recorded it.",
+        "Shows one trade record, with what makes its item special (fade, blue, stickers, charms and Doppler phase), its pattern number and paint index as Steam showed them (`patternNumber` and `paintIndex`, null when unknown), the names collectors give a rare pattern number (`rarePatterns`, their opinion), its best float known (`wearFloat`: the exact one from Steam, else the rounded one CSGOEmpire sent), its daily and annualized returns, and its timeline: every event of its stream, in the order the bot recorded them, with when it happened, when the bot recorded it and the fact that recorded it.",
     tags: [TRADE_RECORDS_TAG],
     responses: [
         {
