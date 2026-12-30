@@ -38,9 +38,11 @@ Each folder's `CLAUDE.md` loads when you work in it, so this file holds only wha
 
 [`docs/`](docs/CLAUDE.md) holds what the official docs don't tell: how CSGOEmpire really behaves ([`csgoempire/`](docs/csgoempire/marketplace-rules.md)) and CS2 item knowledge ([`cs2/`](docs/cs2/rare-patterns.md)). **Read it only on demand**, when your task depends on one of those rules, and search for the part you need instead of reading whole files.
 
+[`docs/flows/`](docs/flows/README.md) draws each flow of the bot (start, stop, commands, queries and events in order). Open only the file of the flow your task touches. **When you add, change or remove a flow, reconciler, cron, job or timer, update its file there in the same change**, as [`docs/CLAUDE.md`](docs/CLAUDE.md) tells.
+
 ## Documentation files
 
-**Never create, edit or delete any `.md` file** (`CLAUDE.md` at any level, `ARCHITECTURE.md`, skills, `README.md`, or any other Markdown file) unless the user explicitly asks for that change. If you believe a doc should change, propose the change in your final summary and let the user decide.
+**Never create, edit or delete any `.md` file** (`CLAUDE.md` at any level, `ARCHITECTURE.md`, skills, `README.md`, or any other Markdown file) unless the user explicitly asks for that change. The one exception is `docs/flows/`, which you keep in step with the flows you change. If you believe a doc should change, propose the change in your final summary and let the user decide.
 
 ## Commands
 
