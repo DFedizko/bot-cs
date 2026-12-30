@@ -8,7 +8,7 @@ The **trade-records** supporting bounded context keeps the full story of every t
 - Record each fact the other contexts announce, once, in order: a duplicate records nothing, a fact that comes too early is refused and retried.
 - Compute the metrics as domain rules, and project them with the record.
 - Never slow the bot down: listeners only enqueue, a worker records.
-- **Reconcile** with CSGOEmpire's read-only history (`GET /user/transactions`, `GET /trading/user/trade/{id}/{type}`) at startup and every 10 minutes: record the purchases, their percentage above recommended, receipts, purchase reversals and sale steps up to the credit that no event announced, through this context's own commands.
+- **Reconcile** with CSGOEmpire's read-only history (`GET /user/transactions`, `GET /trading/user/trade/{id}/{type}`) at startup, every 10 minutes and 30 seconds after a lost connection returns: record the purchases, their percentage above recommended, receipts, purchase reversals and sale steps up to the credit that no event announced, through this context's own commands. The same run reads the active trades once and records the listings and sale steps that no message brought, and never a sale that its buyer didn't accept.
 - Serve the read side: a paginated, filtered and sorted list of records (optionally with their daily and annualized returns), one record with its timeline, and HTTP routes to set an unknown cost and write notes.
 - Rebuild the `trade_records` projection from the event store (`bun run trade-records:rebuild`).
 
@@ -31,6 +31,7 @@ Out of scope: anything that acts on CSGOEmpire or Steam. **This context is read-
 | Described                     | The fact `purchase:<id>:described`, recorded at most once as `trade_record.item_described`, with the item's fade, blue, stickers, charms and phase.                                     |
 | Inspected                     | The fact `purchase:<id>:inspected`, recorded at most once as `trade_record.item_inspected`, with the pattern number, exact float and paint index `delivery` read from Steam.            |
 | Reconciler                    | `TradesReconciler`: reads CSGOEmpire's history since the account's cursor and enqueues the missing facts.                                                                               |
+| Active trades reconciler      | `ActiveTradesReconciler`: reads CSGOEmpire's active trades once per run, then fills the missing trade lock ends and repairs open sales and unknown listings (`MissedSalesReconciler`).  |
 | Sync cursor                   | `trade_record_sync_cursors`: per account, the time up to which the history was reconciled. It never passes a purchase or sale still pending, unpaid or of unknown status on CSGOEmpire. |
 | Timeline                      | A record's events, in the order they were recorded, as the detail route shows them.                                                                                                     |
 | Failed fact                   | A fact whose command still failed after its retries, kept in `trade_record_failed_events` and alerted (error-level log with the `alert` field).                                         |
