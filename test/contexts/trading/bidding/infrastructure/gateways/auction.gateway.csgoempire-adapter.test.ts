@@ -6,6 +6,7 @@ import { BidAlreadyPlacedError } from "@/contexts/trading/bidding/application/pl
 import {
     placeBidAlreadyPlaced,
     placeBidLockTimeout,
+    placeBidWithoutInvoice,
 } from "@/contexts/trading/bidding/external/http/csgoempire/__mocks__/place-bid.mock";
 import { BidPostponedError } from "@/contexts/trading/bidding/application/place-bid/bid-postponed.error";
 import { PostponeReason } from "@/contexts/trading/bidding/application/place-bid/bid-retries";
@@ -57,6 +58,14 @@ describe("AuctionGatewayCsgoempireAdapter", () => {
         const auction = await container.get(AUCTION_GATEWAY).placeBid(AUCTION_ID, BID_VALUE);
 
         expect(auction).toMatchObject({ id: AUCTION_ID, highestBid: BID_VALUE, bidderId: USER_ID });
+    });
+
+    it("Should return the placed bid even when CSGOEmpire's reply has no invoice", async () => {
+        jest.spyOn(container.get(CSGOEMPIRE_AUCTION_HTTP), "placeBid").mockResolvedValue(placeBidWithoutInvoice);
+
+        const auction = await container.get(AUCTION_GATEWAY).placeBid(AUCTION_ID, BID_VALUE);
+
+        expect([auction.id, auction.invoiceId]).toEqual([placeBidWithoutInvoice.auction_data.id, undefined]);
     });
 
     it("Should read the auction's end time, which CSGOEmpire gives in seconds", async () => {

@@ -10,7 +10,10 @@ import {
 } from "@/contexts/trading/bidding/external/di/bidding.identifiers";
 import { CsgoempireAuctionHttpFakeAdapter } from "@/contexts/trading/bidding/external/http/csgoempire/csgoempire-auction.http.fake-adapter";
 import { auctions } from "@/contexts/trading/bidding/external/http/csgoempire/__mocks__/auctions.mock";
-import { placeBidBadRequest } from "@/contexts/trading/bidding/external/http/csgoempire/__mocks__/place-bid.mock";
+import {
+    invoice,
+    placeBidBadRequest,
+} from "@/contexts/trading/bidding/external/http/csgoempire/__mocks__/place-bid.mock";
 import { FAKE_ELAPSED_MS } from "@/packages/external/clock/stopwatch.fake-adapter";
 import { HttpStatus } from "@/packages/infrastructure/http/http-status";
 import { BidRejectedError } from "@/contexts/trading/bidding/application/place-bid/bid-rejected.error";
@@ -40,7 +43,7 @@ describe("AuctionGatewayLoggingDecorator", () => {
         container = testContainer();
     });
 
-    it("Should log a placed bid at info with its value, latency and the auction after it", async () => {
+    it("Should log a placed bid at info with its invoice, value, latency and the auction after it", async () => {
         await container.get(AUCTION_GATEWAY).placeBid(AUCTION_ID, BID_VALUE);
 
         expect(logged(container).entriesOf(BIDDING_LOG_EVENTS.BID_PLACED)).toEqual([
@@ -49,6 +52,7 @@ describe("AuctionGatewayLoggingDecorator", () => {
                 event: BIDDING_LOG_EVENTS.BID_PLACED,
                 fields: {
                     depositId: AUCTION_ID,
+                    invoiceId: invoice.id,
                     bidValue: BID_VALUE,
                     latencyMs: FAKE_ELAPSED_MS,
                     highestBid: BID_VALUE,

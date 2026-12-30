@@ -41,6 +41,11 @@ export const placeBidSuccess = {
     invoice,
 } satisfies PlaceBid.Response;
 
+export const placeBidWithoutInvoice = {
+    success: true,
+    auction_data: placeBidSuccess.auction_data,
+} satisfies PlaceBid.Response;
+
 export const placeBidBadRequest = {} satisfies PlaceBid.ErrorResponse;
 
 export const placeBidLockTimeout = {

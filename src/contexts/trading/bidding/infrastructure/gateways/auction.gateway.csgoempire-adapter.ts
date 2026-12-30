@@ -26,9 +26,9 @@ export class AuctionGatewayCsgoempireAdapter implements AuctionGateway {
     }
 
     async placeBid(auctionId: number, bidValue: number): Promise<AuctionDTO> {
-        const { auction_data } = await this.requestBid(auctionId, bidValue);
+        const { auction_data, invoice } = await this.requestBid(auctionId, bidValue);
         const [auction] = this.mapToDto([auction_data]);
-        return auction;
+        return { ...auction, invoiceId: invoice?.id };
     }
 
     private async requestBid(auctionId: number, bidValue: number): Promise<PlaceBid.Response> {

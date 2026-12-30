@@ -42,10 +42,11 @@ export class AuctionGatewayLoggingDecorator implements AuctionGateway {
     private notePlaced({ auctionId, bidValue, elapsed }: Attempt, auction: AuctionDTO): void {
         const latencyMs = elapsed();
         const endsAt = this.readableTime(auction.endsAt);
-        const { highestBid, bidderId } = auction;
+        const { highestBid, bidderId, invoiceId } = auction;
         this.journal.bid({ auctionId, value: bidValue, latencyMs, outcome: "placed", highestBid, bidderId, endsAt });
         this.logger.info(BIDDING_LOG_EVENTS.BID_PLACED, {
             depositId: auctionId,
+            invoiceId,
             bidValue,
             latencyMs,
             highestBid,
