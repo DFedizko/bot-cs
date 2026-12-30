@@ -3,9 +3,15 @@ import { SidebarMenuButton, SidebarMenuItem, useSidebar } from "@/shared/ui/comp
 import { APP_SIDEBAR_NAV_BUTTON } from "./app-sidebar-nav-button";
 import { AppSidebarLabel } from "./app-sidebar-label";
 
-type AppSidebarLinkProps = { label: string; isActive?: boolean; render: ReactElement; children: ReactNode };
+type AppSidebarLinkProps = {
+    label: string;
+    isActive?: boolean;
+    render: ReactElement;
+    mark?: ReactNode;
+    children: ReactNode;
+};
 
-export function AppSidebarLink({ label, isActive = false, render, children }: AppSidebarLinkProps) {
+export function AppSidebarLink({ label, isActive = false, render, mark, children }: AppSidebarLinkProps) {
     const { setOpenMobile } = useSidebar();
     return (
         <SidebarMenuItem>
@@ -20,6 +26,7 @@ export function AppSidebarLink({ label, isActive = false, render, children }: Ap
                 {children}
                 <AppSidebarLabel>{label}</AppSidebarLabel>
             </SidebarMenuButton>
+            {mark}
         </SidebarMenuItem>
     );
 }

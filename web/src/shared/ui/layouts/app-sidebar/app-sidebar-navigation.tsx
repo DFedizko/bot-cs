@@ -1,10 +1,11 @@
 import { Link, useMatchRoute } from "@tanstack/react-router";
 import { ArrowLeftRight, ChartColumn, Gavel, LocateFixed } from "lucide-react";
+import type { ReactNode } from "react";
 import { SidebarContent, SidebarGroup, SidebarGroupLabel, SidebarMenu } from "@/shared/ui/components/sidebar";
 import { AppSidebarLink } from "./app-sidebar-link";
 import { NAV_ICON_STROKE } from "./nav-icon-stroke";
 
-type AppSidebarNavigationProps = { accountId: string };
+type AppSidebarNavigationProps = { accountId: string; auctionsMark: ReactNode };
 
 const DASHBOARD_ROUTE = "/accounts/$accountId/dashboard";
 const WANTED_ITEMS_ROUTE = "/accounts/$accountId/wanted-items";
@@ -13,7 +14,7 @@ const TRADES_ROUTE = "/accounts/$accountId/trades";
 
 type PageRoute = typeof DASHBOARD_ROUTE | typeof WANTED_ITEMS_ROUTE | typeof AUCTIONS_ROUTE | typeof TRADES_ROUTE;
 
-export function AppSidebarNavigation({ accountId }: AppSidebarNavigationProps) {
+export function AppSidebarNavigation({ accountId, auctionsMark }: AppSidebarNavigationProps) {
     const matchRoute = useMatchRoute();
     const isCurrent = (to: PageRoute) => Boolean(matchRoute({ to }));
     return (
@@ -39,6 +40,7 @@ export function AppSidebarNavigation({ accountId }: AppSidebarNavigationProps) {
                         label="Auctions"
                         isActive={isCurrent(AUCTIONS_ROUTE)}
                         render={<Link to={AUCTIONS_ROUTE} params={{ accountId }} />}
+                        mark={auctionsMark}
                     >
                         <Gavel aria-hidden strokeWidth={NAV_ICON_STROKE} />
                     </AppSidebarLink>

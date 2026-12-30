@@ -1,5 +1,6 @@
 import { Outlet, useParams } from "@tanstack/react-router";
 import { AccountSwitcherScreen } from "@/features/accounts";
+import { PausedMarkScreen } from "@/features/auctions";
 import { SignOutScreen } from "@/features/auth";
 import { AddWantedItemScreen, CatalogSearchScreen, EditWantedItemScreen } from "@/features/wanted-items";
 import { AppContent } from "@/shared/ui/layouts/app-content";
@@ -15,7 +16,7 @@ export function AccountPage() {
         <AppShellLayout>
             <AppSidebar>
                 <AppSidebarHeader />
-                <AppSidebarNavigation accountId={accountId} />
+                <AppSidebarNavigation accountId={accountId} auctionsMark={<PausedMarkScreen accountId={accountId} />} />
                 <AppSidebarFooter signOut={<SignOutScreen />}>
                     <AccountSwitcherScreen accountId={accountId} />
                 </AppSidebarFooter>
