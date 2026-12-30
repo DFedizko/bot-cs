@@ -13,6 +13,8 @@ export class TradeRecordReadingMapper {
             phase: row.phase,
             stickers: row.stickers,
             charms: row.charms,
+            patternNumber: row.patternNumber,
+            paintIndex: row.paintIndex,
             origin: row.origin,
             status: row.status,
             purchaseId: row.purchaseId,

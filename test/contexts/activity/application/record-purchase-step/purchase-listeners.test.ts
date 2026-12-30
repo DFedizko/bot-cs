@@ -16,7 +16,7 @@ const LOT_ID = 9001;
 const PURCHASE_ID = 7001;
 const PURCHASE = { accountId: ACCOUNT_ID, purchaseId: PURCHASE_ID };
 const BOUGHT = { ...PURCHASE, depositId: LOT_ID, marketHashName: ITEM_NAME, wearFloat: null };
-const RECEIVED = new ItemReceivedEvent({ ...PURCHASE, tradeLockEndsAt: LATER });
+const RECEIVED = new ItemReceivedEvent({ ...PURCHASE, tradeLockEndsAt: LATER, steamOfferId: null });
 
 const attempted = (kind: PurchaseAttemptKind): PurchaseAttemptedEvent =>
     new PurchaseAttemptedEvent({ accountId: ACCOUNT_ID, depositId: LOT_ID, kind, valueCents: OPENING_PRICE });

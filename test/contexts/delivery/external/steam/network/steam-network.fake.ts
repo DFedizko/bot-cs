@@ -1,10 +1,11 @@
 // Behaviour: the libraries' own code in node_modules (steam-tradeoffer-manager, steamcommunity, steam-user), read
 // 2026-12-25. A lost connection (NoConnection, 3): production.
-// An accepted item gets a new asset id, as in Steam's trade history.
+// An accepted item gets a new asset id, as in Steam's trade history (GetTradeStatus' new_assetid).
+// Nobody saw whether our own session is shown an item still protected after a trade: hidesArrivals covers both.
 import SteamID from "steamid";
 import { FailurePlanFake } from "@/__builders__/failure-plan.fake";
 import { STEAM_OFFER_STATE, type SteamOfferState } from "@/contexts/delivery/infrastructure/steam/steam-trade-offer";
-import type { SteamLibraryItem } from "@/contexts/delivery/external/steam/steam-libraries";
+import type { SteamLibraryItem, SteamLibraryTradedItem } from "@/contexts/delivery/external/steam/steam-libraries";
 import { SteamNetworkLibrariesFake } from "./steam-network-libraries.fake";
 import { steamConfirmationRefused, steamNoConfirmation, steamNoConnection } from "./__mocks__/steam-errors.mock";
 
@@ -19,6 +20,7 @@ export type NetworkOffer = {
     createdAt: number;
     updatedAt: number;
     escrowEndsAt: number | null;
+    movedTo: Record<string, SteamLibraryTradedItem[]>;
 };
 export type OfferDraft = Pick<NetworkOffer, "from" | "to"> &
     Partial<Pick<NetworkOffer, "gives" | "asks" | "escrowEndsAt">>;
@@ -30,9 +32,11 @@ const FIRST_NEW_ASSET_ID = 47_000_000_001;
 export class SteamNetworkFake {
     readonly failures = new FailurePlanFake();
     readonly calls: string[] = [];
+    hidesArrivals = false;
     private readonly accounts = new Map<string, SteamAccountFake>();
     private readonly libraries = new Map<string, SteamNetworkLibrariesFake>();
     private readonly offers: NetworkOffer[] = [];
+    private readonly arrivals = new Set<string>();
     private nextAssetId = FIRST_NEW_ASSET_ID;
 
     join(steamId: string, items: SteamLibraryItem[] = []): SteamAccountFake {
@@ -61,7 +65,7 @@ export class SteamNetworkFake {
     offer(draft: OfferDraft, state: SteamOfferState = STEAM_OFFER_STATE.ACTIVE): NetworkOffer {
         const id = String(FIRST_OFFER_ID + this.offers.length);
         const dates = { createdAt: Date.now(), updatedAt: Date.now() };
-        const offer = { gives: [], asks: [], escrowEndsAt: null, ...draft, id, state, ...dates };
+        const offer = { gives: [], asks: [], escrowEndsAt: null, movedTo: {}, ...draft, id, state, ...dates };
         this.offers.push(offer);
         return offer;
     }
@@ -78,9 +82,18 @@ export class SteamNetworkFake {
         return this.accounts.get(steamId)?.items ?? [];
     }
 
+    shownTo(steamId: string, contextId: number): SteamLibraryItem[] {
+        return this.itemsOf(steamId).filter(
+            ({ assetid, contextid }) =>
+                Number(contextid) === contextId && !(this.hidesArrivals && this.arrivals.has(String(assetid))),
+        );
+    }
+
     accept(offer: NetworkOffer): void {
-        this.move(offer.gives, offer.from, offer.to);
-        this.move(offer.asks, offer.to, offer.from);
+        offer.movedTo = {
+            [offer.to]: this.move(offer.gives, offer.from, offer.to),
+            [offer.from]: this.move(offer.asks, offer.to, offer.from),
+        };
         this.settle(offer, STEAM_OFFER_STATE.ACCEPTED);
     }
 
@@ -107,15 +120,22 @@ export class SteamNetworkFake {
         return items.every(({ assetid }) => owned.includes(String(assetid)));
     }
 
-    private move(items: SteamLibraryItem[], from: string, to: string): void {
+    private move(items: SteamLibraryItem[], from: string, to: string): SteamLibraryTradedItem[] {
         const moved = items.map(({ assetid }) => String(assetid));
         const giver = this.accounts.get(from);
         if (giver) giver.items = giver.items.filter(({ assetid }) => !moved.includes(String(assetid)));
-        this.accounts.get(to)?.items.push(...items.map((item) => this.renewed(item)));
+        const renewed = items.map((item) => this.renewed(item));
+        this.accounts.get(to)?.items.push(...renewed);
+        return renewed.map(({ assetid, contextid }, index) => ({
+            assetid: items[index].assetid,
+            new_assetid: assetid,
+            new_contextid: contextid,
+        }));
     }
 
     private renewed(item: SteamLibraryItem): SteamLibraryItem {
         this.nextAssetId += 1;
+        this.arrivals.add(String(this.nextAssetId));
         return { ...item, assetid: String(this.nextAssetId) };
     }
 }

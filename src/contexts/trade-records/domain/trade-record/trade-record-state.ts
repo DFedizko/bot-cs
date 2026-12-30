@@ -6,6 +6,9 @@ export type TradeRecordState = ItemDetails & {
     accountId: number;
     marketHashName: string;
     wearFloat: number | null;
+    patternNumber: number | null;
+    paintIndex: number | null;
+    isInspected: boolean;
     origin: TradeRecordOrigin;
     status: TradeRecordStatus;
     purchaseId: number | null;
@@ -21,6 +24,7 @@ export type TradeRecordState = ItemDetails & {
     creditedCents: number | null;
     boughtAt: number | null;
     receivedAt: number | null;
+    steamOfferId: string | null;
     tradeLockEndsAt: number | null;
     unlockedAt: number | null;
     listedAt: number | null;

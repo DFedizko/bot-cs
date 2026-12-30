@@ -6,6 +6,7 @@ import { TradeRecordOpenedEvent } from "../../domain/trade-record/events/trade-r
 import { TradeRecordItemDescribedEvent } from "../../domain/trade-record/events/trade-record-item-described.event";
 import { TradeRecordCreditedEvent } from "../../domain/trade-record/events/trade-record-credited.event";
 import { ITEM_DETAILS_EXAMPLE } from "./item-details.example";
+import { ITEM_INSPECTION_EXAMPLE } from "./item-inspection.example";
 
 const PURCHASE_ID = 90000002;
 const CREDITED_CENTS = 326;
@@ -15,8 +16,9 @@ export const TRADE_RECORD_EXAMPLE = {
     id: "019ae0f4-7a4c-7123-8abc-3f6d2b1e9c40",
     accountId: 9000001,
     marketHashName: "StatTrak™ MP7 | Armor Core (Field-Tested)",
-    wearFloat: 0.37,
+    wearFloat: 0.37012344598770142,
     ...ITEM_DETAILS_EXAMPLE,
+    ...ITEM_INSPECTION_EXAMPLE,
     origin: TradeRecordOrigin.MANUAL,
     status: TradeRecordStatus.CREDITED,
     purchaseId: PURCHASE_ID,

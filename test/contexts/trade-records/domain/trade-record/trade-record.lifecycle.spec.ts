@@ -46,7 +46,7 @@ const TRANSITIONS: Transition[] = [
         act: (record) => record.receive(fact("received"), TRADE_LOCK_ENDS_AT),
         status: TradeRecordStatus.TRADE_LOCKED,
         event: "trade_record.received",
-        payload: { factKey: "received", tradeLockEndsAt: TRADE_LOCK_ENDS_AT },
+        payload: { factKey: "received", tradeLockEndsAt: TRADE_LOCK_ENDS_AT, steamOfferId: null },
     },
     {
         when: "a bought item is received before we saw it on its way",
@@ -54,7 +54,7 @@ const TRANSITIONS: Transition[] = [
         act: (record) => record.receive(fact("received"), null),
         status: TradeRecordStatus.TRADE_LOCKED,
         event: "trade_record.received",
-        payload: { factKey: "received", tradeLockEndsAt: null },
+        payload: { factKey: "received", tradeLockEndsAt: null, steamOfferId: null },
     },
     {
         when: "the trade lock of a received item ends",

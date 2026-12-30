@@ -15,6 +15,8 @@ export class TradeRecordProjectionMapper {
             phase: record.phase,
             stickers: record.stickers,
             charms: record.charms,
+            patternNumber: record.patternNumber,
+            paintIndex: record.paintIndex,
             origin: record.origin,
             status: record.status,
             purchaseId: record.purchaseId,

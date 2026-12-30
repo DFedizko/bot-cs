@@ -1,10 +1,12 @@
 import { EventSourcedAggregateRoot } from "@/packages/building-blocks/event-sourced-aggregate-root";
 import type { Fact } from "@/packages/building-blocks/fact";
 import type { ItemDetails } from "@/contexts/shared-kernel/domain/item-details";
+import type { ItemInspection } from "@/contexts/shared-kernel/domain/item-inspection";
 import { CoinCents } from "./coin-cents";
 import { TradeRecordId } from "./trade-record-id";
 import { ReplacedSale } from "./replaced-sale";
 import { TradeLock } from "./trade-lock";
+import { InspectedItem } from "./inspected-item";
 import { HasSpecialDetails } from "./has-special-details";
 import { TradeRecordOpening, type ItemProps, type PurchaseProps } from "./trade-record-opening";
 import { TradeRecordOrigin } from "./trade-record-origin";
@@ -19,7 +21,6 @@ import { TradeRecordOpenedEvent, type TradeRecordOpenedPayload } from "./events/
 import { TradeRecordAboveReferenceReportedEvent } from "./events/trade-record-above-reference-reported.event";
 import { TradeRecordItemDescribedEvent } from "./events/trade-record-item-described.event";
 import { TradeRecordReceivingStartedEvent } from "./events/trade-record-receiving-started.event";
-import { TradeRecordReceivedEvent } from "./events/trade-record-received.event";
 import { TradeRecordListedEvent } from "./events/trade-record-listed.event";
 import { TradeRecordRelistedEvent } from "./events/trade-record-relisted.event";
 import { TradeRecordListingCancelledEvent } from "./events/trade-record-listing-cancelled.event";
@@ -100,20 +101,20 @@ export class TradeRecord extends EventSourcedAggregateRoot<TradeRecordId, TradeR
         this.recordThat(new TradeRecordItemDescribedEvent(this.id, described, fact.getAt().getValue()));
     }
 
+    inspectItem(fact: Fact, inspection: ItemInspection): void {
+        if (this.hasRecorded(fact) || this.state.isInspected) return;
+        this.recordThat(InspectedItem.record(this.id, fact, inspection));
+    }
+
     startReceiving(fact: Fact): void {
         this.transition(fact, TradeRecordStatus.RECEIVING, () => {
             return new TradeRecordReceivingStartedEvent(this.id, { factKey: fact.getKey() }, fact.getAt().getValue());
         });
     }
 
-    receive(fact: Fact, tradeLockEndsAt: number | null): void {
-        this.transition(fact, TradeRecordStatus.TRADE_LOCKED, () => {
-            return new TradeRecordReceivedEvent(
-                this.id,
-                { factKey: fact.getKey(), tradeLockEndsAt },
-                fact.getAt().getValue(),
-            );
-        });
+    receive(fact: Fact, tradeLockEndsAt: number | null, steamOfferId: string | null = null): void {
+        const receipt = { tradeLockEndsAt, steamOfferId };
+        this.transition(fact, TradeRecordStatus.TRADE_LOCKED, () => TradeLock.start(this.id, fact, receipt));
     }
 
     reportTradeLockEnd(fact: Fact, tradeLockEndsAt: number): void {
@@ -258,17 +259,13 @@ export class TradeRecord extends EventSourcedAggregateRoot<TradeRecordId, TradeR
 
     private relist(fact: Fact, { listedCents, listedReferenceCents }: ListingProps): void {
         if (listedCents === this.state.listedCents) return;
-        this.stayIn(fact, TradeRecordStatus.LISTED, () => {
+        this.stayInAny(fact, [TradeRecordStatus.LISTED], () => {
             return new TradeRecordRelistedEvent(
                 this.id,
                 { factKey: fact.getKey(), listedCents, listedReferenceCents },
                 fact.getAt().getValue(),
             );
         });
-    }
-
-    private stayIn(fact: Fact, status: TradeRecordStatus, decide: () => TradeRecordEvent): void {
-        this.stayInAny(fact, [status], decide);
     }
 
     private stayInAny(fact: Fact, statuses: readonly TradeRecordStatus[], decide: () => TradeRecordEvent): void {

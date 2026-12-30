@@ -113,12 +113,12 @@ class SteamNetworkManagerFake extends EventEmitter implements SteamLibraryManage
 
     getInventoryContents(
         _appid: number,
-        _contextid: number,
+        contextid: number,
         _tradableOnly: boolean,
         callback: (error: SteamLibraryError, inventory: SteamLibraryItem[]) => void,
     ): void {
         const { network, steamId } = this.libraries;
-        this.libraries.answer("getInventoryContents", () => [...network.itemsOf(steamId)], callback);
+        this.libraries.answer("getInventoryContents", () => network.shownTo(steamId, contextid), callback);
     }
 
     createOffer(tradeUrl: string): SteamLibraryOffer {

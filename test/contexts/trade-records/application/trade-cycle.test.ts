@@ -148,6 +148,7 @@ describe("Recording a trade cycle", () => {
             accountId: ACCOUNT_ID,
             purchaseId: UNKNOWN_PURCHASE_ID,
             tradeLockEndsAt: null,
+            steamOfferId: null,
         });
 
         await record([receipt]);

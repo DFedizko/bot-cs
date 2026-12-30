@@ -7,6 +7,7 @@ import type { TradeRecordEvent } from "./events/trade-record.event";
 import type { TradeRecordOpenedEvent } from "./events/trade-record-opened.event";
 import { TradeRecordAboveReferenceReportedEvent } from "./events/trade-record-above-reference-reported.event";
 import { TradeRecordItemDescribedEvent } from "./events/trade-record-item-described.event";
+import { TradeRecordItemInspectedEvent } from "./events/trade-record-item-inspected.event";
 import { TradeRecordReceivingStartedEvent } from "./events/trade-record-receiving-started.event";
 import { TradeRecordReceivedEvent } from "./events/trade-record-received.event";
 import { TradeRecordLockEndReportedEvent } from "./events/trade-record-lock-end-reported.event";
@@ -43,6 +44,8 @@ const NOT_DESCRIBED: ItemDetails = {
     phase: null,
 };
 
+const NOT_INSPECTED = { patternNumber: null, paintIndex: null, isInspected: false };
+
 export class TradeRecordEvolution {
     private static readonly STEPS: Record<string, Evolve<never>> = {
         [TradeRecordAboveReferenceReportedEvent.EVENT_NAME]: (
@@ -57,12 +60,20 @@ export class TradeRecordEvolution {
             charms: payload.charms,
             phase: payload.phase,
         }),
+        [TradeRecordItemInspectedEvent.EVENT_NAME]: (state, { payload }: TradeRecordItemInspectedEvent) => ({
+            ...state,
+            patternNumber: payload.patternNumber,
+            wearFloat: payload.wearFloat ?? state.wearFloat,
+            paintIndex: payload.paintIndex,
+            isInspected: true,
+        }),
         [TradeRecordReceivingStartedEvent.EVENT_NAME]: (state) => ({ ...state, status: TradeRecordStatus.RECEIVING }),
         [TradeRecordReceivedEvent.EVENT_NAME]: (state, event: TradeRecordReceivedEvent, at) => ({
             ...state,
             status: TradeRecordStatus.TRADE_LOCKED,
             receivedAt: at,
             tradeLockEndsAt: event.payload.tradeLockEndsAt,
+            steamOfferId: event.payload.steamOfferId,
         }),
         [TradeRecordLockEndReportedEvent.EVENT_NAME]: (state, { payload }: TradeRecordLockEndReportedEvent) => ({
             ...state,
@@ -140,6 +151,7 @@ export class TradeRecordEvolution {
             marketHashName: payload.marketHashName,
             wearFloat: payload.wearFloat,
             ...NOT_DESCRIBED,
+            ...NOT_INSPECTED,
             origin: payload.origin,
             status: seenBought ? TradeRecordStatus.BOUGHT : TradeRecordStatus.TRADABLE,
             purchaseId: payload.purchaseId,
@@ -154,6 +166,7 @@ export class TradeRecordEvolution {
             creditedCents: null,
             boughtAt: seenBought ? at : null,
             receivedAt: null,
+            steamOfferId: null,
             tradeLockEndsAt: null,
             unlockedAt: null,
             listedAt: null,

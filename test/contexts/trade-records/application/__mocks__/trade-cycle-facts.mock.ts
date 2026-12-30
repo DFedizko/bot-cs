@@ -53,7 +53,15 @@ export const tradeCycleFacts = (): Event<unknown>[] => [
         }),
         BOUGHT_AT,
     ),
-    at(new ItemReceivedEvent({ accountId: ACCOUNT_ID, purchaseId: PURCHASE_ID, tradeLockEndsAt: null }), RECEIVED_AT),
+    at(
+        new ItemReceivedEvent({
+            accountId: ACCOUNT_ID,
+            purchaseId: PURCHASE_ID,
+            tradeLockEndsAt: null,
+            steamOfferId: null,
+        }),
+        RECEIVED_AT,
+    ),
     at(
         new ItemDepositedEvent({
             accountId: ACCOUNT_ID,

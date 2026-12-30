@@ -72,7 +72,7 @@ const receivingStarted = () =>
 const received = () =>
     new TradeRecordReceivedEvent(
         RECORD_ID,
-        { factKey: `purchase:${PURCHASE_ID}:received`, tradeLockEndsAt: TRADE_LOCK_ENDS_AT },
+        { factKey: `purchase:${PURCHASE_ID}:received`, tradeLockEndsAt: TRADE_LOCK_ENDS_AT, steamOfferId: null },
         RECEIVED_AT,
     );
 const unlocked = () => new TradeRecordUnlockedEvent(RECORD_ID, { factKey: "unlocked" }, UNLOCKED_AT);

@@ -11,6 +11,7 @@ export class OnItemReceivedRecord extends DeferredCommandListener<ItemReceivedEv
         return new RecordReceiptCommand({
             purchaseId: payload.purchaseId,
             tradeLockEndsAt: payload.tradeLockEndsAt,
+            steamOfferId: payload.steamOfferId,
             at,
         });
     }

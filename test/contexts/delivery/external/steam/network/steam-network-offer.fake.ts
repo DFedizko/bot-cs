@@ -4,12 +4,19 @@ import type {
     SteamLibraryItem,
     SteamLibraryOffer,
     SteamLibrarySendStatus,
+    SteamExchangeCallback,
 } from "@/contexts/delivery/external/steam/steam-libraries";
 import { STEAM_OFFER_STATE } from "@/contexts/delivery/infrastructure/steam/steam-trade-offer";
 import type { NetworkOffer } from "./steam-network.fake";
 import type { SteamNetworkLibrariesFake } from "./steam-network-libraries.fake";
-import { steamOfferNotActive, steamOfferUnavailable, steamStateUnread } from "./__mocks__/steam-errors.mock";
+import {
+    steamNoTradeId,
+    steamOfferNotActive,
+    steamOfferUnavailable,
+    steamStateUnread,
+} from "./__mocks__/steam-errors.mock";
 
+const COMPLETE = 3;
 const CLOSABLE_STATES: number[] = [STEAM_OFFER_STATE.ACTIVE, STEAM_OFFER_STATE.CREATED_NEEDS_CONFIRMATION];
 
 export class SteamNetworkOfferFake implements SteamLibraryOffer {
@@ -69,6 +76,18 @@ export class SteamNetworkOfferFake implements SteamLibraryOffer {
         const { CANCELED, DECLINED } = STEAM_OFFER_STATE;
         const act = () => this.libraries.network.settle(this.known!, this.isOurOffer ? CANCELED : DECLINED);
         this.libraries.answer("decline", act, callback);
+    }
+
+    getExchangeDetails(callback: SteamExchangeCallback): void {
+        if (this.state !== STEAM_OFFER_STATE.ACCEPTED) return callback(steamNoTradeId(), 0, new Date(0), [], []);
+        const { updatedAt, movedTo } = this.known!;
+        const received = movedTo[this.libraries.steamId] ?? [];
+        const sent = movedTo[this.partnerSteamId] ?? [];
+        this.libraries.answer(
+            "getExchangeDetails",
+            () => undefined,
+            (error) => callback(error, COMPLETE, new Date(updatedAt), received, sent),
+        );
     }
 
     private copy(offer: NetworkOffer): void {

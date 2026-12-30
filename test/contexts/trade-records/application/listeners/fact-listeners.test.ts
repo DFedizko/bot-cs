@@ -1,4 +1,7 @@
 import { itemDetails } from "@/contexts/shared-kernel/domain/__builders__/item-details.builder";
+import { itemInspection } from "@/contexts/shared-kernel/domain/__builders__/item-inspection.builder";
+import { ItemInspectedEvent } from "@/contexts/shared-kernel/events/item-inspected.event";
+import { RecordInspectionCommand } from "@/contexts/trade-records/application/record-inspection/record-inspection.command";
 import type { Container } from "inversify";
 import { testContainer } from "@/__builders__/test-container.builder";
 import { ASYNC_EVENT_LISTENER, COMMAND_BUS } from "@/packages/external/di/packages.identifiers";
@@ -69,8 +72,18 @@ const CASES: [string, Event<unknown>, Command][] = [
     ],
     [
         "a received item",
-        new ItemReceivedEvent({ accountId: ACCOUNT_ID, purchaseId: PURCHASE_ID, tradeLockEndsAt: null }),
-        new RecordReceiptCommand({ purchaseId: PURCHASE_ID, tradeLockEndsAt: null, at: AT }),
+        new ItemReceivedEvent({
+            accountId: ACCOUNT_ID,
+            purchaseId: PURCHASE_ID,
+            tradeLockEndsAt: null,
+            steamOfferId: OFFER_ID,
+        }),
+        new RecordReceiptCommand({ purchaseId: PURCHASE_ID, tradeLockEndsAt: null, steamOfferId: OFFER_ID, at: AT }),
+    ],
+    [
+        "an inspected item",
+        new ItemInspectedEvent({ accountId: ACCOUNT_ID, purchaseId: PURCHASE_ID, ...itemInspection() }),
+        new RecordInspectionCommand({ purchaseId: PURCHASE_ID, inspection: itemInspection(), at: AT }),
     ],
     [
         "a deposited item",

@@ -72,7 +72,7 @@ describe("MarkDeliveryReceivedCommandHandler", () => {
         expect(publishSpy.mock.calls.flatMap(([events]) => events)).toContainEqual(
             expect.objectContaining({
                 name: ItemReceivedEvent.EVENT_NAME,
-                payload: { accountId: ACCOUNT_ID, purchaseId: TRADE_ID, tradeLockEndsAt: null },
+                payload: { accountId: ACCOUNT_ID, purchaseId: TRADE_ID, tradeLockEndsAt: null, steamOfferId: OFFER_ID },
             }),
         );
     });

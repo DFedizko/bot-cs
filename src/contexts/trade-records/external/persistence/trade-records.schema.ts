@@ -52,6 +52,8 @@ export const tradeRecords = sqliteTable(
         phase: text("phase", { enum: PHASES }),
         stickers: text("stickers", { mode: "json" }).$type<AppliedSticker[]>(),
         charms: text("charms", { mode: "json" }).$type<AppliedCharm[]>(),
+        patternNumber: integer("pattern_number"),
+        paintIndex: integer("paint_index"),
         streamVersion: integer("stream_version").notNull(),
         updatedAt: integer("updated_at").notNull(),
     },

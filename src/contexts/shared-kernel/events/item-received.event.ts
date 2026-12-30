@@ -4,6 +4,7 @@ export type ItemReceivedPayload = {
     accountId: number;
     purchaseId: number;
     tradeLockEndsAt: number | null;
+    steamOfferId: string | null;
 };
 
 export class ItemReceivedEvent extends IntegrationEvent<ItemReceivedPayload> {

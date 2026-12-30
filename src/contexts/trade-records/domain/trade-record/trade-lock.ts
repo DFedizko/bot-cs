@@ -1,5 +1,6 @@
 import { Fact } from "@/packages/building-blocks/fact";
 import { TradeRecordLockEndReportedEvent } from "./events/trade-record-lock-end-reported.event";
+import { TradeRecordReceivedEvent, type Receipt } from "./events/trade-record-received.event";
 import { TradeRecordUnlockedEvent } from "./events/trade-record-unlocked.event";
 import type { TradeRecordId } from "./trade-record-id";
 import type { TradeRecordState } from "./trade-record-state";
@@ -16,6 +17,10 @@ export class TradeLock {
         const listedAt = listing.getAt().getValue();
         const at = Math.min(tradeLockEndsAt ?? listedAt, listedAt);
         return Fact.of({ key: listing.derive(TradeLock.ENDED_BY_LISTING).getKey(), at });
+    }
+
+    static start(id: TradeRecordId, fact: Fact, receipt: Receipt): TradeRecordReceivedEvent {
+        return new TradeRecordReceivedEvent(id, { factKey: fact.getKey(), ...receipt }, fact.getAt().getValue());
     }
 
     static reportEnd(id: TradeRecordId, fact: Fact, tradeLockEndsAt: number): TradeRecordLockEndReportedEvent {

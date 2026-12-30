@@ -32,7 +32,8 @@ Who depends on whom. Update it in the same change that adds a dependency.
 - `deposit` → `bidding`: `DepositCredited`, to re-read the balance.
 - `deposit` → `trade-records`: every step of a sale.
 - `delivery` → `deposit`: `SaleOfferSent`.
-- `delivery` → `trade-records`: purchases confirmed, items received, sale offers accepted or cancelled.
+- `delivery` → `trade-records`: purchases confirmed, items received, items inspected (`ItemInspected`), sale offers accepted or cancelled.
+- `trade-records` → `delivery`: `TradeLockEnded`, to inspect an item Steam didn't show on arrival.
 - `bidding`, `deposit`, `delivery`, `trading/shared` → `activity`: every fact the live page shows; `activity` publishes nothing.
 
 **Direct dependencies:**

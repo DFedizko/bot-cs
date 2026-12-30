@@ -10,6 +10,7 @@ import {
     type SteamTradeOffer,
 } from "@/contexts/delivery/infrastructure/steam/steam-trade-offer";
 import type { SteamOfferSent, SteamOfferToSend } from "@/contexts/delivery/infrastructure/steam/steam-offer-sender";
+import type { SteamAssetProperty } from "@/contexts/delivery/infrastructure/steam/steam-asset-property";
 import type { SteamWebAccessToken } from "@/contexts/delivery/infrastructure/steam/steam-access-token-reader";
 import { SteamTradeError } from "@/contexts/delivery/infrastructure/steam/errors/steam-trade.error";
 import { STEAM_ACCESS_TOKEN, TRACKED_STEAM_ID } from "../http/csgoempire/__mocks__/trade-tracking.mock";
@@ -23,6 +24,8 @@ export type SteamFakeScenario = {
     steamId?: string;
     accessTokenUnavailable?: boolean;
     now?: () => number;
+    itemProperties?: readonly SteamAssetProperty[];
+    inspectionFails?: boolean;
 };
 
 const NO_HOLD = null;
@@ -82,6 +85,11 @@ export class SteamTradeSessionFakeAdapter implements SteamTradeSession {
         return (this.scenario.inventory ?? [])
             .filter((item) => item.appid === appId && item.contextid === contextId)
             .map((item) => structuredClone(item));
+    }
+
+    async readReceivedProperties(): Promise<readonly SteamAssetProperty[]> {
+        if (this.scenario.inspectionFails) throw new SteamTradeError(TIMED_OUT);
+        return this.scenario.itemProperties ?? [];
     }
 
     async sendOffer(offer: SteamOfferToSend): Promise<SteamOfferSent> {

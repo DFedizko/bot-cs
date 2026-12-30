@@ -7,6 +7,8 @@ export type TradeRecordRow = ItemDetails & {
     accountId: number;
     marketHashName: string;
     wearFloat: number | null;
+    patternNumber: number | null;
+    paintIndex: number | null;
     origin: TradeRecordOrigin;
     status: TradeRecordStatus;
     purchaseId: number | null;

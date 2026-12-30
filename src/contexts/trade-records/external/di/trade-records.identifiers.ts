@@ -7,6 +7,8 @@ import type { CommandHandler } from "@/packages/building-blocks/command-handler"
 import type { RecordPurchaseCommand } from "../../application/record-purchase/record-purchase.command";
 import type { RecordPurchaseReversalCommand } from "../../application/record-purchase-reversal/record-purchase-reversal.command";
 import type { RecordAboveReferenceCommand } from "../../application/record-above-reference/record-above-reference.command";
+import type { RecordInspectionCommand } from "../../application/record-inspection/record-inspection.command";
+import type { TradeLockEndAnnouncer } from "../../application/end-trade-lock/trade-lock-end.announcer";
 import type { RecordReceiptCommand } from "../../application/record-receipt/record-receipt.command";
 import type { RecordTradeLockEndCommand } from "../../application/record-trade-lock-end/record-trade-lock-end.command";
 import type { EndTradeLockCommand } from "../../application/end-trade-lock/end-trade-lock.command";
@@ -83,6 +85,8 @@ export const PURCHASE_REVERSAL_HANDLER = identifier<CommandHandler<RecordPurchas
     "RecordPurchaseReversalHandler",
 );
 export const RECORD_RECEIPT_HANDLER = identifier<CommandHandler<RecordReceiptCommand>>("RecordReceiptHandler");
+export const RECORD_INSPECTION_HANDLER = identifier<CommandHandler<RecordInspectionCommand>>("RecordInspectionHandler");
+export const TRADE_LOCK_END_ANNOUNCER = identifier<TradeLockEndAnnouncer>("TradeLockEndAnnouncer");
 export const TRADE_LOCK_END_HANDLER =
     identifier<CommandHandler<RecordTradeLockEndCommand>>("RecordTradeLockEndHandler");
 export const END_TRADE_LOCK_HANDLER = identifier<CommandHandler<EndTradeLockCommand>>("EndTradeLockHandler");
