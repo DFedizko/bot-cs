@@ -1,5 +1,4 @@
 import SteamTotp from "steam-totp";
-import TradeOfferManager from "steam-tradeoffer-manager";
 import type { LogFields, Logger } from "@/packages/application/logger";
 import { describeCall, NO_SUMMARY, summarizeSent, summarizeStatus, type SteamCallScope } from "./steam-call-scope";
 import type { Stopwatch } from "@/packages/application/stopwatch";
@@ -12,6 +11,7 @@ import type {
     SteamOfferState,
     SteamTradeOffer,
 } from "../../infrastructure/steam/steam-trade-offer";
+import type { SteamAssetProperty } from "../../infrastructure/steam/steam-asset-property";
 import type { SteamWebAccessToken } from "../../infrastructure/steam/steam-access-token-reader";
 import type { SteamOfferSent, SteamOfferToSend } from "../../infrastructure/steam/steam-offer-sender";
 import { SteamTradeError } from "../../infrastructure/steam/errors/steam-trade.error";
@@ -21,8 +21,10 @@ import type { SteamLoginPause } from "./steam-login-pause";
 import type { SteamRetry } from "./steam-retry";
 import type { SteamLibraries, SteamLibraryItem, SteamLibraryOffer } from "./steam-libraries";
 import type { SteamCall } from "./steam-call";
+import { SteamInventoryReader } from "./steam-inventory-reader";
+import { SteamOffersReader, type SteamOffersPicker } from "./steam-offers-reader";
 import type { SteamCallContext } from "../../infrastructure/steam/steam-call-context";
-import { mapLibraryItem, mapLibraryOffer } from "./steam-library-mapping";
+import { mapLibraryOffer } from "./steam-library-mapping";
 
 export type SteamTradeSessionDeps = {
     logger: Logger;
@@ -41,11 +43,9 @@ const LOGIN_PAUSED = "paused after a refused login";
 const PARTNER_MISMATCH = "The trade url's partner is not the verified partner";
 const ITEM_NOT_ADDED = "The sold item could not be added to the offer";
 const NO_OFFER_ID = "Steam sent the offer without an id";
-const TRADABLE_ONLY = true;
 const NO_CUTOFF = null;
 const RATE_LIMITED = /429|rate ?limit|too many requests/i;
 
-type OffersPicker = (sent: SteamLibraryOffer[], received: SteamLibraryOffer[]) => SteamLibraryOffer[];
 type WebSessionHandler = (sessionId: string, cookies: string[]) => void;
 
 export class SteamTradeSessionAdapter implements SteamTradeSession {
@@ -57,6 +57,8 @@ export class SteamTradeSessionAdapter implements SteamTradeSession {
     private readonly retry: SteamRetry;
     private readonly pause: SteamLoginPause;
     private readonly call: SteamCall;
+    private readonly inventory: SteamInventoryReader;
+    private readonly offers: SteamOffersReader;
     private session?: Promise<void>;
     private refuseLogin?: (error: Error) => void;
     private loggingIn = false;
@@ -69,6 +71,8 @@ export class SteamTradeSessionAdapter implements SteamTradeSession {
         ({ logger: this.logger, stopwatch: this.stopwatch, retry: this.retry, pause: this.pause } = deps);
         this.call = deps.call;
         ({ client: this.client, community: this.community, manager: this.manager } = deps.libraries);
+        this.inventory = new SteamInventoryReader(this.manager, this.call);
+        this.offers = new SteamOffersReader(this.manager, this.call);
         this.client.on("error", (error) => this.onClientError(error));
         this.client.on("steamGuard", () => this.refuseLogin?.(new SteamLoginError(STEAM_GUARD_REFUSED)));
         this.client.on("disconnected", () => this.forgetSession());
@@ -87,14 +91,9 @@ export class SteamTradeSessionAdapter implements SteamTradeSession {
         return this.listOffers({}, since, (sent) => sent);
     }
 
-    private listOffers(scope: SteamCallScope, since: Date | null, pick: OffersPicker): Promise<SteamTradeOffer[]> {
+    private listOffers(scope: SteamCallScope, since: Date | null, pick: SteamOffersPicker): Promise<SteamTradeOffer[]> {
         return this.withSession("getOffers", scope, async () => {
-            const offers = await this.call.run<SteamLibraryOffer[]>("getOffers", (resolve, reject) =>
-                this.manager.getOffers(TradeOfferManager.EOfferFilter.ActiveOnly, since, (error, sent, received) =>
-                    error ? reject(error) : resolve(pick(sent, received)),
-                ),
-            );
-            return offers.map(mapLibraryOffer);
+            return (await this.offers.list(since, pick)).map(mapLibraryOffer);
         });
     }
 
@@ -103,14 +102,17 @@ export class SteamTradeSessionAdapter implements SteamTradeSession {
     }
 
     getTradableItems(appId: number, contextId: string): Promise<SteamEconItem[]> {
-        return this.withSession("getInventoryContents", {}, async () => {
-            const items = await this.call.run<SteamLibraryItem[]>("getInventoryContents", (resolve, reject) =>
-                this.manager.getInventoryContents(appId, Number(contextId), TRADABLE_ONLY, (error, inventory) =>
-                    error ? reject(error) : resolve(inventory),
-                ),
-            );
-            return items.map(mapLibraryItem);
-        });
+        return this.withSession("getInventoryContents", {}, () =>
+            this.inventory.readTradable(appId, Number(contextId)),
+        );
+    }
+
+    async readReceivedProperties(offerId: string): Promise<readonly SteamAssetProperty[]> {
+        if (!this.session) return [];
+        const scope = { isSingleTry: true, tradeOfferId: offerId };
+        return this.withSession("readReceived", scope, async () =>
+            this.inventory.readReceived(await this.offers.read(offerId)),
+        );
     }
 
     async sendOffer(toSend: SteamOfferToSend): Promise<SteamOfferSent> {
@@ -276,11 +278,7 @@ export class SteamTradeSessionAdapter implements SteamTradeSession {
     }
 
     private loadOffer(scope: SteamCallScope, offerId: string): Promise<SteamLibraryOffer> {
-        return this.withSession("getOffer", scope, () =>
-            this.call.run<SteamLibraryOffer>("getOffer", (resolve, reject) =>
-                this.manager.getOffer(offerId, (error, offer) => (error ? reject(error) : resolve(offer))),
-            ),
-        );
+        return this.withSession("getOffer", scope, () => this.offers.read(offerId));
     }
 
     private onClientError(error: Error): void {

@@ -20,6 +20,7 @@ export const STEAM_TEXTS = {
 } as const;
 
 export const steamRateLimited = () => steamError("HTTP error 429");
+export const steamNoTradeId = () => steamError("No trade ID; unable to get trade details");
 export const steamNotLoggedIn = () => steamError(SESSION_REFUSED);
 export const steamTradeBan = () => steamError(STEAM_TEXTS.tradeBan, { cause: "TradeBan" });
 export const steamNewDevice = () => steamError(STEAM_TEXTS.newDevice, { cause: "NewDevice" });

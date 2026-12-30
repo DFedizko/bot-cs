@@ -1,4 +1,5 @@
 import type SteamID from "steamid";
+import type { SteamAssetProperty } from "../../infrastructure/steam/steam-asset-property";
 
 export type SteamLibraryError = Error | null;
 
@@ -16,7 +17,22 @@ export interface SteamLibraryItem {
     name: string;
     market_hash_name: string;
     commodity?: boolean;
+    asset_properties?: SteamAssetProperty[];
 }
+
+export interface SteamLibraryTradedItem {
+    assetid: number | string;
+    new_assetid?: number | string;
+    new_contextid?: number | string;
+}
+
+export type SteamExchangeCallback = (
+    error: SteamLibraryError,
+    status: unknown,
+    tradeInitTime: Date,
+    received: SteamLibraryTradedItem[],
+    sent: SteamLibraryTradedItem[],
+) => void;
 
 export interface SteamLibraryPartner {
     getSteamID64(): string;
@@ -40,6 +56,7 @@ export interface SteamLibraryOffer {
         skipStateUpdate: boolean,
         callback: (error: SteamLibraryError, status: SteamLibraryAcceptStatus) => void,
     ): void;
+    getExchangeDetails(callback: SteamExchangeCallback): void;
     decline(callback: (error: SteamLibraryError) => void): void;
 }
 

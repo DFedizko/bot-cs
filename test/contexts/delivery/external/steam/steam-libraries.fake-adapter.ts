@@ -11,6 +11,7 @@ import type {
     SteamLibraryOffer,
     SteamLibraryPartner,
     SteamLibrarySendStatus,
+    SteamExchangeCallback,
     SteamOffersCallback,
 } from "@/contexts/delivery/external/steam/steam-libraries";
 import { STEAM_OFFER_STATE } from "@/contexts/delivery/infrastructure/steam/steam-trade-offer";
@@ -20,6 +21,7 @@ import { steamEconItem } from "./__mocks__/steam-trade-offer.mock";
 
 export const RATE_LIMITED_ERROR = "HTTP error 429";
 
+const NO_TRADE_ID = "No trade ID; unable to get trade details";
 const BOT_STEAM_ID = "76561195000000042";
 const SESSION_ID = "session";
 const WEB_COOKIES = ["sessionid=session"];
@@ -81,6 +83,10 @@ export class FakeSteamLibraryOffer implements SteamLibraryOffer {
     decline(callback: (error: SteamLibraryError) => void): void {
         this.state = STEAM_OFFER_STATE.DECLINED;
         callback(null);
+    }
+
+    getExchangeDetails(callback: SteamExchangeCallback): void {
+        callback(new Error(NO_TRADE_ID), 0, new Date(0), [], []);
     }
 
     getUserDetails(callback: (error: SteamLibraryError) => void): void {

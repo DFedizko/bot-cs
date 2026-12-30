@@ -6,6 +6,7 @@ import type { SteamOfferConfirmer } from "./steam-offer-confirmer";
 import type { SteamOfferSender } from "./steam-offer-sender";
 import type { SteamOfferStateReader } from "./steam-offer-state-reader";
 import type { SteamReceivedOffers } from "./steam-received-offers";
+import type { SteamReceivedProperties } from "./steam-received-properties";
 import type { SteamSentOffers } from "./steam-sent-offers";
 
 export interface SteamTradeSession
@@ -18,4 +19,5 @@ export interface SteamTradeSession
         SteamSentOffers,
         SteamOfferSender,
         SteamInventory,
+        SteamReceivedProperties,
         SteamAccessTokenReader {}

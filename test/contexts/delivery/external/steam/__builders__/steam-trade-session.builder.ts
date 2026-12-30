@@ -3,6 +3,7 @@ import { LOGGER, STOPWATCH } from "@/packages/external/di/packages.identifiers";
 import { STEAM_SESSIONS } from "@/contexts/delivery/external/di/delivery.identifiers";
 import { SteamSessionsAdapter } from "@/contexts/delivery/external/steam/steam-sessions.adapter";
 import { SteamTradeSessionAdapter } from "@/contexts/delivery/external/steam/steam-trade-session.adapter";
+import type { SteamLibraries } from "@/contexts/delivery/external/steam/steam-libraries";
 import { SteamRetry } from "@/contexts/delivery/external/steam/steam-retry";
 import { SteamCall } from "@/contexts/delivery/external/steam/steam-call";
 import { SteamLoginPause } from "@/contexts/delivery/external/steam/steam-login-pause";
@@ -24,7 +25,7 @@ export const steamLogin = (): SteamLogin => ({
 
 export const realSteamSession = (
     container: Container,
-    libraries = new SteamLibrariesFakeAdapter(),
+    libraries: SteamLibraries = new SteamLibrariesFakeAdapter(),
     maxAttempts = SINGLE_ATTEMPT,
 ): SteamTradeSessionAdapter =>
     new SteamTradeSessionAdapter(steamLogin(), {
