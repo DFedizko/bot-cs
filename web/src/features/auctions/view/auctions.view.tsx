@@ -2,7 +2,7 @@ import { useId, useState } from "react";
 import type { KeyboardEvent, ReactNode } from "react";
 import { cn } from "@/shared/lib/cn";
 import { Button } from "@/shared/ui/components/button";
-import { listActiveAuctions } from "../model/live/list-active-auctions";
+import { countFinishingAuctions } from "../model/pause/count-finishing-auctions";
 import { explainDisabledPause } from "../model/pause/explain-disabled-pause";
 import type { AuctionsViewModel } from "../view-model/useAuctionsViewModel";
 import { ActivitySummary } from "./components/activity-summary";
@@ -25,6 +25,7 @@ export function AuctionsView({ news, newsCount, renderTopbar, pauseControl, ...l
     const reasonId = useId();
     const reason = explainDisabledPause(pauseControl);
     const isPaused = pauseControl.pause?.paused ?? false;
+    const isCurrent = status.kind === "live" || (status.kind === "lost" && status.lost === "marketplace");
     const lines = activity?.lines ?? NO_LINES;
     const isOpen = place === "open";
     const close = () => setPlace("closed");
@@ -46,7 +47,7 @@ export function AuctionsView({ news, newsCount, renderTopbar, pauseControl, ...l
                 control={pauseControl}
                 reason={reason}
                 reasonId={reasonId}
-                finishingCount={activity && !pauseControl.isBotLost ? listActiveAuctions(auctions).length : null}
+                finishingCount={isCurrent ? countFinishingAuctions(auctions) : null}
                 clock={clock}
             />
             <section

@@ -9,27 +9,28 @@ import { useBiddingPauseQuery } from "../queries/useBiddingPauseQuery";
 
 type LiveNews = { streamed: BiddingPause | null; isBotLost: boolean };
 
-const nameRefusal = (failedToSet: boolean | null, pause: BiddingPause | null) => {
-    if (failedToSet === null || failedToSet === pause?.paused) return null;
-    return failedToSet ? "pause" : "resume";
-};
-
 export function usePauseControl(accountId: string, { streamed, isBotLost }: LiveNews): PauseControl {
     const service = useBiddingPauseService();
     const queryClient = useQueryClient();
     const { data: pause = null, isError } = useBiddingPauseQuery(service, accountId);
-    const { changeOnce, isPending, failedToSet } = useChangePauseMutation(service, accountId);
+    const { changeOnce, settle, isPending, isError: hasFailed, requested } = useChangePauseMutation(service, accountId);
+
+    const isConfirmed = requested !== null && requested === pause?.paused;
 
     useEffect(() => {
         if (streamed) void confirmBiddingPause(queryClient, accountId, streamed);
     }, [accountId, queryClient, streamed]);
 
+    useEffect(() => {
+        if (isConfirmed) settle();
+    }, [isConfirmed, settle]);
+
     return {
         pause,
         isBotLost,
-        isChanging: isPending,
+        isChanging: isPending && !isConfirmed,
         isUnreadable: isError && pause === null,
-        refused: nameRefusal(failedToSet, pause),
+        refused: hasFailed && !isConfirmed ? (requested ? "pause" : "resume") : null,
         change: () => {
             if (pause && !isBotLost) changeOnce(!pause.paused);
         },

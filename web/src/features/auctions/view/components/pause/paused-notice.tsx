@@ -4,12 +4,14 @@ import type { Ticker } from "@/shared/lib/time/ticker";
 import { describeFinishing } from "../../../model/pause/describe-finishing";
 import { describePauseStart } from "../../../model/pause/describe-pause-start";
 
-type PausedNoticeProps = { since: number | null; finishingCount: number | null; clock: Ticker };
+type PausedNoticeProps = { since: number | null; finishingCount: number | null; isLastKnown: boolean; clock: Ticker };
 
 const LABEL = "Bidding paused";
 const STILL_RUNNING = "Deliveries and sales continue.";
+const LAST_KNOWN = "Bidding was paused when this page last heard from the bot";
+const NEVER_STOPPED = "Pausing never stops deliveries or sales.";
 
-export function PausedNotice({ since, finishingCount, clock }: PausedNoticeProps) {
+export function PausedNotice({ since, finishingCount, isLastKnown, clock }: PausedNoticeProps) {
     const title = useTicking(clock, (now) => describePauseStart(since, now));
     return (
         <section
@@ -18,10 +20,10 @@ export function PausedNotice({ since, finishingCount, clock }: PausedNoticeProps
         >
             <Pause aria-hidden className="size-4 shrink-0" />
             <div className="flex flex-1 flex-wrap items-baseline gap-x-4 gap-y-1">
-                <h2 className="text-field-label text-ink">{title}</h2>
+                <h2 className="text-field-label text-ink">{isLastKnown ? LAST_KNOWN : title}</h2>
                 <p className="text-helper text-ink">
                     {finishingCount !== null && `${describeFinishing(finishingCount)} `}
-                    {STILL_RUNNING}
+                    {isLastKnown ? NEVER_STOPPED : STILL_RUNNING}
                 </p>
             </div>
         </section>

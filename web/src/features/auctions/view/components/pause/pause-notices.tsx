@@ -28,7 +28,14 @@ export function PauseNotices({ control, reason, reasonId, finishingCount, clock 
                     {REFUSED_WORDS[refused]}
                 </p>
             )}
-            {pause?.paused && <PausedNotice since={pause.since} finishingCount={finishingCount} clock={clock} />}
+            {pause?.paused && (
+                <PausedNotice
+                    since={pause.since}
+                    finishingCount={finishingCount}
+                    isLastKnown={control.isBotLost}
+                    clock={clock}
+                />
+            )}
             {reason && (
                 <p id={reasonId} className="text-helper text-warning">
                     {reason}
