@@ -1,3 +1,4 @@
+import type { MockBiddingPause } from "../create-mock-bidding-pauses";
 import { MOCK_ACTIVITY_SKINS } from "./mock-activity-skins";
 import type { MockActivitySkin } from "./mock-activity-skins";
 
@@ -79,12 +80,13 @@ const createFinished = (now: number) => [
     },
 ];
 
-export function createMockActivityState(now: number) {
+export function createMockActivityState(now: number, bidding: MockBiddingPause) {
     const startedAt = now - 3 * HOUR;
     return {
         now,
         startedAt,
         connection: { isConnected: true, since: startedAt, attempt: null },
+        bidding,
         skins: [createLeadingSkin(now), createWaitingSkin(now)],
         finished: createFinished(now),
         today: { won: 4, lost: 3, left: 2, sold: 3, lostAndLeftSince: startedAt },
