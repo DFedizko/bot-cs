@@ -1,4 +1,5 @@
 import { act, screen, within } from "@testing-library/react";
+import type { RequestHandler } from "msw";
 import { renderApp } from "@/__builders__/render-app";
 import { mockBotApiMock } from "@/__mocks__/mock-bot-api.mock";
 import { mswServer } from "@/__setup__/msw-server";
@@ -19,8 +20,8 @@ export const cardOf = (name: string) => within(screen.getByRole("article", { nam
 export const cardNames = () =>
     screen.queryAllByRole("article").map((card) => card.getAttribute("aria-label") ?? card.textContent);
 
-export async function renderAuctions(data: MockBotApiData = {}) {
-    mswServer.use(...mockBotApiMock(data));
+export async function renderAuctions(data: MockBotApiData = {}, handlers: ReadonlyArray<RequestHandler> = []) {
+    mswServer.use(...handlers, ...mockBotApiMock(data));
     const sources: Array<FakeEventSource> = [];
     const clock = new FakePageClock();
     const visibility = new FakePageVisibility();

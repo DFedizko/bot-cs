@@ -5,9 +5,11 @@ import { formatAgo } from "../../../model/card/format-ago";
 import { formatClockTime } from "../../../model/card/format-clock-time";
 import { ContourPanel } from "./contour-panel";
 
-type QuietPanelProps = { quiet: QuietScreen; watchedCount: number | null; clock: Ticker };
+type QuietPanelProps = { quiet: QuietScreen; watchedCount: number | null; isPaused: boolean; clock: Ticker };
 
 const TITLE = "Nothing to bid on right now";
+const PAUSED_TITLE = "No new bids while paused";
+const PAUSED_NOTE = "The bot ignores every new item until you resume bidding.";
 const NO_MATCH = "None yet";
 const NOW = "now";
 const COUNT = new Intl.NumberFormat("en-US");
@@ -23,8 +25,9 @@ const describeWatch = (count: number | null) =>
         ? "Checking every new listing against your active wanted items."
         : `Checking every new listing against your ${count} active wanted ${count === 1 ? "item" : "items"}.`;
 
-export function QuietPanel({ quiet, watchedCount, clock }: QuietPanelProps) {
+export function QuietPanel({ quiet, watchedCount, isPaused, clock }: QuietPanelProps) {
     const lastMatch = useTicking(clock, (now) => describeLastMatch(quiet.lastMatchAt, now));
+    if (isPaused) return <ContourPanel title={PAUSED_TITLE} note={PAUSED_NOTE} />;
     return (
         <ContourPanel title={TITLE} note={describeWatch(watchedCount)}>
             <dl className="flex gap-6">

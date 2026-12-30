@@ -1,9 +1,13 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import type { KeyboardEvent, ReactNode } from "react";
 import { cn } from "@/shared/lib/cn";
 import { Button } from "@/shared/ui/components/button";
+import { listActiveAuctions } from "../model/live/list-active-auctions";
+import { explainDisabledPause } from "../model/pause/explain-disabled-pause";
 import type { AuctionsViewModel } from "../view-model/useAuctionsViewModel";
 import { ActivitySummary } from "./components/activity-summary";
+import { PauseButton } from "./components/pause/pause-button";
+import { PauseNotices } from "./components/pause/pause-notices";
 import { CardsGrid } from "./components/stage/cards-grid";
 import { Stage } from "./components/stage/stage";
 import { Terminal } from "./components/terminal/terminal";
@@ -15,9 +19,12 @@ type TerminalPlace = "never-opened" | "open" | "closed";
 const NO_LINES: [] = [];
 const ESCAPE = "Escape";
 
-export function AuctionsView({ news, newsCount, renderTopbar, ...live }: AuctionsViewProps) {
+export function AuctionsView({ news, newsCount, renderTopbar, pauseControl, ...live }: AuctionsViewProps) {
     const [place, setPlace] = useState<TerminalPlace>("never-opened");
     const { status, activity, auctions, playingId, watchedCount, clock } = live;
+    const reasonId = useId();
+    const reason = explainDisabledPause(pauseControl);
+    const isPaused = pauseControl.pause?.paused ?? false;
     const lines = activity?.lines ?? NO_LINES;
     const isOpen = place === "open";
     const close = () => setPlace("closed");
@@ -26,10 +33,22 @@ export function AuctionsView({ news, newsCount, renderTopbar, ...live }: Auction
     };
     return (
         <>
-            {renderTopbar(<ActivitySummary status={status} auctions={auctions} clock={clock} />)}
+            {renderTopbar(
+                <>
+                    <ActivitySummary status={status} auctions={auctions} isPaused={isPaused} clock={clock} />
+                    <PauseButton control={pauseControl} reasonId={reason ? reasonId : undefined} />
+                </>,
+            )}
             <p role="status" className="sr-only">
                 {news && <span key={newsCount}>{news}</span>}
             </p>
+            <PauseNotices
+                control={pauseControl}
+                reason={reason}
+                reasonId={reasonId}
+                finishingCount={activity && !pauseControl.isBotLost ? listActiveAuctions(auctions).length : null}
+                clock={clock}
+            />
             <section
                 aria-label="Auctions"
                 onKeyDown={closeWithEscape}
@@ -42,7 +61,7 @@ export function AuctionsView({ news, newsCount, renderTopbar, ...live }: Auction
                     )}
                 >
                     <div className={cn("flex min-h-full flex-col gap-3", status.kind === "returning" && "opacity-60")}>
-                        <Stage {...live} />
+                        <Stage {...live} isPaused={isPaused} />
                     </div>
                 </div>
                 <div className={cn("flex min-w-0 flex-col gap-3 xl:w-85", isOpen ? "max-xl:flex-1" : "max-xl:hidden")}>
@@ -64,6 +83,7 @@ export function AuctionsView({ news, newsCount, renderTopbar, ...live }: Auction
                         lines={lines}
                         status={status}
                         watchedCount={watchedCount}
+                        isPaused={isPaused}
                         clock={clock}
                         isOpen={isOpen}
                         className="flex min-h-0 flex-1"

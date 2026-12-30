@@ -12,7 +12,7 @@ export function AuctionsPage() {
             accountId={accountId}
             renderTopbar={(summary) => (
                 <AppTopbar>
-                    <AppTopbarTitle>Auctions</AppTopbarTitle>
+                    <AppTopbarTitle className="min-w-fit">Auctions</AppTopbarTitle>
                     {summary}
                 </AppTopbar>
             )}
