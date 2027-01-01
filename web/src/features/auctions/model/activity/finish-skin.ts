@@ -1,5 +1,6 @@
 import type { AuctionEndedEntry, TradeEntry } from "./activity-entry";
 import type { ActivityState } from "./activity-state";
+import { fillDetails } from "./fill-details";
 import type { FinishedSkin } from "./finished-skin";
 import { hasEndedBefore } from "./has-ended-before";
 import { isEarlierStage } from "./is-earlier-stage";
@@ -19,7 +20,7 @@ export function finishSkin(state: ActivityState, entry: AuctionEndedEntry | Trad
     const ended: FinishedSkin = {
         itemId,
         itemName: known?.itemName ?? earlier?.itemName ?? entry.itemName,
-        imageUrl: known?.details?.imageUrl ?? earlier?.imageUrl ?? null,
+        details: fillDetails(fillDetails(known?.details ?? null, earlier?.details ?? null), entry.details),
         result: step,
         priceCents: entry.priceCents ?? known?.priceCents ?? earlier?.priceCents ?? null,
         profitCents: "profitCents" in entry ? entry.profitCents : null,

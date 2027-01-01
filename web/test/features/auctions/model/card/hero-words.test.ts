@@ -23,7 +23,7 @@ const wordsOf = (...entries: Array<ActivityEntry>) =>
 const finished = {
     itemId: "700000001",
     itemName: "AK-47 | Vulcan (Field-Tested)",
-    imageUrl: null,
+    details: null,
     priceCents: 20_000,
     profitCents: 710,
     endedAt: 0,

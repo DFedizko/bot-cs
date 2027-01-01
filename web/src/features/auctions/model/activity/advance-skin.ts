@@ -14,9 +14,14 @@ export function advanceSkin(state: ActivityState, entry: SkinEntry & { kind: Ste
     const known = state.skins.find((skin) => skin.itemId === itemId);
     const earlier = state.finished.find((skin) => skin.itemId === itemId);
     if (!known && hasEndedBefore(step, earlier)) return state;
-    const moved = takeNews(moveSkin(known ?? createSkin({ itemId, itemName, ...step }), step, itemName), entry);
+    const skin = known ?? createSkin({ itemId, itemName, details: earlier?.details ?? null, ...step });
+    const moved = takeNews(moveSkin(skin, step, itemName), entry);
     const skins = known
-        ? state.skins.map((skin) => (skin === known ? moved : skin))
+        ? state.skins.map((shown) => (shown === known ? moved : shown))
         : [...state.skins, moved].slice(-SKINS_LIMIT);
-    return { ...state, skins, finished: earlier ? state.finished.filter((skin) => skin !== earlier) : state.finished };
+    return {
+        ...state,
+        skins,
+        finished: earlier ? state.finished.filter((ended) => ended !== earlier) : state.finished,
+    };
 }

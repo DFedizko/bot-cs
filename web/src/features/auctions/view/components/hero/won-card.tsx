@@ -5,6 +5,7 @@ import { ItemTag } from "@/shared/ui/components/item-tag";
 import { RarityTileImage } from "@/shared/ui/components/rarity-tile";
 import type { SkinInProgress } from "../../../model/activity/skin-in-progress";
 import { formatCoins } from "../../../model/card/format-coins";
+import { hasWear } from "../../../model/card/has-wear";
 import { priceOf } from "../../../model/card/price-of";
 import { STEP_STATES } from "../../../model/card/step-states";
 import { toFacts } from "../../../model/card/to-facts";
@@ -80,8 +81,8 @@ export const WonCard = memo(function WonCardContent({ skin, isPlaying }: WonCard
                         {name.fullName}
                         {name.phase && <span className="text-muted"> {name.phase}</span>}
                     </h2>
-                    <p className="flex flex-wrap items-center gap-2 text-helper text-muted">
-                        {describeWear(skin.details)}
+                    <p className="flex flex-wrap items-center gap-2 text-helper text-muted empty:hidden">
+                        {hasWear(skin.itemName, skin.details) && describeWear(skin.details)}
                         {name.isStatTrak && <ItemTag kind="stattrak">StatTrak™</ItemTag>}
                         {name.isSouvenir && <ItemTag kind="souvenir">Souvenir</ItemTag>}
                         {pattern && <PatternTag pattern={pattern} />}

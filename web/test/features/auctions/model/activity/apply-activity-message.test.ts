@@ -126,7 +126,7 @@ describe("applyActivityMessage", () => {
             {
                 itemId: ITEM_ID,
                 itemName: "StatTrak™ AK-47 | Vulcan (Field-Tested)",
-                imageUrl: "https://images.test/vulcan.png",
+                details: decidedEntry("approved").details,
                 result: "lost",
                 priceCents: 18_270,
                 profitCents: null,

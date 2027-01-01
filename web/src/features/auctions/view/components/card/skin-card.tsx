@@ -3,6 +3,7 @@ import { cn } from "@/shared/lib/cn";
 import type { Ticker } from "@/shared/lib/time/ticker";
 import type { SkinInProgress } from "../../../model/activity/skin-in-progress";
 import { formatCoins } from "../../../model/card/format-coins";
+import { hasWear } from "../../../model/card/has-wear";
 import { priceOf } from "../../../model/card/price-of";
 import { toCardState } from "../../../model/card/to-card-state";
 import { toCardTime } from "../../../model/card/to-card-time";
@@ -70,7 +71,7 @@ export const SkinCard = memo(function SkinCardContent({ skin, moment, playingId,
                             ))}
                         </ul>
                     </div>
-                    <WearBar details={skin.details} />
+                    {hasWear(skin.itemName, skin.details) && <WearBar details={skin.details} />}
                 </div>
             </div>
             <div className="flex items-end gap-3 px-1">

@@ -3,7 +3,7 @@ import type { MaxRule, RefusalReason } from "./skin-in-progress";
 import type { AuctionEnding, TradeStepName } from "./skin-step";
 
 type AccountEntry = { at: number; accountId: number };
-type ItemEntry = AccountEntry & { itemId: string; itemName: string | null };
+type ItemEntry = AccountEntry & { itemId: string; itemName: string | null; details: ItemDetails | null };
 
 export type SeenEntry = AccountEntry & { kind: "seen"; count: number; latestName: string };
 export type ConnectionEntry = AccountEntry & { kind: "online" | "offline"; attempt: number | null };
@@ -18,7 +18,6 @@ export type DecidedEntry = ItemEntry & {
     rule: MaxRule;
     isAuction: boolean;
     endsAt: number | null;
-    details: ItemDetails | null;
     seller: SellerRecord | null;
 };
 

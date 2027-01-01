@@ -3,6 +3,7 @@ import { cn } from "@/shared/lib/cn";
 import type { Ticker } from "@/shared/lib/time/ticker";
 import type { SkinInProgress } from "../../../model/activity/skin-in-progress";
 import type { AuctionAction } from "../../../model/auction-action";
+import { hasWear } from "../../../model/card/has-wear";
 import { toCardState } from "../../../model/card/to-card-state";
 import { toCardTime } from "../../../model/card/to-card-time";
 import { toSkinName } from "../../../model/card/to-skin-name";
@@ -46,7 +47,7 @@ export const HeroCard = memo(function HeroCardContent({ skin, moment, playingId,
                         isLarge
                         className="h-36 @xl:h-auto @xl:min-h-36 @xl:flex-1"
                     />
-                    <WearBar details={details} hasScale />
+                    {hasWear(skin.itemName, details) && <WearBar details={details} hasScale />}
                 </div>
                 <div className="flex min-w-0 flex-1 flex-col gap-4 pt-1">
                     <header className="flex items-start justify-between gap-3">

@@ -9,6 +9,7 @@ import type {
 } from "./activity-entry";
 import { addBid } from "./add-bid";
 import { extendEnd } from "./extend-end";
+import { fillDetails } from "./fill-details";
 import type { LadderBid, SkinInProgress } from "./skin-in-progress";
 
 export type SkinEntry = Extract<ActivityEntry, { itemId: string }>;
@@ -25,7 +26,7 @@ const takeApproval = (skin: SkinInProgress, entry: DecidedEntry): SkinInProgress
     maxCents: entry.maxCents,
     rule: entry.rule,
     seller: entry.seller,
-    details: entry.details,
+    details: fillDetails(entry.details, skin.details),
     endsAt: extendEnd(skin.endsAt, entry.endsAt),
 });
 
@@ -61,7 +62,7 @@ const takeTerms = (skin: SkinInProgress, { priceCents, until }: TradeEntry): Ski
 
 const takeWin = (skin: SkinInProgress, { priceCents }: AuctionEndedEntry): SkinInProgress => ({ ...skin, priceCents });
 
-export function takeNews(skin: SkinInProgress, entry: SkinEntry): SkinInProgress {
+const takeWhatHappened = (skin: SkinInProgress, entry: SkinEntry): SkinInProgress => {
     switch (entry.kind) {
         case "approved":
         case "rejected":
@@ -82,4 +83,9 @@ export function takeNews(skin: SkinInProgress, entry: SkinEntry): SkinInProgress
         default:
             return takeTerms(skin, entry);
     }
+};
+
+export function takeNews(skin: SkinInProgress, entry: SkinEntry): SkinInProgress {
+    const next = takeWhatHappened(skin, entry);
+    return { ...next, details: fillDetails(next.details, entry.details) };
 }
