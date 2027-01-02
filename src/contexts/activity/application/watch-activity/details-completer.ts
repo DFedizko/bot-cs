@@ -11,6 +11,7 @@ type NamedItem = { itemName: string | null; details: ItemDetails | null };
 export type CompleteSnapshot = Omit<ActivitySnapshot, "latest"> & { latest: readonly ShownLoggedEntry[] };
 
 export class DetailsCompleter {
+    private static readonly STICKER_PREFIX = "Sticker | ";
     private static readonly NOTHING_FOUND: CatalogDetailsByName = new Map();
 
     constructor(
@@ -52,8 +53,13 @@ export class DetailsCompleter {
     }
 
     private namesOf({ itemName, details }: Partial<NamedItem>): string[] {
-        const stickers = details?.stickers?.map(({ name }) => name) ?? [];
+        const stickers = details?.stickers?.map(({ name }) => this.marketNameOf(name)) ?? [];
         return itemName ? [itemName, ...stickers] : stickers;
+    }
+
+    private marketNameOf(stickerName: string): string {
+        const { STICKER_PREFIX } = DetailsCompleter;
+        return stickerName.startsWith(STICKER_PREFIX) ? stickerName : `${STICKER_PREFIX}${stickerName}`;
     }
 
     private fillItem<TItem extends NamedItem>(item: TItem, found: CatalogDetailsByName): TItem {
@@ -65,7 +71,7 @@ export class DetailsCompleter {
         return (
             stickers?.map((sticker) => ({
                 ...sticker,
-                imageUrl: sticker.imageUrl ?? found.get(sticker.name)?.imageUrl ?? null,
+                imageUrl: sticker.imageUrl ?? found.get(this.marketNameOf(sticker.name))?.imageUrl ?? null,
             })) ?? null
         );
     }

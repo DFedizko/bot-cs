@@ -44,7 +44,8 @@ const CATALOG = [
         wear: null,
     }),
 ];
-const RECORDED = details({ wearFloat: 0.2531, fadePercentage: 97.5 });
+const BARE_STICKER = { name: "Crown (Foil)", imageUrl: null, wear: 0.3 };
+const RECORDED = details({ wearFloat: 0.2531, fadePercentage: 97.5, stickers: [BARE_STICKER] });
 const LISTED = pastStep({ factKey: "deposit:4:listed", step: "listed", details: RECORDED });
 const LIVE = details({ imageUrl: "https://images.test/live.png", type: "Sniper Rifle", rarity: "Live Rarity" });
 const LIVE_STICKER = { name: "Sticker | Crown (Foil)", imageUrl: "https://images.test/live-crown.png", wear: 0.12 };
@@ -72,7 +73,8 @@ describe("WatchActivityQueryHandler and the details of an item", () => {
 
         const state = await presentState(container);
 
-        expect(looksOf(state)).toEqual([{ ...RECORDED, ...ASIIMOV_LOOKS }]);
+        const stickers = [{ ...BARE_STICKER, imageUrl: CROWN_IMAGE_URL }];
+        expect(looksOf(state)).toEqual([{ ...RECORDED, ...ASIIMOV_LOOKS, stickers }]);
     });
 
     it("Should give the stickers of an item the pictures that aren't known yet", async () => {
