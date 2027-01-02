@@ -36,8 +36,11 @@ const ringBox = (ring: number) => {
     return { x: -width / 2, y: -height / 2, width, height, rx: height / 2 };
 };
 
-const describeWear = (details: SkinInProgress["details"]) =>
-    `${details?.wearName ?? NO_WEAR}, ${details?.wearFloat?.toFixed(FLOAT_DIGITS) ?? NO_FLOAT}`;
+const describeWear = (details: SkinInProgress["details"]) => {
+    const float = details?.wearFloat?.toFixed(FLOAT_DIGITS);
+    if (float && !details?.wearName) return float;
+    return `${details?.wearName ?? NO_WEAR}, ${float ?? NO_FLOAT}`;
+};
 
 export const WonCard = memo(function WonCardContent({ skin, isPlaying }: WonCardProps) {
     const name = toSkinName(skin.itemName);

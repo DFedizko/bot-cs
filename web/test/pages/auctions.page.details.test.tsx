@@ -86,6 +86,16 @@ describe("AuctionsPage with the details of each item", () => {
         expect(cardOf(KNIFE).queryByText("Wear not given")).toBeNull();
     });
 
+    it("Should show only the float of a won knife whose name has no wear", async () => {
+        const { present, tell } = await renderAuctions();
+        present();
+        const knife = { ...sampleCase, itemName: KNIFE, details: itemDetailsBuilder({ wearFloat: FLOAT }) };
+
+        tell(decidedEntry("approved", knife), auctionEndedEntry("won", knife));
+
+        expect(cardOf(KNIFE).getByText("0.2531234")).toBeVisible();
+    });
+
     it("Should say nothing of the wear of a case while it bids on it and wins it", async () => {
         const { present, tell } = await renderAuctions();
         present();
