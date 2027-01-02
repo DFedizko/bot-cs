@@ -1,5 +1,5 @@
 import z from "zod";
-import type { ActivityEntry } from "../../application/watch-activity/activity-entry";
+import type { ShownEntry } from "../../application/watch-activity/watch-activity.response";
 
 export const cents = (description: string) =>
     z
@@ -16,12 +16,6 @@ const accountShape = {
     accountId: z.number().int().meta({ description: "The account it happened to" }),
     at: instant("When it happened"),
 };
-const itemShape = {
-    ...accountShape,
-    itemId: z.string().meta({ description: "The id that ties every message of one item together" }),
-    itemName: z.string().nullable().meta({ description: "The item's market name, with its Doppler phase" }),
-};
-
 export const ruleSchema = z
     .object({ type: z.enum(["percentage", "value"]), value: z.union([z.string(), z.number()]) })
     .meta({ description: "The wanted item's rule: a percentage of the recommended price, or a value" });
@@ -45,7 +39,17 @@ export const detailsSchema = z
         fadePercentage: z.number().nullable(),
         bluePercentage: z.number().nullable(),
     })
-    .meta({ description: "How the item looks; what the marketplace didn't tell is null, never zero" });
+    .meta({
+        description:
+            "How the item looks, as the marketplace, our trade record or the catalog tells; what none of them knows is null, never zero. An item that can't have a wear, like a case, has none",
+    });
+
+const itemShape = {
+    ...accountShape,
+    itemId: z.string().meta({ description: "The id that ties every message of one item together" }),
+    itemName: z.string().nullable().meta({ description: "The item's market name, with its Doppler phase" }),
+    details: detailsSchema.nullable(),
+};
 
 export const sellerSchema = z
     .object({ deliveryRate: z.number().nullable(), deliveryMinutes: z.number().nullable() })
@@ -87,7 +91,6 @@ const decidedSchema = z
         rule: ruleSchema,
         isAuction: z.boolean(),
         endsAt: instant("When the auction ends").nullable(),
-        details: detailsSchema.nullable(),
         seller: sellerSchema.nullable(),
     })
     .meta({ description: "What the bot decided about an item of the wanted list" });
@@ -174,10 +177,10 @@ export const entrySchema = z.union([
     highestBidSchema,
     auctionEndedSchema,
     tradeSchema,
-]) satisfies z.ZodType<ActivityEntry>;
+]) satisfies z.ZodType<ShownEntry>;
 
 const ENTRY_KINDS = entrySchema.options.flatMap(({ shape: { kind } }): readonly string[] =>
     "options" in kind ? kind.options : [...kind.values],
-) as ActivityEntry["kind"][];
+) as ShownEntry["kind"][];
 
-export const entryKindSchema = z.enum(ENTRY_KINDS as [ActivityEntry["kind"], ...ActivityEntry["kind"][]]);
+export const entryKindSchema = z.enum(ENTRY_KINDS as [ShownEntry["kind"], ...ShownEntry["kind"][]]);

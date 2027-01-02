@@ -1,5 +1,6 @@
 import type { Container } from "inversify";
 import { testContainer } from "@/__builders__/test-container.builder";
+import { fullItemDetails } from "@/contexts/shared-kernel/domain/__builders__/item-details.builder";
 import { TRADE_STEPS_READER } from "@/contexts/trade-records/external/di/trade-records.identifiers";
 import {
     cancelledTrade,
@@ -11,8 +12,10 @@ import {
     ACCOUNT_ID,
     BOUGHT_AT,
     CREDITED_AT,
+    fact,
     MARKET_HASH_NAME,
     REVERSAL_WINDOW_ENDS_AT,
+    WEAR_FLOAT,
 } from "../../domain/trade-record/__builders__/trade-record-history.builder";
 
 const MANY = 50;
@@ -47,6 +50,10 @@ describe("TradeStepsReaderDrizzle", () => {
             priceCents: COST,
             profitCents: null,
             until: null,
+            wearFloat: WEAR_FLOAT,
+            fadePercentage: null,
+            bluePercentage: null,
+            stickers: null,
         });
         expect(steps.at(-2)).toMatchObject({ until: REVERSAL_WINDOW_ENDS_AT });
         expect(steps.at(-1)).toMatchObject({
@@ -55,6 +62,17 @@ describe("TradeStepsReaderDrizzle", () => {
             priceCents: CREDITED,
             profitCents: CREDITED - COST,
         });
+    });
+
+    it("Should tell with each step what makes the item special", async () => {
+        const record = creditedTrade({ purchaseId: 1, creditedCents: CREDITED });
+        record.describeItem(fact("purchase:1:described"), fullItemDetails());
+        await savedLedger(container, [record]);
+        const { fadePercentage, bluePercentage, stickers } = fullItemDetails();
+
+        const steps = await listLatest(1);
+
+        expect(steps).toMatchObject([{ step: "credited", fadePercentage, bluePercentage, stickers }]);
     });
 
     it("Should tell only the latest steps when there are more than asked", async () => {

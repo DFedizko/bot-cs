@@ -1,10 +1,10 @@
 import { Navigate } from "@tanstack/react-router";
 import { APP_NAME } from "@/shared/lib/app-name";
 import { AppLogo } from "@/shared/ui/components/app-logo";
+import { SkinsAnimation } from "@/shared/ui/components/skins-animation";
 import type { SignInViewModel } from "../view-model/useSignInViewModel";
 import { GoogleButton } from "./components/google-button";
 import { SignInMessage } from "./components/sign-in-message";
-import { SkinsPanel } from "./components/skins-panel";
 
 export function SignInView({ status, returnTo, isLeaving, problem, signIn }: SignInViewModel) {
     if (status === "checking") return null;
@@ -22,7 +22,10 @@ export function SignInView({ status, returnTo, isLeaving, problem, signIn }: Sig
                     <SignInMessage isLeaving={isLeaving} problem={problem} />
                 </div>
             </main>
-            <SkinsPanel />
+            <SkinsAnimation
+                className="my-2 mr-2 hidden w-1/2 shrink-0 rounded-lg border bg-surface split:block"
+                pictureClass="top-1/2 left-1/2 size-300 max-w-none -translate-1/2"
+            />
         </div>
     );
 }

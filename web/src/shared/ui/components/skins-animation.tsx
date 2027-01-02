@@ -1,8 +1,10 @@
 import { useState } from "react";
 import type { CSSProperties, PointerEvent } from "react";
-import skinsAnimation from "../assets/skins-animation.webm";
-import skinsStill from "../assets/skins-still.webp";
+import { cn } from "@/shared/lib/cn";
+import skinsAnimation from "@/shared/ui/assets/skins-animation.webm";
+import skinsStill from "@/shared/ui/assets/skins-still.webp";
 
+type SkinsAnimationProps = { className: string; pictureClass: string };
 type LightPosition = CSSProperties & { "--pointer-x": string; "--pointer-y": string };
 
 const SHOWN_AND_MOVING = "(min-width: 961px) and (prefers-reduced-motion: no-preference)";
@@ -10,7 +12,7 @@ const SIZE = 1200;
 
 const toPercentage = (part: number, whole: number) => `${(part / whole) * 100}%`;
 
-export function SkinsPanel() {
+export function SkinsAnimation({ className, pictureClass }: SkinsAnimationProps) {
     const [light, setLight] = useState<LightPosition>();
 
     const followPointer = ({ currentTarget, clientX, clientY }: PointerEvent) => {
@@ -26,7 +28,7 @@ export function SkinsPanel() {
             aria-hidden
             onPointerMove={followPointer}
             onPointerLeave={() => setLight(undefined)}
-            className="relative my-2 mr-2 hidden w-1/2 shrink-0 overflow-hidden rounded-lg border bg-surface split:block"
+            className={cn("relative overflow-hidden", className)}
         >
             <div className="absolute inset-0 isolate skins-backdrop">
                 <img
@@ -35,7 +37,7 @@ export function SkinsPanel() {
                     loading="lazy"
                     width={SIZE}
                     height={SIZE}
-                    className="absolute top-1/2 left-1/2 size-300 max-w-none -translate-1/2"
+                    className={cn("absolute", pictureClass)}
                 />
                 <video
                     autoPlay
@@ -44,7 +46,7 @@ export function SkinsPanel() {
                     playsInline
                     width={SIZE}
                     height={SIZE}
-                    className="absolute top-1/2 left-1/2 size-300 max-w-none -translate-1/2"
+                    className={cn("absolute", pictureClass)}
                 >
                     <source src={skinsAnimation} type="video/webm" media={SHOWN_AND_MOVING} />
                 </video>

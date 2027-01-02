@@ -1,8 +1,10 @@
+import type { ItemDetails } from "@/contexts/shared-kernel/events/item-details";
+import { DetailsFiller } from "./details-filler";
 import type { ItemIdentity } from "./skin-card";
 import { SkinStep, type StepName } from "./skin-step";
 
 export type FinishedSkin = ItemIdentity & {
-    imageUrl: string | null;
+    details: ItemDetails | null;
     result: StepName;
     priceCents: number | null;
     profitCents: number | null;
@@ -27,6 +29,12 @@ export class FinishedSkins {
         this.newestFirst = [skin, ...this.newestFirst]
             .toSorted((first, second) => second.endedAt - first.endedAt)
             .slice(0, FinishedSkins.LIMIT);
+    }
+
+    learn(itemId: string, found: ItemDetails | null): void {
+        this.newestFirst = this.newestFirst.map((skin) =>
+            skin.itemId === itemId ? { ...skin, details: DetailsFiller.fill(skin.details, found) } : skin,
+        );
     }
 
     remove(itemId: string): void {

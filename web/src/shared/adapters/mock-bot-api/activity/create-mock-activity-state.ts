@@ -5,7 +5,7 @@ import type { MockActivitySkin } from "./mock-activity-skins";
 const SECOND = 1_000;
 const MINUTE = 60 * SECOND;
 const HOUR = 60 * MINUTE;
-const { doppler, asiimov, redline } = MOCK_ACTIVITY_SKINS;
+const { doppler, asiimov, redline, kilowattCase } = MOCK_ACTIVITY_SKINS;
 
 const createSkin = (skin: MockActivitySkin, itemId: string, firstSeenAt: number) => ({
     ...skin,
@@ -50,11 +50,19 @@ const createWaitingSkin = (now: number) => ({
     until: now + 9 * MINUTE,
 });
 
+const createListedCase = (now: number) => ({
+    ...createSkin(kilowattCase, "900000103", now - 8 * MINUTE),
+    stage: "selling",
+    step: "listed",
+    stepAt: now - 5 * MINUTE,
+    priceCents: 48,
+});
+
 const createFinished = (now: number) => [
     {
         itemId: "900000090",
         itemName: asiimov.itemName,
-        imageUrl: asiimov.details.imageUrl,
+        details: asiimov.details,
         result: "won",
         priceCents: 11_820,
         profitCents: null,
@@ -63,7 +71,7 @@ const createFinished = (now: number) => [
     {
         itemId: "900000091",
         itemName: redline.itemName,
-        imageUrl: redline.details.imageUrl,
+        details: redline.details,
         result: "credited",
         priceCents: 9_310,
         profitCents: 710,
@@ -72,7 +80,7 @@ const createFinished = (now: number) => [
     {
         itemId: "900000092",
         itemName: doppler.itemName,
-        imageUrl: doppler.details.imageUrl,
+        details: doppler.details,
         result: "left",
         priceCents: 124_000,
         profitCents: null,
@@ -80,14 +88,17 @@ const createFinished = (now: number) => [
     },
 ];
 
-export function createMockActivityState(now: number, bidding: MockBiddingPause) {
+type MockSituation = { bidding: MockBiddingPause; isQuiet: boolean };
+
+export function createMockActivityState(now: number, { bidding, isQuiet }: MockSituation) {
+    const trades = [createWaitingSkin(now), createListedCase(now)];
     const startedAt = now - 3 * HOUR;
     return {
         now,
         startedAt,
         connection: { isConnected: true, since: startedAt, attempt: null },
         bidding,
-        skins: [createLeadingSkin(now), createWaitingSkin(now)],
+        skins: isQuiet ? trades : [createLeadingSkin(now), ...trades],
         finished: createFinished(now),
         today: { won: 4, lost: 3, left: 2, sold: 3, lostAndLeftSince: startedAt },
         quiet: { lastMatchAt: now - 40 * SECOND, checkedItems: 1_284, checkedSince: now - HOUR },

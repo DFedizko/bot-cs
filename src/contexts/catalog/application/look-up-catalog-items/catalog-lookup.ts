@@ -7,3 +7,7 @@ export type CatalogLookupResponse = {
 export interface CatalogLookup {
     findByNames(names: readonly string[]): Promise<CatalogLookupResponse>;
 }
+
+export interface CatalogLoading {
+    warmUp(): Promise<void>;
+}

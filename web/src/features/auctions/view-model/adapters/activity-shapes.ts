@@ -10,7 +10,6 @@ const TRADE_STEPS = STEPS.filter((step) => !NOT_TRADE_STEPS.includes(step));
 
 const { number, text, flag, nullable, listOf, object, oneOf, anyOf } = Shape;
 const orNull = { number: nullable(number), text: nullable(text) };
-const itemOrNull = { itemId: text, itemName: orNull.text };
 const rule = object({ type: oneOf(["percentage", "value"]), value: anyOf(number, text) });
 const seller = nullable(object({ deliveryRate: orNull.number, deliveryMinutes: orNull.number }));
 const sticker = object({ name: text, imageUrl: orNull.text, wear: orNull.number });
@@ -30,6 +29,8 @@ const details = nullable(
     }),
 );
 
+const itemOrNull = { itemId: text, itemName: orNull.text, details };
+
 const connection = object({ kind: oneOf(["online", "offline"]), at: number, attempt: orNull.number });
 
 const pauseChange = object({ kind: oneOf(["bidding_paused", "bidding_resumed"]), at: number });
@@ -44,7 +45,6 @@ const decided = object({
     rule,
     isAuction: flag,
     endsAt: orNull.number,
-    details,
     seller,
 });
 
@@ -106,7 +106,6 @@ export const SKIN_SHAPE = object({
     maxCents: orNull.number,
     rule: nullable(rule),
     seller,
-    details,
     highestBid: nullable(bid),
     ladder: object({ bids: listOf(bid), total: number, ours: number }),
     respondedInMs: orNull.number,
@@ -117,7 +116,6 @@ export const SKIN_SHAPE = object({
 
 export const FINISHED_SHAPE = object({
     ...itemOrNull,
-    imageUrl: orNull.text,
     result: oneOf(STEPS),
     priceCents: orNull.number,
     profitCents: orNull.number,

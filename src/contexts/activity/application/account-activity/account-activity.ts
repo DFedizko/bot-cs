@@ -1,5 +1,7 @@
+import type { ItemDetails } from "@/contexts/shared-kernel/events/item-details";
 import { BoundedMap } from "./bounded-map";
 import { CheckedItems, type CheckedMinute } from "./checked-items";
+import { DetailsFiller } from "./details-filler";
 import { FinishedSkins, type FinishedSkin } from "./finished-skins";
 import { KnownFacts } from "./known-facts";
 import { Outcomes, type Outcome } from "./outcomes";
@@ -16,7 +18,7 @@ export type TradeStep = ItemIdentity & {
     profitCents: number | null;
     until: number | null;
 };
-export type PastTradeStep = TradeStep & { factKey: string };
+export type PastTradeStep = TradeStep & { factKey: string; details: ItemDetails | null };
 type Ending = Pick<FinishedSkin, "priceCents" | "profitCents">;
 
 export type AccountActivityPrimitives = {
@@ -67,6 +69,7 @@ export class AccountActivity {
         if (!known && this.finished.hasEndedBefore(step, itemId)) return undefined;
         const card = known ?? new SkinCard({ itemId, itemName }, step);
         card.moveTo(step, itemName);
+        card.learn(this.finished.find(itemId)?.details ?? null);
         this.finished.remove(itemId);
         this.cards.set(itemId, card);
         return card;
@@ -81,7 +84,7 @@ export class AccountActivity {
         this.finished.put({
             itemId: item.itemId,
             itemName: known?.itemName ?? earlier?.itemName ?? item.itemName,
-            imageUrl: known?.details?.imageUrl ?? earlier?.imageUrl ?? null,
+            details: DetailsFiller.fill(known?.details ?? null, earlier?.details),
             result: step.name,
             priceCents: priceCents ?? known?.priceCents ?? earlier?.priceCents ?? null,
             profitCents,
@@ -97,6 +100,7 @@ export class AccountActivity {
 
     recallTrades(history: readonly PastTradeStep[]): void {
         history.filter((past) => this.isNews(past)).forEach((past) => this.recallStep(past));
+        history.forEach((past) => this.recallDetails(past));
     }
 
     changeConnection(isConnected: boolean, attempt: number | null, at: number): void {
@@ -163,5 +167,11 @@ export class AccountActivity {
     private recallStep(past: PastTradeStep): void {
         this.pastFacts.add(past.factKey);
         this.applyTradeStep({ ...past, ...this.identify(past) });
+    }
+
+    private recallDetails({ itemId, details }: PastTradeStep): void {
+        const knownId = this.aliases.resolve(itemId);
+        this.cards.get(knownId)?.learn(details);
+        this.finished.learn(knownId, details);
     }
 }

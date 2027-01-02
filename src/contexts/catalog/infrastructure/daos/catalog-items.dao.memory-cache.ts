@@ -8,7 +8,11 @@ import type {
     CatalogItemDto,
     SearchCatalogItemsResponse,
 } from "../../application/search-catalog-items/search-catalog-items.response";
-import type { CatalogLookup, CatalogLookupResponse } from "../../application/look-up-catalog-items/catalog-lookup";
+import type {
+    CatalogLoading,
+    CatalogLookup,
+    CatalogLookupResponse,
+} from "../../application/look-up-catalog-items/catalog-lookup";
 import type { CatalogItemWearsDao } from "../../application/list-catalog-item-wears/catalog-item-wears.dao";
 import type { ListCatalogItemWearsResponse } from "../../application/list-catalog-item-wears/list-catalog-item-wears.response";
 import { CatalogUnavailableError } from "../../application/search-catalog-items/catalog-unavailable.error";
@@ -22,7 +26,7 @@ type LoadedCatalog = {
     wears: CatalogWearsIndex;
 };
 
-export class CatalogItemsDaoMemoryCache implements CatalogItemsDao, CatalogLookup, CatalogItemWearsDao {
+export class CatalogItemsDaoMemoryCache implements CatalogItemsDao, CatalogLookup, CatalogLoading, CatalogItemWearsDao {
     private catalog?: LoadedCatalog;
     private loading?: Promise<void>;
 

@@ -12,6 +12,7 @@ const MATCH = "approved";
 const HEARTBEAT_MS = 10_000;
 const PASSING_ITEM_MS = 1_500;
 const PASSING_MAX_CENTS = 10_000;
+const QUIET_ACCOUNT_ID = "9000004";
 const FIRST_AUCTION_ID = 900_000_200;
 
 const sendPassingItem = (send: Send, position: number, accountId: number) => {
@@ -69,6 +70,7 @@ export const createMockActivityHandler = (baseUrl: string, pauses: MockBiddingPa
                 new MessageEvent(event, { data: JSON.stringify(data), lastEventId: `mock-${counts.sent}` }),
             );
         };
+        const isQuiet = params.accountId === QUIET_ACCOUNT_ID;
         const isPaused = () => pauses.read(String(accountId)).paused;
         const startAuction = () => {
             counts.auctions += 1;
@@ -84,8 +86,8 @@ export const createMockActivityHandler = (baseUrl: string, pauses: MockBiddingPa
             const kind = paused ? "bidding_paused" : "bidding_resumed";
             send(kind, { kind, at: since ?? Date.now(), accountId });
         });
-        send("state", createMockActivityState(Date.now(), pauses.read(String(accountId))));
-        startAuction();
+        send("state", createMockActivityState(Date.now(), { bidding: pauses.read(String(accountId)), isQuiet }));
+        if (!isQuiet) startAuction();
         setInterval(startAuction, MOCK_AUCTION_MS);
         setInterval(passItem, PASSING_ITEM_MS);
         setInterval(() => send("heartbeat", { now: Date.now() }), HEARTBEAT_MS);

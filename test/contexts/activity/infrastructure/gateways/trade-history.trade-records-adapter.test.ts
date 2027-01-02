@@ -3,11 +3,16 @@ import { testContainer } from "@/__builders__/test-container.builder";
 import type { TradeStep } from "@/contexts/trade-records";
 import { TRADE_STEPS_READER } from "@/contexts/trade-records/external/di/trade-records.identifiers";
 import { TRADE_HISTORY } from "@/contexts/activity/external/di/activity.identifiers";
+import { appliedSticker } from "@/contexts/shared-kernel/domain/__builders__/item-details.builder";
 import { START_OF_TEST_MS } from "@/packages/external/clock/clock.fake-adapter";
+import { details } from "../../application/__builders__/details.builder";
 import { ACCOUNT_ID, ITEM_NAME, OPENING_PRICE } from "../../application/__builders__/commands.builder";
 
 const PURCHASE_ID = 7001;
 const DEPOSIT_ID = 9002;
+const FLOAT = 0.2531;
+const FADE = 97.5;
+const CROWN = { ...appliedSticker(), wear: 0.12 };
 const PURCHASE: TradeStep = {
     key: `purchase:${PURCHASE_ID}:opened`,
     step: "bought",
@@ -19,6 +24,10 @@ const PURCHASE: TradeStep = {
     priceCents: OPENING_PRICE,
     profitCents: null,
     until: null,
+    wearFloat: FLOAT,
+    fadePercentage: FADE,
+    bluePercentage: null,
+    stickers: [CROWN],
 };
 const SALE: TradeStep = { ...PURCHASE, purchaseId: null, depositId: DEPOSIT_ID };
 
@@ -47,6 +56,11 @@ describe("TradeHistoryTradeRecordsAdapter", () => {
                 priceCents: OPENING_PRICE,
                 profitCents: null,
                 until: null,
+                details: details({
+                    wearFloat: FLOAT,
+                    fadePercentage: FADE,
+                    stickers: [{ name: CROWN.name, imageUrl: null, wear: CROWN.wear }],
+                }),
             },
         ]);
     });

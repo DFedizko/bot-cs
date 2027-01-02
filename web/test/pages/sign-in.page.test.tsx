@@ -15,6 +15,7 @@ const FILTERED_TRADES = `${TRADES_PATH}?q=redline`;
 const GOOGLE_BUTTON = { name: "Sign in with Google" };
 const SESSION_REQUEST = "GET /auth/session";
 const NOT_ANSWERING = "The bot isn't answering";
+const MOVING_MEDIA = "(min-width: 961px) and (prefers-reduced-motion: no-preference)";
 
 const renderSignIn = (path: string, signIn: MockSignIn = "signed-out") => {
     const externalNavigator = createFakeExternalNavigator();
@@ -43,6 +44,15 @@ describe("SignInPage", () => {
         renderSignIn("/sign-in");
 
         expect(await screen.findByRole("img", { name: "bot-cs" })).toBeInTheDocument();
+    });
+
+    it("Should show the skins beside the form, moving only on large screens and where motion is welcome", async () => {
+        renderSignIn("/sign-in");
+
+        await screen.findByRole("button", GOOGLE_BUTTON);
+
+        expect(document.querySelector("video source")).toHaveAttribute("media", MOVING_MEDIA);
+        expect(document.querySelector("video")?.previousElementSibling).toHaveAttribute("loading", "lazy");
     });
 
     it("Should ask the bot only for the session", async () => {

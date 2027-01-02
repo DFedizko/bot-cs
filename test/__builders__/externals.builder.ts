@@ -50,6 +50,7 @@ import {
     RETRY_DELAY,
 } from "@/contexts/trading/deposit/external/di/deposit.identifiers";
 import { RawCsgEventsSinkFakeAdapter } from "@/contexts/trading/deposit/external/capture/raw-csg-events.sink.fake-adapter";
+import { ACTIVITY_CATALOG_TIMER } from "@/contexts/activity/external/di/activity.identifiers";
 import { BYMYKEL_CATALOG_HTTP } from "@/contexts/catalog/external/di/catalog.identifiers";
 import { ByMykelCatalogHttpFakeAdapter } from "@/contexts/catalog/external/http/bymykel/bymykel-catalog.http.fake-adapter";
 import {
@@ -86,6 +87,7 @@ export const fakeExternals = (container: Container): Container => {
     container.rebind(CSG_TRADE_TRACKING_HTTP).toConstantValue(new CsgTradeTrackingHttpFakeAdapter(clock));
     container.rebind(RENEWAL_TIMER).toConstantValue(new RenewalTimerFakeAdapter());
     container.rebind(BYMYKEL_CATALOG_HTTP).toConstantValue(new ByMykelCatalogHttpFakeAdapter());
+    container.rebind(ACTIVITY_CATALOG_TIMER).toConstantValue(new HeldTimerFakeAdapter());
     container.rebind(CSG_DEPOSIT_HTTP).toConstantValue(new CsgDepositHttpFakeAdapter());
     container.rebind(RETRY_DELAY).toConstantValue(new RetryDelayFakeAdapter());
     container.rebind(DEPOSIT_TIMER).toConstantValue(new TimerFakeAdapter());

@@ -1,6 +1,7 @@
 import type { ItemDetails, SellerRecord } from "@/contexts/shared-kernel/events/item-details";
 import type { BidRefusal } from "@/contexts/shared-kernel/events/bid-answered.event";
 import { BidLadder, type BidLadderPrimitives, type LadderBid } from "./bid-ladder";
+import { DetailsFiller } from "./details-filler";
 import { SkinStep, type SkinStage, type StepName } from "./skin-step";
 
 export type ItemIdentity = { itemId: string; itemName: string | null };
@@ -71,8 +72,12 @@ export class SkinCard {
     }
 
     approve(approval: Approval, endsAt: number | null): void {
-        this.approval = approval;
+        this.approval = { ...approval, details: DetailsFiller.fill(approval.details, this.approval.details) };
         this.moveEnd(endsAt);
+    }
+
+    learn(details: ItemDetails | null): void {
+        this.approval = { ...this.approval, details: DetailsFiller.fill(this.approval.details, details) };
     }
 
     placeBid({ priceCents, at, respondedInMs, endsAt }: OurBid): void {

@@ -1,6 +1,8 @@
 import { MOCK_CATALOG_EXAMPLES } from "../mock-catalog-examples";
+import { MOCK_OTHER_ITEMS } from "../mock-other-items";
 
 const findImage = (skin: string) => MOCK_CATALOG_EXAMPLES.find((example) => example.skin === skin)?.imageUrl ?? null;
+const findOtherImage = (name: string) => MOCK_OTHER_ITEMS.find((item) => item.name === name)?.imageUrl ?? null;
 
 const NO_PATTERN = { fadePercentage: null, bluePercentage: null };
 const SELLER = { deliveryRate: 0.987, deliveryMinutes: 4 };
@@ -55,6 +57,22 @@ export const MOCK_ACTIVITY_SKINS = {
             rarity: "Covert",
             wearName: "Field-Tested",
             wearFloat: 0.228145,
+            stickers: null,
+        },
+    },
+    kilowattCase: {
+        itemName: "Kilowatt Case",
+        recommendedPriceCents: 45,
+        maxCents: 45,
+        rule: { type: "percentage", value: "0" },
+        seller: SELLER,
+        details: {
+            ...NO_PATTERN,
+            imageUrl: findOtherImage("Kilowatt Case"),
+            type: "Case",
+            rarity: "Base Grade",
+            wearName: null,
+            wearFloat: null,
             stickers: null,
         },
     },

@@ -18,7 +18,7 @@ export const ITEM_NAME = "StatTrak™ AK-47 | Vulcan (Field-Tested)";
 export const MAX_CENTS = 20_807;
 export const OPENING_CENTS = 17_100;
 
-const item = { accountId: 9_000_003, at: NOW, itemId: ITEM_ID, itemName: ITEM_NAME };
+const item = { accountId: 9_000_003, at: NOW, itemId: ITEM_ID, itemName: ITEM_NAME, details: null };
 
 export const decidedEntry = (kind: Kind<DecidedEntry>, overrides: Partial<DecidedEntry> = {}): DecidedEntry => ({
     ...item,

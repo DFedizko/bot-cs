@@ -3,7 +3,7 @@ import type { Ticker } from "@/shared/lib/time/ticker";
 import type { QuietScreen } from "../../../model/activity/present-state";
 import { formatAgo } from "../../../model/card/format-ago";
 import { formatClockTime } from "../../../model/card/format-clock-time";
-import { ContourPanel } from "./contour-panel";
+import { IdlePanel } from "./idle-panel";
 
 type QuietPanelProps = { quiet: QuietScreen; watchedCount: number | null; isPaused: boolean; clock: Ticker };
 
@@ -27,9 +27,9 @@ const describeWatch = (count: number | null) =>
 
 export function QuietPanel({ quiet, watchedCount, isPaused, clock }: QuietPanelProps) {
     const lastMatch = useTicking(clock, (now) => describeLastMatch(quiet.lastMatchAt, now));
-    if (isPaused) return <ContourPanel title={PAUSED_TITLE} note={PAUSED_NOTE} />;
+    if (isPaused) return <IdlePanel title={PAUSED_TITLE} note={PAUSED_NOTE} />;
     return (
-        <ContourPanel title={TITLE} note={describeWatch(watchedCount)}>
+        <IdlePanel title={TITLE} note={describeWatch(watchedCount)}>
             <dl className="flex gap-6">
                 <div className="flex flex-col gap-2">
                     <dt className="text-note text-muted">Last match</dt>
@@ -40,6 +40,6 @@ export function QuietPanel({ quiet, watchedCount, isPaused, clock }: QuietPanelP
                     <dd className="text-figure text-ink">{COUNT.format(quiet.checkedItems)}</dd>
                 </div>
             </dl>
-        </ContourPanel>
+        </IdlePanel>
     );
 }

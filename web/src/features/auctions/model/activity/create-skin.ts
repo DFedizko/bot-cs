@@ -2,9 +2,9 @@ import type { SkinInProgress } from "./skin-in-progress";
 import type { SkinStep } from "./skin-step";
 import { stageOf } from "./stage-of";
 
-type NewSkin = SkinStep & Pick<SkinInProgress, "itemId" | "itemName">;
+type NewSkin = SkinStep & Pick<SkinInProgress, "itemId" | "itemName" | "details">;
 
-export const createSkin = ({ itemId, itemName, step, at }: NewSkin): SkinInProgress => ({
+export const createSkin = ({ itemId, itemName, details, step, at }: NewSkin): SkinInProgress => ({
     itemId,
     itemName,
     stage: stageOf(step),
@@ -17,7 +17,7 @@ export const createSkin = ({ itemId, itemName, step, at }: NewSkin): SkinInProgr
     maxCents: null,
     rule: null,
     seller: null,
-    details: null,
+    details,
     highestBid: null,
     ladder: { bids: [], total: 0, ours: 0 },
     respondedInMs: null,
