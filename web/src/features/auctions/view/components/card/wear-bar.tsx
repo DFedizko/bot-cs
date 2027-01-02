@@ -18,7 +18,7 @@ export function WearBar({ details, hasScale = false }: WearBarProps) {
     return (
         <div className="flex flex-col gap-2">
             <p className="flex items-baseline justify-between gap-2 text-note whitespace-nowrap text-muted">
-                <span>{wearName ?? NO_WEAR}</span>
+                <span>{wearName ?? (wearFloat === null && NO_WEAR)}</span>
                 {wearFloat === null ? NO_FLOAT : <b className="text-key text-ink">{wearFloat.toFixed(DIGITS)}</b>}
             </p>
             <div aria-hidden className="relative flex h-1 gap-px">

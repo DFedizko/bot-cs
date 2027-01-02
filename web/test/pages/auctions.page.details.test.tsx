@@ -7,6 +7,7 @@ import { cardOf, renderAuctions } from "./__builders__/render-auctions";
 
 const ASIIMOV = "AWP | Sample Orbit";
 const CASE = "Sample Case";
+const KNIFE = "★ Karambit";
 const IMAGE = "https://images.test/orbit.png";
 const FLOAT = 0.2531234;
 const LOOKS = itemDetailsBuilder({ imageUrl: IMAGE, rarity: "Covert", wearName: "Field-Tested", wearFloat: FLOAT });
@@ -71,6 +72,18 @@ describe("AuctionsPage with the details of each item", () => {
 
         WEAR_WORDS.forEach((words) => expect(cardOf(CASE).queryByText(words)).toBeNull());
         expect(cardOf(CASE).getByText("Base Grade")).toBeVisible();
+    });
+
+    it("Should show only the float of a knife whose name has no wear", async () => {
+        const { present, tell } = await renderAuctions();
+        present();
+
+        tell(
+            tradeEntry("listed", { ...sampleCase, itemName: KNIFE, details: itemDetailsBuilder({ wearFloat: FLOAT }) }),
+        );
+
+        expect(cardOf(KNIFE).getByText("0.2531234")).toBeVisible();
+        expect(cardOf(KNIFE).queryByText("Wear not given")).toBeNull();
     });
 
     it("Should say nothing of the wear of a case while it bids on it and wins it", async () => {
