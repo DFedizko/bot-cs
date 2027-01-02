@@ -5,7 +5,12 @@ import { ACTIVITY_LOG_EVENTS } from "@/contexts/activity/application/activity.lo
 import { RecallTradesCommand } from "@/contexts/activity/application/recall-trades/recall-trades.command";
 import type { PresentState } from "@/contexts/activity/application/watch-activity/watch-activity.response";
 import { ACTIVITY_CATALOG_TIMER, TRADE_HISTORY } from "@/contexts/activity/external/di/activity.identifiers";
-import { ASIIMOV_IMAGE_URL, catalogRow } from "@/contexts/catalog/__builders__/catalog-row.builder";
+import {
+    ASIIMOV_IMAGE_URL,
+    catalogRow,
+    CROWN_IMAGE_URL,
+    itemRow,
+} from "@/contexts/catalog/__builders__/catalog-row.builder";
 import { CATALOG_LOOKUP, CATALOG_SOURCE } from "@/contexts/catalog/external/di/catalog.identifiers";
 import { ItemType } from "@/contexts/shared-kernel/domain/item-type";
 import { Rarity } from "@/contexts/shared-kernel/domain/rarity";
@@ -29,6 +34,7 @@ const ASIIMOV_LOOKS = {
 };
 const CATALOG = [
     catalogRow(),
+    itemRow(),
     catalogRow({
         type: ItemType.CASE,
         marketHashName: CASE,
@@ -41,6 +47,8 @@ const CATALOG = [
 const RECORDED = details({ wearFloat: 0.2531, fadePercentage: 97.5 });
 const LISTED = pastStep({ factKey: "deposit:4:listed", step: "listed", details: RECORDED });
 const LIVE = details({ imageUrl: "https://images.test/live.png", type: "Sniper Rifle", rarity: "Live Rarity" });
+const LIVE_STICKER = { name: "Sticker | Crown (Foil)", imageUrl: "https://images.test/live-crown.png", wear: 0.12 };
+const UNKNOWN_STICKER = { name: "Sticker | Not In The Catalog", imageUrl: null, wear: null };
 const CATALOG_DOWN = new Error("The catalog is down");
 
 let container: Container;
@@ -65,6 +73,19 @@ describe("WatchActivityQueryHandler and the details of an item", () => {
         const state = await presentState(container);
 
         expect(looksOf(state)).toEqual([{ ...RECORDED, ...ASIIMOV_LOOKS }]);
+    });
+
+    it("Should give the stickers of an item the pictures that aren't known yet", async () => {
+        const stickers = [{ ...LIVE_STICKER, imageUrl: null }, UNKNOWN_STICKER, LIVE_STICKER];
+        await happen(container, decided({ details: { ...LIVE, stickers } }));
+
+        const state = await presentState(container);
+
+        expect(state.skins[0].details?.stickers).toEqual([
+            { ...LIVE_STICKER, imageUrl: CROWN_IMAGE_URL },
+            UNKNOWN_STICKER,
+            LIVE_STICKER,
+        ]);
     });
 
     it("Should show a finished item, and an entry about it, as the catalog knows it", async () => {
@@ -132,6 +153,15 @@ describe("WatchActivityQueryHandler and the details of an item", () => {
 
         expect(looksOf(state)).toEqual([LIVE]);
         expect(logged(container).entriesOf(ACTIVITY_LOG_EVENTS.CATALOG_UNAVAILABLE)).not.toEqual([]);
+    });
+
+    it("Should show what it knows when the catalog can't be loaded", async () => {
+        jest.spyOn(container.get(CATALOG_SOURCE), "load").mockRejectedValue(CATALOG_DOWN);
+        await happen(container, decided({ details: LIVE }));
+
+        const state = await presentState(container);
+
+        expect(looksOf(state)).toEqual([LIVE]);
     });
 
     it("Should not make the page wait long for a catalog that is still loading", async () => {

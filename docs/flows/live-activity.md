@@ -48,7 +48,7 @@ sequenceDiagram
 - The commands run even when no page is open, so the page starts with the present state.
 - Everything lives in memory. After a restart only the trades come back, from the trade records.
 - If the trade records can't be read, the stream still opens, with a warning in the log.
-- An item's float, fade, blue and stickers come back with its trade. The catalog fills the picture, type, rarity and wear, only where nothing better is known.
+- An item's float, fade, blue and stickers come back with its trade. The catalog fills the picture, type, rarity and wear, and the pictures of the stickers, only where nothing better is known.
 - If the catalog fails or doesn't know the item, the stream tells what is known without it.
 
 **Code:** `src/contexts/activity/`, `src/packages/external/http/server/sse-page.ts`

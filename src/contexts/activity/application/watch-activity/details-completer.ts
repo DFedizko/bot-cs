@@ -51,12 +51,23 @@ export class DetailsCompleter {
         }
     }
 
-    private namesOf({ itemName }: { itemName?: string | null }): string[] {
-        return itemName ? [itemName] : [];
+    private namesOf({ itemName, details }: Partial<NamedItem>): string[] {
+        const stickers = details?.stickers?.map(({ name }) => name) ?? [];
+        return itemName ? [itemName, ...stickers] : stickers;
     }
 
     private fillItem<TItem extends NamedItem>(item: TItem, found: CatalogDetailsByName): TItem {
-        return { ...item, details: DetailsFiller.fill(item.details, found.get(item.itemName ?? "")) };
+        const details = DetailsFiller.fill(item.details, found.get(item.itemName ?? ""));
+        return { ...item, details: details && { ...details, stickers: this.fillStickers(details.stickers, found) } };
+    }
+
+    private fillStickers(stickers: ItemDetails["stickers"], found: CatalogDetailsByName): ItemDetails["stickers"] {
+        return (
+            stickers?.map((sticker) => ({
+                ...sticker,
+                imageUrl: sticker.imageUrl ?? found.get(sticker.name)?.imageUrl ?? null,
+            })) ?? null
+        );
     }
 
     private fillEntry(entry: ActivityEntry, found: CatalogDetailsByName): ShownEntry {

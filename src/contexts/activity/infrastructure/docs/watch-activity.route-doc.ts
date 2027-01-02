@@ -26,7 +26,7 @@ export const watchActivityDoc = (body: Validator<unknown>): HttpRouteDoc => ({
     description: [
         "A stream of server-sent events that never ends by itself. The first event, `state`, is the present state; each later one is something that just happened, named by its `kind`. Every amount is in coin cents and every time in epoch milliseconds, by the bot's clock.",
         "The schema shows each event as one object: `id` and `name` are the event's `id` and `event` lines, `data` is its JSON. A `heartbeat` with the bot's time comes every few seconds.",
-        "Everything about an item carries its `details`: what the marketplace told live, then what our trade record kept (float, fade, blue and stickers), then what the catalog knows by the item's market name (picture, type, rarity and wear). They can grow with a later event, so keep what you know and fill only what was null.",
+        "Everything about an item carries its `details`: what the marketplace told live, then what the catalog knows by market name (picture, type, rarity and wear, and the pictures of its stickers). The float, fade, blue and stickers kept in our trade record come only with the `state` event. Details can grow with a later event, so keep what you know and fill only what was null.",
         "After a cut, the browser sends the last id it got as `Last-Event-ID`: the stream goes on from there, or starts again with `state` when the bot no longer remembers it.",
     ].join("\n\n"),
     tags: [ACTIVITY_TAG],
